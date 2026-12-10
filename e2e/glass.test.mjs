@@ -8,7 +8,6 @@ import { crop, decodePng, diffRatio } from './lib/png.mjs'
 
 const url = (path) => pathToFileURL(fileURLToPath(new URL(path, import.meta.url))).href
 const FIXTURE = url('./fixtures/basic.html')
-const DEMO = url('../demo/index.html')
 
 let browser
 let context
@@ -446,21 +445,174 @@ describe('<tobi-segmented>', () => {
   })
 })
 
-describe('demo page', () => {
-  it('loads without errors and every glass is drawn', async () => {
-    await open(DEMO, { viewport: { width: 1100, height: 900 } })
-    await settle()
-    const modes = await page.evaluate(() => [...document.querySelectorAll('[data-glass]')].map((e) => e.getAttribute('data-tobiglass')))
-    assert.ok(modes.length >= 8)
-    assert.ok(modes.every((m) => m === 'refract' || m === 'frost'), modes.join())
+describe('<tobi-checkbox>', () => {
+  beforeEach(() => open())
+  const cb = () => page.locator('#cb')
+
+  it('is a checkbox, toggles with Space and click, and joins the form', async () => {
+    assert.equal(await cb().getAttribute('role'), 'checkbox')
+    assert.equal(await cb().getAttribute('aria-checked'), 'false')
+    await cb().focus()
+    await page.keyboard.press('Space')
+    assert.equal(await cb().getAttribute('aria-checked'), 'true')
+    assert.match(await formData(), /agree=yes/)
+    await cb().click()
+    assert.equal(await cb().getAttribute('aria-checked'), 'false')
+    assert.doesNotMatch(await formData(), /agree=/)
+  })
+
+  it('reads as mixed while indeterminate, and a press resolves it', async () => {
+    await page.evaluate(() => (document.getElementById('cb').indeterminate = true))
+    assert.equal(await cb().getAttribute('aria-checked'), 'mixed')
+    await cb().click()
+    assert.equal(await cb().getAttribute('aria-checked'), 'true')
+    assert.equal(await page.evaluate(() => document.getElementById('cb').indeterminate), false)
+  })
+
+  it('ignores input while disabled and resets with its form', async () => {
+    await cb().click()
+    await page.locator('#reset').click()
+    assert.equal(await cb().getAttribute('aria-checked'), 'false')
+    await page.evaluate(() => (document.getElementById('cb').disabled = true))
+    await cb().click({ force: true })
+    assert.equal(await cb().getAttribute('aria-checked'), 'false')
+    assert.equal(await cb().getAttribute('tabindex'), null)
+  })
+})
+
+describe('<tobi-dialog>', () => {
+  beforeEach(() => open())
+  const state = () =>
+    page.evaluate(() => {
+      const d = document.getElementById('dlg')
+      const inner = d.shadowRoot.querySelector('dialog')
+      return { attr: d.hasAttribute('open'), open: inner.open, modal: inner.matches(':modal'), value: d.returnValue, overflow: document.documentElement.style.overflow }
+    })
+
+  it('opens as a labelled modal of glass, takes focus and locks scrolling', async () => {
+    await page.evaluate(() => document.getElementById('dlg').show())
+    await page.waitForTimeout(400)
+    const s = await state()
+    assert.deepEqual([s.attr, s.open, s.modal, s.overflow], [true, true, true, 'hidden'])
+    const info = await page.evaluate(() => {
+      const d = document.getElementById('dlg')
+      const inner = d.shadowRoot.querySelector('dialog')
+      return { label: inner.getAttribute('aria-label'), glass: inner.getAttribute('data-tobiglass'), focusInside: d.contains(document.activeElement) }
+    })
+    assert.deepEqual(info, { label: 'Delete file', glass: 'refract', focusInside: true })
     assert.deepEqual(errors, [])
   })
 
-  it('has no horizontal overflow on a phone', async () => {
-    await open(DEMO, { viewport: { width: 375, height: 800 } })
-    await settle()
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
-    assert.ok(overflow <= 0, `overflows by ${overflow}px`)
-    assert.deepEqual(errors, [])
+  it('Escape closes it, fires close and releases the page', async () => {
+    await page.evaluate(() => {
+      window.closeCount = 0
+      const d = document.getElementById('dlg')
+      d.addEventListener('close', () => window.closeCount++)
+      d.show()
+    })
+    await page.keyboard.press('Escape')
+    await page.waitForTimeout(400)
+    const s = await state()
+    assert.deepEqual([s.attr, s.open, s.overflow], [false, false, ''])
+    assert.equal(await page.evaluate(() => window.closeCount), 1)
+  })
+
+  it('data-close closes with a return value', async () => {
+    await page.evaluate(() => document.getElementById('dlg').show())
+    await page.locator('#dlg-ok').click()
+    const s = await state()
+    assert.deepEqual([s.open, s.value], [false, 'ok'])
+  })
+
+  it('a press outside closes it, unless told not to or the cancel is refused', async () => {
+    const outside = () => page.mouse.click(5, 5)
+    await page.evaluate(() => document.getElementById('dlg').show())
+    await page.waitForTimeout(350)
+    await outside()
+    assert.equal((await state()).open, false)
+
+    await page.evaluate(() => {
+      const d = document.getElementById('dlg')
+      d.setAttribute('no-light-dismiss', '')
+      d.show()
+    })
+    await page.waitForTimeout(350)
+    await outside()
+    assert.equal((await state()).open, true)
+
+    await page.evaluate(() => {
+      const d = document.getElementById('dlg')
+      d.removeAttribute('no-light-dismiss')
+      d.addEventListener('cancel', (e) => e.preventDefault())
+    })
+    await outside()
+    await page.keyboard.press('Escape')
+    assert.equal((await state()).open, true)
+  })
+
+  it('removing it from the page releases the scroll lock', async () => {
+    await page.evaluate(() => {
+      const d = document.getElementById('dlg')
+      d.show()
+      d.remove()
+    })
+    assert.equal(await page.evaluate(() => document.documentElement.style.overflow), '')
+  })
+})
+
+describe('toast()', () => {
+  beforeEach(() => open())
+  const toasts = () =>
+    page.evaluate(() => [...(document.querySelector('tobi-toaster')?.shadowRoot.querySelectorAll('.toast:not([data-leaving])') ?? [])].map((t) => `${t.getAttribute('role')}|${t.querySelector('.title').textContent}`))
+
+  it('makes its own region and announces politely, errors assertively', async () => {
+    await page.evaluate(() => {
+      TobiGlass.toast('Saved', { duration: 0 })
+      TobiGlass.toast.error('Upload failed', { duration: 0, description: 'Try again' })
+    })
+    assert.deepEqual(await toasts(), ['status|Saved', 'alert|Upload failed'])
+    assert.equal(await page.locator('tobi-toaster').getAttribute('role'), 'region')
+    assert.equal(await page.locator('tobi-toaster').getAttribute('aria-label'), 'Notifications')
+    await page.waitForTimeout(200)
+    assert.equal(await page.evaluate(() => document.querySelector('tobi-toaster').shadowRoot.querySelector('.toast').getAttribute('data-tobiglass')), 'refract')
+  })
+
+  it('never interprets text as HTML', async () => {
+    await page.evaluate(() => {
+      window.pwned = false
+      TobiGlass.toast({ title: '<img src=x onerror="window.pwned=true">', description: '<b>bold</b>', duration: 0, action: { label: '<i>go</i>', onClick() {} } })
+    })
+    await page.waitForTimeout(200)
+    const result = await page.evaluate(() => {
+      const root = document.querySelector('tobi-toaster').shadowRoot
+      return { pwned: window.pwned, injected: root.querySelectorAll('img,b,i').length, title: root.querySelector('.title').textContent }
+    })
+    assert.deepEqual(result, { pwned: false, injected: 0, title: '<img src=x onerror="window.pwned=true">' })
+  })
+
+  it('leaves by itself, stays with duration 0, and keeps at most `max`', async () => {
+    await page.evaluate(() => {
+      TobiGlass.toast('quick', { duration: 200 })
+      TobiGlass.toast('sticky', { duration: 0 })
+    })
+    await page.waitForTimeout(900)
+    assert.deepEqual(await toasts(), ['status|sticky'])
+    await page.evaluate(() => {
+      for (let i = 0; i < 7; i++) TobiGlass.toast('n' + i, { duration: 0 })
+    })
+    assert.deepEqual(await toasts(), ['status|n3', 'status|n4', 'status|n5', 'status|n6'])
+    await page.evaluate(() => TobiGlass.toast.dismiss())
+    await page.waitForTimeout(600)
+    assert.equal(await page.evaluate(() => document.querySelector('tobi-toaster').shadowRoot.querySelectorAll('.toast').length), 0)
+  })
+
+  it('runs its action once and closes', async () => {
+    await page.evaluate(() => {
+      window.undone = 0
+      TobiGlass.toast('Deleted', { duration: 0, action: { label: 'Undo', onClick: () => window.undone++ } })
+    })
+    await page.locator('tobi-toaster').getByRole('button', { name: 'Undo' }).click()
+    assert.equal(await page.evaluate(() => window.undone), 1)
+    assert.deepEqual(await toasts(), [])
   })
 })

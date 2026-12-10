@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- New controls: `<tobi-checkbox>` (with a mixed state), `<tobi-dialog>` (on the native dialog) and `<tobi-toaster>` with `toast()`.
+- Templates: eight self-contained pages with light and dark themes, a gallery with **Copy code** and **Copy prompt**, and a build that rejects a template breaking the rules.
+- Each template has its own drawn backdrop (orbit, dunes, ribbons, contours, equalizer, discs, bands, dot grid) as inline SVG with sharp detail for the glass to bend, themed with `light-dark()`.
+- For agents: `llms.txt`, a static catalog under `api/v1/`, and a skill in `skills/tobiglass/`.
+- The site has light and dark themes with a switch that remembers the choice.
+- Fixed: `observeGlass()` threw when called on the server.
+- The size budget for the global bundle is now 18 kB gzip (was 14) to make room for the new controls.
+
 ## 0.1.0
 
 First release.

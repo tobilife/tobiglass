@@ -1,17 +1,36 @@
+[🇺🇸 English](README.md) · [🇰🇷 한국어](README.ko.md)
+
 # tobiGlass
+
+[![CI](https://github.com/tobilife/tobiglass/actions/workflows/ci.yml/badge.svg)](https://github.com/tobilife/tobiglass/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 Liquid glass for any framework. The browser's compositor bends whatever is behind the element, live, from a physically derived displacement map. No WebGL, no snapshot of the page, no runtime dependencies.
 
-[![demo](docs/demo.png)](https://tobilife.github.io/tobiglass/)
+[![tobiGlass demo](docs/demo.png)](https://tobilife.github.io/tobiglass/)
 
-**[Live demo](https://tobilife.github.io/tobiglass/)** (Chromium for the bend; other browsers get the frosted fallback)
+**[Live demo](https://tobilife.github.io/tobiglass/)** · **[Templates](https://tobilife.github.io/tobiglass/templates/)** · **[For AI: llms.txt](https://tobilife.github.io/tobiglass/llms.txt)**
 
 ```html
-<script src="tobiglass.global.js"></script>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
 
 <button data-glass data-glass-press style="border-radius: 999px">Get started</button>
 <tobi-switch name="wifi" checked></tobi-switch>
 ```
+
+## Contents
+
+- [Why](#why)
+- [Browser support](#browser-support)
+- [Install](#install)
+- [Glass on any element](#glass-on-any-element)
+- [Controls](#controls)
+- [React](#react)
+- [Templates](#templates)
+- [Use it from an AI coding agent](#use-it-from-an-ai-coding-agent)
+- [Accessibility](#accessibility)
+- [Limitations](#limitations)
+- [Develop](#develop)
 
 ## Why
 
@@ -31,19 +50,24 @@ Refraction is Chromium-only today because other engines do not draw SVG filters 
 
 ## Install
 
-```sh
-npm install tobiglass
+**Script tag.** One file, about 14 kB gzipped, everything included:
+
+```html
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
 ```
 
-Not on npm yet. Until it is, clone this repository, run `npm install && npm run build`, and use `dist/`.
+It registers the `data-glass` attributes and the `<tobi-*>` elements, and exposes the API as `window.TobiGlass`.
 
-## Use
+**Package.** Not on npm yet. Until it is, clone this repository, run `npm install && npm run build`, and use `dist/`. The entry points are:
 
-### Any element, by attribute
+| Import | What it does |
+| --- | --- |
+| `tobiglass` | `attachGlass`, `attachPress`, `observeGlass`, the optics and spring helpers. No side effects. |
+| `tobiglass/auto` | Turns every `data-glass` element in the document into glass. |
+| `tobiglass/elements` | Registers the `<tobi-*>` elements; exports `toast`. |
+| `tobiglass/react` | `<Glass>` and `useGlass`. |
 
-```js
-import 'tobiglass/auto'
-```
+## Glass on any element
 
 ```html
 <div data-glass class="card">…</div>
@@ -51,31 +75,27 @@ import 'tobiglass/auto'
 <div data-glass="frost">Always frosted</div>
 ```
 
-Elements added or removed later are picked up. The element stays what it is: a native `<button>` keeps its keyboard, focus, form and screen reader behaviour.
+Elements added or removed later are picked up. The element stays what it is: a native `<button>` keeps its keyboard, focus, form and screen reader behaviour. Glass follows the element's size and `border-radius`; everything else is CSS:
 
-Glass follows the element's size and `border-radius`. Everything else is CSS:
-
-```css
-.card {
-  border-radius: 32px;
-  --glass-bevel: 22;        /* width of the bending rim, px */
-  --glass-depth: 38;        /* thickness of the glass, px: more bends more */
-  --glass-ior: 1.5;         /* index of refraction */
-  --glass-profile: convex;  /* convex | circle | lip */
-  --glass-dispersion: 0.1;  /* 0–0.5, splits colours at the rim */
-  --glass-blur: 0.5;        /* frost, px */
-  --glass-saturate: 1.4;
-  --glass-brightness: 1.03;
-  --glass-specular: 0.6;    /* rim light, 0–1 */
-  --glass-light: 315;       /* light direction, degrees clockwise from up */
-  --glass-tint: rgb(255 255 255 / 0.1);
-  --glass-shadow: 0 12px 32px -10px rgb(0 0 0 / 0.3);
-}
-```
+| Property | Default | What it is |
+| --- | --- | --- |
+| `--glass-bevel` | `16` | Width of the bending rim, px |
+| `--glass-depth` | `24` | Thickness of the glass, px. More bends more. |
+| `--glass-ior` | `1.5` | Index of refraction |
+| `--glass-profile` | `convex` | `convex`, `circle` or `lip` |
+| `--glass-dispersion` | `0` | 0–0.5, splits colours at the rim |
+| `--glass-blur` | `0.5` | Frost, px |
+| `--glass-saturate` | `1.4` | Saturation of the backdrop |
+| `--glass-brightness` | `1.03` | Brightness of the backdrop |
+| `--glass-specular` | `0.6` | Rim light, 0–1 |
+| `--glass-light` | `315` | Light direction, degrees clockwise from up |
+| `--glass-tint` | `rgb(255 255 255 / .1)` | Colour of the glass body |
+| `--glass-shadow` | a soft drop shadow | Any `box-shadow` |
+| `--glass-mode` | `auto` | `auto`, `refract`, `frost` or `off` |
 
 A change to a `--glass-*` property is not observable from script: call `glassOf(element)?.refresh()` after changing one at runtime. Size changes are followed automatically.
 
-### From script
+From script, with the same options (script wins over CSS, CSS over the defaults):
 
 ```ts
 import { attachGlass, attachPress } from 'tobiglass'
@@ -87,23 +107,37 @@ glass.destroy()
 attachPress(button) // gel press: swells, follows a drag, springs back
 ```
 
-Options given in script win over CSS, which wins over the defaults.
-
-### Controls
-
-```js
-import 'tobiglass/elements'
-```
+## Controls
 
 | Element | Role | Keyboard | Form value |
 | --- | --- | --- | --- |
 | `<tobi-switch checked name value disabled>` | `switch` | Space, Enter | `value` (default `on`) when checked |
+| `<tobi-checkbox checked indeterminate name value disabled>` | `checkbox` | Space | `value` (default `on`) when checked |
 | `<tobi-slider min max step value name disabled>` | `slider` | Arrows, PageUp/PageDown, Home/End | the number |
 | `<tobi-segmented value name disabled>` with `<button value>` children | `radiogroup` | Arrows, Home/End, one tab stop | the selected value |
+| `<tobi-dialog open label no-light-dismiss>` | native `<dialog>` | Escape, focus trap | – |
+| `<tobi-toaster position max>` and `toast()` | `status` / `alert` | Tab to its buttons | – |
 
-They are form-associated custom elements: they appear in `FormData`, reset with the form, respond to their `<label>`, and fire `input` / `change`. The thumb is an opaque knob at rest and swells into a clear lens while held or moving. Style them with `--switch-on`, `--switch-off`, `--slider-fill`, `--slider-rail`, `--segmented-bg` and `::part(track | thumb | rail | fill | lens)`.
+The four inputs are form-associated: they appear in `FormData`, reset with the form, respond to their `<label>`, and fire `input` / `change`.
 
-### React
+```html
+<tobi-dialog id="confirm" label="Delete file?">
+  <h2>Delete this file?</h2>
+  <button data-close="cancel">Cancel</button>
+  <button data-close="delete">Delete</button>
+</tobi-dialog>
+```
+
+```js
+confirm.show()
+confirm.addEventListener('close', () => {
+  if (confirm.returnValue === 'delete') TobiGlass.toast('Deleted', { action: { label: 'Undo', onClick: restore } })
+})
+```
+
+`toast(title, options)` takes `description`, `type` (`success`, `error`, `warning`), `duration` in ms (0 stays until dismissed) and `action`. Text is always inserted as text, never as HTML. Style everything with `--switch-on`, `--switch-off`, `--checkbox-on`, `--slider-fill`, `--slider-rail`, `--segmented-bg`, `--dialog-tint`, `--dialog-width`, `--toast-tint` and `::part()`.
+
+## React
 
 ```tsx
 import { Glass, useGlass } from 'tobiglass/react'
@@ -116,12 +150,47 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 
 Safe to render on the server; the glass attaches in an effect. The custom elements work in React 19 as plain tags.
 
+## Templates
+
+[![Template gallery](docs/templates.png)](https://tobilife.github.io/tobiglass/templates/)
+
+Copy-ready pages in the [gallery](https://tobilife.github.io/tobiglass/templates/). Each is one self-contained HTML file with light and dark themes, a phone layout, keyboard support and reduced motion.
+
+| # | Template | Category |
+| --- | --- | --- |
+| 01 | Landing hero | Marketing |
+| 02 | Sign-in card | Auth |
+| 03 | Pricing table | Marketing |
+| 04 | Settings panel | App |
+| 05 | Media player | App |
+| 06 | App shell with tab bar | Navigation |
+| 07 | Confirm dialog | Feedback |
+| 08 | Dashboard | App |
+
+On a card, **Copy code** gives you the file. **Copy prompt** gives you the same code with porting instructions for an AI coding tool: paste it, fill in `[where it goes in my app]`, send.
+
+A template is `templates/NN-slug.html`, starting with one line of metadata:
+
+```html
+<!-- @meta {"id":"01","slug":"hero","title":"Landing hero","category":"Marketing","summary":"…","tags":["hero"]} -->
+<!doctype html>
+```
+
+`npm run build:site` rejects a template that loads an outside resource, lacks either theme (`light-dark()` colours with the `data-theme` override), animates without a reduced-motion rule, uses inline event handlers, or has an image without `alt`. The browser tests then open every template in both themes on a phone-sized screen.
+
+## Use it from an AI coding agent
+
+- [`llms.txt`](https://tobilife.github.io/tobiglass/llms.txt) describes the API and lists every template.
+- [`api/v1/catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json) is the catalog; each entry links its code (`api/v1/t/NN.html`) and its prompt (`api/v1/t/NN.prompt.txt`).
+- [`skills/tobiglass/SKILL.md`](skills/tobiglass/SKILL.md) is a skill for agents that support them: when to use which piece, and what not to do.
+
 ## Accessibility
 
 - `prefers-reduced-motion`: springs do not run; state changes are instant.
 - `prefers-reduced-transparency`: the glass becomes a solid surface (`--glass-solid`, default `Canvas`).
 - `forced-colors`: system colours and a real border replace the glass.
 - Controls use native roles, a roving tab stop where it applies, and follow `dir="rtl"`.
+- Glass does not check contrast for you: text over a busy backdrop needs a tint or frost strong enough to stay readable.
 
 ## Limitations
 
@@ -135,11 +204,11 @@ Safe to render on the server; the glass attaches in an effect. The custom elemen
 
 ```sh
 npm install
-npm run check   # typecheck, unit tests, build, browser tests, size budget
+npm run check   # typecheck, unit tests, build, site build, browser tests, size budget
 ```
 
-`src/core` is pure math with no DOM (optics, map generation, springs). `src/dom` attaches it to elements. `src/elements` and `src/react` are thin layers on top. Open `demo/index.html` after a build.
+`src/core` is pure math with no DOM (optics, map generation, springs). `src/dom` attaches it to elements. `src/elements` and `src/react` are thin layers on top. `templates/` and `site/` become the public site in `_site/`. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [changelog](CHANGELOG.md).
 
 ## License
 
-MIT
+[MIT](LICENSE)

@@ -1,0 +1,57 @@
+// 사이트를 _site/ 에 만든다: 데모, 템플릿 갤러리, 에이전트용 정적 API, llms.txt.
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+
+import { LOCAL_SCRIPT, loadTemplates, prompt, ROOT, SITE, standalone } from './templates.mjs'
+
+const out = ROOT + '_site/'
+const templates = loadTemplates()
+const version = JSON.parse(readFileSync(ROOT + 'package.json', 'utf8')).version
+
+rmSync(out, { recursive: true, force: true })
+for (const dir of ['', 'templates', 'api/v1/t']) mkdirSync(out + dir, { recursive: true })
+writeFileSync(out + '.nojekyll', '')
+cpSync(ROOT + 'dist/tobiglass.global.js', out + 'tobiglass.global.js')
+
+const demo = readFileSync(ROOT + 'demo/index.html', 'utf8')
+if (!demo.includes(LOCAL_SCRIPT)) throw new Error('demo/index.html must load ' + LOCAL_SCRIPT)
+writeFileSync(out + 'index.html', demo.replace(LOCAL_SCRIPT, () => '<script src="tobiglass.global.js"></script>'))
+
+for (const t of templates) {
+  writeFileSync(out + 'templates/' + t.file, t.html.replace(LOCAL_SCRIPT, () => '<script src="../tobiglass.global.js"></script>'))
+  writeFileSync(out + `api/v1/t/${t.id}.html`, standalone(t))
+  writeFileSync(out + `api/v1/t/${t.id}.prompt.txt`, prompt(t))
+}
+
+const catalog = templates.map(({ html, file, ...meta }) => ({ ...meta, preview: `${SITE}/templates/${file}`, code: `${SITE}/api/v1/t/${meta.id}.html`, prompt: `${SITE}/api/v1/t/${meta.id}.prompt.txt` }))
+writeFileSync(out + 'api/v1/catalog.json', JSON.stringify({ version, count: catalog.length, templates: catalog }, null, 2) + '\n')
+
+// 갤러리: 코드와 프롬프트를 페이지 안에 싣는다 (</script> 로 끊기지 않게 < 를 이스케이프)
+const data = templates.map((t) => ({ id: t.id, title: t.title, category: t.category, summary: t.summary, tags: t.tags, file: t.file, code: standalone(t), prompt: prompt(t) }))
+const gallery = readFileSync(ROOT + 'site/gallery.html', 'utf8')
+if (!gallery.includes('/*__DATA__*/[]')) throw new Error('site/gallery.html lost its data placeholder')
+writeFileSync(out + 'templates/index.html', gallery.replace('/*__DATA__*/[]', () => JSON.stringify(data).replace(/</g, '\\u003c')))
+
+writeFileSync(
+  out + 'llms.txt',
+  `# tobiglass
+
+> Liquid glass for any framework. The browser compositor bends the live backdrop (Chromium); other engines get a frosted fallback. Zero runtime dependencies. Version ${version}.
+
+Load: <script src="${SITE}/tobiglass.global.js"></script> (global TobiGlass), or import 'tobiglass/auto' and 'tobiglass/elements' from the package.
+
+## Use
+- Any element: add data-glass (and data-glass-press for a gel press). Options are CSS custom properties: --glass-bevel, --glass-depth, --glass-ior, --glass-profile (convex|circle|lip), --glass-dispersion, --glass-blur, --glass-saturate, --glass-brightness, --glass-specular, --glass-light, --glass-tint, --glass-shadow.
+- Script: TobiGlass.attachGlass(el, options), .attachPress(el), .glassOf(el)?.refresh() after changing a --glass-* property, .toast(title, options).
+- Elements: <tobi-switch>, <tobi-slider>, <tobi-segmented>, <tobi-checkbox>, <tobi-dialog>, <tobi-toaster>. Form-associated, keyboard and screen reader behaviour built in.
+- Rules: keep glass elements as siblings (glass inside glass only bends its parent's contents); do not re-implement the glass; keep native elements native.
+
+## Templates
+Catalog: ${SITE}/api/v1/catalog.json
+${templates.map((t) => `- [${t.title}](${SITE}/api/v1/t/${t.id}.html): ${t.summary} Prompt: ${SITE}/api/v1/t/${t.id}.prompt.txt`).join('\n')}
+
+## Docs
+- [README](https://github.com/tobilife/tobiglass#readme)
+- [Gallery](${SITE}/templates/)
+`,
+)
+console.log(`site: ${templates.length} templates → _site/`)

@@ -1,0 +1,222 @@
+// 빌드된 사이트(_site/)를 검사한다: 홈의 테마 전환, 모든 템플릿, 갤러리.
+import assert from 'node:assert/strict'
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { after, before, describe, it } from 'node:test'
+import { join, normalize } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { chromium } from 'playwright'
+
+const SITE = fileURLToPath(new URL('../_site/', import.meta.url))
+// file:// 에서는 헤드리스 Chromium이 새로 고침 뒤 localStorage를 가끔 잃는다. 배포처럼 HTTP로 띄운다
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', txt: 'text/plain; charset=utf-8' }
+let origin = ''
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[/\\]+/, '')
+  const file = join(SITE, path.endsWith('/') || path === '' ? path + 'index.html' : path)
+  if (!file.startsWith(SITE) || !existsSync(file) || !statSync(file).isFile()) return res.writeHead(404).end()
+  res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] ?? 'application/octet-stream' }).end(readFileSync(file))
+})
+const url = (path) => origin + '/' + path
+const templates = readdirSync(SITE + 'templates').filter((f) => /^\d{2}-.*\.html$/.test(f)).sort()
+
+let browser
+before(async () => {
+  await new Promise((done) => server.listen(0, '127.0.0.1', done))
+  origin = 'http://127.0.0.1:' + server.address().port
+  browser = await chromium.launch()
+})
+after(async () => {
+  await browser?.close()
+  server.close()
+})
+
+async function open(path, options = {}) {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 800 }, ...options })
+  const page = await context.newPage()
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await page.goto(url(path))
+  await page.waitForTimeout(500)
+  return { page, errors, close: () => context.close() }
+}
+
+const background = (page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
+const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+
+/** WCAG 대비: 본문 글자색과 배경색. */
+const contrast = (page) =>
+  page.evaluate(() => {
+    const lum = (rgb) => {
+      const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map((v) => {
+        const c = Number(v) / 255
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+      })
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b
+    }
+    const style = getComputedStyle(document.body)
+    const [a, b] = [lum(style.color), lum(style.backgroundColor)].sort((x, y) => y - x)
+    return (a + 0.05) / (b + 0.05)
+  })
+
+describe('home', () => {
+  it('follows the system theme, and the switch overrides and remembers it', async () => {
+    const light = await open('index.html', { colorScheme: 'light' })
+    const lightBg = await background(light.page)
+    assert.ok((await contrast(light.page)) >= 7)
+    await light.close()
+
+    const { page, errors, close } = await open('index.html', { colorScheme: 'dark' })
+    const darkBg = await background(page)
+    assert.notEqual(darkBg, lightBg)
+    assert.ok((await contrast(page)) >= 7)
+    const toggle = page.locator('#theme')
+    assert.equal(await toggle.getAttribute('aria-label'), 'Switch to light theme')
+    await toggle.click()
+    assert.equal(await background(page), lightBg)
+    assert.equal(await toggle.getAttribute('aria-label'), 'Switch to dark theme')
+    await page.reload()
+    assert.equal(await background(page), lightBg, 'the choice survives a reload')
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'light')
+    assert.deepEqual(errors, [])
+    await close()
+  })
+
+  it('draws its glass, opens the dialog and shows a toast', async () => {
+    const { page, errors, close } = await open('index.html')
+    const modes = await page.evaluate(() => [...document.querySelectorAll('[data-glass]')].filter((e) => e.offsetWidth > 0).map((e) => e.getAttribute('data-tobiglass')))
+    assert.ok(modes.length >= 8 && modes.every((m) => m === 'refract' || m === 'frost'), modes.join())
+    await page.locator('#open-dialog').click()
+    assert.equal(await page.evaluate(() => document.getElementById('dialog').shadowRoot.querySelector('dialog').open), true)
+    await page.keyboard.press('Escape')
+    await page.locator('#show-toast').click()
+    assert.equal(await page.evaluate(() => document.querySelector('tobi-toaster').shadowRoot.querySelectorAll('.toast').length), 1)
+    assert.deepEqual(errors, [])
+    await close()
+  })
+
+  it('fits a phone', async () => {
+    const { page, errors, close } = await open('index.html', { viewport: { width: 375, height: 800 } })
+    assert.ok((await overflow(page)) <= 0)
+    assert.deepEqual(errors, [])
+    await close()
+  })
+})
+
+describe('templates', () => {
+  it('there is at least one', () => assert.ok(templates.length >= 8))
+
+  for (const file of templates) {
+    it(`${file}: draws glass, fits a phone, and has both themes`, async () => {
+      const seen = {}
+      for (const colorScheme of ['light', 'dark']) {
+        const { page, errors, close } = await open('templates/' + file, { colorScheme, viewport: { width: 375, height: 760 } })
+        const modes = await page.evaluate(() => [...document.querySelectorAll('[data-glass]')].filter((e) => e.offsetWidth > 0).map((e) => e.getAttribute('data-tobiglass')))
+        assert.ok(modes.length > 0 && modes.every((m) => m === 'refract' || m === 'frost'), `${colorScheme}: ${modes.join()}`)
+        assert.ok((await overflow(page)) <= 0, `${colorScheme}: overflows a phone by ${await overflow(page)}px`)
+        seen[colorScheme] = await page.evaluate(() => getComputedStyle(document.body).color)
+        // 이름 없는 버튼·링크·입력이 없어야 한다
+        const unnamed = await page.evaluate(() =>
+          [...document.querySelectorAll('button,a[href],input,tobi-switch,tobi-slider,tobi-segmented,tobi-checkbox')]
+            .filter((el) => !(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.textContent.trim() || el.closest('label')?.textContent.trim()))
+            .map((el) => el.outerHTML.slice(0, 80)),
+        )
+        assert.deepEqual(unnamed, [], `${colorScheme}: controls without a name`)
+        assert.deepEqual(errors, [], colorScheme)
+        // data-theme 가 시스템 설정을 이긴다
+        const other = colorScheme === 'light' ? 'dark' : 'light'
+        await page.evaluate((t) => (document.documentElement.dataset.theme = t), other)
+        seen[colorScheme + '>' + other] = await page.evaluate(() => getComputedStyle(document.body).color)
+        await close()
+      }
+      assert.notEqual(seen.light, seen.dark, 'text colour must differ between themes')
+      assert.equal(seen['light>dark'], seen.dark)
+      assert.equal(seen['dark>light'], seen.light)
+    })
+  }
+
+  it('sign-in validates, names the problem and signs in', async () => {
+    const { page, close } = await open('templates/02-sign-in.html')
+    await page.locator('button[type=submit]').click()
+    assert.equal(await page.locator('input[name=email]').getAttribute('aria-invalid'), 'true')
+    assert.equal(await page.locator('#err').textContent(), 'Enter a valid email address.')
+    await page.locator('input[name=email]').fill('a@b.co')
+    await page.locator('input[name=password]').fill('longenough')
+    await page.locator('button[type=submit]').click()
+    assert.equal(await page.evaluate(() => document.querySelector('tobi-toaster').shadowRoot.querySelector('.title').textContent), 'Signed in')
+    await close()
+  })
+
+  it('pricing switches every price', async () => {
+    const { page, close } = await open('templates/03-pricing.html')
+    await page.locator('button[value=yearly]').click()
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('[data-monthly]')].map((e) => e.textContent)), ['$0', '$20', '$50'])
+    await close()
+  })
+
+  it('confirm deletes only after the dialog, and undo restores', async () => {
+    const { page, close } = await open('templates/07-confirm.html')
+    await page.locator('#delete').click()
+    await page.locator('[data-close=cancel]').click()
+    await page.waitForTimeout(150)
+    assert.equal(await page.locator('#file').isVisible(), true)
+    await page.locator('#delete').click()
+    await page.locator('[data-close=delete]').click()
+    // close 이벤트는 네이티브 dialog 처럼 다음 태스크에 온다
+    await page.locator('#file').waitFor({ state: 'hidden' })
+    await page.locator('tobi-toaster').getByRole('button', { name: 'Undo' }).click()
+    await page.locator('#file').waitFor({ state: 'visible' })
+    await close()
+  })
+})
+
+describe('gallery and API', () => {
+  it('lists every template, filters, and copies code and prompt', async () => {
+    const { page, errors, close } = await open('templates/index.html')
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    assert.equal(await page.locator('article:visible').count(), templates.length)
+    await page.locator('#q').fill('pricing')
+    assert.equal(await page.locator('article:visible').count(), 1)
+    assert.equal(await page.locator('#count').textContent(), '1 template')
+    await page.locator('#q').fill('zzzz')
+    assert.equal(await page.locator('#empty').isVisible(), true)
+    await page.locator('#q').fill('')
+    await page.locator('#cat button[value=Auth]').click()
+    assert.equal(await page.locator('article:visible').count(), 1)
+    const card = page.locator('article:visible')
+    await card.getByRole('button', { name: 'Copy code' }).click()
+    const code = await page.evaluate(() => navigator.clipboard.readText())
+    assert.match(code, /^<!-- tobiglass template 02 /)
+    assert.match(code, /<script src="https:\/\/tobilife\.github\.io\/tobiglass\/tobiglass\.global\.js"><\/script>/)
+    await card.getByRole('button', { name: 'Copy prompt' }).click()
+    const text = await page.evaluate(() => navigator.clipboard.readText())
+    assert.match(text, /^Port this tobiglass template into my project\./)
+    assert.ok(text.includes(code))
+    // file:// 에서는 iframe 이 다른 출처로 취급되어 autofocus 경고가 날 수 있다: 그 외의 오류는 없어야 한다
+    assert.deepEqual(errors.filter((e) => !e.includes('cross-origin subframe')), [])
+    await close()
+  })
+
+  it('the switch themes the gallery', async () => {
+    const { page, close } = await open('templates/index.html', { colorScheme: 'light' })
+    const before = await background(page)
+    await page.locator('#theme').click()
+    assert.notEqual(await background(page), before)
+    assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark')
+    await close()
+  })
+
+  it('the catalog, code files and llms.txt agree with the templates', () => {
+    const catalog = JSON.parse(readFileSync(SITE + 'api/v1/catalog.json', 'utf8'))
+    assert.equal(catalog.count, templates.length)
+    assert.deepEqual(catalog.templates.map((t) => `${t.id}-${t.slug}.html`), templates)
+    const llms = readFileSync(SITE + 'llms.txt', 'utf8')
+    for (const t of catalog.templates) {
+      assert.ok(readFileSync(SITE + `api/v1/t/${t.id}.html`, 'utf8').includes('<!doctype html>'))
+      assert.ok(readFileSync(SITE + `api/v1/t/${t.id}.prompt.txt`, 'utf8').includes(t.title))
+      assert.ok(llms.includes(`api/v1/t/${t.id}.html`))
+    }
+  })
+})

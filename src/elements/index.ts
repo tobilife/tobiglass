@@ -1,3 +1,6 @@
 export { TobiSwitch } from './switch'
 export { TobiSlider } from './slider'
 export { TobiSegmented } from './segmented'
+export { TobiCheckbox } from './checkbox'
+export { TobiDialog } from './dialog'
+export { TobiToaster, toast, type ToastFn, type ToastOptions, type ToastType } from './toast'

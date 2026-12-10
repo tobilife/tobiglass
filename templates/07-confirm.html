@@ -1,0 +1,71 @@
+<!-- @meta {"id": "07", "slug": "confirm", "title": "Confirm dialog", "category": "Feedback", "summary": "A destructive action behind a modal that names what will be lost, with undo offered in a toast.", "tags": ["dialog", "modal", "confirm", "toast", "undo"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confirm dialog</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.34),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#0a66ff,#3b9bff);--bg:linear-gradient(160deg,light-dark(#eef0f5,#0c0e15),light-dark(#f7eef0,#120a10))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .m1{fill:light-dark(#cbd6ff,#24316f)}.scene .m2{fill:light-dark(#ffcaca,#70202b)}.scene .m3{fill:light-dark(#d4efff,#0f3c54)}
+  .scene .s1{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.05))}.scene .s2{fill:light-dark(rgb(110 130 255/.22),rgb(120 140 255/.2))}.scene .s3{fill:light-dark(rgb(255 90 110/.3),rgb(255 90 110/.28))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:600 15px/1 inherit;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  main{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .file{width:min(420px,100%);padding:22px;border-radius:30px;display:grid;gap:16px}
+  .rowx{display:flex;align-items:center;gap:14px}
+  .icon{width:52px;height:52px;border-radius:14px;background:linear-gradient(135deg,#6d5efc,#22d3ee);flex:none}
+  .danger{color:#fff;--glass-tint:rgb(255 59 48/.82)}
+  tobi-dialog{color:#fff}
+  tobi-dialog h2{font-size:21px;letter-spacing:-.01em;margin-bottom:8px}
+  tobi-dialog p{color:rgb(255 255 255/.78)}
+  tobi-dialog .btn{color:#fff;--glass-tint:rgb(255 255 255/.14)}
+  tobi-dialog .btn.danger{--glass-tint:rgb(255 59 48/.85)}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+  [hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="1320" cy="760" rx="440" ry="300"/><ellipse class="m3" cx="1200" cy="160" rx="300" ry="220"/></g><g transform="rotate(24 800 500)"><rect class="s1" x="-500" y="-600" width="70" height="2400"/><rect class="s2" x="-310" y="-600" width="120" height="2400"/><rect class="s3" x="-120" y="-600" width="40" height="2400"/><rect class="s1" x="70" y="-600" width="70" height="2400"/><rect class="s2" x="260" y="-600" width="120" height="2400"/><rect class="s3" x="450" y="-600" width="40" height="2400"/><rect class="s1" x="640" y="-600" width="70" height="2400"/><rect class="s2" x="830" y="-600" width="120" height="2400"/><rect class="s3" x="1020" y="-600" width="40" height="2400"/><rect class="s1" x="1210" y="-600" width="70" height="2400"/><rect class="s2" x="1400" y="-600" width="120" height="2400"/><rect class="s3" x="1590" y="-600" width="40" height="2400"/><rect class="s1" x="1780" y="-600" width="70" height="2400"/><rect class="s2" x="1970" y="-600" width="120" height="2400"/><rect class="s3" x="2160" y="-600" width="40" height="2400"/><rect class="s1" x="2350" y="-600" width="70" height="2400"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="file glass" data-glass id="file">
+    <div class="rowx"><div class="icon" aria-hidden="true"></div><div><h1 style="font-size:18px">Q3 report.pdf</h1><p class="muted">2.4 MB · edited yesterday</p></div></div>
+    <button class="btn danger" data-glass data-glass-press id="delete">Delete file…</button>
+  </section>
+  <p class="muted" id="gone" hidden>The file was deleted.</p>
+</main>
+<tobi-dialog id="confirm" label="Delete Q3 report.pdf?">
+  <h2>Delete “Q3 report.pdf”?</h2>
+  <p>It will be removed for everyone it is shared with. You can undo this for a few seconds.</p>
+  <div class="actions">
+    <button class="btn" data-glass data-close="cancel">Cancel</button>
+    <button class="btn danger" data-glass data-close="delete">Delete</button>
+  </div>
+</tobi-dialog>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const dialog = document.getElementById('confirm'), file = document.getElementById('file'), gone = document.getElementById('gone')
+  const trigger = document.getElementById('delete')
+  trigger.addEventListener('click', () => dialog.show())
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue !== 'delete') return trigger.focus()
+    file.hidden = true
+    gone.hidden = false
+    TobiGlass.toast('File deleted', { duration: 6000, action: { label: 'Undo', onClick: () => { file.hidden = false; gone.hidden = true; trigger.focus() } } })
+  })
+</script>
+</body>
+</html>

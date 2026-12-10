@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tobiGlass templates</title>
+<meta name="description" content="Copy-ready liquid glass templates: take the code, or a prompt for your AI coding tool.">
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#111113,#f4f4f5);--soft:light-dark(#62626b,#a1a1aa);--tint:light-dark(#fff,#131316);--line:light-dark(#e6e6ea,#232327);--accent:light-dark(#0a66ff,#4da3ff);--bg:light-dark(#fafafa,#0a0a0b)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  body{margin:0;min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+  header,main{width:min(1180px,calc(100% - 32px));margin:0 auto}
+  header{padding:40px 0 20px;display:grid;gap:16px}
+  h1{margin:0;font-size:clamp(30px,5vw,48px);letter-spacing:-.03em;line-height:1.05}
+  p{margin:0}
+  .muted{color:var(--soft)}
+  a{color:var(--accent);font-weight:600}
+  .tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  input[type=search]{appearance:none;border:1px solid var(--line);background:var(--tint);font:inherit;color:var(--ink);height:42px;padding:0 16px;border-radius:12px;min-width:min(280px,100%);flex:1;max-width:360px}
+  input::placeholder{color:var(--soft)}
+  tobi-segmented{--segmented-bg:light-dark(#ececf0,#1c1c20);max-width:100%;overflow-x:auto}
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(0 0 0/.09),rgb(255 255 255/.14))}
+  .bar{display:flex;justify-content:space-between;align-items:center}
+  .icon-btn{appearance:none;border:1px solid var(--line);background:var(--tint);color:var(--ink);width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center;padding:0;font-size:19px;line-height:1}
+  tobi-segmented button{padding:8px 14px}
+  main{padding:8px 0 80px;display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))}
+  article{border-radius:20px;padding:14px;display:grid;gap:12px;align-content:start;background:var(--tint);border:1px solid var(--line)}
+  .frame{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:rgb(120 120 128/.15)}
+  /* 미리보기는 1000px 너비로 그려서 줄인다: 템플릿의 데스크톱 배치가 보인다 */
+  .frame iframe{position:absolute;inset:0 auto auto 0;width:1000px;height:750px;border:0;transform-origin:0 0;pointer-events:none}
+  h2{margin:0;font-size:18px;letter-spacing:-.01em}
+  .meta{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+  .cat{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .btn{appearance:none;font:600 14px/1 inherit;color:var(--ink);height:38px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  .btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .btn:active{scale:.97}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  #empty{grid-column:1/-1;text-align:center;padding:40px 0}
+  [hidden]{display:none!important}
+</style>
+<script>
+  try { const t = localStorage.getItem('tobiglass-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}
+</script>
+</head>
+<body>
+<header>
+  <div class="bar"><a href="../">← tobiGlass</a><button class="icon-btn" id="theme" type="button" aria-label="Switch theme">◐</button></div>
+  <h1>Templates</h1>
+  <p class="muted">Each one is a single HTML file. Take the code, or copy a prompt that tells your AI coding tool how to port it into your project.</p>
+  <div class="tools">
+    <input type="search" id="q" placeholder="Search templates" aria-label="Search templates">
+    <tobi-segmented id="cat" value="All" aria-label="Category"></tobi-segmented>
+  </div>
+  <p class="muted" id="count" aria-live="polite"></p>
+</header>
+<main id="grid"><p id="empty" class="muted" hidden>No template matches.</p></main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const DATA = /*__DATA__*/[]
+  const grid = document.getElementById('grid'), q = document.getElementById('q'), cat = document.getElementById('cat')
+  const el = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props)
+    node.append(...children)
+    return node
+  }
+
+  for (const name of ['All', ...new Set(DATA.map((t) => t.category))]) cat.append(el('button', { value: name, textContent: name }))
+
+  // 클립보드 권한이 없으면 (비보안 출처, 거부) 고르기-복사로 떨어진다
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      const area = el('textarea', { value: text })
+      area.style.cssText = 'position:fixed;opacity:0'
+      document.body.append(area)
+      area.select()
+      const ok = document.execCommand('copy')
+      area.remove()
+      return ok
+    }
+  }
+
+  const cards = DATA.map((t) => {
+    const frame = el('div', { className: 'frame' }, el('iframe', { src: t.file, title: t.title + ' preview', loading: 'lazy', tabIndex: -1 }))
+    frame.firstChild.setAttribute('aria-hidden', 'true')
+    const button = (label, what, cls = 'btn') => {
+      const b = el('button', { className: cls, type: 'button', textContent: label })
+      b.addEventListener('click', async () => {
+        const ok = await copy(t[what])
+        TobiGlass.toast[ok ? 'success' : 'error'](ok ? 'Copied' : 'Could not copy', { description: ok ? t.title + (what === 'prompt' ? ' prompt' : ' code') : 'Open the template and copy from there.' })
+      })
+      return b
+    }
+    const open = el('a', { className: 'btn', href: t.file, textContent: 'Open' })
+    const card = el('article', { id: t.id },
+      frame,
+      el('div', { className: 'meta' }, el('h2', { textContent: t.title }), el('span', { className: 'cat', textContent: t.category })),
+      el('p', { className: 'muted', textContent: t.summary }),
+      el('div', { className: 'actions' }, button('Copy prompt', 'prompt', 'btn primary'), button('Copy code', 'code'), open))
+    grid.append(card)
+    return { t, card, frame }
+  })
+
+  // 미리보기를 카드 너비에 맞춰 줄인다
+  const fit = new ResizeObserver((entries) => {
+    for (const entry of entries) entry.target.firstChild.style.transform = `scale(${entry.contentRect.width / 1000})`
+  })
+  cards.forEach((c) => fit.observe(c.frame))
+
+  function filter() {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean)
+    let shown = 0
+    for (const { t, card } of cards) {
+      const hay = [t.title, t.category, t.summary, ...t.tags].join(' ').toLowerCase()
+      const ok = (cat.value === 'All' || t.category === cat.value) && words.every((w) => hay.includes(w))
+      card.hidden = !ok
+      if (ok) shown++
+    }
+    document.getElementById('empty').hidden = shown > 0
+    document.getElementById('count').textContent = shown + (shown === 1 ? ' template' : ' templates')
+  }
+  q.addEventListener('input', filter)
+  cat.addEventListener('change', filter)
+  filter()
+  // 테마: 홈과 같은 키를 쓰고, 미리보기(iframe)에도 건넨다
+  const root = document.documentElement, themeBtn = document.getElementById('theme')
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches)
+  const pass = (frame) => {
+    try { if (root.dataset.theme) frame.contentDocument.documentElement.dataset.theme = root.dataset.theme } catch {}
+  }
+  const paintTheme = () => {
+    themeBtn.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme')
+    cards.forEach((c) => pass(c.frame.firstChild))
+  }
+  cards.forEach((c) => c.frame.firstChild.addEventListener('load', (e) => pass(e.target)))
+  themeBtn.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark'
+    try { localStorage.setItem('tobiglass-theme', root.dataset.theme) } catch {}
+    paintTheme()
+  })
+  paintTheme()
+  // #03 으로 오면 그 카드로
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
+</script>
+</body>
+</html>
