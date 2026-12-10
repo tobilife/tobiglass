@@ -35,7 +35,7 @@ Refraction is Chromium-only today because other engines do not draw SVG filters 
 npm install tobiglass
 ```
 
-Not published yet: build from this repository (`npm install && npm run build`) and use `dist/`.
+Not on npm yet. Until it is, clone this repository, run `npm install && npm run build`, and use `dist/`.
 
 ## Use
 
