@@ -1,4 +1,4 @@
-export { attachGlass, glassOf, DEFAULT_GLASS, type GlassHandle, type GlassMode, type GlassOptions } from './dom/glass'
+export { attachGlass, glassOf, setGlassBudget, glassBudget, DEFAULT_GLASS, type GlassHandle, type GlassMode, type GlassOptions } from './dom/glass'
 export { attachPress, DEFAULT_PRESS, type PressHandle, type PressOptions } from './dom/press'
 export { observeGlass } from './dom/auto'
 export { observeMotion } from './dom/motion'

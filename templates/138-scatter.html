@@ -1,0 +1,300 @@
+<!-- @meta {"id": "138", "slug": "scatter", "title": "Scatter plot", "category": "Data", "summary": "An SVG scatter plot of two groups told apart by shape, with a point readout for hover, focus and arrow keys, a trend-line switch and a data table.", "tags": ["scatter", "chart", "svg", "trend-line", "switch", "table", "accessible"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scatter plot</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#27102a,#fcf0f8);--soft:light-dark(rgb(39 16 42/.74),rgb(252 240 248/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(30 10 32/.46));--panel:light-dark(rgb(255 255 255/.8),rgb(27 10 30/.76));--line:light-dark(rgb(255 255 255/.78),rgb(255 205 235/.16));--rule:light-dark(rgb(39 16 42/.14),rgb(252 240 248/.15));--accent:light-dark(#9a1f69,#ff9ad0);--primary:#9a1f69;--bg:linear-gradient(155deg,light-dark(#f8e6f3,#1a0820),light-dark(#ffeadd,#200d08));--tipbg:light-dark(#27102a,#fcf0f8);--tipink:light-dark(#fff,#27102a);--a:light-dark(#b0206f,#ff86c3);--b:light-dark(#1b62ad,#7cb9ff)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 86%,transparent)}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+  .top>div:first-child{flex:1 1 420px;min-width:0}
+  .top p.muted{font-size:16.5px;max-width:58ch}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-content:start}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .fact{position:relative;border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;align-content:start;--glass-tint:var(--panel);--glass-blur:12;transition:box-shadow .25s}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact>span{font-size:13.5px}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  /* the pointer highlight sits on an overlay, so the glass tint stays */
+  .shine{position:relative}
+  .shine::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .shine:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px;max-height:340px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  details .tablewrap{margin-top:10px}
+  .plot{position:relative;min-width:0;border-radius:12px}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot text,.cht text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.title,.cht text.title{font-weight:600}
+  .plot .grid{stroke:var(--rule);stroke-width:1}
+  .plot .zero{stroke:light-dark(rgb(20 20 30/.5),rgb(245 245 255/.5));stroke-width:1}
+  .tip{position:absolute;top:0;left:0;z-index:1;pointer-events:none;padding:9px 12px;border-radius:12px;font-size:13px;background:var(--tipbg);color:var(--tipink);box-shadow:0 10px 24px -10px rgb(0 0 0/.5);display:grid;gap:2px;white-space:nowrap}
+  .tip[hidden]{display:none}
+  .tip b{font-size:15px;font-variant-numeric:tabular-nums}
+  .readout{font-size:14px;min-height:1.5em}
+  @media (max-width:680px){.facts{grid-template-columns:minmax(0,1fr);gap:14px}.btn{padding:0 18px}}
+  @media (prefers-reduced-motion:reduce){.btn,.fact,.shine::after,tbody tr,summary{transition:none}}
+  .scene .m1{fill:light-dark(#f6b8dc,#6a1450)}.scene .m2{fill:light-dark(#ffc9a6,#6b2a0c)}.scene .m3{fill:light-dark(#c6d4fb,#1a2a70)}
+  .scene .rib{fill:none;stroke:light-dark(#fbd9ea,#3c1238);stroke-width:90;stroke-linecap:round}
+  .scene .ribe{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(255 205 235/.22));stroke-width:2}
+  .scene .d1{fill:light-dark(#f7c3df,#5a1648)}.scene .d2{fill:light-dark(#ffd9c2,#5c260e)}.scene .d3{fill:light-dark(#d8e0fc,#1f2c6c)}
+  .scene .dd{stroke:light-dark(rgb(255 255 255/.95),rgb(255 205 235/.24));stroke-width:2}
+  .scene .ro{fill:none;stroke:light-dark(rgb(39 16 42/.22),rgb(252 240 248/.22));stroke-width:1.5}
+  .scene .px{stroke:light-dark(rgb(39 16 42/.22),rgb(252 240 248/.2));stroke-width:1.5}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:14px}
+  .legend li{display:inline-flex;align-items:center;gap:7px}
+  .legend svg{width:16px;height:16px;flex:none}
+  .sw{--switch-on:var(--primary);display:inline-flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+  .plot{touch-action:pan-y}
+  .plot svg{height:400px}
+  .plot .pa{fill:var(--a)}.plot .pb{fill:var(--b)}
+  .plot .p{stroke:light-dark(#fff,#1d0b20);stroke-width:1.5;opacity:.88;transition:opacity .2s}
+  .plot .ta{stroke:var(--a)}.plot .tb{stroke:var(--b);stroke-dasharray:8 5}
+  .plot .t{fill:none;stroke-width:2.5;stroke-linecap:round;transition:opacity .3s}
+  .plot .t.off{opacity:0}
+  .plot text.tl{font-weight:650;paint-order:stroke;stroke:light-dark(#fff,#1d0b20);stroke-width:4px;stroke-linejoin:round;transition:opacity .3s}
+  .plot text.tl.la{fill:var(--a)}.plot text.tl.lb{fill:var(--b)}
+  .plot text.tl.off{opacity:0}
+  .plot .halo{fill:none;stroke:var(--ink);stroke-width:2.5}
+  .plot .guide{stroke:light-dark(rgb(39 16 42/.45),rgb(252 240 248/.5));stroke-width:1;stroke-dasharray:3 3}
+  @media (max-width:640px){.plot svg{height:330px}}
+  @media (prefers-reduced-motion:reduce){.plot .p,.plot .t,.plot text.tl{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="760" rx="460" ry="300"/><ellipse class="m2" cx="1320" cy="220" rx="440" ry="300"/><ellipse class="m3" cx="1250" cy="900" rx="400" ry="200"/></g><path class="rib" d="M-80 960 1680 60"/><path class="ribe" d="M-80 1012 1680 112M-80 908 1680 8"/><path class="px" d="M140 150h24m-12-12v24M420 110h24m-12-12v24M700 170h24m-12-12v24M250 400h24m-12-12v24M560 380h24m-12-12v24M1400 520h24m-12-12v24M1120 640h24m-12-12v24M1480 820h24m-12-12v24M900 880h24m-12-12v24"/><circle class="d1 dd" cx="230" cy="700" r="74"/><circle class="d2 dd" cx="470" cy="640" r="38"/><circle class="d3 dd" cx="610" cy="760" r="22"/><circle class="d2 dd" cx="760" cy="470" r="56"/><circle class="d1 dd" cx="930" cy="560" r="26"/><circle class="d3 dd" cx="1060" cy="330" r="46"/><circle class="d1 dd" cx="1250" cy="380" r="30"/><circle class="d2 dd" cx="1370" cy="170" r="88"/><circle class="d3 dd" cx="1520" cy="300" r="20"/><circle class="d1 dd" cx="380" cy="880" r="18"/><circle class="ro" cx="230" cy="700" r="104"/><circle class="ro" cx="1370" cy="170" r="122"/><circle class="ro" cx="760" cy="470" r="80"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Pedal &amp; Parcel · dispatch review</p>
+      <h1>Distance against delivery time</h1>
+      <p class="muted">Thirty-six runs from the first week of December. Bikes win the short hops; past about four kilometres the vans pull ahead.</p>
+    </div>
+    <div class="acts">
+      <a class="btn" data-glass data-glass-press href="#data">See the runs</a>
+      <button class="btn primary" data-glass data-glass-press type="button" data-toast="Downloads runs-2026-12.csv" data-toast-description="36 rows: run, courier type, distance and time.">Export CSV</button>
+    </div>
+  </header>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="chart-title">
+    <div class="bar">
+      <h2 id="chart-title">Each mark is one delivery run</h2>
+      <div class="tools">
+        <ul class="legend" aria-label="Groups">
+          <li><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="var(--a)"/></svg>Bike, circle</li>
+          <li><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1 15 8 8 15 1 8z" fill="var(--b)"/></svg>Van, diamond</li>
+        </ul>
+        <label class="sw"><tobi-switch id="trend" checked></tobi-switch>Trend lines</label>
+      </div>
+    </div>
+    <div class="plot" id="plot" tabindex="0" role="group" aria-label="Scatter plot. Use the left and right arrow keys to read each run, from the shortest to the longest.">
+      <svg id="chart" role="img" aria-label="Scatter plot of delivery runs."></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <p class="readout muted" id="readout" aria-live="polite">Hover a mark, or focus the chart and press the arrow keys, to read a run.</p>
+    <details id="data">
+      <summary>Show the 36 runs as a table</summary>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="Delivery runs, data table">
+        <table>
+          <caption class="sr">Delivery runs by distance</caption>
+          <thead><tr><th scope="col">Run</th><th scope="col">Courier</th><th scope="col">Distance</th><th scope="col">Time</th><th scope="col">Pace</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </details>
+    <p class="src muted">Source: Pedal &amp; Parcel dispatch log, 1 to 7 December 2026. Trend lines are least-squares fits. Sample data.</p>
+  </section>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Bike pace</span><b id="f-a"></b><span class="muted" id="f-asub"></span></div>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Van pace</span><b id="f-b"></b><span class="muted" id="f-bsub"></span></div>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Break-even distance</span><b id="f-x"></b><span class="muted">where the two trend lines cross</span></div>
+  </div>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const fmt = (n) => n.toLocaleString('en-US')
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  // [km, minutes], sorted by distance
+  const GROUPS = [
+    { key: 'a', name: 'Bike', code: 'B', points: [[0.6,12],[1.5,13],[1.7,12],[2.6,16],[2.9,23],[3.2,24],[3.2,20],[5.1,33],[5.4,35],[5.4,33],[5.5,30],[5.7,36],[5.9,37],[6.3,36],[6.5,38],[7,46],[7.1,46],[7.1,45]] },
+    { key: 'b', name: 'Van', code: 'V', points: [[2.3,15],[6,27],[6.4,25],[6.4,26],[7,26],[7.2,26],[7.3,27],[8.3,34],[8.5,28],[9.1,34],[9.8,32],[10.1,36],[10.5,42],[11.3,44],[13.2,45],[13.7,44],[13.8,40],[14.2,47]] },
+  ]
+  const XMAX = 16, YMAX = 60
+  // 최소제곱 직선
+  for (const g of GROUPS) {
+    const n = g.points.length, sx = g.points.reduce((s, p) => s + p[0], 0), sy = g.points.reduce((s, p) => s + p[1], 0)
+    const sxy = g.points.reduce((s, p) => s + p[0] * p[1], 0), sxx = g.points.reduce((s, p) => s + p[0] * p[0], 0)
+    g.slope = (n * sxy - sx * sy) / (n * sxx - sx * sx)
+    g.base = (sy - g.slope * sx) / n
+  }
+  const RUNS = GROUPS.flatMap((g) => g.points.map((p, i) => ({ g, km: p[0], min: p[1], id: g.code + '-' + String(i + 1).padStart(2, '0') }))).sort((p, q) => p.km - q.km)
+  const svg = byId('chart'), plot = byId('plot'), tip = byId('tip'), trend = byId('trend'), readout = byId('readout')
+  const pace = (r) => (r.min / r.km).toFixed(1) + ' min/km'
+  let at = -1, geo = null
+  function shape(r, x, y, size) {
+    return r.g.key === 'a'
+      ? el('circle', { class: 'p pa', cx: x, cy: y, r: size })
+      : el('path', { class: 'p pb', d: 'M' + x + ' ' + (y - size - 1.5) + 'l' + (size + 1.5) + ' ' + (size + 1.5) + 'l-' + (size + 1.5) + ' ' + (size + 1.5) + 'l-' + (size + 1.5) + ' -' + (size + 1.5) + 'z' })
+  }
+  function draw() {
+    const W = Math.max(280, plot.clientWidth), H = svg.clientHeight || 400
+    const left = 44, right = 16, top = 30, bottom = 50
+    const pw = W - left - right, ph = H - top - bottom
+    const x = (km) => left + (km / XMAX) * pw, y = (m) => top + ph - (m / YMAX) * ph
+    geo = { W, x, y }
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.replaceChildren(el('text', { class: 'title', x: 0, y: 12 }, 'Delivery time (minutes)'))
+    for (let t = 0; t <= YMAX; t += 15) {
+      svg.append(el('line', { class: t ? 'grid' : 'zero', x1: left, x2: W - right, y1: y(t), y2: y(t) }))
+      svg.append(el('text', { x: left - 8, y: y(t) + 4, 'text-anchor': 'end' }, t))
+    }
+    for (let t = 0; t <= XMAX; t += 4) {
+      if (t) svg.append(el('line', { class: 'grid', x1: x(t), x2: x(t), y1: top, y2: y(0) }))
+      svg.append(el('text', { x: x(t), y: y(0) + 20, 'text-anchor': 'middle' }, t))
+    }
+    svg.append(el('line', { class: 'zero', x1: left, x2: left, y1: top, y2: y(0) }))
+    svg.append(el('text', { class: 'title', x: left + pw / 2, y: H - 4, 'text-anchor': 'middle' }, 'Route distance (km)'))
+    const off = trend.checked ? '' : ' off'
+    for (const g of GROUPS) {
+      const x0 = g.points[0][0], x1 = g.points[g.points.length - 1][0], yEnd = g.base + g.slope * x1
+      svg.append(el('line', { class: 't t' + g.key + off, x1: x(x0), y1: y(g.base + g.slope * x0), x2: x(x1), y2: y(yEnd) }))
+    }
+    for (const r of RUNS) svg.append(shape(r, +x(r.km).toFixed(1), +y(r.min).toFixed(1), W < 480 ? 4.5 : 5.5))
+    // 이름표는 점 위에 그린다
+    for (const g of GROUPS) {
+      const x1 = g.points[g.points.length - 1][0]
+      svg.append(el('text', { class: 'tl l' + g.key + off, x: x(x1) - 16, y: y(g.base + g.slope * x1) - 22, 'text-anchor': 'end' }, g.name + ' trend'))
+    }
+    svg.append(el('line', { class: 'guide', id: 'gx', visibility: 'hidden' }), el('line', { class: 'guide', id: 'gy', visibility: 'hidden' }), el('circle', { class: 'halo', id: 'halo', r: 11, visibility: 'hidden' }))
+    svg.setAttribute('aria-label', 'Scatter plot of 36 delivery runs: route distance from 0 to 16 km across, delivery time from 0 to 60 minutes up. ' +
+      GROUPS.map((g) => g.name + ' runs (' + (g.key === 'a' ? 'circles' : 'diamonds') + ') take about ' + g.slope.toFixed(1) + ' more minutes per extra km').join('; ') +
+      '. Every run is listed in the table below the chart.')
+    if (at >= 0) point(at, false)
+  }
+  function point(i, speak) {
+    at = Math.max(0, Math.min(RUNS.length - 1, i))
+    const r = RUNS[at], cx = geo.x(r.km), cy = geo.y(r.min), halo = byId('halo'), gx = byId('gx'), gy = byId('gy')
+    halo.setAttribute('cx', cx); halo.setAttribute('cy', cy); halo.setAttribute('visibility', 'visible')
+    gx.setAttribute('x1', cx); gx.setAttribute('x2', cx); gx.setAttribute('y1', cy + 11); gx.setAttribute('y2', geo.y(0)); gx.setAttribute('visibility', 'visible')
+    gy.setAttribute('x1', geo.x(0)); gy.setAttribute('x2', cx - 11); gy.setAttribute('y1', cy); gy.setAttribute('y2', cy); gy.setAttribute('visibility', 'visible')
+    tip.replaceChildren(tag('span', '', r.g.name + ' run ' + r.id), tag('b', '', r.km + ' km in ' + r.min + ' min'))
+    tip.hidden = false
+    tip.style.left = Math.min(geo.W - tip.offsetWidth, Math.max(0, cx - tip.offsetWidth / 2)) + 'px'
+    tip.style.top = (cy > 110 ? cy - tip.offsetHeight - 18 : cy + 20) + 'px'
+    if (speak !== false) readout.textContent = r.g.name + ' run ' + r.id + ': ' + r.km + ' km in ' + r.min + ' minutes, ' + pace(r) + '. Run ' + (at + 1) + ' of ' + RUNS.length + ' by distance.'
+  }
+  function clear() {
+    at = -1
+    tip.hidden = true
+    for (const id of ['halo', 'gx', 'gy']) byId(id).setAttribute('visibility', 'hidden')
+  }
+  plot.addEventListener('pointermove', (e) => {
+    const box = plot.getBoundingClientRect(), px = e.clientX - box.left, py = e.clientY - box.top
+    let best = -1, far = 26 * 26
+    RUNS.forEach((r, i) => {
+      const d = (geo.x(r.km) - px) ** 2 + (geo.y(r.min) - py) ** 2
+      if (d < far) { far = d; best = i }
+    })
+    if (best < 0) clear()
+    else if (best !== at) point(best)
+  })
+  plot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clear() })
+  plot.addEventListener('keydown', (e) => {
+    const move = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key]
+    if (move) point(at < 0 ? (move > 0 ? 0 : RUNS.length - 1) : at + move)
+    else if (e.key === 'Home') point(0)
+    else if (e.key === 'End') point(RUNS.length - 1)
+    else if (e.key === 'Escape') clear()
+    else return
+    e.preventDefault()
+  })
+  plot.addEventListener('blur', clear)
+  trend.addEventListener('change', () => {
+    for (const node of svg.querySelectorAll('.t,.tl')) node.classList.toggle('off', !trend.checked)
+    readout.textContent = trend.checked ? 'Trend lines shown: bike solid, van dashed.' : 'Trend lines hidden.'
+  })
+  byId('rows').replaceChildren(...RUNS.map((r) => {
+    const row = tag('tr'), head = tag('th', '', r.id)
+    head.scope = 'row'
+    row.append(head, tag('td', '', r.g.name), tag('td', '', r.km + ' km'), tag('td', '', r.min + ' min'), tag('td', '', pace(r)))
+    return row
+  }))
+  const [A, B] = GROUPS
+  fig('f-a', A.slope.toFixed(1) + ' min/km')
+  byId('f-asub').textContent = 'plus ' + A.base.toFixed(0) + ' min to lock up and hand over'
+  fig('f-b', B.slope.toFixed(1) + ' min/km')
+  byId('f-bsub').textContent = 'plus ' + B.base.toFixed(0) + ' min to park and unload'
+  fig('f-x', ((B.base - A.base) / (A.slope - B.slope)).toFixed(1) + ' km')
+  // 표로 가는 링크는 접힌 표를 연다
+  document.querySelector('a[href="#data"]').addEventListener('click', () => { byId('data').open = true })
+  new ResizeObserver(draw).observe(plot)
+  draw()
+</script>
+</body>
+</html>

@@ -56,6 +56,11 @@ export interface GlassHandle {
   readonly element: HTMLElement
   /** 지금 그리고 있는 방식. */
   readonly mode: 'refract' | 'frost' | 'off'
+  /**
+   * 지금 상태가 다 그려지면 풀린다. 큰 면의 굴절 맵은 메인 스레드 밖에서 인코딩되므로
+   * 붙인 직후에는 굴절 없이 흐림·색만 걸려 있다가 맵이 오면 굴절이 더해진다.
+   */
+  readonly ready: Promise<void>
   /** 옵션을 바꾸고 다시 그린다. */
   update(options?: Partial<GlassOptions>): void
   /** CSS(크기, 반경, `--glass-*`)를 다시 읽고 그린다. */
@@ -137,6 +142,17 @@ class Glass implements GlassHandle {
   private key = ''
   private queued = false
   private dead = false
+  /** 화면 가까이(위아래 한 화면 안)에 있는지. null이면 관찰 결과가 아직 없다. */
+  near: boolean | null = null
+  /** 마지막으로 잰 면적 (CSS px²)과 그때 화면 가까이였는지. 예산을 나눌 때 쓴다. */
+  area = 0
+  nearNow = false
+  /** 예산 안에 들었는지. 들지 못하면 틴트만 남고 필터는 걸지 않는다. */
+  granted = true
+  /** 아직 인코딩 중인 맵 수. */
+  private waiting = 0
+  private settle: (() => void) | null = null
+  private readyPromise: Promise<void> = Promise.resolve()
   private saved: { backdrop: string; webkit: string; hadAttr: boolean }
 
   constructor(element: HTMLElement, options: Partial<GlassOptions>) {
@@ -149,7 +165,34 @@ class Glass implements GlassHandle {
       hadAttr: element.hasAttribute('data-tobiglass'),
     }
     observer()?.observe(element, { box: 'border-box' })
-    this.render()
+    viewport()?.observe(element)
+    live.add(this)
+    watchFrames()
+    // 여러 개를 한꺼번에 붙이는 중이면 모아서 그린다 (읽기 전부, 그다음 쓰기 전부)
+    if (gathering) gathering.add(this)
+    else this.render()
+  }
+
+  get ready(): Promise<void> {
+    return this.readyPromise
+  }
+
+  /** 인코딩 중인 맵을 기다린다. 오면 다시 그린다 (그사이 모양이 바뀌었으면 새 맵을 쓴다). */
+  private wait(job: Promise<string>): void {
+    if (this.waiting++ === 0) this.readyPromise = new Promise((done) => (this.settle = done))
+    job.then(
+      () => this.arrived(),
+      () => this.arrived(),
+    )
+  }
+
+  private arrived(): void {
+    this.key = ''
+    if (!this.dead) this.refresh()
+    if (--this.waiting === 0) {
+      this.settle?.()
+      this.settle = null
+    }
   }
 
   update(options?: Partial<GlassOptions>): void {
@@ -160,11 +203,14 @@ class Glass implements GlassHandle {
   refresh(): void {
     if (this.dead || this.queued) return
     this.queued = true
-    // 한 프레임에 여러 번 불려도 한 번만 그린다
-    queueMicrotask(() => {
-      this.queued = false
-      if (!this.dead) this.render()
-    })
+    // 한 프레임에 여러 번 불려도 한 번만 그린다. 다른 유리와 함께 모아서 그린다
+    queued.add(this)
+    if (queued.size === 1) queueMicrotask(flushQueued)
+  }
+
+  /** 다음 일괄 그리기에서 빠지거나 그려졌음을 표시한다. */
+  unqueue(): void {
+    this.queued = false
   }
 
   private clear(): void {
@@ -178,28 +224,52 @@ class Glass implements GlassHandle {
     if (this.saved.webkit) s.setProperty('-webkit-backdrop-filter', this.saved.webkit)
     else s.removeProperty('-webkit-backdrop-filter')
     if (!this.saved.hadAttr) this.element.removeAttribute('data-tobiglass')
+    this.element.removeAttribute('data-tobiglass-idle')
     this.mode = 'off'
   }
 
-  private render(): void {
+  render(): void {
+    if (!this.dead) this.apply(this.measure())
+  }
+
+  /** 읽기만 한다: 여러 유리를 그릴 때 읽기를 먼저 다 해야 레이아웃을 한 번만 계산한다. */
+  measure(): Measured | null {
+    if (this.dead) return null
     const element = this.element
-    if (!element.isConnected) return
+    if (!element.isConnected) return null
     const width = element.offsetWidth
     const height = element.offsetHeight
     const style = getComputedStyle(element)
     const o = sanitize({ ...DEFAULT_GLASS, ...readCss(style), ...this.options })
+    const radii = width >= 1 && height >= 1 ? radiiOf(style, width, height) : ([0, 0, 0, 0] as Radii)
+    const root = element.getRootNode() as GlassRoot
+    // 화면에서 멀면 굴절을 내려놓는다: backdrop-filter는 요소마다 GPU 렌더 패스를 하나씩 쓴다
+    const near = this.near ?? isNear(element)
+    // GPU는 보이는 부분만 처리한다: 화면보다 큰 면도 화면 하나만큼만 센다
+    this.area = o.mode === 'off' ? 0 : Math.min(width * height, typeof innerWidth === 'number' ? innerWidth * innerHeight : Infinity)
+    this.nearNow = near
+    return { width, height, o, radii, root, near }
+  }
+
+  /** 쓰기만 한다. */
+  apply(m: Measured | null): void {
+    if (!m || this.dead) return
+    const element = this.element
+    const { width, height, o, root } = m
+    // 화면 가까이 있고 예산 안에 든 것만 필터를 건다
+    const near = m.near && this.granted
     if (o.mode === 'off' || width < 1 || height < 1) {
       if (this.mode !== 'off') this.clear()
       return
     }
     const refract = o.mode === 'refract' || (o.mode === 'auto' && supportsRefraction())
-    const shape: Shape = { width, height, radii: radiiOf(style, width, height) }
+    const shape: Shape = { width, height, radii: m.radii }
     const shapeKey = `${width}x${height}:${shape.radii.map((r) => round(r, 1)).join(',')}`
     const opticsKey = `${round(o.bevel)}:${round(o.depth)}:${round(o.ior, 3)}:${o.profile}`
     const key = [refract ? 'r' : 'f', shapeKey, opticsKey, o.blur, o.saturate, o.brightness, o.dispersion, o.specular, o.light, o.fallbackBlur].join('|')
-    const root = element.getRootNode() as GlassRoot
-    if (key === this.key && root === this.root) return
-    this.key = key
+    const fullKey = (near ? 'n|' : 'x|') + key
+    if (fullKey === this.key && root === this.root) return
+    this.key = fullKey
 
     if (root !== this.root) {
       // 다른 루트로 옮겨졌다: 필터는 url(#id)를 같은 트리에서만 찾는다
@@ -209,8 +279,23 @@ class Glass implements GlassHandle {
     }
     ensureStyles(root)
 
-    // 테두리 빛: 모든 엔진에서 같다
     const s = element.style
+    if (near) element.removeAttribute('data-tobiglass-idle')
+    else element.setAttribute('data-tobiglass-idle', m.near ? 'budget' : 'far')
+    if (!near) {
+      // 틴트·그림자·속성은 그대로 두고 비싼 것만 뗀다: 다가오면 다시 붙는다
+      this.lease?.release()
+      this.lease = null
+      if (this.saved.backdrop) s.setProperty('backdrop-filter', this.saved.backdrop)
+      else s.removeProperty('backdrop-filter')
+      if (this.saved.webkit) s.setProperty('-webkit-backdrop-filter', this.saved.webkit)
+      else s.removeProperty('-webkit-backdrop-filter')
+      this.mode = refract ? 'refract' : 'frost'
+      element.setAttribute('data-tobiglass', this.mode)
+      return
+    }
+
+    // 테두리 빛: 모든 엔진에서 같다
     if (o.specular > 0) {
       // 선이 또렷하도록 기기 화소에 맞추되, 큰 면에서는 예산 안으로 낮춘다
       const dpr = clamp(Math.ceil(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), 1, 2)
@@ -218,7 +303,8 @@ class Glass implements GlassHandle {
       const url = rasterUrl(`s|${shapeKey}|${o.specular}|${o.light}|${res}`, () =>
         buildSpecularMap(shape, { angle: o.light, intensity: o.specular, width: 1.5 }, res),
       )
-      s.setProperty('--tobiglass-specular', url ? `url("${url}")` : 'none')
+      if (typeof url === 'string') s.setProperty('--tobiglass-specular', url ? `url("${url}")` : 'none')
+      else this.wait(url)
     } else s.removeProperty('--tobiglass-specular')
 
     const tail = `saturate(${o.saturate}) brightness(${o.brightness})`
@@ -229,7 +315,10 @@ class Glass implements GlassHandle {
       const mapKey = `d|${shapeKey}|${opticsKey}|${round(resolution, 3)}`
       // scale은 곡선만으로 정해진다: 맵이 캐시에서 나와도 다시 그릴 필요가 없다
       const scale = scaleOf(shape, o)
-      const href = scale > 0 ? rasterUrl(mapKey, () => buildDisplacementMap(shape, o, resolution)) : ''
+      const made = scale > 0 ? rasterUrl(mapKey, () => buildDisplacementMap(shape, o, resolution)) : ''
+      // 맵이 아직 인코딩 중이면 굴절 없이 흐림·색만 먼저 건다
+      const href = typeof made === 'string' ? made : ''
+      if (typeof made !== 'string') this.wait(made)
       if (href && scale > 0) {
         this.lease = acquireFilter(root, { key: `${mapKey}|${o.dispersion}`, width, height, href, scale, dispersion: o.dispersion })
         chain = `${o.blur > 0 ? `blur(${o.blur}px) ` : ''}url(#${this.lease.id}) ${tail}`
@@ -253,7 +342,10 @@ class Glass implements GlassHandle {
     if (this.dead) return
     this.dead = true
     observer()?.unobserve(this.element)
+    viewport()?.unobserve(this.element)
     instances.delete(this.element)
+    live.delete(this)
+    allocateSoon()
     this.clear()
   }
 }
@@ -265,8 +357,171 @@ function scaleOf(shape: Shape, o: GlassOptions): number {
   return max > 1e-4 ? (max * 255) / 127 : 0
 }
 
+interface Measured {
+  width: number
+  height: number
+  o: GlassOptions
+  radii: Radii
+  root: GlassRoot
+  near: boolean
+}
+
+/** 모아서 그리기: 모든 유리를 먼저 읽고, 그다음 모두 쓴다. 번갈아 하면 유리마다 레이아웃을 다시 계산한다. */
+function flush(list: Iterable<Glass>): void {
+  const measured: [Glass, Measured | null][] = []
+  for (const glass of list) measured.push([glass, glass.measure()])
+  // 새로 잰 면적으로 예산을 다시 나눈다. 바뀐 다른 유리는 다음 일괄 그리기에서 따라온다
+  allocate(new Set(measured.map(([g]) => g)))
+  for (const [glass, m] of measured) glass.apply(m)
+}
+
+// ── 예산: 화면에 동시에 걸리는 필터 면적의 상한 ─────────────────────────────────────
+// backdrop-filter는 요소마다 GPU 렌더 패스를 쓰고, 비용은 면적에 비례한다. 화면 하나에
+// 유리가 아주 많으면 GPU가 프레임을 놓치거나 메모리가 모자라 화면이 검게 비기도 한다.
+// 그래서 가까이 있는 유리의 면적 합에 상한을 두고, 넘치는 것은 틴트만 남긴다 (작은 것부터 채운다:
+// 버튼·칩은 싸고 많으며 누를 때 굴절이 가장 잘 보인다). 프레임이 늦으면 상한을 낮추고, 여유가 생기면 되돌린다.
+
+const live = new Set<Glass>()
+const BASE_BUDGET = 1.5
+let budget = BASE_BUDGET
+let ceiling = BASE_BUDGET
+let adaptive = true
+
+function allocate(skip?: Set<Glass>): void {
+  const limit = budget * (typeof innerWidth === 'number' ? innerWidth * innerHeight : 1e12)
+  const near = [...live].filter((g) => g.nearNow && g.area > 0).sort((a, b) => a.area - b.area)
+  let used = 0
+  const changed: Glass[] = []
+  for (const glass of near) {
+    const fits = used + glass.area <= limit
+    if (fits) used += glass.area
+    if (fits !== glass.granted) {
+      glass.granted = fits
+      if (!skip?.has(glass)) changed.push(glass)
+    }
+  }
+  // 멀어진 것은 다음에 가까워질 때를 위해 자격을 돌려준다 (그때 다시 나눈다)
+  for (const glass of live) if (!glass.nearNow && !glass.granted) glass.granted = true
+  for (const glass of changed) glass.refresh()
+}
+
+let allocating = false
+function allocateSoon(): void {
+  if (allocating) return
+  allocating = true
+  queueMicrotask(() => {
+    allocating = false
+    allocate()
+  })
+}
+
+/**
+ * 화면에 동시에 필터를 걸 유리 면적의 상한을 화면 넓이의 배수로 정한다 (기본 1.5).
+ * `adaptive`(기본 켜짐)면 프레임이 늦을 때 이 값 아래로 낮췄다가 여유가 생기면 되돌린다.
+ * 넘치는 유리는 틴트·그림자만 남고 `data-tobiglass-idle="budget"`이 붙는다.
+ */
+export function setGlassBudget(viewports: number, options: { adaptive?: boolean } = {}): void {
+  ceiling = budget = Math.max(0, viewports)
+  if (options.adaptive !== undefined) adaptive = options.adaptive
+  allocate()
+}
+
+/** 지금 쓰는 상한 (화면 넓이의 배수). */
+export const glassBudget = (): number => budget
+
+// 프레임 간격을 잠깐씩 잰다: 늘 돌리면 그 자체가 비용이므로 스크롤·로드 직후 1초만
+let sampling = false
+let watching = false
+function watchFrames(): void {
+  if (watching || typeof requestAnimationFrame !== 'function' || typeof addEventListener !== 'function') return
+  watching = true
+  addEventListener('scroll', sample, { passive: true, capture: true })
+  addEventListener('resize', allocateSoon, { passive: true })
+  sample()
+}
+
+function sample(): void {
+  if (sampling || !adaptive) return
+  sampling = true
+  const gaps: number[] = []
+  let last = 0
+  const step = (now: number) => {
+    // 숨은 탭이나 긴 멈춤은 렌더링 비용이 아니다
+    if (last && now - last < 120) gaps.push(now - last)
+    last = now
+    if (gaps.length < 45) return void requestAnimationFrame(step)
+    sampling = false
+    gaps.sort((a, b) => a - b)
+    const typical = gaps[Math.floor(gaps.length * 0.6)] ?? 16
+    const next = typical > 22 ? Math.max(0.25, budget * 0.7) : typical < 18 ? Math.min(ceiling, budget * 1.15) : budget
+    if (Math.abs(next - budget) > 1e-3) {
+      budget = next
+      allocate()
+    }
+  }
+  requestAnimationFrame(step)
+}
+
+const queued = new Set<Glass>()
+function flushQueued(): void {
+  const list = [...queued]
+  queued.clear()
+  for (const glass of list) glass.unqueue()
+  flush(list)
+}
+
+let gathering: Set<Glass> | null = null
+
+/**
+ * 안에서 붙이는 유리를 모아 한 번에 그린다 (자동 부착, 요소 여러 개). 안에서 붙인 핸들은
+ * 함수가 끝날 때 그려져 있다.
+ */
+export function batchGlass(run: () => void): void {
+  if (gathering) return run()
+  const list = new Set<Glass>()
+  gathering = list
+  try {
+    run()
+  } finally {
+    gathering = null
+    flush(list)
+  }
+}
+
 const instances = new WeakMap<HTMLElement, Glass>()
 let resize: ResizeObserver | null | undefined
+let seen: IntersectionObserver | null | undefined
+
+/** 위아래·좌우로 한 화면만큼 넓힌 영역. 그 안에 들어오기 전에 굴절을 준비한다. */
+const MARGIN = '100%'
+
+function isNear(element: HTMLElement): boolean {
+  if (typeof innerHeight !== 'number') return true
+  const r = element.getBoundingClientRect()
+  const h = innerHeight
+  const w = innerWidth
+  return r.bottom >= -h && r.top <= 2 * h && r.right >= -w && r.left <= 2 * w
+}
+
+function viewport(): IntersectionObserver | null {
+  if (seen !== undefined) return seen
+  seen =
+    typeof IntersectionObserver === 'function'
+      ? new IntersectionObserver(
+          (entries) => {
+            for (const entry of entries) {
+              const glass = instances.get(entry.target as HTMLElement)
+              if (!glass || glass.near === entry.isIntersecting) continue
+              glass.near = entry.isIntersecting
+              glass.nearNow = entry.isIntersecting
+              glass.refresh()
+            }
+          },
+          { rootMargin: MARGIN },
+        )
+      : null
+  return seen
+}
 
 function observer(): ResizeObserver | null {
   if (resize !== undefined) return resize
@@ -286,7 +541,7 @@ function observer(): ResizeObserver | null {
  */
 export function attachGlass(element: HTMLElement, options: Partial<GlassOptions> = {}): GlassHandle {
   if (typeof document === 'undefined' || !element) {
-    return { element, mode: 'off', update() {}, refresh() {}, destroy() {} }
+    return { element, mode: 'off', ready: Promise.resolve(), update() {}, refresh() {}, destroy() {} }
   }
   const existing = instances.get(element)
   if (existing) {

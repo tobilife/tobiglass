@@ -1,0 +1,341 @@
+<!-- @meta {"id": "140", "slug": "gantt", "title": "Gantt chart", "category": "Data", "summary": "A project plan as an SVG gantt chart: task bars with progress, milestones, a today line, week or month zoom, and a details card for the selected task.", "tags": ["gantt", "chart", "svg", "timeline", "project", "segmented", "accessible"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gantt chart</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2b1a10,#fdf4ea);--soft:light-dark(rgb(43 26 16/.75),rgb(253 244 234/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(34 18 8/.46));--panel:light-dark(rgb(255 255 255/.8),rgb(30 17 9/.78));--line:light-dark(rgb(255 255 255/.78),rgb(255 225 195/.16));--rule:light-dark(rgb(43 26 16/.14),rgb(253 244 234/.15));--accent:light-dark(#a8431a,#ffab7d);--primary:#a8431a;--bg:linear-gradient(160deg,light-dark(#fbeede,#1c0f07),light-dark(#f0ead9,#141208));--tipbg:light-dark(#2b1a10,#fdf4ea);--tipink:light-dark(#fff,#2b1a10);--bar:light-dark(#c4582a,#e88a5a);--rest:light-dark(#efc5ae,#5c2f1a);--today:light-dark(#1d5f8f,#86c8f5)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 86%,transparent)}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1060px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+  .top>div:first-child{flex:1 1 420px;min-width:0}
+  .top p.muted{font-size:16.5px;max-width:58ch}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-content:start}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .fact{position:relative;border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;align-content:start;--glass-tint:var(--panel);--glass-blur:12;transition:box-shadow .25s}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact>span{font-size:13.5px}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  /* the pointer highlight sits on an overlay, so the glass tint stays */
+  .shine{position:relative}
+  .shine::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .shine:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px;max-height:340px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  details .tablewrap{margin-top:10px}
+  .plot{position:relative;min-width:0;border-radius:12px}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot text,.cht text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.title,.cht text.title{font-weight:600}
+  .plot .grid{stroke:var(--rule);stroke-width:1}
+  .plot .zero{stroke:light-dark(rgb(20 20 30/.5),rgb(245 245 255/.5));stroke-width:1}
+  .tip{position:absolute;top:0;left:0;z-index:1;pointer-events:none;padding:9px 12px;border-radius:12px;font-size:13px;background:var(--tipbg);color:var(--tipink);box-shadow:0 10px 24px -10px rgb(0 0 0/.5);display:grid;gap:2px;white-space:nowrap}
+  .tip[hidden]{display:none}
+  .tip b{font-size:15px;font-variant-numeric:tabular-nums}
+  .readout{font-size:14px;min-height:1.5em}
+  @media (max-width:680px){.facts{grid-template-columns:minmax(0,1fr);gap:14px}.btn{padding:0 18px}}
+  @media (prefers-reduced-motion:reduce){.btn,.fact,.shine::after,tbody tr,summary{transition:none}}
+  .scene .m1{fill:light-dark(#ffcfa4,#6e3410)}.scene .m2{fill:light-dark(#f3e2a8,#544408)}.scene .m3{fill:light-dark(#f8c4b8,#5c1d16)}
+  .scene .pill{stroke:light-dark(rgb(255 255 255/.95),rgb(255 225 195/.22));stroke-width:2}
+  .scene .p1{fill:light-dark(#fbd9bd,#4a2410)}.scene .p2{fill:light-dark(#f6e7b9,#3c3208)}.scene .p3{fill:light-dark(#f9d0c6,#4a1a14)}.scene .p4{fill:light-dark(#fff6ea,#261509)}
+  .scene .col{stroke:light-dark(rgb(43 26 16/.12),rgb(253 244 234/.1));stroke-width:1.5}
+  .scene .now{stroke:light-dark(#2a6f9f,#7fc0ec);stroke-width:3;stroke-dasharray:10 8}
+  .scene .dia{fill:light-dark(#2a6f9f,#7fc0ec)}
+  .gantt{display:grid;grid-template-columns:minmax(120px,210px) minmax(0,1fr);border-radius:16px;box-shadow:inset 0 0 0 1px var(--rule);overflow:hidden}
+  .names{list-style:none;margin:0;padding:44px 0 0;border-right:1px solid var(--rule);min-width:0}
+  .names li{height:42px;border-top:1px solid var(--rule)}
+  .names button{appearance:none;border:0;background:none;font:inherit;color:var(--ink);width:100%;height:100%;padding:0 12px;text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:550;transition:background-color .2s,color .2s}
+  .names button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .names button:hover{background-color:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .names button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:700}
+  .names button:focus-visible{outline-offset:-3px}
+  .names i{flex:none;width:9px;height:9px;border-radius:2px;background:var(--bar)}
+  .names i.ms{rotate:45deg;background:var(--ink)}
+  .lane{overflow-x:auto;min-width:0}
+  .lane svg{display:block}
+  .cht .wk{stroke:var(--rule);stroke-width:1}
+  .cht .rowline{stroke:var(--rule);stroke-width:1}
+  .cht .sel{fill:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .cht .rest{fill:var(--rest)}
+  .cht .done{fill:var(--bar)}
+  .cht .bar{cursor:pointer}
+  .cht .bar .frame{fill:none;stroke:transparent;stroke-width:2;transition:stroke .2s}
+  .cht .bar:hover .frame,.cht .bar.on .frame{stroke:var(--ink)}
+  .cht .ms{fill:var(--ink)}
+  .cht .today{stroke:var(--today);stroke-width:2;stroke-dasharray:5 4}
+  .cht .todaytag{fill:var(--today)}
+  .cht text.tt{fill:light-dark(#fff,#0c1c28);font-weight:700;font-size:11px}
+  .cht text.pc{fill:var(--ink);font-weight:600;font-size:11.5px}
+  .lower{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr);gap:22px}
+  .detail{border-radius:28px;padding:22px 24px;display:grid;gap:12px;align-content:start;min-width:0;--glass-tint:var(--panel);--glass-blur:14}
+  .detail h2{font-size:22px;letter-spacing:-.02em;line-height:1.15}
+  .detail .kind{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .detail dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 18px;font-size:14.5px}
+  .detail dt{color:var(--soft)}
+  .detail dd{margin:0;font-weight:600}
+  .meter{height:8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--bar);border-radius:99px;transition:width .35s ease}
+  .detail .body{display:grid;gap:12px;transition:opacity .25s}
+  .detail .body.swap{opacity:0}
+  .key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;list-style:none;margin:0;padding:0}
+  .key li{display:inline-flex;align-items:center;gap:7px}
+  .key svg{width:26px;height:12px;flex:none}
+  @media (max-width:860px){.lower{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}.detail{grid-column:1/-1}}
+  @media (max-width:520px){.lower{grid-template-columns:minmax(0,1fr)}.gantt{grid-template-columns:118px minmax(0,1fr)}.names button{padding:0 8px;font-size:12.5px;line-height:1.2}.names button span{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
+  @media (prefers-reduced-motion:reduce){.names button,.cht .bar .frame,.meter i,.detail .body{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="440" ry="280"/><ellipse class="m2" cx="1360" cy="420" rx="420" ry="300"/><ellipse class="m3" cx="700" cy="960" rx="600" ry="220"/></g><path class="col" d="M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000"/><rect class="pill p1" x="-60" y="120" width="520" height="64" rx="32"/><rect class="pill p2" x="330" y="230" width="430" height="64" rx="32"/><rect class="pill p4" x="620" y="340" width="560" height="64" rx="32"/><rect class="pill p3" x="900" y="450" width="380" height="64" rx="32"/><rect class="pill p1" x="1090" y="560" width="600" height="64" rx="32"/><rect class="pill p2" x="120" y="670" width="700" height="64" rx="32"/><rect class="pill p3" x="-80" y="780" width="420" height="64" rx="32"/><rect class="pill p4" x="1180" y="780" width="360" height="64" rx="32"/><rect class="pill p1" x="560" y="890" width="520" height="64" rx="32"/><path class="now" d="M1400 0V1000"/><path class="dia" d="M1400 498l22 22-22 22-22-22zM1310 60l16 16-16 16-16-16zM250 560l16 16-16 16-16-16z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Larkspur Studio · client portal rebuild</p>
+      <h1>Sixteen weeks to launch</h1>
+      <p class="muted">The plan as it stands on 10 December 2026. Build is under way, the content migration starts Monday, and launch is set for 18 February.</p>
+    </div>
+    <div class="acts">
+      <button class="btn" data-glass data-glass-press type="button" id="jump">Jump to today</button>
+      <button class="btn primary" data-glass data-glass-press type="button" data-toast="Opens the new-task form" data-toast-description="Name, owner, dates and what it depends on.">Add task</button>
+    </div>
+  </header>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="chart-title">
+    <div class="bar">
+      <h2 id="chart-title">Project plan</h2>
+      <tobi-segmented id="zoom" value="week" aria-label="Zoom">
+        <button value="week">Weeks</button>
+        <button value="month">Months</button>
+      </tobi-segmented>
+    </div>
+    <div class="gantt">
+      <ol class="names" id="names" aria-label="Tasks. Press one to see its details."></ol>
+      <div class="lane" id="lane" tabindex="0" role="group" aria-label="Timeline, scrolls sideways">
+        <svg class="cht" id="chart" role="img" aria-label="Gantt chart of the project plan."></svg>
+      </div>
+    </div>
+    <ul class="key" aria-label="Key">
+      <li><svg viewBox="0 0 26 12" aria-hidden="true"><rect width="26" height="12" rx="4" fill="var(--rest)"/><rect width="14" height="12" rx="4" fill="var(--bar)"/></svg>Bar: dark part is work done</li>
+      <li><svg viewBox="0 0 26 12" aria-hidden="true"><path d="M13 0l6 6-6 6-6-6z" fill="var(--ink)"/></svg>Milestone</li>
+      <li><svg viewBox="0 0 26 12" aria-hidden="true"><path d="M13 0v12" stroke="var(--today)" stroke-width="2" stroke-dasharray="4 3"/></svg>Today, 10 Dec</li>
+    </ul>
+    <details>
+      <summary>Show the plan as a table</summary>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="Project plan, data table">
+        <table>
+          <caption class="sr">Tasks with dates, owner and progress</caption>
+          <thead><tr><th scope="col">Task</th><th scope="col">Start</th><th scope="col">End</th><th scope="col">Owner</th><th scope="col">Done</th><th scope="col">Status</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+  <div class="lower" data-reveal-stagger="80">
+    <section class="detail glass" data-glass aria-labelledby="d-name" aria-live="polite">
+      <div class="body" id="d-body">
+        <p class="kind" id="d-kind"></p>
+        <h2 id="d-name"></h2>
+        <p class="muted" id="d-note"></p>
+        <div class="meter" id="d-meter" aria-hidden="true"><i id="d-fill"></i></div>
+        <dl id="d-list"></dl>
+      </div>
+    </section>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Plan complete</span><b data-count>46%</b><span class="muted">61 of 133 working days of effort</span></div>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Days to launch</span><b data-count>70</b><span class="muted">Thursday 18 February 2027</span></div>
+  </div>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const fmt = (n) => n.toLocaleString('en-US')
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  // 날짜는 2026-11-02 (월요일) 부터 센 날 수
+  const DAY = 864e5, ORIGIN = Date.UTC(2026, 10, 2), DAYS = 119, TODAY = 38
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const date = (d) => new Date(ORIGIN + d * DAY)
+  const short = (d) => date(d).getUTCDate() + ' ' + MON[date(d).getUTCMonth()]
+  const TASKS = [
+    { name: 'Discovery interviews', owner: 'Imani Okafor', start: 0, end: 11, done: 100, note: 'Twelve client interviews and the support-ticket review.' },
+    { name: 'Information architecture', owner: 'Jonas Weller', start: 7, end: 20, done: 100, after: 'Discovery interviews', note: 'Sitemap, navigation model and the permissions matrix.' },
+    { name: 'Design system', owner: 'Priya Raman', start: 14, end: 39, done: 90, after: 'Information architecture', note: 'Tokens, 34 components and the document viewer. Two components are still in review.' },
+    { name: 'Design sign-off', owner: 'Client board', start: 42, end: 42, milestone: true, done: 0, after: 'Design system', note: 'The board approves the design in the 14 December meeting.' },
+    { name: 'Front-end build', owner: 'Mateo Silva', start: 28, end: 74, done: 35, after: 'Information architecture', note: 'Dashboard and invoices are done; documents and messaging are next.' },
+    { name: 'Billing integration', owner: 'Hana Sato', start: 35, end: 67, done: 20, note: 'Ledger sync is working against the sandbox; refunds are not started.' },
+    { name: 'Content migration', owner: 'Imani Okafor', start: 42, end: 81, done: 0, after: 'Design sign-off', note: '1,240 help articles and 310 client workspaces, moved in four batches.' },
+    { name: 'Accessibility audit', owner: 'Outside reviewer', start: 77, end: 88, done: 0, after: 'Front-end build', note: 'Independent audit against WCAG 2.2 AA, then a week for fixes.' },
+    { name: 'Pilot with 20 clients', owner: 'Jonas Weller', start: 84, end: 102, done: 0, after: 'Content migration', note: 'Two and a half weeks with invited clients and a feedback form.' },
+    { name: 'Launch', owner: 'Whole team', start: 108, end: 108, milestone: true, done: 0, after: 'Pilot with 20 clients', note: 'Old portal goes read-only at 08:00; redirects stay for a year.' },
+  ]
+  const statusOf = (t) => (t.done === 100 ? 'Done' : t.start > TODAY ? 'Not started' : t.milestone ? 'Due' : 'In progress')
+  const HEAD = 44, ROW = 42
+  const svg = byId('chart'), lane = byId('lane'), zoom = byId('zoom'), names = byId('names')
+  let selected = 4, px = 14
+  // 이름 목록: 진짜 버튼이라 키보드로 고를 수 있다
+  const buttons = TASKS.map((t, i) => {
+    const li = tag('li'), b = tag('button'), mark = tag('i', t.milestone ? 'ms' : '')
+    b.type = 'button'
+    mark.setAttribute('aria-hidden', 'true')
+    b.append(mark, tag('span', '', t.name))
+    b.addEventListener('click', () => select(i))
+    li.append(b)
+    names.append(li)
+    return b
+  })
+  function draw() {
+    const month = zoom.value === 'month'
+    px = month ? Math.max(5, (lane.clientWidth - 2) / DAYS) : 14
+    const W = Math.round(DAYS * px), H = HEAD + ROW * TASKS.length
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.setAttribute('width', W)
+    svg.setAttribute('height', H)
+    svg.replaceChildren()
+    if (selected >= 0) svg.append(el('rect', { class: 'sel', x: 0, y: HEAD + ROW * selected, width: W, height: ROW }))
+    // 위쪽 축: 주 보기에서는 월요일마다, 월 보기에서는 매달 1일
+    for (let d = 0; d < DAYS; d++) {
+      const dt = date(d), first = dt.getUTCDate() === 1
+      if (month ? first || d === 0 : d % 7 === 0) {
+        svg.append(el('line', { class: 'wk', x1: d * px, x2: d * px, y1: month ? 0 : 20, y2: H }))
+        svg.append(el('text', { x: d * px + 6, y: 36 }, month ? MON[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear() : short(d)))
+      }
+      if (!month && (first || d === 0)) svg.append(el('text', { class: 'title', x: d * px + 6, y: 15 }, MON[dt.getUTCMonth()] + ' ' + dt.getUTCFullYear()))
+    }
+    TASKS.forEach((t, i) => {
+      const y = HEAD + ROW * i, x = t.start * px, w = (t.end - t.start + 1) * px
+      svg.append(el('line', { class: 'rowline', x1: 0, x2: W, y1: y, y2: y }))
+      const g = el('g', { class: 'bar' + (i === selected ? ' on' : '') })
+      if (t.milestone) {
+        const cx = x + px / 2, cy = y + ROW / 2
+        g.append(el('path', { class: 'ms', d: 'M' + cx + ' ' + (cy - 10) + 'l10 10-10 10-10-10z' }), el('path', { class: 'frame', d: 'M' + cx + ' ' + (cy - 14) + 'l14 14-14 14-14-14z' }))
+        g.append(el('text', { class: 'pc', x: cx + 18, y: cy + 4 }, short(t.start)))
+      } else {
+        g.append(el('rect', { class: 'rest', x, y: y + 10, width: w, height: ROW - 20, rx: 7 }))
+        if (t.done) g.append(el('rect', { class: 'done', x, y: y + 10, width: w * t.done / 100, height: ROW - 20, rx: 7 }))
+        g.append(el('rect', { class: 'frame', x: x - 3, y: y + 7, width: w + 6, height: ROW - 14, rx: 10 }))
+        g.append(el('text', { class: 'pc', x: x + w + 8, y: y + ROW / 2 + 4 }, t.done + '%'))
+      }
+      g.addEventListener('click', () => select(i))
+      svg.append(g)
+    })
+    const tx = (TODAY + .5) * px
+    svg.append(el('line', { class: 'today', x1: tx, x2: tx, y1: 24, y2: H }), el('rect', { class: 'todaytag', x: tx - 25, y: 2, width: 50, height: 20, rx: 10 }), el('text', { class: 'tt', x: tx, y: 16, 'text-anchor': 'middle' }, 'Today'))
+    svg.setAttribute('aria-label', 'Gantt chart, 2 November 2026 to 28 February 2027, ' + (month ? 'one column per month' : 'one column per week') + '. ' + TASKS.length +
+      ' tasks; today is 10 December. ' + TASKS.filter((t) => statusOf(t) === 'In progress').map((t) => t.name + ' is ' + t.done + '% done').join(', ') + '. The full plan is in the table below the chart.')
+  }
+  const days = (t) => t.end - t.start + 1
+  function fill() {
+    const t = TASKS[selected]
+    byId('d-meter').hidden = !t || !!t.milestone
+    if (!t) {
+      byId('d-kind').textContent = 'Nothing selected'
+      byId('d-name').textContent = 'Pick a task'
+      byId('d-note').textContent = 'Press a task name or a bar to see its owner, dates and progress here.'
+      byId('d-list').replaceChildren()
+      return
+    }
+    byId('d-kind').textContent = (t.milestone ? 'Milestone' : 'Task') + ' · ' + statusOf(t)
+    byId('d-name').textContent = t.name
+    byId('d-note').textContent = t.note
+    byId('d-fill').style.width = t.done + '%'
+    const pairs = [['Owner', t.owner], t.milestone ? ['Date', short(t.start) + ' ' + date(t.start).getUTCFullYear()] : ['Dates', short(t.start) + ' to ' + short(t.end) + ', ' + days(t) + ' days']]
+    if (!t.milestone) pairs.push(['Progress', t.done + '% done' + (t.done < 100 && t.start <= TODAY ? ', ' + (t.end - TODAY) + ' days left' : '')])
+    pairs.push(['Depends on', t.after || 'Nothing'])
+    byId('d-list').replaceChildren(...pairs.flatMap(([k, v]) => [tag('dt', '', k), tag('dd', '', v)]))
+  }
+  function select(i) {
+    // 같은 것을 다시 누르면 선택을 푼다
+    selected = i === selected ? -1 : i
+    buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === selected)))
+    draw()
+    if (selected >= 0) reveal(TASKS[selected].start - 3)
+    // 내용은 잠깐 흐려졌다가 바뀐다
+    const body = byId('d-body')
+    if (still.matches) return fill()
+    body.classList.add('swap')
+    setTimeout(() => { fill(); body.classList.remove('swap') }, 160)
+  }
+  function reveal(day) {
+    const x = day * px
+    if (x < lane.scrollLeft || x > lane.scrollLeft + lane.clientWidth * .6) lane.scrollTo({ left: Math.max(0, x), behavior: still.matches ? 'auto' : 'smooth' })
+  }
+  byId('jump').addEventListener('click', () => {
+    lane.scrollTo({ left: Math.max(0, TODAY * px - lane.clientWidth / 3), behavior: still.matches ? 'auto' : 'smooth' })
+    TobiGlass.toast('Today is Thursday 10 December', { description: 'Three tasks are in progress: design system, front-end build and billing integration.' })
+  })
+  zoom.addEventListener('change', () => { draw(); reveal(TODAY - 10) })
+  byId('rows').replaceChildren(...TASKS.map((t) => {
+    const row = tag('tr'), head = tag('th', '', t.name)
+    head.scope = 'row'
+    row.append(head, tag('td', '', short(t.start)), tag('td', '', short(t.end)), tag('td', '', t.owner), tag('td', '', t.milestone ? '–' : t.done + '%'), tag('td', '', statusOf(t)))
+    return row
+  }))
+  buttons.forEach((b, n) => b.setAttribute('aria-pressed', String(n === selected)))
+  new ResizeObserver(() => { if (zoom.value === 'month') draw() }).observe(lane)
+  draw()
+  fill()
+  lane.scrollLeft = Math.max(0, TODAY * px - lane.clientWidth * .3)
+</script>
+</body>
+</html>

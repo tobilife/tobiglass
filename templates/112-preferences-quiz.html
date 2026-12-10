@@ -1,0 +1,248 @@
+<!-- @meta {"id":"112","slug":"preferences-quiz","title":"Personalisation quiz","category":"Forms","summary":"Five questions, one per screen, with back and next, a live preview of the result and an editable summary at the end.","tags":["forms","quiz","onboarding","personalisation","stepper","summary"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set up your Slowpress edition</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.46),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.58),rgb(0 0 0/.26));--accent:light-dark(#0a6a86,#86dcf5);--on-accent:light-dark(#fff,#032531);--bad:light-dark(#b00012,#ff8f88);--bg:linear-gradient(160deg,light-dark(#f3f0ff,#0f0c22),light-dark(#fff7df,#1a1506))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 86%,transparent)}
+  .btn.danger{color:#fff;--glass-tint:rgb(196 28 28/.88)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h1:focus,h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;justify-self:start}
+  .brand svg{width:30px;height:30px;color:var(--accent);flex:none}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small,.hint{font-weight:400;font-size:13px;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background-color .2s}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link,.text{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px;transition:opacity .2s}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;cursor:pointer;padding:4px 2px;text-decoration:underline}
+  .link:hover,.text:hover,.brand:hover{opacity:.72}
+  .card{padding:28px;border-radius:32px;display:grid;gap:18px;min-width:0}
+  @media (max-width:480px){.card{padding:22px 18px;border-radius:28px}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .tilt:hover::after{opacity:1}
+  @keyframes step-in{from{translate:0 14px}}
+  .step-in{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (prefers-reduced-motion:reduce){.step-in{animation:none}.input,.link,.text,.tilt::after{transition:none}}
+  .scene .m1{fill:light-dark(#cfc4ff,#35247a)}.scene .m2{fill:light-dark(#ffe59a,#6a5208)}.scene .m3{fill:light-dark(#a9e6f5,#0c4c60)}
+  .scene .k1{fill:light-dark(#d8cfff,#33266e)}.scene .k2{fill:light-dark(#ffe9a8,#5c4a0c)}.scene .k3{fill:light-dark(#b9ebf7,#0f4556)}
+  .scene .sq{fill:none;stroke-width:9;stroke-linecap:round}
+  .scene .k1s{stroke:light-dark(#c9bdff,#3d2e84)}.scene .k2s{stroke:light-dark(#ffdf85,#6e590e)}.scene .k3s{stroke:light-dark(#a2e2f2,#125468)}
+  tobi-slider{--slider-fill:var(--accent)}tobi-switch{--switch-on:#0a6a86}tobi-segmented{--segmented-bg:var(--field)}
+  main{min-height:100vh;width:min(1000px,calc(100% - 32px));margin:0 auto;padding:40px 0 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:24px;align-items:start;align-content:center}
+  .top{grid-column:1/-1;display:grid;gap:10px;margin-bottom:6px}
+  .top h1{font-size:clamp(32px,5vw,54px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px}
+  .lead b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .card{gap:20px}
+  .prog{display:grid;gap:8px}
+  .prog div{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:600}
+  .prog span:last-child{color:var(--soft);font-weight:400}
+  .bar{height:6px;border-radius:3px;background:light-dark(rgb(11 16 32/.13),rgb(255 255 255/.17));overflow:hidden}
+  .bar i{display:block;height:100%;width:20%;border-radius:3px;background:var(--accent);transition:width .45s cubic-bezier(.2,.7,.2,1)}
+  .q{border:0;margin:0;padding:0;display:grid;gap:14px;min-width:0}
+  .q legend,.q h2{padding:0;font-size:25px;font-weight:700;line-height:1.15;letter-spacing:-.025em;text-wrap:balance}
+  .q legend:focus{outline:0}
+  .q legend{margin-bottom:14px}
+  .opts{display:grid;gap:10px}
+  .opts.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .opt{position:relative;display:flex;gap:12px;align-items:center;padding:13px 14px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;transition:background-color .2s,box-shadow .2s;min-width:0}
+  .opt:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--field))}
+  .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+  .opt .dot{flex:none;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--edge);display:grid;place-items:center;color:transparent;transition:box-shadow .2s,background-color .2s,color .2s}
+  .opt:has(input:checked) .dot{box-shadow:inset 0 0 0 7px var(--accent)}
+  .opt.tick .dot{border-radius:7px}
+  .opt.tick .dot svg{width:15px;height:15px}
+  .opt.tick:has(input:checked) .dot{box-shadow:none;background:var(--accent);color:var(--on-accent)}
+  .opt b{display:block;line-height:1.3}
+  .opt small{display:block;color:var(--soft);font-size:13px;line-height:1.35}
+  .opt > span:last-child{min-width:0}
+  .mins{display:grid;gap:14px;padding:18px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .mins output{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .mins output small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft);margin-left:6px}
+  .mins tobi-slider{width:100%}
+  .scale{display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft)}
+  .seg{display:grid;gap:14px;justify-items:start}
+  .seg tobi-segmented{max-width:100%}
+  .line{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:14px;width:100%;padding-top:14px;border-top:1px solid var(--edge)}
+  .line label{cursor:pointer}
+  .nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .nav .btn,.nav .text{white-space:nowrap}
+  .nav .btn.primary{margin-left:auto;min-width:130px}
+  .sum{margin:0;display:grid}
+  .sum div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--edge)}
+  .sum div:first-child{border-top:0;padding-top:0}
+  .sum dt{font-size:13px;color:var(--soft)}
+  .sum dd{margin:0;font-weight:600;grid-column:1;overflow-wrap:anywhere}
+  .sum .text{grid-column:2;grid-row:1/3;font-size:14px}
+  .prev{padding:22px;border-radius:28px;display:grid;gap:14px}
+  .paper{border-radius:16px;padding:16px;background:light-dark(#fffdf6,#f4efe0);color:#1b1a16;display:grid;gap:10px;box-shadow:0 12px 26px -16px rgb(0 0 0/.55)}
+  .paper .mast{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;border-bottom:2px solid #1b1a16;padding-bottom:6px}
+  .paper h3{margin:0;font:700 21px/1.12 ui-serif,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
+  .paper p{font-size:13px;line-height:1.4;color:#4a4840}
+  .paper ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .paper li{font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px #1b1a16}
+  .paper .lines{display:grid;gap:6px}
+  .paper .lines i{height:6px;border-radius:3px;background:#d9d3c2}
+  .paper .lines i:last-child{width:62%}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,560px);justify-content:center;padding:28px 0 48px}}
+  @media (max-width:440px){.opts.two{grid-template-columns:minmax(0,1fr)}.q legend,.q h2{font-size:22px}}
+  @media (prefers-reduced-motion:reduce){.bar i,.opt,.opt .dot{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="1340" cy="760" rx="460" ry="320"/><ellipse class="m3" cx="1250" cy="140" rx="300" ry="200"/></g><g transform="translate(121 112) rotate(317) scale(1.00)"><circle class="sq k3s" r="22"/></g><g transform="translate(859 54) rotate(18) scale(1.55)"><path class="k1" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(1032 90) rotate(26) scale(1.58)"><circle class="sq k3s" r="22"/></g><g transform="translate(1227 70) rotate(224) scale(1.50)"><path class="sq k2s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(1397 72) rotate(39) scale(1.22)"><path class="k1" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(1576 127) rotate(201) scale(1.25)"><circle class="sq k3s" r="22"/></g><g transform="translate(101 303) rotate(21) scale(1.54)"><path class="k2" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(1028 303) rotate(263) scale(1.14)"><circle class="sq k1s" r="22"/></g><g transform="translate(1201 243) rotate(249) scale(0.83)"><path class="k3" d="M0 -32 30 22H-30Z"/></g><g transform="translate(1360 248) rotate(144) scale(1.23)"><rect class="k1" x="-34" y="-9" width="68" height="18" rx="9"/></g><g transform="translate(1543 253) rotate(210) scale(1.19)"><path class="k3" d="M0 -32 30 22H-30Z"/></g><g transform="translate(108 474) rotate(317) scale(1.31)"><path class="k3" d="M-30 0a30 30 0 0 1 60 0Z"/></g><g transform="translate(263 435) rotate(271) scale(0.98)"><path class="sq k2s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(469 419) rotate(356) scale(1.39)"><path class="k2" d="M0 -32 30 22H-30Z"/></g><g transform="translate(617 444) rotate(203) scale(1.14)"><circle class="sq k3s" r="22"/></g><g transform="translate(814 405) rotate(74) scale(1.35)"><path class="sq k3s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(1061 413) rotate(201) scale(1.23)"><rect class="k2" x="-34" y="-9" width="68" height="18" rx="9"/></g><g transform="translate(1175 408) rotate(81) scale(1.38)"><path class="sq k1s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(1357 456) rotate(341) scale(1.05)"><circle class="sq k1s" r="22"/></g><g transform="translate(1554 467) rotate(209) scale(0.86)"><circle class="sq k2s" r="22"/></g><g transform="translate(135 608) rotate(79) scale(0.98)"><rect class="k2" x="-34" y="-9" width="68" height="18" rx="9"/></g><g transform="translate(249 649) rotate(178) scale(1.29)"><path class="k3" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(469 620) rotate(242) scale(0.83)"><path class="k2" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(630 583) rotate(156) scale(0.87)"><path class="sq k1s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(822 599) rotate(344) scale(1.52)"><path class="k2" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(995 583) rotate(0) scale(0.90)"><path class="sq k1s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(1178 610) rotate(307) scale(0.83)"><circle class="sq k1s" r="22"/></g><g transform="translate(1356 650) rotate(27) scale(1.58)"><rect class="k2" x="-34" y="-9" width="68" height="18" rx="9"/></g><g transform="translate(1603 587) rotate(322) scale(1.55)"><path class="k1" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(136 805) rotate(147) scale(1.42)"><path class="k1" d="M-30 0a30 30 0 0 1 60 0Z"/></g><g transform="translate(278 782) rotate(218) scale(1.17)"><path class="k3" d="M0 -32 30 22H-30Z"/></g><g transform="translate(499 807) rotate(32) scale(1.47)"><path class="sq k1s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(689 778) rotate(144) scale(0.83)"><path class="k3" d="M-30 0a30 30 0 0 1 60 0Z"/></g><g transform="translate(830 813) rotate(182) scale(1.51)"><path class="k1" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(1043 776) rotate(157) scale(1.23)"><path class="sq k2s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(1176 794) rotate(289) scale(1.34)"><path class="sq k1s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(1426 750) rotate(359) scale(1.28)"><path class="k2" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(1555 787) rotate(338) scale(0.97)"><path class="k1" d="M-30 0a30 30 0 0 1 60 0Z"/></g><g transform="translate(125 984) rotate(60) scale(0.89)"><path class="k2" d="M-30 0a30 30 0 0 1 60 0Z"/></g><g transform="translate(277 927) rotate(287) scale(0.93)"><path class="k1" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(485 964) rotate(307) scale(1.67)"><rect class="k1" x="-34" y="-9" width="68" height="18" rx="9"/></g><g transform="translate(653 995) rotate(10) scale(1.32)"><rect class="k3" x="-34" y="-9" width="68" height="18" rx="9"/></g><g transform="translate(872 962) rotate(167) scale(0.99)"><path class="sq k2s" d="M-44 0q11-24 22 0t22 0 22 0 22 0"/></g><g transform="translate(1054 943) rotate(182) scale(1.26)"><path class="k2" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><g transform="translate(1201 982) rotate(285) scale(1.57)"><circle class="sq k3s" r="22"/></g><g transform="translate(1391 977) rotate(227) scale(1.49)"><rect class="k3" x="-34" y="-9" width="68" height="18" rx="9"/></g><g transform="translate(1586 931) rotate(317) scale(1.11)"><path class="k3" d="M-8 -30h16v22h22v16h-22v22h-16v-22h-22v-16h22z"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger="70">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M9 10h14M9 16h14M9 22h8" stroke="var(--on-accent)" stroke-width="2.400" stroke-linecap="round"/></svg>Slowpress</a>
+    <p class="eyebrow">Welcome, Ines</p>
+    <h1>Tell us how you read.</h1>
+    <p class="lead muted"><b data-count>5</b> questions, about <b data-count>40</b> seconds. We use the answers to build your first edition.</p>
+  </header>
+  <form class="card glass" data-glass data-reveal id="quiz" novalidate aria-label="Reading preferences">
+    <div class="prog"><div><span id="where">Question 1 of 5</span><span id="left">4 to go</span></div><div class="bar" role="progressbar" aria-labelledby="where" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1"><i id="fill"></i></div></div>
+    <fieldset class="q" data-q="why"><legend tabindex="-1">What brings you to Slowpress?</legend>
+      <div class="opts"><label class="opt"><input type="radio" name="why" value="informed"><span class="dot" aria-hidden="true"></span><span><b>Stay informed without the noise</b><small>A few pieces that matter, not a feed.</small></span></label><label class="opt"><input type="radio" name="why" value="learn"><span class="dot" aria-hidden="true"></span><span><b>Learn something new each day</b><small>Explainers and long answers to good questions.</small></span></label><label class="opt"><input type="radio" name="why" value="unwind"><span class="dot" aria-hidden="true"></span><span><b>Wind down with good writing</b><small>Essays and features, nothing urgent.</small></span></label></div>
+    </fieldset>
+    <fieldset class="q" data-q="topics" hidden><legend tabindex="-1">Which subjects do you want more of?</legend>
+      <p class="muted" id="topics-hint">Pick up to three.</p>
+      <div class="opts two"><label class="opt tick"><input type="checkbox" name="topics" value="Cities and housing"><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Cities and housing</b></span></label><label class="opt tick"><input type="checkbox" name="topics" value="Climate"><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Climate</b></span></label><label class="opt tick"><input type="checkbox" name="topics" value="Food"><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Food</b></span></label><label class="opt tick"><input type="checkbox" name="topics" value="Science"><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Science</b></span></label><label class="opt tick"><input type="checkbox" name="topics" value="Design"><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Design</b></span></label><label class="opt tick"><input type="checkbox" name="topics" value="Money"><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Money</b></span></label><label class="opt tick"><input type="checkbox" name="topics" value="Sport"><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Sport</b></span></label><label class="opt tick"><input type="checkbox" name="topics" value="Books"><span class="dot" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>Books</b></span></label></div>
+    </fieldset>
+    <fieldset class="q" data-q="minutes" hidden><legend tabindex="-1" id="l-min">How long do you read on a normal day?</legend>
+      <div class="mins"><output id="min-out" for="minutes">20<small>minutes</small></output><tobi-slider id="minutes" name="minutes" min="5" max="60" step="5" value="20" aria-labelledby="l-min" aria-describedby="min-note"></tobi-slider><div class="scale" aria-hidden="true"><span>5 min</span><span>60 min</span></div></div>
+      <p class="muted" id="min-note">About 4 pieces. We size the edition to fit.</p>
+    </fieldset>
+    <fieldset class="q" data-q="when" hidden><legend tabindex="-1" id="l-when">When should your edition arrive?</legend>
+      <div class="seg"><tobi-segmented id="when" name="when" value="morning" aria-labelledby="l-when"><button value="morning">Morning</button><button value="lunch">Lunch</button><button value="evening">Evening</button></tobi-segmented>
+        <p class="muted" id="when-note">Delivered at 07:00, before the commute.</p>
+        <div class="line"><label for="weekend" id="l-weekend">Also deliver at weekends</label><tobi-switch id="weekend" name="weekend" aria-labelledby="l-weekend"></tobi-switch></div>
+      </div>
+    </fieldset>
+    <fieldset class="q" data-q="format" hidden><legend tabindex="-1">How do you like a story told?</legend>
+      <div class="opts"><label class="opt"><input type="radio" name="format" value="long"><span class="dot" aria-hidden="true"></span><span><b>Long reads</b><small>One subject, properly. 12 minutes and up.</small></span></label><label class="opt"><input type="radio" name="format" value="brief"><span class="dot" aria-hidden="true"></span><span><b>Briefings</b><small>The point in five paragraphs.</small></span></label><label class="opt"><input type="radio" name="format" value="audio"><span class="dot" aria-hidden="true"></span><span><b>Read aloud</b><small>Every piece with a narrated version.</small></span></label></div>
+    </fieldset>
+    <div class="q" data-q="summary" hidden><h2 tabindex="-1">Here is your edition</h2>
+      <dl class="sum" id="sum"></dl>
+    </div>
+    <p class="error" id="err" role="alert"></p>
+    <div class="nav"><button class="btn" data-glass data-glass-press type="button" id="back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><button class="text" type="button" id="retake" hidden>Start over</button><button class="btn primary" data-glass data-glass-press type="submit" id="next">Next</button></div>
+  </form>
+  <aside class="prev glass tilt" data-glass data-tilt="5" data-reveal data-reveal-delay="140" aria-labelledby="prev-h">
+    <p class="eyebrow" id="prev-h">Your first edition, so far</p>
+    <div class="paper">
+      <div class="mast"><span>Slowpress</span><span id="p-when">07:00</span></div>
+      <h3 id="p-title">A calm read, built around you</h3>
+      <p id="p-sub">Answer the first question to shape it.</p>
+      <ul id="p-topics" aria-label="Subjects"></ul>
+      <div class="lines" aria-hidden="true"><i></i><i></i><i></i></div>
+    </div>
+    <p class="hint" id="p-size">4 pieces · 20 minutes</p>
+  </aside>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const quiz = $('quiz'), screens = [...quiz.querySelectorAll('.q')], LAST = screens.length - 1
+  const TIMES = { morning: ['07:00', 'Delivered at 07:00, before the commute.'], lunch: ['12:30', 'Delivered at 12:30, for the lunch break.'], evening: ['19:30', 'Delivered at 19:30, after the day is done.'] }
+  const TITLES = { informed: 'What mattered today, and why', learn: 'One good question, answered properly', unwind: 'Something well written for tonight' }
+  let step = 0
+  const one = (name) => (quiz.querySelector('[name=' + name + ']:checked') || {}).value
+  const label = (name) => { const input = quiz.querySelector('[name=' + name + ']:checked'); return input ? input.closest('label').querySelector('b').textContent : '' }
+  const topics = () => [...quiz.querySelectorAll('[name=topics]:checked')].map((box) => box.value)
+  const pieces = () => Math.max(1, Math.round(+$('minutes').value / (one('format') === 'long' ? 12 : 5)))
+  const problems = [
+    () => (one('why') ? '' : 'Choose the answer that fits best.'),
+    () => (topics().length ? '' : 'Pick at least one subject.'),
+    () => '',
+    () => '',
+    () => (one('format') ? '' : 'Choose a format.'),
+  ]
+  function preview() {
+    const minutes = +$('minutes').value, when = $('when').value
+    $('min-out').firstChild.textContent = minutes
+    $('min-note').textContent = 'About ' + pieces() + (pieces() === 1 ? ' piece' : ' pieces') + '. We size the edition to fit.'
+    $('when-note').textContent = TIMES[when][1]
+    $('p-when').textContent = TIMES[when][0] + ($('weekend').checked ? ' · daily' : ' · weekdays')
+    $('p-title').textContent = TITLES[one('why')] || 'A calm read, built around you'
+    $('p-sub').textContent = one('why') ? (label('format') || 'A mix of formats') + ' for ' + minutes + ' minutes.' : 'Answer the first question to shape it.'
+    $('p-topics').replaceChildren(...topics().map((topic) => { const li = document.createElement('li'); li.textContent = topic; return li }))
+    $('p-size').textContent = pieces() + (pieces() === 1 ? ' piece' : ' pieces') + ' · ' + minutes + ' minutes'
+    // 세 개를 고르면 나머지는 잠근다
+    const full = topics().length >= 3
+    for (const box of quiz.querySelectorAll('[name=topics]')) box.disabled = full && !box.checked
+    $('topics-hint').textContent = full ? 'Three chosen. Untick one to swap.' : 'Pick up to three. ' + topics().length + ' chosen.'
+  }
+  function summary() {
+    const rows = [['What brings you here', label('why'), 0], ['Subjects', topics().join(', '), 1], ['Reading time', $('minutes').value + ' minutes a day', 2], ['Delivery', TIMES[$('when').value][0] + ($('weekend').checked ? ', every day' : ', weekdays'), 3], ['Format', label('format'), 4]]
+    $('sum').replaceChildren(...rows.map(([term, value, at]) => {
+      const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), edit = document.createElement('button')
+      dt.textContent = term
+      dd.textContent = value
+      edit.type = 'button'
+      edit.className = 'text'
+      edit.textContent = 'Edit'
+      edit.setAttribute('aria-label', 'Edit ' + term.toLowerCase())
+      edit.addEventListener('click', () => show(at))
+      row.append(dt, dd, edit)
+      return row
+    }))
+  }
+  function show(to) {
+    step = to
+    screens.forEach((screen, n) => { screen.hidden = n !== step; screen.classList.toggle('step-in', n === step) })
+    const end = step === LAST
+    if (end) summary()
+    $('err').textContent = ''
+    $('where').textContent = end ? 'All 5 answered' : 'Question ' + (step + 1) + ' of 5'
+    $('left').textContent = end ? 'Review and finish' : step === 4 ? 'Last one' : 4 - step + ' to go'
+    $('fill').style.width = (end ? 100 : (step + 1) * 20) + '%'
+    quiz.querySelector('[role=progressbar]').setAttribute('aria-valuenow', end ? 5 : step + 1)
+    $('back').hidden = step === 0
+    $('retake').hidden = !end
+    $('next').textContent = end ? 'Start reading' : step === 4 ? 'See my edition' : 'Next'
+    screens[step].querySelector('legend,h2').focus()
+  }
+  quiz.addEventListener('input', () => { preview(); if ($('err').textContent && !problems[step]()) $('err').textContent = '' })
+  quiz.addEventListener('change', preview)
+  quiz.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (step === LAST) return TobiGlass.toast.success('Edition saved', { description: 'Your first one arrives at ' + TIMES[$('when').value][0] + '. Demo only: nothing was sent.' })
+    const message = problems[step]()
+    $('err').textContent = message
+    if (message) return screens[step].querySelector('input').focus()
+    show(step + 1)
+  })
+  $('back').addEventListener('click', () => show(step - 1))
+  $('retake').addEventListener('click', () => { quiz.reset(); $('minutes').value = 20; $('when').value = 'morning'; $('weekend').checked = false; preview(); show(0) })
+  preview()
+</script>
+</body>
+</html>

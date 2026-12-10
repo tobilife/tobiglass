@@ -96,7 +96,8 @@ describe('refraction', () => {
   it('follows a resize with a filter of the new size', async () => {
     const sizes = await page.evaluate(async () => {
       const g = document.getElementById('g')
-      TobiGlass.attachGlass(g)
+      const handle = TobiGlass.attachGlass(g)
+      await handle.ready
       const read = () => {
         const id = /#([\w-]+)/.exec(g.style.backdropFilter)[1]
         const f = document.getElementById(id)
@@ -105,6 +106,7 @@ describe('refraction', () => {
       const first = read()
       g.style.width = '300px'
       await new Promise((r) => setTimeout(r, 120))
+      await handle.ready
       return [first, read()]
     })
     assert.deepEqual(sizes, [['240', '120'], ['300', '120']])
@@ -728,5 +730,117 @@ describe('the dead-control finder', () => {
   it('names the controls that do nothing, even beside a clock and right after a toast', async () => {
     await open(url('./fixtures/dead.html'))
     assert.deepEqual(await findDeadControls(page), ['Dead link', 'Dead button'])
+  })
+})
+
+describe('cost', () => {
+  it('lets go of the filter far from the viewport and takes it back on the way in', async () => {
+    await open(FIXTURE)
+    const state = await page.evaluate(async () => {
+      const spacer = document.createElement('div')
+      spacer.style.height = '6000px'
+      document.body.appendChild(spacer)
+      const far = document.createElement('div')
+      far.style.cssText = 'width:200px;height:80px;border-radius:20px'
+      document.body.appendChild(far)
+      const handle = TobiGlass.attachGlass(far)
+      await handle.ready
+      const read = () => ({ mode: far.getAttribute('data-tobiglass'), filter: far.style.backdropFilter })
+      const away = read()
+      far.scrollIntoView()
+      await new Promise((r) => setTimeout(r, 200))
+      await handle.ready
+      const here = read()
+      scrollTo(0, 0)
+      await new Promise((r) => setTimeout(r, 200))
+      return { away, here, back: read() }
+    })
+    assert.deepEqual(state.away, { mode: 'refract', filter: '' })
+    assert.match(state.here.filter, /url\("?#tobiglass-/)
+    assert.deepEqual(state.back, { mode: 'refract', filter: '' })
+  })
+
+  it('encodes a large map off the main thread and refracts once it arrives', async () => {
+    await open(FIXTURE)
+    const state = await page.evaluate(async () => {
+      const big = document.createElement('div')
+      big.style.cssText = 'position:absolute;left:10px;top:10px;width:900px;height:500px;border-radius:40px'
+      document.body.appendChild(big)
+      const t = performance.now()
+      const handle = TobiGlass.attachGlass(big)
+      const blocked = performance.now() - t
+      const first = big.style.backdropFilter
+      await handle.ready
+      return { blocked, first, after: big.style.backdropFilter }
+    })
+    assert.doesNotMatch(state.first, /url\(/, 'no refraction before the map exists')
+    assert.match(state.first, /saturate/)
+    assert.match(state.after, /url\("?#tobiglass-/)
+  })
+
+  it('keeps the number of live filters bounded on a long page', async () => {
+    await open(FIXTURE)
+    const live = await page.evaluate(async () => {
+      for (let i = 0; i < 300; i++) {
+        const el = document.createElement('div')
+        el.style.cssText = 'width:300px;height:60px;margin:20px;border-radius:16px'
+        el.setAttribute('data-glass', '')
+        document.body.appendChild(el)
+      }
+      await new Promise((r) => setTimeout(r, 300))
+      const count = () => [...document.querySelectorAll('[data-glass]')].filter((e) => getComputedStyle(e).backdropFilter !== 'none').length
+      const top = count()
+      scrollTo(0, document.documentElement.scrollHeight / 2)
+      await new Promise((r) => setTimeout(r, 300))
+      return { top, middle: count(), total: document.querySelectorAll('[data-tobiglass]').length }
+    })
+    assert.equal(live.total, 300)
+    // 화면(800px)과 위아래 한 화면씩: 80px 간격이면 30개 안팎
+    assert.ok(live.top <= 40 && live.middle <= 45, JSON.stringify(live))
+    assert.ok(live.top > 0 && live.middle > 0, JSON.stringify(live))
+  })
+})
+
+describe('budget', () => {
+  it('keeps filters on the smallest surfaces within the budget and the rest as tint', async () => {
+    await open(FIXTURE)
+    const state = await page.evaluate(async () => {
+      const made = []
+      // 화면 520x520 = 270400 px². 큰 판 4장(각 400x300=120000)과 단추 10개(각 80x32)
+      for (let i = 0; i < 4; i++) {
+        const el = document.createElement('div')
+        el.style.cssText = `position:absolute;left:${i * 20}px;top:${i * 20}px;width:400px;height:300px;border-radius:30px`
+        document.body.appendChild(el)
+        made.push(TobiGlass.attachGlass(el))
+      }
+      for (let i = 0; i < 10; i++) {
+        const el = document.createElement('button')
+        el.style.cssText = `position:absolute;left:${i * 40}px;top:460px;width:80px;height:32px;border-radius:16px`
+        document.body.appendChild(el)
+        made.push(TobiGlass.attachGlass(el))
+      }
+      const fixture = TobiGlass.glassOf(document.getElementById('g'))
+      await Promise.all(made.map((h) => h.ready))
+      await new Promise((r) => setTimeout(r, 100))
+      const count = () => made.filter((h) => h.element.style.backdropFilter !== '').length
+      const at15 = count()
+      TobiGlass.setGlassBudget(0.2, { adaptive: false })
+      await new Promise((r) => setTimeout(r, 100))
+      const at02 = count()
+      const idle = made.filter((h) => h.element.getAttribute('data-tobiglass-idle') === 'budget').length
+      const modes = new Set(made.map((h) => h.element.getAttribute('data-tobiglass')))
+      TobiGlass.setGlassBudget(10)
+      await new Promise((r) => setTimeout(r, 100))
+      const at10 = count()
+      TobiGlass.setGlassBudget(1.5, { adaptive: true })
+      return { at15, at02, idle, at10, modes: [...modes], fixture: !!fixture }
+    })
+    // 1.5배 = 405600: 단추 10개(25600) + 큰 판 3장(360000)
+    assert.equal(state.at15, 13)
+    // 0.2배 = 54080: 단추 10개만
+    assert.equal(state.at02, 10)
+    assert.equal(state.idle, 4)
+    assert.deepEqual(state.modes, ['refract'])
+    assert.equal(state.at10, 14)
   })
 })

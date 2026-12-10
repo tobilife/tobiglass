@@ -5,36 +5,79 @@ const XLINK_NS = 'http://www.w3.org/1999/xlink'
 
 export type GlassRoot = Document | ShadowRoot
 
-// ── 래스터 → PNG data URL (LRU 캐시) ──────────────────────────────────────────
+// ── 래스터 → PNG data URL (LRU 캐시, 비동기 인코딩) ─────────────────────────────
 
 const URL_CACHE_LIMIT = 96
 const urls = new Map<string, string>()
+const pending = new Map<string, Promise<string>>()
 let scratch: HTMLCanvasElement | null = null
 
-/** 맵을 PNG data URL로 만든다. 같은 `key`는 다시 인코딩하지 않는다. */
-export function rasterUrl(key: string, make: () => RasterMap): string {
-  const hit = urls.get(key)
-  if (hit !== undefined) {
-    urls.delete(key)
-    urls.set(key, hit)
-    return hit
-  }
-  const map = make()
-  scratch ??= document.createElement('canvas')
-  scratch.width = map.width
-  scratch.height = map.height
-  const ctx = scratch.getContext('2d')
-  if (!ctx) return ''
-  const image = ctx.createImageData(map.width, map.height)
-  image.data.set(map.data)
-  ctx.putImageData(image, 0, 0)
-  const url = scratch.toDataURL('image/png')
+const remember = (key: string, url: string): string => {
   urls.set(key, url)
   if (urls.size > URL_CACHE_LIMIT) {
     const oldest = urls.keys().next().value
     if (oldest !== undefined) urls.delete(oldest)
   }
   return url
+}
+
+// 맵의 버퍼를 그대로 쓴다 (복사하지 않는다)
+const toImageData = (map: RasterMap): ImageData => new ImageData(map.data as Uint8ClampedArray<ArrayBuffer>, map.width, map.height)
+
+/** 동기 인코딩: 캔버스 toBlob이 없는 환경과 작은 맵에 쓴다. */
+function encodeNow(map: RasterMap): string {
+  scratch ??= document.createElement('canvas')
+  scratch.width = map.width
+  scratch.height = map.height
+  const ctx = scratch.getContext('2d')
+  if (!ctx) return ''
+  ctx.putImageData(toImageData(map), 0, 0)
+  return scratch.toDataURL('image/png')
+}
+
+/** 비동기 인코딩: PNG 압축은 브라우저가 메인 스레드 밖에서 한다. */
+async function encodeLater(map: RasterMap): Promise<string> {
+  const canvas = new OffscreenCanvas(map.width, map.height)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return ''
+  ctx.putImageData(toImageData(map), 0, 0)
+  const blob = await canvas.convertToBlob({ type: 'image/png' })
+  return new Promise<string>((done, fail) => {
+    const reader = new FileReader()
+    reader.onload = () => done(String(reader.result))
+    reader.onerror = () => fail(reader.error)
+    reader.readAsDataURL(blob)
+  })
+}
+
+/** 이 화소 수 아래는 그 자리에서 인코딩한다: 작은 맵은 기다리는 비용이 더 크다. */
+const SYNC_PIXELS = 24_000
+
+/**
+ * 맵을 PNG data URL로 만든다. 같은 `key`는 다시 만들지 않는다.
+ * 캐시에 있거나 작은 맵이면 문자열을, 큰 맵이면 다 되었을 때 풀리는 Promise를 돌려준다.
+ */
+export function rasterUrl(key: string, make: () => RasterMap): string | Promise<string> {
+  const hit = urls.get(key)
+  if (hit !== undefined) {
+    urls.delete(key)
+    urls.set(key, hit)
+    return hit
+  }
+  const waiting = pending.get(key)
+  if (waiting) return waiting
+  const map = make()
+  if (map.width * map.height <= SYNC_PIXELS || typeof OffscreenCanvas !== 'function' || typeof FileReader !== 'function') {
+    return remember(key, encodeNow(map))
+  }
+  const job = encodeLater(map)
+    .catch(() => encodeNow(map))
+    .then((url) => {
+      pending.delete(key)
+      return remember(key, url)
+    })
+  pending.set(key, job)
+  return job
 }
 
 // ── 루트(문서 또는 섀도 루트)마다 하나의 <svg>에 필터를 모은다 ───────────────────

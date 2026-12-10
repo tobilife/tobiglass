@@ -1,0 +1,291 @@
+<!-- @meta {"id":"148","slug":"vertical-tabs","title":"Vertical tabs","category":"Navigation","summary":"Settings with vertical tabs: arrow keys, Home and End move between four working panels, and on phones the list folds into one select-like row.","tags":["tabs","vertical","settings","keyboard","tablist","responsive"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vertical tabs</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#151833,#fff);--soft:light-dark(rgb(21 24 51/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.6),rgb(12 13 34/.52));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#3a3fd0,#aab0ff);--solid:#3a3fd0;--danger:light-dark(#b3261a,#ffa598);--rule:light-dark(rgb(21 24 51/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(21 24 51/.06),rgb(255 255 255/.09));--field:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.28));--bg:linear-gradient(170deg,light-dark(#eef0fc,#0b0c22),light-dark(#e6f6f7,#06171a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c9cdff,#23278a)}.scene .m2{fill:light-dark(#b5ecee,#0a4f58)}.scene .m3{fill:light-dark(#ffcfe6,#6a1446)}
+  .scene .bar{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.2));stroke-width:2.5}
+  .scene .b1{fill:light-dark(rgb(130 138 255/.42),rgb(58 63 208/.5))}.scene .b2{fill:light-dark(rgb(90 205 215/.42),rgb(14 120 132/.5))}.scene .b3{fill:light-dark(rgb(255 150 200/.4),rgb(150 34 98/.5))}.scene .b4{fill:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.05))}
+  .scene .slot{fill:light-dark(rgb(21 24 51/.16),rgb(255 255 255/.22))}
+  .scene .knob{fill:light-dark(#fff,#0b0c22);stroke:light-dark(#3a3fd0,#aab0ff);stroke-width:3}
+  .scene .wire{fill:none;stroke:light-dark(rgb(58 63 208/.3),rgb(170 176 255/.28));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,select,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(1020px,calc(100% - 32px));margin:0 auto;padding:44px 0 80px}
+  .head{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:28px}
+  .head>div:first-child{margin-right:auto}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(36px,6.4vw,62px);line-height:1;letter-spacing:-.04em;margin-top:10px}
+  .done{position:relative;border-radius:22px;padding:12px 18px;display:flex;align-items:center;gap:12px}
+  .done::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .done strong{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .done span{font-size:13.5px;line-height:1.3;color:var(--soft)}
+  .layout{display:grid;grid-template-columns:270px minmax(0,1fr);gap:14px;align-items:start}
+  .side{position:sticky;top:16px}
+  .picker{display:none}
+  .tabs{border-radius:28px;padding:8px;display:grid;gap:2px}
+  .tab{appearance:none;border:0;background:none;color:var(--ink);text-align:left;display:grid;grid-template-columns:38px minmax(0,1fr);gap:0 12px;align-items:center;padding:10px 12px 10px 10px;border-radius:20px;cursor:pointer;transition:background-color .2s,color .2s,box-shadow .2s}
+  .tab:hover{background-color:var(--hover)}
+  .tab .tile{grid-row:1/3;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--hover);color:var(--soft);transition:background-color .2s,color .2s}
+  .tab b{font-size:15px;letter-spacing:-.005em;align-self:end}
+  .tab small{font-size:13px;color:var(--soft);align-self:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tab[aria-selected=true]{background-color:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px var(--line),0 6px 18px -10px rgb(0 0 0/.4)}
+  .tab[aria-selected=true] .tile{background:var(--solid);color:#fff}
+  .panel{border-radius:28px;padding:28px 30px 30px;min-height:470px}
+  .panel>*{animation:in .26s ease-out both}
+  @keyframes in{from{opacity:0;translate:0 8px}}
+  .panel h2{font-size:24px;letter-spacing:-.025em}
+  .panel>p.muted{margin-top:4px;max-width:56ch}
+  .panel:focus-visible{outline-offset:-4px}
+  .rows{margin-top:18px}
+  .rowi{display:flex;align-items:center;gap:16px;padding:14px 0;border-top:1px solid var(--rule)}
+  .rowi>span:first-child,.rowi>div:first-child{margin-right:auto;min-width:0;display:grid;line-height:1.35}
+  .rowi small{color:var(--soft);font-size:13.5px}
+  .foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:18px}
+  .foot .note{margin-right:auto;font-weight:600;font-size:14.5px;color:var(--accent)}
+  .panel .btn{height:42px;padding:0 18px;font-size:14px}
+  .link{appearance:none;border:0;background:none;padding:6px 8px;margin:-6px -8px;border-radius:8px;color:var(--accent);font-weight:600;font-size:14px;cursor:pointer;text-decoration:none;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  .who{display:flex;align-items:center;gap:16px;margin-top:20px}
+  .who i{width:64px;height:64px;flex:none;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:22px;color:#fff;background:linear-gradient(140deg,#3a3fd0,#c0408a)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;align-items:start}
+  .f{display:grid;gap:6px;min-width:0;align-content:start}
+  .f.wide{grid-column:1/-1}
+  .f>label{font-weight:600;font-size:14px}
+  .f input,.f textarea{width:100%;min-width:0;border:0;border-radius:14px;padding:11px 14px;color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s}
+  .f textarea{resize:vertical;min-height:84px;line-height:1.45}
+  .f input:hover,.f textarea:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .f [aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--danger)}
+  .f .hint{font-size:13px;color:var(--soft);display:flex;justify-content:space-between;gap:10px}
+  .f .err{font-size:13.5px;font-weight:600;color:var(--danger)}
+  tobi-switch{--switch-on:var(--solid);flex:none}
+  tobi-slider{--slider-fill:var(--solid);flex:1;min-width:120px}
+  .ctl{margin-top:20px;display:grid;gap:8px}
+  .ctl>b{font-size:14px}
+  .ctl .line{display:flex;align-items:center;gap:14px}
+  .ctl output{font-weight:650;font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
+  .preview{margin-top:20px;border-radius:18px;padding:18px 20px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);font:17px/1.6 ui-serif,Georgia,serif;transition:font-size .2s}
+  .preview small{display:block;font:600 12px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:8px}
+  .plan{margin-top:18px;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:18px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+  .plan strong{display:block;font-size:30px;letter-spacing:-.03em;line-height:1.15}
+  .plan small{color:var(--soft);font-size:13.5px}
+  .meter{height:8px;border-radius:99px;background:var(--rule);margin:10px 0 6px;overflow:hidden}
+  .meter i{display:block;height:100%;width:32%;border-radius:inherit;background:var(--accent)}
+  .inv{list-style:none;margin:8px 0 0;padding:0}
+  .inv li{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
+  .inv li:first-child{border-top:0}
+  .inv span:first-child{margin-right:auto}
+  .panel h3{font-size:15px;margin-top:22px}
+  @media (prefers-reduced-motion:reduce){.tab,.tab .tile,.link,.f input,.f textarea,.preview,.picker .ic{transition:none}.panel>*{animation:none}}
+  @media (max-width:760px){
+    .layout{grid-template-columns:1fr}
+    .side{position:relative;top:0;z-index:3}
+    .picker{appearance:none;border:0;width:100%;height:56px;padding:0 18px 0 10px;border-radius:999px;color:var(--ink);font-weight:650;font-size:15.5px;display:flex;align-items:center;gap:12px;cursor:pointer;--glass-tint:var(--tint);--glass-shadow:inset 0 0 0 1px var(--line),0 12px 30px -14px rgb(0 0 0/.35)}
+    .picker .tile{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--solid);color:#fff}
+    .picker small{font-weight:500;color:var(--soft);font-size:13px}
+    .picker .chev{margin-left:auto;transition:rotate .2s}
+    .picker[aria-expanded=true] .chev{rotate:180deg}
+    .tabs{display:none;position:absolute;top:64px;left:0;right:0;--glass-tint:light-dark(rgb(255 255 255/.95),rgb(14 15 38/.95));--glass-blur:14;--glass-shadow:inset 0 0 0 1px var(--line),0 24px 60px -16px rgb(0 0 0/.5)}
+    .tabs.open{display:grid;animation:in .18s ease-out}
+    .panel{padding:22px 20px 24px;min-height:0}
+    .fields,.plan{grid-template-columns:1fr}
+    main{padding-top:30px}
+    .head{margin-bottom:20px}
+  }
+  @media (max-width:760px) and (prefers-reduced-motion:reduce){.tabs.open{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="260" rx="460" ry="320"/><ellipse class="m2" cx="1320" cy="420" rx="430" ry="340"/><ellipse class="m3" cx="780" cy="960" rx="520" ry="190"/></g><path class="wire" d="M-20 300H1620M-20 520H1620M-20 740H1620"/><rect class="bar b1" x="28" y="624" width="50" height="416" rx="25"/><rect class="slot" x="50" y="662" width="6" height="169" rx="3"/><circle class="knob" cx="53" cy="662" r="9"/><rect class="bar b4" x="104" y="404" width="50" height="636" rx="25"/><rect class="slot" x="126" y="442" width="6" height="268" rx="3"/><circle class="knob" cx="129" cy="495" r="9"/><rect class="bar b2" x="180" y="521" width="50" height="519" rx="25"/><rect class="slot" x="202" y="559" width="6" height="216" rx="3"/><circle class="knob" cx="205" cy="665" r="9"/><rect class="bar b1" x="256" y="651" width="50" height="389" rx="25"/><rect class="slot" x="278" y="689" width="6" height="157" rx="3"/><circle class="knob" cx="281" cy="691" r="9"/><rect class="bar b3" x="332" y="594" width="50" height="446" rx="25"/><rect class="slot" x="354" y="632" width="6" height="183" rx="3"/><circle class="knob" cx="357" cy="661" r="9"/><rect class="bar b4" x="408" y="691" width="50" height="349" rx="25"/><rect class="slot" x="430" y="729" width="6" height="139" rx="3"/><circle class="knob" cx="433" cy="855" r="9"/><rect class="bar b2" x="484" y="860" width="50" height="180" rx="25"/><rect class="slot" x="506" y="898" width="6" height="63" rx="3"/><circle class="knob" cx="509" cy="901" r="9"/><rect class="bar b1" x="560" y="860" width="50" height="180" rx="25"/><rect class="slot" x="582" y="898" width="6" height="63" rx="3"/><circle class="knob" cx="585" cy="954" r="9"/><rect class="bar b4" x="636" y="782" width="50" height="258" rx="25"/><rect class="slot" x="658" y="820" width="6" height="98" rx="3"/><circle class="knob" cx="661" cy="852" r="9"/><rect class="bar b2" x="712" y="728" width="50" height="312" rx="25"/><rect class="slot" x="734" y="766" width="6" height="122" rx="3"/><circle class="knob" cx="737" cy="877" r="9"/><rect class="bar b1" x="788" y="757" width="50" height="283" rx="25"/><rect class="slot" x="810" y="795" width="6" height="109" rx="3"/><circle class="knob" cx="813" cy="889" r="9"/><rect class="bar b3" x="864" y="551" width="50" height="489" rx="25"/><rect class="slot" x="886" y="589" width="6" height="202" rx="3"/><circle class="knob" cx="889" cy="768" r="9"/><rect class="bar b4" x="940" y="370" width="50" height="670" rx="25"/><rect class="slot" x="962" y="408" width="6" height="284" rx="3"/><circle class="knob" cx="965" cy="476" r="9"/><rect class="bar b2" x="1016" y="542" width="50" height="498" rx="25"/><rect class="slot" x="1038" y="580" width="6" height="206" rx="3"/><circle class="knob" cx="1041" cy="651" r="9"/><rect class="bar b1" x="1092" y="752" width="50" height="288" rx="25"/><rect class="slot" x="1114" y="790" width="6" height="112" rx="3"/><circle class="knob" cx="1117" cy="860" r="9"/><rect class="bar b4" x="1168" y="727" width="50" height="313" rx="25"/><rect class="slot" x="1190" y="765" width="6" height="123" rx="3"/><circle class="knob" cx="1193" cy="822" r="9"/><rect class="bar b2" x="1244" y="776" width="50" height="264" rx="25"/><rect class="slot" x="1266" y="814" width="6" height="101" rx="3"/><circle class="knob" cx="1269" cy="854" r="9"/><rect class="bar b1" x="1320" y="860" width="50" height="180" rx="25"/><rect class="slot" x="1342" y="898" width="6" height="63" rx="3"/><circle class="knob" cx="1345" cy="917" r="9"/><rect class="bar b3" x="1396" y="860" width="50" height="180" rx="25"/><rect class="slot" x="1418" y="898" width="6" height="63" rx="3"/><circle class="knob" cx="1421" cy="907" r="9"/><rect class="bar b4" x="1472" y="700" width="50" height="340" rx="25"/><rect class="slot" x="1494" y="738" width="6" height="135" rx="3"/><circle class="knob" cx="1497" cy="800" r="9"/><rect class="bar b2" x="1548" y="596" width="50" height="444" rx="25"/><rect class="slot" x="1570" y="634" width="6" height="182" rx="3"/><circle class="knob" cx="1573" cy="784" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <div class="head">
+    <div>
+      <p class="eyebrow" data-reveal>Quillmark · Mira Castellan</p>
+      <h1 data-reveal data-reveal-delay="60">Settings</h1>
+    </div>
+    <div class="done glass" data-glass data-tilt="6" data-reveal data-reveal-delay="140"><strong data-count>86%</strong><span>of your profile<br>is filled in</span></div>
+  </div>
+
+  <div class="layout">
+    <div class="side" data-reveal="left">
+      <button class="picker glass" data-glass data-glass-press type="button" id="picker" aria-expanded="false" aria-controls="tabs"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span><small>Section</small> <span id="picker-name">Profile</span></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="tabs glass" data-glass id="tabs" role="tablist" aria-label="Settings sections" aria-orientation="vertical">
+        <button class="tab" type="button" role="tab" id="t-profile" aria-controls="p-profile" aria-selected="true"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.500 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/></svg></span><b>Profile</b><small>Name, handle and bio</small></button>
+        <button class="tab" type="button" role="tab" id="t-notify" aria-controls="p-notify" aria-selected="false" tabindex="-1"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg></span><b>Notifications</b><small>What reaches your inbox</small></button>
+        <button class="tab" type="button" role="tab" id="t-look" aria-controls="p-look" aria-selected="false" tabindex="-1"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600l1.400 1.400M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/></svg></span><b>Appearance</b><small>Theme and text size</small></button>
+        <button class="tab" type="button" role="tab" id="t-billing" aria-controls="p-billing" aria-selected="false" tabindex="-1"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></span><b>Billing</b><small>Plan, storage and invoices</small></button>
+      </div>
+    </div>
+
+    <div class="panels" data-reveal data-reveal-delay="80">
+      <section class="panel glass" data-glass role="tabpanel" id="p-profile" aria-labelledby="t-profile" tabindex="0">
+        <h2>Profile</h2>
+        <p class="muted">This is what readers see on your author page.</p>
+        <div class="who"><i aria-hidden="true">MC</i><div><b>Mira Castellan</b><br><button class="link" type="button" data-toast="Opens the photo picker" data-toast-description="Square pictures work best, at least 400 px.">Change photo</button></div></div>
+        <form id="profile" novalidate>
+          <div class="fields">
+            <div class="f"><label for="name" id="name-l">Display name</label><input id="name" aria-labelledby="name-l" name="name" autocomplete="name" value="Mira Castellan" required aria-describedby="name-err"><span class="err" id="name-err" hidden>Enter the name readers should see.</span></div>
+            <div class="f"><label for="handle" id="handle-l">Handle</label><input id="handle" aria-labelledby="handle-l" name="handle" value="miracast" autocapitalize="none" spellcheck="false" aria-describedby="handle-hint handle-err"><span class="hint" id="handle-hint"><span>quillmark.example/@<span id="handle-echo">miracast</span></span></span><span class="err" id="handle-err" hidden>Use 3 to 20 letters, digits or underscores.</span></div>
+            <div class="f wide"><label for="bio" id="bio-l">Bio</label><textarea id="bio" aria-labelledby="bio-l" name="bio" maxlength="160" aria-describedby="bio-hint">Essays on rivers, maps and the towns between them. Second collection out in spring.</textarea><span class="hint" id="bio-hint"><span>Shown under your name.</span><span id="bio-left">77 left</span></span></div>
+          </div>
+          <div class="foot"><button class="btn primary" data-glass data-glass-press type="submit">Save profile</button><button class="link" type="reset">Discard changes</button></div>
+        </form>
+      </section>
+
+      <section class="panel glass" data-glass role="tabpanel" id="p-notify" aria-labelledby="t-notify" tabindex="0" hidden>
+        <h2>Notifications</h2>
+        <p class="muted">Choose which emails Quillmark sends you. Security notices are always sent.</p>
+        <div class="rows" id="switches">
+          <label class="rowi"><span><b>Comments on your pieces</b><small>One email per comment thread</small></span><tobi-switch name="comments" checked></tobi-switch></label>
+          <label class="rowi"><span><b>New followers</b><small>A weekly round-up on Mondays</small></span><tobi-switch name="followers" checked></tobi-switch></label>
+          <label class="rowi"><span><b>Editor’s picks</b><small>When a piece of yours is featured</small></span><tobi-switch name="picks" checked></tobi-switch></label>
+          <label class="rowi"><span><b>Product news</b><small>About once a month</small></span><tobi-switch name="news"></tobi-switch></label>
+        </div>
+        <div class="foot"><span class="note" id="on-count" role="status">3 of 4 on</span><button class="btn" data-glass data-glass-press type="button" id="all-off">Turn all off</button></div>
+      </section>
+
+      <section class="panel glass" data-glass role="tabpanel" id="p-look" aria-labelledby="t-look" tabindex="0" hidden>
+        <h2>Appearance</h2>
+        <p class="muted">These apply on this device as you change them.</p>
+        <div class="ctl"><b id="l-theme">Theme</b><tobi-segmented name="theme" id="theme" value="system" aria-labelledby="l-theme"><button value="system">System</button><button value="light">Light</button><button value="dark">Dark</button></tobi-segmented></div>
+        <div class="ctl"><b id="l-size">Reading text size</b><div class="line"><tobi-slider name="size" id="size" min="14" max="22" step="1" value="17" aria-labelledby="l-size"></tobi-slider><output id="size-out" for="size">17 px</output></div></div>
+        <div class="preview" id="preview"><small>Preview</small>The ferry no longer runs in winter, so the town keeps two calendars: one for the months it can be reached, and one for the months it is simply itself.</div>
+      </section>
+
+      <section class="panel glass" data-glass role="tabpanel" id="p-billing" aria-labelledby="t-billing" tabindex="0" hidden>
+        <h2>Billing</h2>
+        <p class="muted">You are on the Writer plan, renewing on 3 March.</p>
+        <div class="plan">
+          <div><small>Writer plan</small><strong>$8 <small>a month</small></strong><small>Unlimited pieces, custom domain</small></div>
+          <div><small>Storage</small><div class="meter" role="img" aria-label="3.2 of 10 gigabytes used"><i></i></div><small>3.2 GB of 10 GB used</small></div>
+        </div>
+        <div class="foot"><button class="btn primary" data-glass data-glass-press type="button" data-toast="Opens plan options" data-toast-description="Reader, Writer and Press plans.">Change plan</button><button class="btn" data-glass data-glass-press type="button" data-toast="Opens the payment method form">Update payment method</button></div>
+        <h3>Invoices</h3>
+        <ul class="inv">
+          <li><span>3 February</span><span>$8.00</span><button class="link" type="button" aria-label="Download the invoice for 3 February" data-toast="Downloads the February invoice">PDF</button></li>
+          <li><span>3 January</span><span>$8.00</span><button class="link" type="button" aria-label="Download the invoice for 3 January" data-toast="Downloads the January invoice">PDF</button></li>
+          <li><span>3 December</span><span>$8.00</span><button class="link" type="button" aria-label="Download the invoice for 3 December" data-toast="Downloads the December invoice">PDF</button></li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const tablist = document.getElementById('tabs'), tabs = [...tablist.querySelectorAll('[role=tab]')], picker = document.getElementById('picker')
+  const phone = matchMedia('(max-width: 760px)')
+
+  function select(tab, focus) {
+    for (const t of tabs) {
+      const on = t === tab
+      t.setAttribute('aria-selected', String(on))
+      t.tabIndex = on ? 0 : -1
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on
+    }
+    document.getElementById('picker-name').textContent = tab.querySelector('b').textContent
+    if (focus) tab.focus()
+  }
+  function setList(open) {
+    tablist.classList.toggle('open', open)
+    picker.setAttribute('aria-expanded', String(open))
+  }
+
+  tablist.addEventListener('click', (e) => {
+    const tab = e.target.closest('[role=tab]')
+    if (!tab) return
+    select(tab, false)
+    if (phone.matches) { setList(false); picker.focus() }
+  })
+  // arrow keys move and select at once; on phones Enter or a tap closes the list
+  tablist.addEventListener('keydown', (e) => {
+    const i = tabs.indexOf(document.activeElement)
+    const to = { ArrowDown: tabs[(i + 1) % tabs.length], ArrowUp: tabs[(i - 1 + tabs.length) % tabs.length], Home: tabs[0], End: tabs.at(-1) }[e.key]
+    if (to) { e.preventDefault(); select(to, true) }
+    else if (e.key === 'Escape' && phone.matches) { setList(false); picker.focus() }
+  })
+  picker.addEventListener('click', () => {
+    const open = picker.getAttribute('aria-expanded') !== 'true'
+    setList(open)
+    if (open) tabs.find((t) => t.getAttribute('aria-selected') === 'true').focus()
+  })
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.side')) setList(false) })
+  phone.addEventListener('change', () => setList(false))
+
+  // profile
+  const form = document.getElementById('profile'), bio = document.getElementById('bio'), handle = document.getElementById('handle')
+  const leftOver = () => (document.getElementById('bio-left').textContent = 160 - bio.value.length + ' left')
+  bio.addEventListener('input', leftOver)
+  handle.addEventListener('input', () => (document.getElementById('handle-echo').textContent = handle.value || '…'))
+  function check(input, ok) {
+    input.setAttribute('aria-invalid', String(!ok))
+    document.getElementById(input.id + '-err').hidden = ok
+    return ok
+  }
+  const rules = { name: (v) => v.trim().length > 0, handle: (v) => /^\w{3,20}$/.test(v) }
+  form.addEventListener('input', (e) => { if (e.target.getAttribute('aria-invalid') === 'true') check(e.target, rules[e.target.id](e.target.value)) })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = ['name', 'handle'].map((id) => form.elements[id]).filter((input) => !check(input, rules[input.id](input.value)))
+    if (bad.length) return bad[0].focus()
+    TobiGlass.toast('Profile saved', { type: 'success', description: `Readers now see ${form.elements.name.value.trim()} (@${handle.value}).` })
+  })
+  form.addEventListener('reset', () => setTimeout(() => {
+    for (const id of ['name', 'handle']) check(form.elements[id], true)
+    leftOver()
+    document.getElementById('handle-echo').textContent = handle.value
+    TobiGlass.toast('Changes discarded')
+  }))
+
+  // notifications
+  const switches = [...document.querySelectorAll('#switches tobi-switch')]
+  const tally = () => {
+    const n = switches.filter((s) => s.checked).length
+    document.getElementById('on-count').textContent = `${n} of 4 on`
+    document.getElementById('all-off').textContent = n ? 'Turn all off' : 'Turn all on'
+  }
+  document.getElementById('switches').addEventListener('change', tally)
+  document.getElementById('all-off').addEventListener('click', () => {
+    const on = !switches.some((s) => s.checked)
+    for (const s of switches) s.checked = on
+    tally()
+  })
+
+  // appearance
+  document.getElementById('theme').addEventListener('change', (e) => {
+    const v = e.target.value
+    if (v === 'system') delete document.documentElement.dataset.theme
+    else document.documentElement.dataset.theme = v
+  })
+  document.getElementById('size').addEventListener('input', (e) => {
+    document.getElementById('preview').style.fontSize = e.target.value + 'px'
+    document.getElementById('size-out').textContent = e.target.value + ' px'
+  })
+</script>
+</body>
+</html>

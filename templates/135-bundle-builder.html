@@ -1,0 +1,279 @@
+<!-- @meta {"id": "135", "slug": "bundle-builder", "title": "Bundle builder", "category": "Commerce", "summary": "Pick three of nine tins to build a box: slots fill as you pick, a 15% discount applies at three and the summary recalculates.", "tags": ["bundle", "builder", "picker", "discount", "summary", "box"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bundle builder</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10231f,#fff);--soft:light-dark(rgb(16 35 31/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.54),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#5a2ebc,#c9b5ff);--fill:light-dark(#6236c6,#6a3fd0);--ok:light-dark(#0f6a4c,#86e3c0);--bg:linear-gradient(160deg,light-dark(#e6f6f1,#06201b),light-dark(#efeafb,#130c28))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn{white-space:nowrap}.btn[disabled]{opacity:.5;cursor:default}
+  button,input,select,textarea{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(var(--w,1080px),calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  main{width:min(var(--w,1080px),calc(100% - 28px));margin:0 auto;padding:52px 0 88px}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:32px}}
+  @media (max-width:480px){.bar{gap:10px;padding-left:16px}.brand{font-size:15px;min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}}
+  .scene .m1{fill:light-dark(#b4ead9,#0e5a48)}.scene .m2{fill:light-dark(#d5c6fb,#3a208a)}.scene .m3{fill:light-dark(#fbe0b4,#5e4010)}
+  .scene .hx{fill:none;stroke:light-dark(rgb(16 35 31/.16),rgb(255 255 255/.13));stroke-width:1.5}
+  .scene .hf1{fill:light-dark(#c8efe2,#104a3c)}.scene .hf2{fill:light-dark(#e0d5fb,#2c1a6a)}
+  .scene .cup{fill:light-dark(#fff,#4b4563)}.scene .t1{fill:light-dark(#d79a4a,#8a5516)}.scene .t2{fill:light-dark(#9cc47a,#3f6e2a)}.scene .t3{fill:light-dark(#c8553a,#7a2c1a)}
+  .scene .lf{fill:light-dark(#57b294,#1f8a68)}.scene .lf2{fill:light-dark(#9d83e8,#6c4fd0)}
+  .art{border-radius:18px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--a) 24%,light-dark(#fff,#23252f)),color-mix(in srgb,var(--b) 30%,light-dark(#f3f1f6,#13141b)))}
+  .art svg{width:76%;height:76%}
+  .art .sh{fill:rgb(0 0 0/.16)}.art .hl{fill:rgb(255 255 255/.5)}
+  .head{display:grid;gap:12px;margin-bottom:22px}
+  h1{font-size:clamp(34px,5.4vw,60px);line-height:.98;letter-spacing:-.04em;max-width:15ch;text-wrap:balance}
+  .head .muted{max-width:54ch}
+  .how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+  .how div{position:relative;padding:16px 18px;border-radius:22px;display:flex;gap:12px;align-items:center;font-size:14.5px;line-height:1.35}
+  .how div::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .how b{flex:none;font-size:22px;letter-spacing:-.03em;color:var(--accent)}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .tea{position:relative;padding:10px;border-radius:26px;display:grid;gap:10px;align-content:start}
+  .tea::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px var(--accent);opacity:0;transition:opacity .25s ease}
+  .tea.on::after{opacity:1}
+  .tea .art{aspect-ratio:1/.72}
+  .tea .art svg{height:88%;width:auto;transition:scale .35s cubic-bezier(.2,.7,.2,1)}.tea:hover .art svg{scale:1.06}
+  .meta{padding:0 6px;display:grid;gap:1px}
+  .type{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .tea h3{font-size:16px;letter-spacing:-.01em;line-height:1.25}
+  .tea .muted{font-size:13px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 0 6px}
+  .price{font-size:17px;font-weight:700}
+  .pick{height:40px;padding:0 16px 0 12px;font-size:14px}
+  .pick .tick,.pick[aria-pressed=true] .plus{display:none}.pick[aria-pressed=true] .tick{display:inline}
+  .pick[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .box{padding:22px;border-radius:30px;display:grid;gap:16px;position:sticky;top:16px;scroll-margin-top:16px}
+  .box h2{font-size:21px;letter-spacing:-.02em}
+  .slots{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .slot{min-height:64px;border-radius:18px;padding:8px 8px 8px 8px;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:12px;align-items:center;font-size:14.5px;line-height:1.3;box-shadow:inset 0 0 0 1.5px light-dark(rgb(16 35 31/.22),rgb(255 255 255/.24));transition:background-color .3s ease,box-shadow .3s ease}
+  .slot.empty{box-shadow:none;background:none;outline:1.5px dashed light-dark(rgb(16 35 31/.3),rgb(255 255 255/.32));outline-offset:-1.5px;color:var(--soft)}
+  .slot.full{background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08))}
+  .slot.pop{animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pop{from{opacity:0}}
+  .slot .n{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;font-weight:700;font-size:16px;background:light-dark(rgb(16 35 31/.06),rgb(255 255 255/.08))}
+  .slot .art{width:48px;height:48px;border-radius:13px}.slot .art svg{width:auto;height:86%}
+  .slot b{display:block}.slot i{font-style:normal;color:var(--soft);font-size:13px}
+  .rm{appearance:none;border:0;background:none;color:var(--soft);width:40px;height:40px;border-radius:999px;cursor:pointer;display:grid;place-items:center;transition:background-color .2s ease,color .2s ease}
+  .rm:hover{color:var(--ink);background:light-dark(rgb(16 35 31/.08),rgb(255 255 255/.1))}
+  .meter{display:grid;gap:7px;font-size:13.5px}
+  .meter.ok{color:var(--ok);font-weight:600}
+  .track{height:6px;border-radius:99px;background:light-dark(rgb(16 35 31/.14),rgb(255 255 255/.18));overflow:hidden}
+  .track i{display:block;height:100%;width:0;border-radius:99px;background:var(--accent);transition:width .45s cubic-bezier(.2,.8,.2,1),background-color .3s ease}
+  .meter.ok .track i{background:var(--ok)}
+  dl{margin:0;display:grid;gap:9px}
+  dl div{display:flex;justify-content:space-between;gap:12px}
+  dt{color:var(--soft)}dd{margin:0;font-weight:600}
+  #disc-row dd{color:var(--ok)}
+  dl .grand{padding-top:13px;margin-top:4px;border-top:1px solid light-dark(rgb(16 35 31/.16),rgb(255 255 255/.18));align-items:baseline}
+  .grand dt{color:var(--ink);font-weight:600}.grand dd{font-size:28px;font-weight:700;letter-spacing:-.03em}
+  .box .btn{width:100%}
+  .btn[aria-disabled=true]{opacity:.55}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two .btn{height:42px;font-size:14px;padding:0 10px}
+  .mini{display:none;position:fixed;left:12px;right:12px;bottom:12px;z-index:3;height:60px;padding:0 8px 0 20px;border-radius:999px;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+  .mini b{font-size:15px}.mini .btn{height:44px;padding:0 18px;font-size:14px}
+  @media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.box{position:static}.mini{display:flex}main{padding-bottom:110px}}
+  @media (max-width:640px){.how{grid-template-columns:minmax(0,1fr);gap:8px}.how div{padding:12px 16px}.grid{gap:10px}.tea{padding:8px;border-radius:22px}.tea .art{border-radius:15px}.tea h3{font-size:14.5px}.tea .muted{font-size:12px}.meta{padding:0 4px}.row{padding-left:4px}.pick{padding:0 12px 0 9px;gap:5px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="210" rx="420" ry="300"/><ellipse class="m2" cx="1370" cy="330" rx="400" ry="320"/><ellipse class="m3" cx="840" cy="960" rx="560" ry="200"/></g><path class="hx" d="M0 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M159.3 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M318.7 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M478 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M637.4 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M796.7 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M956.1 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hf2" d="M1115.4 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1274.8 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1434.1 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1593.5 -52l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M79.7 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M239 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hf1" d="M398.4 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M557.7 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M717.1 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M876.4 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1035.8 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1195.1 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1354.5 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1513.8 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1673.2 86l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M0 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M159.3 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M318.7 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M478 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M637.4 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M796.7 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M956.1 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1115.4 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1274.8 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1434.1 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1593.5 224l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M79.7 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M239 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M398.4 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M557.7 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M717.1 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M876.4 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1035.8 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1195.1 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hf1" d="M1354.5 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1513.8 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1673.2 362l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M0 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hf2" d="M159.3 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M318.7 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M478 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M637.4 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M796.7 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M956.1 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1115.4 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1274.8 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1434.1 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1593.5 500l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M79.7 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M239 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M398.4 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M557.7 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M717.1 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M876.4 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1035.8 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1195.1 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1354.5 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1513.8 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1673.2 638l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M0 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M159.3 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M318.7 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M478 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M637.4 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hf1" d="M796.7 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M956.1 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1115.4 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1274.8 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hf2" d="M1434.1 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1593.5 776l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M79.7 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M239 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M398.4 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M557.7 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M717.1 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M876.4 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1035.8 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1195.1 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1354.5 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1513.8 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><path class="hx" d="M1673.2 914l79.7 46v92l-79.7 46l-79.7 -46v-92z"/><circle class="cup" cx="1035.8" cy="178" r="56"/><circle class="t1" cx="1035.8" cy="178" r="44"/><circle class="cup" cx="239" cy="730" r="56"/><circle class="t2" cx="239" cy="730" r="44"/><circle class="cup" cx="1354.5" cy="730" r="56"/><circle class="t3" cx="1354.5" cy="730" r="44"/><circle class="cup" cx="557.7" cy="454" r="56"/><circle class="t2" cx="557.7" cy="454" r="44"/><path class="lf" transform="translate(1010 170) rotate(35)" d="M0-44C30-22 30 22 0 44C-30 22-30-22 0-44z"/><path class="lf2" transform="translate(1085 205) rotate(-20)" d="M0-44C30-22 30 22 0 44C-30 22-30-22 0-44z"/><path class="lf" transform="translate(400 850) rotate(60)" d="M0-44C30-22 30 22 0 44C-30 22-30-22 0-44z"/><path class="lf" transform="translate(1420 560) rotate(10)" d="M0-44C30-22 30 22 0 44C-30 22-30-22 0-44z"/><path class="lf2" transform="translate(700 520) rotate(-40)" d="M0-44C30-22 30 22 0 44C-30 22-30-22 0-44z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M12 3c6 4 7 10 0 18C5 13 6 7 12 3zM12 8v13"/></svg><span>Osmund Tea</span></a>
+  <a class="link" href="#teas">Teas</a>
+  <a class="link" href="#box">Your box</a>
+  <a class="link" href="#brew" data-toast="Opens the brewing guides" data-toast-description="Time and temperature for every tin.">Brewing</a>
+  <a class="btn" data-glass data-glass-press href="#bag" id="bag">Bag <span class="count num" id="count">0</span></a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <p class="eyebrow">Build a box</p>
+    <h1>Three tins, your pick, <span class="num" data-count>15%</span> off.</h1>
+    <p class="muted">Choose any three 50 g tins from the nine below. The discount lands the moment the third slot fills.</p>
+  </div>
+  <div class="how" data-reveal-stagger="70">
+    <div class="glass" data-glass data-tilt="5"><b class="num">01</b><span>Pick any three tins, in any mix of black, green and herbal.</span></div>
+    <div class="glass" data-glass data-tilt="5"><b class="num">02</b><span>We pack them to order in a recycled card box.</span></div>
+    <div class="glass" data-glass data-tilt="5"><b class="num">03</b><span>Posted within two working days, free over $25.</span></div>
+  </div>
+  <div class="cols">
+    <section id="teas" aria-labelledby="teas-h">
+      <h2 class="sr" id="teas-h">Teas</h2>
+      <div class="grid" data-reveal-stagger="50">
+      <article class="tea glass" data-glass data-id="darjeeling" data-name="First flush Darjeeling" data-price="1200">
+        <div class="art" style="--a:#b9793a;--b:#6d3f14"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><rect fill="var(--a)" x="32" y="34" width="56" height="68" rx="8"/><rect fill="var(--b)" x="29" y="22" width="62" height="18" rx="6"/><rect fill="#fff" opacity=".9" x="40" y="52" width="40" height="36" rx="5"/><path fill="var(--b)" d="M60 58c9 5 11 14 0 24-11-10-9-19 0-24z"/><rect class="hl" x="36" y="46" width="4" height="48" rx="2"/></svg></div>
+        <div class="meta"><p class="type">Black</p><h3>First flush Darjeeling</h3><p class="muted">Muscatel, apricot, a dry finish</p></div>
+        <div class="row"><span class="price num">$12</span><button class="btn pick" data-glass data-glass-press type="button" aria-pressed="false" aria-label="Add First flush Darjeeling to the box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="plus" d="M12 5v14M5 12h14"/><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Add</span></button></div>
+      </article>
+      <article class="tea glass" data-glass data-id="lapsang" data-name="Smoked Lapsang" data-price="1000">
+        <div class="art" style="--a:#5f5a55;--b:#2e2a27"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><rect fill="var(--a)" x="32" y="34" width="56" height="68" rx="8"/><rect fill="var(--b)" x="29" y="22" width="62" height="18" rx="6"/><rect fill="#fff" opacity=".9" x="40" y="52" width="40" height="36" rx="5"/><path fill="var(--b)" d="M60 58c9 5 11 14 0 24-11-10-9-19 0-24z"/><rect class="hl" x="36" y="46" width="4" height="48" rx="2"/></svg></div>
+        <div class="meta"><p class="type">Black</p><h3>Smoked Lapsang</h3><p class="muted">Pine smoke, dark honey</p></div>
+        <div class="row"><span class="price num">$10</span><button class="btn pick" data-glass data-glass-press type="button" aria-pressed="false" aria-label="Add Smoked Lapsang to the box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="plus" d="M12 5v14M5 12h14"/><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Add</span></button></div>
+      </article>
+      <article class="tea glass" data-glass data-id="jasmine" data-name="Jasmine pearls" data-price="1200">
+        <div class="art" style="--a:#9fbf86;--b:#4f7a3d"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><rect fill="var(--a)" x="32" y="34" width="56" height="68" rx="8"/><rect fill="var(--b)" x="29" y="22" width="62" height="18" rx="6"/><rect fill="#fff" opacity=".9" x="40" y="52" width="40" height="36" rx="5"/><path fill="var(--b)" d="M60 58c9 5 11 14 0 24-11-10-9-19 0-24z"/><rect class="hl" x="36" y="46" width="4" height="48" rx="2"/></svg></div>
+        <div class="meta"><p class="type">Green</p><h3>Jasmine pearls</h3><p class="muted">Hand-rolled, scented five times</p></div>
+        <div class="row"><span class="price num">$12</span><button class="btn pick" data-glass data-glass-press type="button" aria-pressed="false" aria-label="Add Jasmine pearls to the box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="plus" d="M12 5v14M5 12h14"/><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Add</span></button></div>
+      </article>
+      <article class="tea glass" data-glass data-id="sencha" data-name="Morning sencha" data-price="900">
+        <div class="art" style="--a:#6fae7a;--b:#2f6b3c"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><rect fill="var(--a)" x="32" y="34" width="56" height="68" rx="8"/><rect fill="var(--b)" x="29" y="22" width="62" height="18" rx="6"/><rect fill="#fff" opacity=".9" x="40" y="52" width="40" height="36" rx="5"/><path fill="var(--b)" d="M60 58c9 5 11 14 0 24-11-10-9-19 0-24z"/><rect class="hl" x="36" y="46" width="4" height="48" rx="2"/></svg></div>
+        <div class="meta"><p class="type">Green</p><h3>Morning sencha</h3><p class="muted">Fresh grass, sea air, a little sweet</p></div>
+        <div class="row"><span class="price num">$9</span><button class="btn pick" data-glass data-glass-press type="button" aria-pressed="false" aria-label="Add Morning sencha to the box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="plus" d="M12 5v14M5 12h14"/><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Add</span></button></div>
+      </article>
+      <article class="tea glass" data-glass data-id="rooibos" data-name="Orange rooibos" data-price="800">
+        <div class="art" style="--a:#d9693a;--b:#8f3414"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><rect fill="var(--a)" x="32" y="34" width="56" height="68" rx="8"/><rect fill="var(--b)" x="29" y="22" width="62" height="18" rx="6"/><rect fill="#fff" opacity=".9" x="40" y="52" width="40" height="36" rx="5"/><path fill="var(--b)" d="M60 58c9 5 11 14 0 24-11-10-9-19 0-24z"/><rect class="hl" x="36" y="46" width="4" height="48" rx="2"/></svg></div>
+        <div class="meta"><p class="type">Herbal</p><h3>Orange rooibos</h3><p class="muted">Blood orange peel, vanilla pod</p></div>
+        <div class="row"><span class="price num">$8</span><button class="btn pick" data-glass data-glass-press type="button" aria-pressed="false" aria-label="Add Orange rooibos to the box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="plus" d="M12 5v14M5 12h14"/><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Add</span></button></div>
+      </article>
+      <article class="tea glass" data-glass data-id="chamomile" data-name="Chamomile honeybush" data-price="800">
+        <div class="art" style="--a:#e6c04e;--b:#96741a"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><rect fill="var(--a)" x="32" y="34" width="56" height="68" rx="8"/><rect fill="var(--b)" x="29" y="22" width="62" height="18" rx="6"/><rect fill="#fff" opacity=".9" x="40" y="52" width="40" height="36" rx="5"/><path fill="var(--b)" d="M60 58c9 5 11 14 0 24-11-10-9-19 0-24z"/><rect class="hl" x="36" y="46" width="4" height="48" rx="2"/></svg></div>
+        <div class="meta"><p class="type">Herbal</p><h3>Chamomile honeybush</h3><p class="muted">Whole flowers, soft and round</p></div>
+        <div class="row"><span class="price num">$8</span><button class="btn pick" data-glass data-glass-press type="button" aria-pressed="false" aria-label="Add Chamomile honeybush to the box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="plus" d="M12 5v14M5 12h14"/><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Add</span></button></div>
+      </article>
+      <article class="tea glass" data-glass data-id="chai" data-name="Masala chai" data-price="1000">
+        <div class="art" style="--a:#b5533e;--b:#6e2618"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><rect fill="var(--a)" x="32" y="34" width="56" height="68" rx="8"/><rect fill="var(--b)" x="29" y="22" width="62" height="18" rx="6"/><rect fill="#fff" opacity=".9" x="40" y="52" width="40" height="36" rx="5"/><path fill="var(--b)" d="M60 58c9 5 11 14 0 24-11-10-9-19 0-24z"/><rect class="hl" x="36" y="46" width="4" height="48" rx="2"/></svg></div>
+        <div class="meta"><p class="type">Black</p><h3>Masala chai</h3><p class="muted">Cardamom, ginger, black pepper</p></div>
+        <div class="row"><span class="price num">$10</span><button class="btn pick" data-glass data-glass-press type="button" aria-pressed="false" aria-label="Add Masala chai to the box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="plus" d="M12 5v14M5 12h14"/><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Add</span></button></div>
+      </article>
+      <article class="tea glass" data-glass data-id="earl" data-name="Bergamot Earl Grey" data-price="900">
+        <div class="art" style="--a:#7a8fc4;--b:#3a4c85"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><rect fill="var(--a)" x="32" y="34" width="56" height="68" rx="8"/><rect fill="var(--b)" x="29" y="22" width="62" height="18" rx="6"/><rect fill="#fff" opacity=".9" x="40" y="52" width="40" height="36" rx="5"/><path fill="var(--b)" d="M60 58c9 5 11 14 0 24-11-10-9-19 0-24z"/><rect class="hl" x="36" y="46" width="4" height="48" rx="2"/></svg></div>
+        <div class="meta"><p class="type">Black</p><h3>Bergamot Earl Grey</h3><p class="muted">Cold-pressed bergamot, cornflower</p></div>
+        <div class="row"><span class="price num">$9</span><button class="btn pick" data-glass data-glass-press type="button" aria-pressed="false" aria-label="Add Bergamot Earl Grey to the box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="plus" d="M12 5v14M5 12h14"/><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Add</span></button></div>
+      </article>
+      <article class="tea glass" data-glass data-id="mint" data-name="Peppermint leaf" data-price="800">
+        <div class="art" style="--a:#58b79f;--b:#1f7560"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><rect fill="var(--a)" x="32" y="34" width="56" height="68" rx="8"/><rect fill="var(--b)" x="29" y="22" width="62" height="18" rx="6"/><rect fill="#fff" opacity=".9" x="40" y="52" width="40" height="36" rx="5"/><path fill="var(--b)" d="M60 58c9 5 11 14 0 24-11-10-9-19 0-24z"/><rect class="hl" x="36" y="46" width="4" height="48" rx="2"/></svg></div>
+        <div class="meta"><p class="type">Herbal</p><h3>Peppermint leaf</h3><p class="muted">Cut leaf, bright and cooling</p></div>
+        <div class="row"><span class="price num">$8</span><button class="btn pick" data-glass data-glass-press type="button" aria-pressed="false" aria-label="Add Peppermint leaf to the box"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="plus" d="M12 5v14M5 12h14"/><path class="tick" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Add</span></button></div>
+      </article>
+      </div>
+    </section>
+    <aside class="box glass" data-glass data-reveal id="box" aria-labelledby="box-h">
+      <h2 id="box-h" tabindex="-1">Your box</h2>
+      <ol class="slots" id="slots" aria-label="Box slots">
+        <li class="slot empty"><span class="n num">1</span><span>Empty slot</span></li>
+        <li class="slot empty"><span class="n num">2</span><span>Empty slot</span></li>
+        <li class="slot empty"><span class="n num">3</span><span>Empty slot</span></li>
+      </ol>
+      <div class="meter" id="meter"><span id="hint" aria-live="polite">Pick 3 tins to unlock 15% off.</span><div class="track" aria-hidden="true"><i id="bar"></i></div></div>
+      <dl class="num">
+        <div><dt>Tins</dt><dd id="subtotal">$0.00</dd></div>
+        <div id="disc-row" hidden><dt>Box discount, 15%</dt><dd id="disc"></dd></div>
+        <div class="grand"><dt>Total</dt><dd id="total" aria-live="polite">$0.00</dd></div>
+      </dl>
+      <button class="btn primary" data-glass data-glass-press type="button" id="add" aria-disabled="true">Add box to bag</button>
+      <div class="two">
+        <button class="btn" data-glass data-glass-press type="button" id="lucky">Surprise me</button>
+        <button class="btn" data-glass data-glass-press type="button" id="clear">Empty box</button>
+      </div>
+    </aside>
+  </div>
+</main>
+<div class="mini glass" data-glass id="mini">
+  <span><b class="num" id="mini-n">0 of 3</b> · <span class="num" id="mini-total">$0.00</span></span>
+  <a class="btn primary" data-glass data-glass-press href="#box">Review box</a>
+</div>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const SIZE = 3, OFF = 0.15
+  const $ = (id) => document.getElementById(id)
+  const usd = (cents) => '$' + (cents / 100).toFixed(2)
+  const cards = [...document.querySelectorAll('.tea')], slots = [...$('slots').children], count = $('count')
+  const picks = []
+  let last = null
+  // 상자 상태를 화면 전체에 반영한다: 칸, 카드 버튼, 할인, 합계
+  const render = () => {
+    slots.forEach((slot, i) => {
+      const card = picks[i]
+      slot.className = 'slot ' + (card ? 'full' : 'empty') + (card && card === last ? ' pop' : '')
+      if (!card) return slot.replaceChildren(Object.assign(document.createElement('span'), { className: 'n num', textContent: i + 1 }), Object.assign(document.createElement('span'), { textContent: 'Empty slot' }))
+      const art = card.querySelector('.art').cloneNode(true), text = document.createElement('span'), rm = document.createElement('button')
+      text.append(Object.assign(document.createElement('b'), { textContent: card.dataset.name }), Object.assign(document.createElement('i'), { className: 'num', textContent: usd(Number(card.dataset.price)) }))
+      Object.assign(rm, { type: 'button', className: 'rm' })
+      rm.setAttribute('aria-label', 'Remove ' + card.dataset.name + ' from the box')
+      rm.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+      rm.addEventListener('click', () => { toggle(card); (slots[Math.min(i, picks.length - 1)]?.querySelector('.rm') ?? $('box-h')).focus() })
+      slot.replaceChildren(art, text, rm)
+    })
+    last = null
+    for (const card of cards) {
+      const on = picks.includes(card), button = card.querySelector('.pick')
+      card.classList.toggle('on', on)
+      button.setAttribute('aria-pressed', on)
+      button.setAttribute('aria-label', (on ? 'Remove ' + card.dataset.name + ' from' : 'Add ' + card.dataset.name + ' to') + ' the box')
+      button.lastElementChild.textContent = on ? 'Added' : 'Add'
+    }
+    const full = picks.length === SIZE, subtotal = picks.reduce((sum, card) => sum + Number(card.dataset.price), 0), off = full ? Math.round(subtotal * OFF) : 0
+    $('hint').textContent = full ? 'Box complete. You save ' + usd(off) + '.' : picks.length ? 'Pick ' + (SIZE - picks.length) + ' more to unlock 15% off.' : 'Pick 3 tins to unlock 15% off.'
+    $('meter').classList.toggle('ok', full)
+    $('bar').style.width = (picks.length / SIZE) * 100 + '%'
+    $('subtotal').textContent = usd(subtotal)
+    $('disc-row').hidden = !full
+    $('disc').textContent = '−' + usd(off)
+    $('total').textContent = $('mini-total').textContent = usd(subtotal - off)
+    $('mini-n').textContent = picks.length + ' of ' + SIZE
+    $('add').setAttribute('aria-disabled', !full)
+  }
+  const toggle = (card) => {
+    const at = picks.indexOf(card)
+    if (at >= 0) picks.splice(at, 1)
+    else if (picks.length === SIZE) return TobiGlass.toast('Your box is full', { description: 'Remove a tin to swap in ' + card.dataset.name + '.', type: 'warning' })
+    else { picks.push(card); last = card }
+    render()
+  }
+  for (const card of cards) card.querySelector('.pick').addEventListener('click', () => toggle(card))
+  $('lucky').addEventListener('click', () => {
+    if (picks.length === SIZE) picks.length = 0
+    const rest = cards.filter((card) => !picks.includes(card))
+    while (picks.length < SIZE) picks.push(...rest.splice(Math.floor(Math.random() * rest.length), 1))
+    render()
+  })
+  $('clear').addEventListener('click', () => {
+    if (!picks.length) return TobiGlass.toast('The box is already empty')
+    picks.length = 0
+    render()
+  })
+  $('add').addEventListener('click', () => {
+    if (picks.length < SIZE) return TobiGlass.toast('Pick ' + (SIZE - picks.length) + ' more ' + (SIZE - picks.length === 1 ? 'tin' : 'tins') + ' first', { description: 'A box holds three.', type: 'warning' })
+    count.textContent = Number(count.textContent) + 1
+    TobiGlass.toast('Box added to your bag', { description: picks.map((card) => card.dataset.name).join(', ') + ' · ' + $('total').textContent, type: 'success' })
+    picks.length = 0
+    render()
+  })
+  $('bag').addEventListener('click', (event) => {
+    event.preventDefault()
+    const n = Number(count.textContent)
+    TobiGlass.toast('Opens your bag', { description: n ? n + (n === 1 ? ' box' : ' boxes') + ' waiting.' : 'No boxes yet.' })
+  })
+</script>
+</body>
+</html>

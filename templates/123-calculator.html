@@ -1,0 +1,268 @@
+<!-- @meta {"id":"123","slug":"calculator","title":"Calculator","category":"App","summary":"A working calculator with operator precedence, keyboard input and a history tape whose results can be reused or cleared with undo.","tags":["calculator","keypad","keyboard","history","math","tool"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calculator</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10141f,#fff);--soft:light-dark(rgb(16 20 31/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(10 13 24/.5));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#b45309,#b8590c);--hi:light-dark(#a04a06,#ffc078);--rule:light-dark(rgb(16 20 31/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#f3f6fc,#090c18),light-dark(#fff6e6,#181006))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffdba6,#6b4206)}.scene .m2{fill:light-dark(#bcd4ff,#14306e)}.scene .m3{fill:light-dark(#cfeedd,#0b4a34)}
+  .scene .g1{fill:none;stroke:light-dark(rgb(30 50 110/.13),rgb(170 195 255/.1));stroke-width:1}
+  .scene .g2{fill:none;stroke:light-dark(rgb(30 50 110/.24),rgb(170 195 255/.18));stroke-width:1.5}
+  .scene .ax{fill:none;stroke:light-dark(rgb(30 50 110/.5),rgb(190 210 255/.45));stroke-width:2.5}
+  .scene .c1{fill:none;stroke:light-dark(#f59e0b,#d9860a);stroke-width:5;stroke-linecap:round}
+  .scene .c2{fill:none;stroke:light-dark(#5b8def,#3f6fd8);stroke-width:5;stroke-linecap:round}
+  .scene .gl{fill:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.06));stroke:light-dark(rgb(30 50 110/.3),rgb(190 210 255/.3));stroke-width:2}
+  .scene .gl.w{fill:light-dark(#ffc56b,#8a5a08)}.scene .gl.b{fill:light-dark(#a9c4ff,#1f3f8a)}
+  .scene .pt{fill:light-dark(#fff,#0c1020);stroke:light-dark(#f59e0b,#d9860a);stroke-width:4}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{margin:0 auto;padding:20px 0 56px;display:grid;gap:16px}
+  .bar{min-height:60px;border-radius:999px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px;white-space:nowrap}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.bar .when{display:none}.tile strong{font-size:25px}}
+  .app{width:min(940px,calc(100% - 32px));grid-template-columns:minmax(0,400px) minmax(0,1fr);align-items:start}
+  .bar{grid-column:1/-1}
+  .calc{border-radius:38px;padding:18px}
+  .screen{border-radius:24px;background:var(--well);padding:14px 18px 12px;text-align:right;display:grid;gap:2px;min-height:112px;align-content:end}
+  #expr{font-size:15px;min-height:22px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  #out{display:block;font-size:var(--fs,50px);font-weight:600;letter-spacing:-.035em;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;transition:color .2s}
+  #out.bad{font-size:22px;letter-spacing:-.01em;color:light-dark(#b42318,#ffb4a8);white-space:normal}
+  .keys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+  .key{appearance:none;border:0;font:inherit;font-size:22px;font-weight:550;height:60px;border-radius:20px;color:var(--ink);background:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.1));box-shadow:inset 0 1px 0 light-dark(rgb(255 255 255/.9),rgb(255 255 255/.1)),0 4px 10px -6px rgb(0 0 0/.3);cursor:pointer;font-variant-numeric:tabular-nums;display:grid;place-items:center;touch-action:manipulation}
+  .key:hover{background:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.17))}
+  .key.fn{background:rgb(120 120 128/.2)}.key.fn:hover{background:rgb(120 120 128/.34)}
+  .key.op{color:var(--hi);background:color-mix(in srgb,var(--hi) 15%,transparent);font-size:26px}.key.op:hover,.key.op[aria-pressed=true]{background:color-mix(in srgb,var(--hi) 30%,transparent)}
+  .key.eq{color:#fff;background:var(--accent);font-size:26px}.key.eq:hover{background:color-mix(in srgb,var(--accent) 86%,#fff)}
+  .key:active,.key.hit{opacity:.6}
+  .side{display:grid;gap:16px}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .tape{border-radius:34px;padding:22px 22px 16px}
+  .tape header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .tape h2{font-size:20px;letter-spacing:-.02em}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  #tape{list-style:none;margin:8px 0 0;padding:0;max-height:330px;overflow:auto}
+  #tape li{border-top:1px dashed var(--rule)}
+  #tape button{appearance:none;border:0;background:none;font:inherit;color:inherit;width:100%;text-align:right;padding:10px 8px;border-radius:12px;cursor:pointer;display:grid;gap:0;font-variant-numeric:tabular-nums}
+  #tape button:hover{background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07))}
+  #tape span{font-size:13.500px;color:var(--soft);overflow-wrap:anywhere}
+  #tape b{font-size:20px;font-weight:600;letter-spacing:-.02em;overflow-wrap:anywhere}
+  #tape li{transition:opacity .35s,translate .35s}
+  @starting-style{#tape li{opacity:0;translate:0 -8px}}
+  #none{padding:22px 8px;text-align:center;border-top:1px dashed var(--rule);margin-top:8px}
+  .keysnote{font-size:13px;margin-top:10px;padding:0 4px}
+  kbd{font:inherit;font-size:12px;font-weight:600;padding:1px 7px;border-radius:7px;background:rgb(120 120 128/.2)}
+  @media (prefers-reduced-motion:reduce){#tape li,#out{transition:none}}
+  @media (max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.calc{max-width:440px;width:100%;justify-self:center}}
+  @media (max-width:520px){.tiles{gap:10px}.tile{padding:14px 12px;border-radius:22px}.tile strong{font-size:21px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1260" cy="760" rx="460" ry="300"/><ellipse class="m2" cx="300" cy="220" rx="440" ry="300"/><ellipse class="m3" cx="1300" cy="120" rx="320" ry="200"/></g><path class="g2" d="M0 0V1000"/><path class="g1" d="M40 0V1000"/><path class="g1" d="M80 0V1000"/><path class="g1" d="M120 0V1000"/><path class="g1" d="M160 0V1000"/><path class="g2" d="M200 0V1000"/><path class="g1" d="M240 0V1000"/><path class="g1" d="M280 0V1000"/><path class="g1" d="M320 0V1000"/><path class="g1" d="M360 0V1000"/><path class="g2" d="M400 0V1000"/><path class="g1" d="M440 0V1000"/><path class="g1" d="M480 0V1000"/><path class="g1" d="M520 0V1000"/><path class="g1" d="M560 0V1000"/><path class="g2" d="M600 0V1000"/><path class="g1" d="M640 0V1000"/><path class="g1" d="M680 0V1000"/><path class="g1" d="M720 0V1000"/><path class="g1" d="M760 0V1000"/><path class="g2" d="M800 0V1000"/><path class="g1" d="M840 0V1000"/><path class="g1" d="M880 0V1000"/><path class="g1" d="M920 0V1000"/><path class="g1" d="M960 0V1000"/><path class="g2" d="M1000 0V1000"/><path class="g1" d="M1040 0V1000"/><path class="g1" d="M1080 0V1000"/><path class="g1" d="M1120 0V1000"/><path class="g1" d="M1160 0V1000"/><path class="g2" d="M1200 0V1000"/><path class="g1" d="M1240 0V1000"/><path class="g1" d="M1280 0V1000"/><path class="g1" d="M1320 0V1000"/><path class="g1" d="M1360 0V1000"/><path class="g2" d="M1400 0V1000"/><path class="g1" d="M1440 0V1000"/><path class="g1" d="M1480 0V1000"/><path class="g1" d="M1520 0V1000"/><path class="g1" d="M1560 0V1000"/><path class="g2" d="M1600 0V1000"/><path class="g2" d="M0 0H1600"/><path class="g1" d="M0 40H1600"/><path class="g1" d="M0 80H1600"/><path class="g1" d="M0 120H1600"/><path class="g1" d="M0 160H1600"/><path class="g2" d="M0 200H1600"/><path class="g1" d="M0 240H1600"/><path class="g1" d="M0 280H1600"/><path class="g1" d="M0 320H1600"/><path class="g1" d="M0 360H1600"/><path class="g2" d="M0 400H1600"/><path class="g1" d="M0 440H1600"/><path class="g1" d="M0 480H1600"/><path class="g1" d="M0 520H1600"/><path class="g1" d="M0 560H1600"/><path class="g2" d="M0 600H1600"/><path class="g1" d="M0 640H1600"/><path class="g1" d="M0 680H1600"/><path class="g1" d="M0 720H1600"/><path class="g1" d="M0 760H1600"/><path class="g2" d="M0 800H1600"/><path class="g1" d="M0 840H1600"/><path class="g1" d="M0 880H1600"/><path class="g1" d="M0 920H1600"/><path class="g1" d="M0 960H1600"/><path class="g2" d="M0 1000H1600"/><path class="ax" d="M0 600H1600M800 0V1000"/><path class="c1" d="M240 226.7L268 290.4L296 350.8L324 408.0L352 461.9L380 512.5L408 559.9L436 604.0L464 644.8L492 682.4L520 716.7L548 747.7L576 775.5L604 800.0L632 821.2L660 839.2L688 853.9L716 865.3L744 873.5L772 878.4L800 880.0L828 878.4L856 873.5L884 865.3L912 853.9L940 839.2L968 821.2L996 800.0L1024 775.5L1052 747.7L1080 716.7L1108 682.4L1136 644.8L1164 604.0L1192 559.9L1220 512.5L1248 461.9L1276 408.0L1304 350.8L1332 290.4L1360 226.7"/><path class="c2" d="M0 494.3L20 485.2L40 478.1L60 473.2L80 470.5L100 470.1L120 472.1L140 476.3L160 482.7L180 491.2L200 501.6L220 513.8L240 527.5L260 542.5L280 558.5L300 575.2L320 592.4L340 609.7L360 626.9L380 643.5L400 659.4L420 674.3L440 687.8L460 699.8L480 710.0L500 718.2L520 724.4L540 728.3L560 729.9L580 729.3L600 726.4L620 721.2L640 713.8L660 704.5L680 693.3L700 680.4L720 666.1L740 650.6L760 634.3L780 617.3L800 600.0L820 582.7L840 565.7L860 549.4L880 533.9L900 519.6L920 506.7L940 495.5L960 486.2L980 478.8L1000 473.6L1020 470.7L1040 470.1L1060 471.7L1080 475.6L1100 481.8L1120 490.0L1140 500.2L1160 512.2L1180 525.7L1200 540.6L1220 556.5L1240 573.1L1260 590.3L1280 607.6L1300 624.8L1320 641.5L1340 657.5L1360 672.5L1380 686.2L1400 698.4L1420 708.8L1440 717.3L1460 723.7L1480 727.9L1500 729.9L1520 729.5L1540 726.8L1560 721.9L1580 714.8L1600 705.7"/><circle class="pt" cx="800" cy="880" r="9"/><circle class="pt" cx="436" cy="604" r="9"/><circle class="pt" cx="1164" cy="604" r="9"/><g transform="translate(200 760) rotate(-10)"><rect class="gl w" x="-70" y="-18" width="140" height="36" rx="18"/><rect class="gl w" x="-18" y="-70" width="36" height="140" rx="18"/></g><g transform="translate(1400 330) rotate(8)"><rect class="gl" x="-80" y="-17" width="160" height="34" rx="17"/><circle class="gl b" cy="-56" r="20"/><circle class="gl b" cy="56" r="20"/></g><g transform="translate(1130 130) rotate(-6)"><rect class="gl" x="-64" y="-40" width="128" height="30" rx="15"/><rect class="gl" x="-64" y="10" width="128" height="30" rx="15"/></g><g transform="translate(520 150) rotate(12)"><rect class="gl b" x="-60" y="-14" width="120" height="28" rx="14" transform="rotate(45)"/><rect class="gl b" x="-60" y="-14" width="120" height="28" rx="14" transform="rotate(-45)"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.500h10a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2zM8.500 7.500h7M8.500 12h.01M12 12h.01M15.500 12h.01M8.500 16h.01M12 16h.01M15.500 16h.01"/></svg>Abacus</a>
+    <span class="when muted">Type on the keyboard or tap the keys</span>
+    <button class="btn" data-glass data-glass-press type="button" id="copy">Copy result</button>
+  </header>
+  <main class="calc glass" data-glass data-reveal data-reveal-delay="80" aria-label="Calculator">
+    <div class="screen">
+      <p class="muted" id="expr" aria-hidden="true"></p>
+      <output id="out" aria-live="polite" aria-label="Display">0</output>
+    </div>
+    <div class="keys" id="keys">
+      <button class="key fn" type="button" data-key="clear" aria-label="All clear">AC</button><button class="key fn" type="button" data-key="sign" aria-label="Change sign">±</button><button class="key fn" type="button" data-key="percent" aria-label="Percent">%</button><button class="key op" type="button" data-key="/" aria-label="Divide">÷</button><button class="key" type="button" data-key="7">7</button><button class="key" type="button" data-key="8">8</button><button class="key" type="button" data-key="9">9</button><button class="key op" type="button" data-key="*" aria-label="Multiply">×</button><button class="key" type="button" data-key="4">4</button><button class="key" type="button" data-key="5">5</button><button class="key" type="button" data-key="6">6</button><button class="key op" type="button" data-key="-" aria-label="Subtract">−</button><button class="key" type="button" data-key="1">1</button><button class="key" type="button" data-key="2">2</button><button class="key" type="button" data-key="3">3</button><button class="key op" type="button" data-key="+" aria-label="Add">+</button><button class="key" type="button" data-key="0">0</button><button class="key" type="button" data-key="." aria-label="Decimal point">.</button><button class="key fn" type="button" data-key="back" aria-label="Delete the last digit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6.500h10a1.500 1.500 0 0 1 1.500 1.500v8a1.500 1.500 0 0 1-1.500 1.500H9L3.500 12zM12 10l4 4M16 10l-4 4"/></svg></button><button class="key eq" type="button" data-key="=" aria-label="Equals">=</button>
+    </div>
+    <p class="keysnote muted"><kbd>Enter</kbd> equals · <kbd>Esc</kbd> clears · <kbd>⌫</kbd> deletes</p>
+  </main>
+  <div class="side">
+    <div class="tiles" data-reveal-stagger="80" data-reveal-delay="140">
+      <section class="tile glass" data-glass data-tilt="5"><h2>On tape</h2><strong id="f-n" data-count>3</strong><p class="muted">results</p></section>
+      <section class="tile glass" data-glass data-tilt="5"><h2>Tape total</h2><strong id="f-sum" data-count>1,567.2</strong><p class="muted">sum of results</p></section>
+      <section class="tile glass" data-glass data-tilt="5"><h2>Largest</h2><strong id="f-max" data-count>1,284</strong><p class="muted">on the tape</p></section>
+    </div>
+    <section class="tape glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="tape-h">
+      <header><h2 id="tape-h">History tape</h2><button class="link" type="button" id="wipe">Clear tape</button></header>
+      <ul id="tape" aria-label="Past calculations, newest first"></ul>
+      <p class="muted" id="none" hidden>The tape is empty. Results land here when you press equals.</p>
+    </section>
+  </div>
+</div>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const SIGN = { '+': '+', '-': '−', '*': '×', '/': '÷' }
+  const out = $('#out'), exprLine = $('#expr'), tapeList = $('#tape')
+  let tokens = [], cur = '', fresh = false, error = ''
+  let tape = [{ expr: '86.4 + 172.8', value: 259.2 }, { expr: '96 ÷ 4', value: 24 }, { expr: '48 × 26.75', value: 1284 }]
+  const tidy = (n) => Number(n.toPrecision(12))
+  const show = (value) => {
+    const text = typeof value === 'number' ? String(tidy(value)) : value
+    if (/e/.test(text)) return text
+    const [whole, part] = text.replace('-', '').split('.')
+    return (text.startsWith('-') ? '−' : '') + whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (part === undefined ? '' : '.' + part)
+  }
+  // × and ÷ first, then + and −, left to right
+  const solve = (list) => {
+    const rest = [list[0]]
+    for (let i = 1; i < list.length; i += 2) {
+      const op = list[i], b = list[i + 1]
+      if (op === '*') rest.push(rest.pop() * b)
+      else if (op === '/') { if (b === 0) return NaN; rest.push(rest.pop() / b) }
+      else rest.push(op, b)
+    }
+    let total = rest[0]
+    for (let i = 1; i < rest.length; i += 2) total = rest[i] === '+' ? total + rest[i + 1] : total - rest[i + 1]
+    return tidy(total)
+  }
+  const pretty = (list) => list.map((t) => (typeof t === 'number' ? show(t) : SIGN[t])).join(' ')
+  const paint = () => {
+    const big = error || show(cur !== '' ? cur : tokens.length ? tokens[tokens.length - (typeof tokens[tokens.length - 1] === 'number' ? 1 : 2)] : '0')
+    out.textContent = big
+    out.classList.toggle('bad', Boolean(error))
+    out.style.setProperty('--fs', Math.max(22, Math.min(50, Math.floor(560 / Math.max(big.length, 1)))) + 'px')
+    exprLine.textContent = fresh ? tape[0] ? tape[0].expr + ' =' : '' : pretty(tokens)
+    const waiting = !error && cur === '' && typeof tokens[tokens.length - 1] === 'string' ? tokens[tokens.length - 1] : ''
+    for (const key of document.querySelectorAll('.key.op')) key.setAttribute('aria-pressed', String(key.dataset.key === waiting))
+  }
+  const paintTape = () => {
+    tapeList.replaceChildren(...tape.map((item) => {
+      const button = el('button', { type: 'button', 'aria-label': 'Reuse ' + show(item.value) + ', from ' + item.expr }, el('span', { text: item.expr + ' =' }), el('b', { text: show(item.value) }))
+      button.addEventListener('click', () => { cur = String(item.value); fresh = false; error = ''; paint(); TobiGlass.toast('Put ' + show(item.value) + ' on the display') })
+      return el('li', {}, button)
+    }))
+    $('#none').hidden = tape.length > 0
+    $('#wipe').disabled = tape.length === 0
+    setFig($('#f-n'), tape.length)
+    setFig($('#f-sum'), show(tape.reduce((sum, item) => sum + item.value, 0)))
+    setFig($('#f-max'), tape.length ? show(Math.max(...tape.map((item) => item.value))) : '0')
+  }
+  const press = (key) => {
+    if (error) { error = ''; tokens = []; cur = ''; fresh = false; if (key === 'clear' || key === 'back') return paint() }
+    if (/^\d$/.test(key)) {
+      if (fresh) { cur = ''; fresh = false }
+      if (cur.replace(/\D/g, '').length < 12) cur = cur === '0' ? key : cur === '-0' ? '-' + key : cur + key
+    } else if (key === '.') {
+      if (fresh) { cur = ''; fresh = false }
+      if (!cur.includes('.')) cur = (cur === '' || cur === '-' ? cur + '0' : cur) + '.'
+    } else if (key in SIGN) {
+      if (cur !== '' && cur !== '-') { tokens.push(Number(cur)); cur = '' }
+      else if (!tokens.length) tokens.push(0)
+      if (typeof tokens[tokens.length - 1] === 'string') tokens.pop()
+      tokens.push(key)
+      fresh = false
+    } else if (key === '=') {
+      if (cur !== '' && cur !== '-') tokens.push(Number(cur))
+      if (typeof tokens[tokens.length - 1] === 'string') tokens.pop()
+      if (tokens.length >= 3) {
+        const value = solve(tokens)
+        if (Number.isNaN(value) || !Number.isFinite(value)) error = Number.isNaN(value) ? 'Cannot divide by zero' : 'That number is too large'
+        else {
+          tape.unshift({ expr: pretty(tokens), value })
+          if (tape.length > 30) tape.pop()
+          paintTape()
+          cur = String(value)
+          fresh = true
+        }
+        tokens = []
+        if (error) cur = ''
+      } else if (tokens.length) { cur = String(tokens[0]); tokens = [] }
+    } else if (key === 'percent') {
+      if (cur !== '' && cur !== '-') {
+        // 200 + 10 % means 10 % of 200, as on a desk calculator
+        const base = tokens.length >= 2 && (tokens[tokens.length - 1] === '+' || tokens[tokens.length - 1] === '-') ? solve(tokens.slice(0, -1)) : 1
+        cur = String(tidy(Number(cur) / 100 * base))
+        fresh = false
+      }
+    } else if (key === 'sign') {
+      cur = cur.startsWith('-') ? cur.slice(1) : '-' + (cur === '' ? '0' : cur)
+      fresh = false
+    } else if (key === 'back') {
+      if (fresh) { cur = ''; fresh = false }
+      else if (cur !== '') cur = cur.slice(0, -1)
+      else if (typeof tokens[tokens.length - 1] === 'string') { tokens.pop(); cur = String(tokens.pop()) }
+      if (cur === '-') cur = ''
+    } else if (key === 'clear') {
+      tokens = []; cur = ''; fresh = false
+    }
+    paint()
+  }
+  $('#keys').addEventListener('click', (event) => {
+    const key = event.target.closest('.key')
+    if (!key) return
+    press(key.dataset.key)
+    // After a mouse or touch press the keyboard goes back to the calculator, so Enter means equals
+    if (event.detail > 0) key.blur()
+  })
+  const KEYS = { Enter: '=', '=': '=', Escape: 'clear', Backspace: 'back', Delete: 'clear', x: '*', X: '*', ',': '.', '%': 'percent', '÷': '/', '×': '*', '−': '-' }
+  document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    // Enter and Space on a focused button already press that button
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.closest('button,a,tobi-toaster')) return
+    const key = KEYS[event.key] || (/^[\d.+\-*/]$/.test(event.key) ? event.key : '')
+    if (!key) return
+    event.preventDefault()
+    press(key)
+    const button = document.querySelector('.key[data-key="' + key + '"]')
+    button.classList.add('hit')
+    setTimeout(() => button.classList.remove('hit'), 120)
+  })
+  $('#copy').addEventListener('click', () => {
+    const text = out.textContent
+    if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {})
+    TobiGlass.toast.success('Copied ' + text, { description: 'The number on the display is on your clipboard.' })
+  })
+  $('#wipe').addEventListener('click', () => {
+    const old = tape
+    tape = []
+    paintTape()
+    paint()
+    TobiGlass.toast('Tape cleared', { action: { label: 'Undo', onClick: () => { tape = tape.concat(old).slice(0, 30); paintTape(); paint() } } })
+  })
+  paintTape()
+  paint()
+</script>
+</body>
+</html>

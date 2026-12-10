@@ -1,0 +1,267 @@
+<!-- @meta {"id":"111","slug":"profile-completion","title":"Profile completion with progress ring","category":"Forms","summary":"A ring that fills as five sections are completed: an avatar from initials and colours, name, a bio with a counter, specialities and a link.","tags":["forms","profile","progress","avatar","counter","chips"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Complete your Looma profile</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.46),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.58),rgb(0 0 0/.26));--accent:light-dark(#b23f0e,#ffb590);--on-accent:light-dark(#fff,#3a1202);--bad:light-dark(#b00012,#ff8f88);--bg:linear-gradient(160deg,light-dark(#fff3ea,#1a0e09),light-dark(#e8f6f4,#061515))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 86%,transparent)}
+  .btn.danger{color:#fff;--glass-tint:rgb(196 28 28/.88)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h1:focus,h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;justify-self:start}
+  .brand svg{width:30px;height:30px;color:var(--accent);flex:none}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small,.hint{font-weight:400;font-size:13px;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background-color .2s}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link,.text{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px;transition:opacity .2s}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;cursor:pointer;padding:4px 2px;text-decoration:underline}
+  .link:hover,.text:hover,.brand:hover{opacity:.72}
+  .card{padding:28px;border-radius:32px;display:grid;gap:18px;min-width:0}
+  @media (max-width:480px){.card{padding:22px 18px;border-radius:28px}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .tilt:hover::after{opacity:1}
+  @keyframes step-in{from{translate:0 14px}}
+  .step-in{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (prefers-reduced-motion:reduce){.step-in{animation:none}.input,.link,.text,.tilt::after{transition:none}}
+  .scene .m1{fill:light-dark(#ffcdb0,#7a2e0c)}.scene .m2{fill:light-dark(#aee6de,#0c4f4a)}.scene .m3{fill:light-dark(#ffe6b8,#5a400c)}
+  .scene .trk{stroke:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07))}
+  .scene .a1{stroke:light-dark(#ffc4a4,#6a2c10)}.scene .a2{stroke:light-dark(#9fdcd3,#136058)}
+  .scene .h1{fill:light-dark(#ffe1cf,#4d2212)}.scene .h2{fill:light-dark(#d3f1ec,#0e3c38)}.scene .face{fill:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14))}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:56px 0 80px;display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;align-items:start}
+  .top{grid-column:1/-1;display:grid;gap:10px;margin-bottom:6px}
+  .top h1{font-size:clamp(34px,5.4vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:54ch}
+  .meter{position:sticky;top:20px;padding:24px;border-radius:30px;display:grid;gap:16px}
+  .ringrow{display:grid;justify-items:center;gap:10px;text-align:center}
+  .ring{position:relative;width:148px;height:148px}
+  .ring svg{width:100%;height:100%;rotate:-90deg}
+  .ring .trk{fill:none;stroke:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.16));stroke-width:11}
+  .ring .bar{fill:none;stroke:var(--accent);stroke-width:11;stroke-linecap:round;stroke-dasharray:351.900;stroke-dashoffset:351.900;transition:stroke-dashoffset .6s cubic-bezier(.2,.7,.2,1)}
+  .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:36px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .todo{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .todo a{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:500;transition:background-color .2s,color .2s}
+  .todo a:hover{background:var(--field)}
+  .todo i{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 1.500px var(--edge);color:transparent;transition:background-color .3s,color .3s,box-shadow .3s}
+  .todo i svg{width:14px;height:14px}
+  .todo li.done i{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .todo li.done a{color:var(--soft)}
+  .fact{font-size:14px;padding-top:14px;border-top:1px solid var(--edge)}
+  .fact strong{font-size:22px;letter-spacing:-.02em;color:var(--ink)}
+  .meter .btn{width:100%}
+  .meter .text{justify-self:center;font-size:14px}
+  .secs{display:grid;gap:16px;min-width:0}
+  .sec{padding:24px;border-radius:28px;display:grid;gap:14px;scroll-margin-top:20px;min-width:0}
+  .sec header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .sec h2{font-size:19px;letter-spacing:-.015em}
+  .pill{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 10px;border-radius:999px;color:var(--soft);box-shadow:inset 0 0 0 1px var(--edge);white-space:nowrap;transition:background-color .3s,color .3s}
+  .pill.done{color:var(--on-accent);background:var(--accent);box-shadow:none}
+  .pick{display:flex;flex-wrap:wrap;align-items:center;gap:18px}
+  .avatar{flex:none;width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:32px;font-weight:700;letter-spacing:-.02em;color:var(--soft);background:var(--field);box-shadow:inset 0 0 0 2px var(--edge);transition:background-color .3s,color .3s,border-radius .3s}
+  .avatar.set{color:#fff;box-shadow:none}
+  .avatar.sq{border-radius:28px}
+  .pick > div:last-child{display:grid;gap:10px;min-width:0;flex:1 1 220px}
+  .sws{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+  .sw{position:relative;width:36px;height:36px;cursor:pointer}
+  .sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .sw span{display:block;width:100%;height:100%;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.15);transition:box-shadow .2s}
+  .sw:hover span{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent)}
+  .sw input:checked + span{box-shadow:0 0 0 2px light-dark(#fff,#1a0e09),0 0 0 4px var(--c)}
+  .sw input:focus-visible + span{outline:2px solid var(--accent);outline-offset:5px}
+  .shape{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px;font-weight:600}
+  tobi-segmented{--segmented-bg:var(--field)}
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  textarea.input{height:auto;min-height:112px;padding:12px 14px;resize:vertical;line-height:1.5;display:block}
+  .under{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:400;color:var(--soft)}
+  .under b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;transition:color .2s}
+  .under b.near{color:var(--bad)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;border:0;font:inherit;font-weight:600;font-size:14px;height:36px;padding:0 14px;border-radius:999px;background:none;box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);cursor:pointer;transition:background-color .2s,box-shadow .2s,color .2s}
+  .chip:hover{background:var(--field)}
+  .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:32px 0 56px}.meter{position:static;grid-template-columns:auto minmax(0,1fr);align-items:center;padding:20px}.ring{width:104px;height:104px}.ring b{font-size:26px}.ringrow p{display:none}.fact,.meter .btn,.meter .text{grid-column:1/-1}}
+  @media (max-width:480px){.two{grid-template-columns:minmax(0,1fr)}.sec{padding:20px 18px;border-radius:26px}}
+  @media (prefers-reduced-motion:reduce){.ring .bar,.todo a,.todo i,.pill,.avatar,.sw span,.under b,.chip{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="240" cy="780" rx="460" ry="300"/><ellipse class="m3" cx="300" cy="120" rx="320" ry="200"/></g><g fill="none" stroke-linecap="round"><circle class="trk" cx="1330" cy="250" r="250" stroke-width="44"/><circle class="a1" cx="1330" cy="250" r="250" stroke-width="44" stroke-dasharray="1131 1571" transform="rotate(-90 1330 250)"/><circle class="trk" cx="1330" cy="250" r="170" stroke-width="30"/><circle class="a2" cx="1330" cy="250" r="170" stroke-width="30" stroke-dasharray="427 1068" transform="rotate(-90 1330 250)"/><circle class="trk" cx="190" cy="820" r="300" stroke-width="50"/><circle class="a2" cx="190" cy="820" r="300" stroke-width="50" stroke-dasharray="1037 1885" transform="rotate(-90 190 820)"/><circle class="trk" cx="190" cy="820" r="205" stroke-width="34"/><circle class="a1" cx="190" cy="820" r="205" stroke-width="34" stroke-dasharray="1095 1288" transform="rotate(-90 190 820)"/><circle class="trk" cx="700" cy="960" r="120" stroke-width="24"/><circle class="a1" cx="700" cy="960" r="120" stroke-width="24" stroke-dasharray="226 754" transform="rotate(-90 700 960)"/><circle class="trk" cx="1500" cy="880" r="150" stroke-width="28"/><circle class="a2" cx="1500" cy="880" r="150" stroke-width="28" stroke-dasharray="848 942" transform="rotate(-90 1500 880)"/><circle class="trk" cx="90" cy="160" r="100" stroke-width="22"/><circle class="a1" cx="90" cy="160" r="100" stroke-width="22" stroke-dasharray="314 628" transform="rotate(30 90 160)"/></g><clipPath id="scene-h1330"><circle cx="1330" cy="250" r="96"/></clipPath><circle class="h1" cx="1330" cy="250" r="96"/><g clip-path="url(#scene-h1330)"><circle class="face" cx="1330" cy="232.72" r="33"/><ellipse class="face" cx="1330" cy="341.2" rx="65" ry="58"/></g><clipPath id="scene-h190"><circle cx="190" cy="820" r="120"/></clipPath><circle class="h2" cx="190" cy="820" r="120"/><g clip-path="url(#scene-h190)"><circle class="face" cx="190" cy="798.4" r="41"/><ellipse class="face" cx="190" cy="934" rx="82" ry="72"/></g><clipPath id="scene-h820"><circle cx="820" cy="110" r="54"/></clipPath><circle class="h1" cx="820" cy="110" r="54"/><g clip-path="url(#scene-h820)"><circle class="face" cx="820" cy="100.28" r="18"/><ellipse class="face" cx="820" cy="161.3" rx="37" ry="32"/></g><clipPath id="scene-h1180"><circle cx="1180" cy="740" r="64"/></clipPath><circle class="h2" cx="1180" cy="740" r="64"/><g clip-path="url(#scene-h1180)"><circle class="face" cx="1180" cy="728.48" r="22"/><ellipse class="face" cx="1180" cy="800.8" rx="44" ry="38"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger="70">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M9 22c2-9 6-13 14-13-1 8-5 12-14 13Zm0 0 7-7" fill="none" stroke="var(--on-accent)" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>Looma</a>
+    <p class="eyebrow">Your listing</p>
+    <h1>Finish your profile.</h1>
+    <p class="lead muted">Art directors search Looma by speciality and skim the first two lines. Five short sections and you are in the results.</p>
+  </header>
+  <aside class="meter glass tilt" data-glass data-tilt="4" aria-labelledby="meter-h">
+    <div class="ringrow">
+      <div class="ring" role="progressbar" aria-labelledby="meter-h" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="ring"><svg viewBox="0 0 132 132" aria-hidden="true"><circle class="trk" cx="66" cy="66" r="56"/><circle class="bar" id="bar" cx="66" cy="66" r="56"/></svg><b id="pct">0%</b></div>
+      <p class="muted" id="meter-h">Profile complete</p>
+    </div>
+    <ul class="todo" id="todo" aria-label="Sections">
+        <li data-for="photo"><a href="#sec-photo"><i aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Avatar<span class="vh">: to do</span></a></li>
+        <li data-for="basics"><a href="#sec-basics"><i aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Name and headline<span class="vh">: to do</span></a></li>
+        <li data-for="bio"><a href="#sec-bio"><i aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Bio<span class="vh">: to do</span></a></li>
+        <li data-for="skills"><a href="#sec-skills"><i aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Specialities<span class="vh">: to do</span></a></li>
+        <li data-for="link"><a href="#sec-link"><i aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></i>Portfolio link<span class="vh">: to do</span></a></li>
+    </ul>
+    <p class="fact muted">Complete profiles get <strong data-count>3.4×</strong> more enquiries.</p>
+    <button class="btn primary" data-glass data-glass-press type="button" id="save">Save profile</button>
+    <button class="text" type="button" id="sample">Fill with sample answers</button>
+    <p class="vh" id="live" role="status"></p>
+  </aside>
+  <form class="secs" id="form" novalidate data-reveal-stagger="80">
+    <section class="sec glass" data-glass id="sec-photo" aria-labelledby="h-photo">
+      <header><h2 id="h-photo">Avatar</h2><span class="pill" data-pill="photo">To do</span></header>
+      <div class="pick">
+        <div class="avatar" id="avatar" aria-hidden="true">IO</div>
+        <div>
+          <fieldset class="sws"><legend class="vh">Avatar colour</legend><label class="sw" style="--c:#d9513c"><input type="radio" name="colour" value="#d9513c" aria-label="Coral"><span aria-hidden="true"></span></label><label class="sw" style="--c:#c98a12"><input type="radio" name="colour" value="#c98a12" aria-label="Marigold"><span aria-hidden="true"></span></label><label class="sw" style="--c:#3f8a52"><input type="radio" name="colour" value="#3f8a52" aria-label="Fern"><span aria-hidden="true"></span></label><label class="sw" style="--c:#1b8792"><input type="radio" name="colour" value="#1b8792" aria-label="Lagoon"><span aria-hidden="true"></span></label><label class="sw" style="--c:#6957d6"><input type="radio" name="colour" value="#6957d6" aria-label="Iris"><span aria-hidden="true"></span></label><label class="sw" style="--c:#4a566b"><input type="radio" name="colour" value="#4a566b" aria-label="Slate"><span aria-hidden="true"></span></label></fieldset>
+          <div class="shape"><span id="l-shape">Shape</span><tobi-segmented id="shape" value="circle" aria-labelledby="l-shape"><button value="circle">Circle</button><button value="square">Rounded</button></tobi-segmented><button class="text" type="button" id="shuffle">Surprise me</button></div>
+        </div>
+      </div>
+      <p class="hint">Made from your initials. Pick a colour to finish this section; you can upload a photo later.</p>
+    </section>
+    <section class="sec glass" data-glass id="sec-basics" aria-labelledby="h-basics">
+      <header><h2 id="h-basics">Name and headline</h2><span class="pill" data-pill="basics">To do</span></header>
+      <div class="two">
+        <div class="field"><label for="name" id="l-name">Name</label><input class="input" id="name" autocomplete="name" maxlength="40" value="Ines Okonkwo" aria-labelledby="l-name"></div>
+        <div class="field"><label for="headline" id="l-headline">Headline</label><input class="input" id="headline" maxlength="60" placeholder="Botanical illustrator for print" aria-labelledby="l-headline" aria-describedby="h-headline-hint"></div>
+      </div>
+      <p class="hint" id="h-headline-hint">A headline of 8 characters or more: what you make and for whom.</p>
+    </section>
+    <section class="sec glass" data-glass id="sec-bio" aria-labelledby="h-bio">
+      <header><h2 id="h-bio">Bio</h2><span class="pill" data-pill="bio">To do</span></header>
+      <div class="field"><label for="bio" id="l-bio" class="vh">Bio</label>
+        <textarea class="input" id="bio" maxlength="280" rows="4" placeholder="Where you trained, what you like drawing, who you have worked with." aria-labelledby="l-bio" aria-describedby="bio-hint bio-count"></textarea>
+        <div class="under"><span id="bio-hint">At least 60 characters. The first two lines show in search.</span><b id="bio-count">0 / 280</b></div>
+      </div>
+    </section>
+    <section class="sec glass" data-glass id="sec-skills" aria-labelledby="h-skills">
+      <header><h2 id="h-skills">Specialities</h2><span class="pill" data-pill="skills">To do</span></header>
+      <div class="chips" id="skills" role="group" aria-labelledby="h-skills" aria-describedby="skills-hint"><button class="chip" type="button" aria-pressed="false">Botanical</button><button class="chip" type="button" aria-pressed="false">Editorial</button><button class="chip" type="button" aria-pressed="false">Picture books</button><button class="chip" type="button" aria-pressed="false">Maps</button><button class="chip" type="button" aria-pressed="false">Lettering</button><button class="chip" type="button" aria-pressed="false">Packaging</button><button class="chip" type="button" aria-pressed="false">Scientific</button><button class="chip" type="button" aria-pressed="false">Portraits</button><button class="chip" type="button" aria-pressed="false">Pattern</button><button class="chip" type="button" aria-pressed="false">Storyboards</button></div>
+      <p class="hint" id="skills-hint" role="status">Choose 3 to 5. 0 chosen.</p>
+    </section>
+    <section class="sec glass" data-glass id="sec-link" aria-labelledby="h-link">
+      <header><h2 id="h-link">Portfolio link</h2><span class="pill" data-pill="link">To do</span></header>
+      <div class="field"><label for="url" id="l-url" class="vh">Portfolio address</label>
+        <input class="input" id="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="ines-okonkwo.example/work" aria-labelledby="l-url" aria-describedby="e-url">
+        <p class="error" id="e-url" role="alert"></p>
+      </div>
+    </section>
+  </form>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const form = $('form'), avatar = $('avatar'), bio = $('bio'), url = $('url'), chips = [...document.querySelectorAll('#skills .chip')]
+  const LENGTH = 351.9, ORDER = ['photo', 'basics', 'bio', 'skills', 'link']
+  const colour = () => (form.querySelector('[name=colour]:checked') || {}).value
+  const chosen = () => chips.filter((chip) => chip.getAttribute('aria-pressed') === 'true')
+  const validUrl = () => /^(https:\/\/)?[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(url.value.trim())
+  const tests = {
+    photo: () => Boolean(colour()),
+    basics: () => $('name').value.trim().length >= 2 && $('headline').value.trim().length >= 8,
+    bio: () => bio.value.trim().length >= 60,
+    skills: () => chosen().length >= 3,
+    link: validUrl,
+  }
+  let last = -1
+  function update() {
+    const done = ORDER.filter((key) => tests[key]()), pct = Math.round((done.length / ORDER.length) * 100)
+    for (const key of ORDER) {
+      const ok = done.includes(key), pill = document.querySelector('[data-pill=' + key + ']'), item = document.querySelector('[data-for=' + key + ']')
+      pill.classList.toggle('done', ok)
+      pill.textContent = ok ? 'Done' : 'To do'
+      item.classList.toggle('done', ok)
+      item.querySelector('.vh').textContent = ok ? ': done' : ': to do'
+    }
+    $('bar').style.strokeDashoffset = LENGTH * (1 - pct / 100)
+    $('pct').textContent = pct + '%'
+    $('ring').setAttribute('aria-valuenow', pct)
+    if (last > -1 && pct !== last) $('live').textContent = 'Profile ' + pct + '% complete.'
+    last = pct
+    // 아바타: 이름의 머리글자, 고른 색과 모양
+    const letters = $('name').value.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join('')
+    avatar.textContent = letters || '?'
+    avatar.classList.toggle('set', Boolean(colour()))
+    avatar.style.backgroundColor = colour() || ''
+    avatar.classList.toggle('sq', $('shape').value === 'square')
+    const left = 280 - bio.value.length
+    $('bio-count').textContent = bio.value.length + ' / 280'
+    $('bio-count').classList.toggle('near', left <= 20)
+    $('skills-hint').textContent = 'Choose 3 to 5. ' + chosen().length + ' chosen.'
+  }
+  form.addEventListener('input', update)
+  form.addEventListener('change', update)
+  form.addEventListener('submit', (e) => e.preventDefault())
+  $('skills').addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip')
+    if (!chip) return
+    const on = chip.getAttribute('aria-pressed') === 'true'
+    if (!on && chosen().length >= 5) return void ($('skills-hint').textContent = 'Five is the limit. Remove one to add ' + chip.textContent + '.')
+    chip.setAttribute('aria-pressed', !on)
+    update()
+  })
+  $('shuffle').addEventListener('click', () => {
+    const radios = [...form.querySelectorAll('[name=colour]')], others = radios.filter((radio) => !radio.checked)
+    others[Math.floor(Math.random() * others.length)].checked = true
+    $('shape').value = Math.random() < 0.5 ? 'circle' : 'square'
+    update()
+    $('live').textContent = 'Avatar set to ' + form.querySelector('[name=colour]:checked').getAttribute('aria-label') + '.'
+  })
+  url.addEventListener('blur', () => {
+    const bad = url.value.trim() && !validUrl()
+    $('e-url').textContent = bad ? 'Enter a web address like ines-okonkwo.example/work.' : ''
+    bad ? url.setAttribute('aria-invalid', 'true') : url.removeAttribute('aria-invalid')
+  })
+  url.addEventListener('input', () => { if (validUrl()) { $('e-url').textContent = ''; url.removeAttribute('aria-invalid') } })
+  $('sample').addEventListener('click', () => {
+    if (!colour()) form.querySelector('[name=colour][aria-label=Lagoon]').checked = true
+    $('headline').value = $('headline').value.trim().length >= 8 ? $('headline').value : 'Botanical illustrator for print'
+    if (bio.value.trim().length < 60) bio.value = 'I draw plants for seed catalogues, field guides and the odd wine label. Trained in Porto, working from a studio above a bakery since 2019.'
+    for (const chip of chips.slice(0, 3)) if (chosen().length < 3) chip.setAttribute('aria-pressed', 'true')
+    if (!validUrl()) url.value = 'ines-okonkwo.example/work'
+    url.dispatchEvent(new Event('input'))
+    update()
+    TobiGlass.toast('Sample answers filled in', { description: 'Edit anything, then save.' })
+  })
+  $('save').addEventListener('click', () => {
+    const missing = ORDER.filter((key) => !tests[key]())
+    if (!missing.length) return TobiGlass.toast.success('Profile saved and listed', { description: 'Demo only: nothing was sent.' })
+    const names = missing.map((key) => document.querySelector('#sec-' + key + ' h2').textContent.toLowerCase())
+    TobiGlass.toast('Saved as a draft at ' + $('pct').textContent, { type: 'warning', description: 'Still to do: ' + names.join(', ') + '.' })
+    const first = $('sec-' + missing[0])
+    first.scrollIntoView({ block: 'center' })
+    first.querySelector('input,textarea,button,tobi-segmented').focus({ preventScroll: true })
+  })
+  update()
+</script>
+</body>
+</html>

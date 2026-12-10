@@ -2,6 +2,10 @@
 
 ## 0.2.0
 
+- Rendering cost is bounded: glass more than one viewport away drops its filter and takes it back before it scrolls in; glass attached together is measured and written in one pass (no layout per element); large maps are encoded off the main thread, with the new `handle.ready` resolving when refraction is on.
+- The gallery shows pictures of the templates and opens one live preview at a time. It used to run a live page per card: 146 live glass surfaces on one screen, which could exhaust the GPU on a large display. Compositor time per scrolling frame dropped from 29 ms to 4 ms in headless Chromium at 1600x1000, device pixel ratio 2. `npm run thumbs` renders the pictures; the site build refuses stale ones.
+- The template tests press buttons with a real pointer and fail if the screen goes dark while pressing or after.
+
 - New controls: `<tobi-checkbox>` (with a mixed state), `<tobi-dialog>` (on the native dialog) and `<tobi-toaster>` with `toast()`.
 - Templates: 104 self-contained pages in nine categories (marketing, auth, forms, app, navigation, feedback, commerce, content, data) with light and dark themes, a gallery with **Copy code** and **Copy prompt**, and a build that rejects a template breaking the rules.
 - Motion attributes: `data-reveal`, `data-reveal-stagger`, `data-tilt` and `data-count`, plus `observeMotion()`. Nothing is hidden or moved with `prefers-reduced-motion` or without the script; a container that holds glass is moved but never faded.

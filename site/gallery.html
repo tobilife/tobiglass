@@ -26,9 +26,17 @@
   tobi-segmented button{padding:8px 14px}
   main{padding:8px 0 80px;display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(340px,100%),1fr))}
   article{border-radius:20px;padding:14px;display:grid;gap:12px;align-content:start;background:var(--tint);border:1px solid var(--line)}
-  .frame{position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:rgb(120 120 128/.15)}
-  /* 미리보기는 1000px 너비로 그려서 줄인다: 템플릿의 데스크톱 배치가 보인다 */
-  .frame iframe{position:absolute;inset:0 auto auto 0;width:1000px;height:750px;border:0;transform-origin:0 0;pointer-events:none}
+  /* 목록은 그림이다: 템플릿마다 살아 있는 유리를 띄우면 GPU가 버티지 못한다. 미리보기는 하나만 연다 */
+  .frame{appearance:none;border:0;padding:0;font:inherit;cursor:zoom-in;display:block;width:100%;position:relative;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:rgb(120 120 128/.15)}
+  .frame img{display:block;width:100%;height:100%;object-fit:cover;transition:scale .3s ease}
+  .frame:hover img{scale:1.02}
+  @media (prefers-reduced-motion:reduce){.frame img{transition:none}}
+  #preview{width:min(1100px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:0;border:1px solid var(--line);border-radius:20px;background:var(--tint);color:var(--ink);overflow:hidden}
+  #preview::backdrop{background:rgb(0 0 0/.55)}
+  #preview .head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px 12px 20px}
+  #preview h2{font-size:16px}
+  #preview .stage{position:relative;aspect-ratio:4/3;max-height:calc(100vh - 110px);overflow:hidden;background:var(--bg)}
+  #preview iframe{position:absolute;inset:0 auto auto 0;width:1000px;height:750px;border:0;transform-origin:0 0}
   h2{margin:0;font-size:18px;letter-spacing:-.01em}
   .meta{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
   .cat{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
@@ -58,6 +66,10 @@
 </header>
 <main id="grid"><p id="empty" class="muted" hidden>No template matches.</p></main>
 <p class="more"><button class="btn" id="more" type="button" hidden>Show more</button></p>
+<dialog id="preview" aria-labelledby="preview-title">
+  <div class="head"><h2 id="preview-title"></h2><div class="actions"><a class="btn" id="preview-open" href="#">Open full page</a><button class="btn" type="button" id="preview-close">Close</button></div></div>
+  <div class="stage"></div>
+</dialog>
 <script src="../tobiglass.global.js"></script>
 <script>
   const DATA = /*__DATA__*/[]
@@ -101,8 +113,9 @@
   const PAGE = 24
   let limit = PAGE
   const cards = DATA.map((t) => {
-    // 미리보기 iframe 은 카드가 처음 보일 때 넣는다
-    const frame = el('div', { className: 'frame' })
+    const img = el('img', { alt: '', loading: 'lazy', decoding: 'async', width: 480, height: 360 })
+    const frame = el('button', { className: 'frame', type: 'button', ariaLabel: 'Preview ' + t.title }, img)
+    frame.addEventListener('click', () => preview(t))
     const button = (label, what, cls = 'btn') => {
       const b = el('button', { className: cls, type: 'button', textContent: label })
       const warm = () => load(t, what).catch(() => {})
@@ -121,27 +134,26 @@
       el('p', { className: 'muted', textContent: t.summary }),
       el('div', { className: 'actions' }, button('Copy prompt', 'prompt', 'btn primary'), button('Copy code', 'code'), open))
     grid.append(card)
-    return { t, card, frame }
+    return { t, card, img }
   })
-  const seen = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      if (!entry.isIntersecting) continue
-      seen.unobserve(entry.target)
-      const c = cards.find((x) => x.frame === entry.target)
-      const preview = el('iframe', { src: c.t.file, title: c.t.title + ' preview', tabIndex: -1 })
-      preview.setAttribute('aria-hidden', 'true')
-      preview.addEventListener('load', () => pass(preview))
-      entry.target.append(preview)
-      preview.style.transform = `scale(${entry.target.clientWidth / 1000})`
-    }
-  }, { rootMargin: '300px' })
-  cards.forEach((c) => seen.observe(c.frame))
 
-  // 미리보기를 카드 너비에 맞춰 줄인다
-  const fit = new ResizeObserver((entries) => {
-    for (const entry of entries) if (entry.target.firstChild) entry.target.firstChild.style.transform = `scale(${entry.contentRect.width / 1000})`
-  })
-  cards.forEach((c) => fit.observe(c.frame))
+  // 살아 있는 미리보기는 한 번에 하나: 닫으면 iframe 을 없앤다
+  const dialog = document.getElementById('preview'), stage = dialog.querySelector('.stage')
+  const fit = new ResizeObserver(() => { const f = stage.firstChild; if (f) f.style.transform = `scale(${stage.clientWidth / 1000})` })
+  fit.observe(stage)
+  function preview(t) {
+    document.getElementById('preview-title').textContent = t.title
+    document.getElementById('preview-open').href = t.file
+    const frame = el('iframe', { src: t.file, title: t.title + ' preview' })
+    frame.addEventListener('load', () => pass(frame))
+    stage.replaceChildren(frame)
+    frame.style.transform = `scale(${stage.clientWidth / 1000})`
+    dialog.showModal()
+    frame.style.transform = `scale(${stage.clientWidth / 1000})`
+  }
+  document.getElementById('preview-close').addEventListener('click', () => dialog.close())
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close() })
+  dialog.addEventListener('close', () => stage.replaceChildren())
 
   function filter() {
     const words = q.value.toLowerCase().split(/\s+/).filter(Boolean)
@@ -170,8 +182,11 @@
   }
   const paintTheme = () => {
     themeBtn.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme')
-    cards.forEach((c) => pass(c.frame.firstChild))
+    const theme = isDark() ? 'dark' : 'light'
+    cards.forEach((c) => (c.img.src = `../thumbs/${c.t.id}-${theme}.webp`))
+    pass(stage.firstChild)
   }
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintTheme)
   themeBtn.addEventListener('click', () => {
     root.dataset.theme = isDark() ? 'light' : 'dark'
     try { localStorage.setItem('tobiglass-theme', root.dataset.theme) } catch {}

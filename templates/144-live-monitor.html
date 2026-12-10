@@ -1,0 +1,348 @@
+<!-- @meta {"id": "144", "slug": "live-monitor", "title": "Live monitor", "category": "Data", "summary": "A metric that ticks every second on a rolling SVG chart, with pause and resume, min, average and max, and an event list that is the only thing announced.", "tags": ["live", "monitor", "chart", "svg", "realtime", "aria-live", "reduced-motion", "accessible"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live monitor</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0e1830,#eef2ff);--soft:light-dark(rgb(14 24 48/.75),rgb(238 242 255/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(8 14 34/.46));--panel:light-dark(rgb(255 255 255/.82),rgb(8 13 32/.8));--line:light-dark(rgb(255 255 255/.78),rgb(200 215 255/.16));--rule:light-dark(rgb(14 24 48/.14),rgb(238 242 255/.15));--accent:light-dark(#3b46c4,#a9b4ff);--primary:#3b46c4;--bg:linear-gradient(175deg,light-dark(#e8ecfd,#070b1e),light-dark(#e6f7f3,#041a1c));--tipbg:light-dark(#0e1830,#eef2ff);--tipink:light-dark(#fff,#0e1830);--live:light-dark(#3b46c4,#8f9dff);--alert:light-dark(#b3261e,#ff8a7a);--ok:light-dark(#0b6a4e,#7fe3bd)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 86%,transparent)}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+  .top>div:first-child{flex:1 1 420px;min-width:0}
+  .top p.muted{font-size:16.5px;max-width:58ch}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-content:start}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .fact{position:relative;border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;align-content:start;--glass-tint:var(--panel);--glass-blur:12;transition:box-shadow .25s}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact>span{font-size:13.5px}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  /* the pointer highlight sits on an overlay, so the glass tint stays */
+  .shine{position:relative}
+  .shine::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .shine:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px;max-height:340px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  details .tablewrap{margin-top:10px}
+  .plot{position:relative;min-width:0;border-radius:12px}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot text,.cht text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.title,.cht text.title{font-weight:600}
+  .plot .grid{stroke:var(--rule);stroke-width:1}
+  .plot .zero{stroke:light-dark(rgb(20 20 30/.5),rgb(245 245 255/.5));stroke-width:1}
+  .tip{position:absolute;top:0;left:0;z-index:1;pointer-events:none;padding:9px 12px;border-radius:12px;font-size:13px;background:var(--tipbg);color:var(--tipink);box-shadow:0 10px 24px -10px rgb(0 0 0/.5);display:grid;gap:2px;white-space:nowrap}
+  .tip[hidden]{display:none}
+  .tip b{font-size:15px;font-variant-numeric:tabular-nums}
+  .readout{font-size:14px;min-height:1.5em}
+  @media (max-width:680px){.facts{grid-template-columns:minmax(0,1fr);gap:14px}.btn{padding:0 18px}}
+  @media (prefers-reduced-motion:reduce){.btn,.fact,.shine::after,tbody tr,summary{transition:none}}
+  .scene .m1{fill:light-dark(#c3ccfa,#1c2a86)}.scene .m2{fill:light-dark(#b9eee2,#0a4a48)}.scene .m3{fill:light-dark(#e6d4fa,#3a1c6a)}
+  .scene .rr{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(200 215 255/.2));stroke-width:2}
+  .scene .rf{fill:light-dark(rgb(255 255 255/.45),rgb(120 140 255/.07))}
+  .scene .sweep{fill:light-dark(#cfd6fb,#1a2670);stroke:light-dark(rgb(255 255 255/.95),rgb(200 215 255/.25));stroke-width:2}
+  .scene .arm{stroke:light-dark(#3b46c4,#a9b4ff);stroke-width:4;stroke-linecap:round}
+  .scene .xh{stroke:light-dark(rgb(14 24 48/.16),rgb(238 242 255/.14));stroke-width:1.5}
+  .scene .blip{fill:light-dark(#0b8a6c,#7fe3bd)}.scene .blip2{fill:light-dark(#c2452d,#ff9a80)}
+  .scene .pulse{fill:none;stroke:light-dark(#aab4f4,#2a3690);stroke-width:14;stroke-linejoin:round;stroke-linecap:round}
+  .scene .pulse2{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(200 215 255/.3));stroke-width:2;stroke-linejoin:round}
+  .cols{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:22px;align-items:start}
+  .now{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 20px}
+  .now h2{font-size:18px;letter-spacing:-.01em;margin-bottom:8px}
+  .now .big{font-size:clamp(44px,8vw,64px);font-weight:760;letter-spacing:-.045em;line-height:.95;font-variant-numeric:tabular-nums}
+  .now .unit{font-size:15px;font-weight:600;color:var(--soft);margin-left:6px}
+  .badge{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:6px 12px;border-radius:99px;box-shadow:inset 0 0 0 1.5px currentColor;color:var(--ok);transition:color .25s}
+  .badge i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:beat 1s ease-in-out infinite}
+  .badge[data-state=paused]{color:var(--soft)}
+  .badge[data-state=paused] i{animation:none;border-radius:1px}
+  .badge[data-state=alert]{color:var(--alert)}
+  @keyframes beat{50%{opacity:.25}}
+  .ctl{display:flex;flex-wrap:wrap;gap:8px}
+  .plot svg{height:300px;overflow:hidden}
+  .plot .trace{fill:none;stroke:var(--live);stroke-width:2;stroke-linejoin:round}
+  .plot .under{fill:var(--live);opacity:.12}
+  .plot .lim{stroke:var(--alert);stroke-width:1.5;stroke-dasharray:6 4}
+  .plot text.limt{fill:var(--alert);font-weight:700}
+  .plot .head{fill:var(--live);stroke:light-dark(#fff,#0b1026);stroke-width:2;transition:cy 1s linear}
+  .plot .slide{transition:transform 1s linear}
+  .plot .slide.jump{transition:none}
+  .mm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0}
+  .mm div{border-radius:14px;padding:10px 14px;background:color-mix(in srgb,var(--ink) 6%,transparent);min-width:0}
+  .mm dt{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .mm dd{margin:0;font-size:24px;font-weight:720;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.2}
+  .mm dd small{font-size:12.5px;font-weight:500;color:var(--soft);letter-spacing:0}
+  .events{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:420px;overflow:auto}
+  .events li{display:grid;grid-template-columns:18px minmax(0,1fr);gap:2px 10px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb,var(--ink) 6%,transparent);font-size:14px;animation:drop .3s ease both;transition:background-color .2s}
+  .events li:hover{background-color:color-mix(in srgb,var(--ink) 10%,transparent)}
+  .events svg{width:16px;height:16px;margin-top:2px;fill:currentColor;color:var(--soft)}
+  .events .alert svg{color:var(--alert)}.events .ok svg{color:var(--ok)}
+  .events b{font-weight:650}
+  .events time{grid-column:2;font-size:12.5px;color:var(--soft);font-variant-numeric:tabular-nums}
+  @keyframes drop{from{opacity:0;translate:0 -6px}}
+  .empty{font-size:14px}
+  .said{font-size:14px;min-height:1.5em}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:14px}}
+  @media (max-width:640px){.plot svg{height:250px}.mm{gap:6px}.mm div{padding:8px 10px}.mm dd{font-size:20px}}
+  @media (prefers-reduced-motion:reduce){.badge,.badge i,.events li{animation:none;transition:none}.plot .slide,.plot .head{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1180" cy="300" rx="480" ry="320"/><ellipse class="m2" cx="260" cy="700" rx="440" ry="300"/><ellipse class="m3" cx="320" cy="120" rx="340" ry="180"/></g><circle class="rf" cx="1180" cy="430" r="400"/><path class="sweep" d="M1180 430 1463 147A400 400 0 0 1 1580 430z"/><circle class="rr" cx="1180" cy="430" r="400"/><circle class="rr" cx="1180" cy="430" r="300"/><circle class="rr" cx="1180" cy="430" r="200"/><circle class="rr" cx="1180" cy="430" r="100"/><path class="xh" d="M1180 0V1000M0 430H1600"/><path class="arm" d="M1180 430 1463 147"/><circle class="blip" cx="1330" cy="330" r="10"/><circle class="blip" cx="1040" cy="560" r="7"/><circle class="blip2" cx="1420" cy="560" r="9"/><circle class="blip" cx="1100" cy="240" r="6"/><path class="pulse" d="M-20 800H260l40-90 50 180 46-250 44 210 30-50H760l36-70 44 140 36-70h744"/><path class="pulse2" d="M-20 800H260l40-90 50 180 46-250 44 210 30-50H760l36-70 44 140 36-70h744"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Northgate Edge · fra-2 gateway</p>
+      <h1>Requests per second, live</h1>
+      <p class="muted">One reading a second for the last minute. The line turns into an event only when it crosses the 900 rps alert line, so the page stays quiet until something happens.</p>
+    </div>
+    <div class="acts">
+      <button class="btn primary" data-glass data-glass-press type="button" id="pause" aria-pressed="false">Pause</button>
+      <button class="btn" data-glass data-glass-press type="button" id="spike">Simulate a spike</button>
+    </div>
+  </header>
+  <div class="cols">
+    <section class="panel glass" data-glass data-reveal aria-labelledby="chart-title">
+      <div class="now">
+        <div>
+          <h2 id="chart-title">Gateway traffic</h2>
+          <p><span class="big" id="value">0</span><span class="unit">rps</span></p>
+        </div>
+        <span class="badge" id="badge" data-state="live"><i aria-hidden="true"></i><span id="badge-text">Live</span></span>
+      </div>
+      <div class="plot" id="plot">
+        <svg id="chart" role="img" aria-label="Rolling line chart of requests per second over the last 60 seconds."></svg>
+      </div>
+      <dl class="mm" data-reveal-stagger="70" data-reveal-delay="150">
+        <div><dt>Min</dt><dd><span id="min">0</span> <small>rps</small></dd></div>
+        <div><dt>Average</dt><dd><span id="avg">0</span> <small>rps</small></dd></div>
+        <div><dt>Max</dt><dd><span id="max">0</span> <small>rps</small></dd></div>
+      </dl>
+      <div class="ctl">
+        <button class="btn small" data-glass data-glass-press type="button" id="read">Read the current figures</button>
+      </div>
+      <p class="said muted" id="said" role="status">Figures update silently. Events, pausing and this button are announced.</p>
+      <p class="src muted">Simulated in the page: a random walk around 640 rps. Minimum, average and maximum cover the 60 seconds on the chart.</p>
+    </section>
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="ev-title">
+      <div class="bar">
+        <h2 id="ev-title">Events <span class="muted" id="ev-count"></span></h2>
+        <button class="btn small" data-glass data-glass-press type="button" id="clear">Clear</button>
+      </div>
+      <p class="empty muted" id="empty">Nothing yet. An event is added when the rate crosses 900 rps, and again when it falls back.</p>
+      <ol class="events" id="events" aria-labelledby="ev-title"></ol>
+    </section>
+  </div>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Alert line</span><b data-count>900 rps</b><span class="muted">sustained for one reading</span></div>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Capacity of fra-2</span><b data-count>1,400 rps</b><span class="muted">before requests queue</span></div>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Uptime this quarter</span><b data-count>99.98%</b><span class="muted">17 minutes of downtime</span></div>
+  </div>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const fmt = (n) => n.toLocaleString('en-US')
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const WINDOW = 60, LIMIT = 900, TOP = 1200
+  const svg = byId('chart'), plot = byId('plot'), badge = byId('badge'), pause = byId('pause'), list = byId('events'), said = byId('said')
+  const ICONS = {
+    alert: 'M8 1.5 15.5 14.5H.5z',
+    ok: 'M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1z',
+    info: 'M2 2h12v12H2z',
+  }
+  // 처음 60초는 미리 채워 둔다
+  let level = 640, burst = 0, paused = false, over = false, timer = 0
+  const next = () => {
+    level += (640 - level) * .08 + (Math.random() - .5) * 90
+    const extra = burst ? 330 + Math.random() * 60 : 0
+    if (burst) burst--
+    return Math.max(120, Math.round(level + extra))
+  }
+  const data = Array.from({ length: WINDOW + 1 }, next)
+  let geo = null
+  const clock = () => new Date().toLocaleTimeString('en-GB')
+  function frame() {
+    const W = Math.max(260, plot.clientWidth), H = svg.clientHeight || 300
+    const left = 44, right = 14, top = 26, bottom = 46, pw = W - left - right, ph = H - top - bottom
+    geo = { left, pw, step: pw / (WINDOW - 1), y: (v) => top + ph - (Math.min(v, TOP) / TOP) * ph, top, ph, W }
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.replaceChildren(el('text', { class: 'title', x: 0, y: 12 }, 'Requests per second'))
+    for (let t = 0; t <= TOP; t += 300) {
+      svg.append(el('line', { class: t ? 'grid' : 'zero', x1: left, x2: W - right, y1: geo.y(t), y2: geo.y(t) }))
+      svg.append(el('text', { x: left - 8, y: geo.y(t) + 4, 'text-anchor': 'end' }, fmt(t)))
+    }
+    for (const s of [60, 45, 30, 15, 0]) {
+      const x = left + pw * (1 - s / 60)
+      svg.append(el('line', { class: 'zero', x1: x, x2: x, y1: geo.y(0), y2: geo.y(0) + 5 }))
+      svg.append(el('text', { x, y: geo.y(0) + 20, 'text-anchor': s === 0 ? 'end' : s === 60 ? 'start' : 'middle' }, s ? '−' + s + ' s' : 'now'))
+    }
+    svg.append(el('text', { class: 'title', x: left + pw / 2, y: H - 4, 'text-anchor': 'middle' }, 'Seconds ago'))
+    // 선은 잘라낸 창 안에서 왼쪽으로 미끄러진다
+    const clip = el('clipPath', { id: 'live-clip' })
+    clip.append(el('rect', { x: left, y: top - 6, width: pw, height: ph + 6 }))
+    const view = el('g', { 'clip-path': 'url(#live-clip)' }), slide = el('g', { class: 'slide jump', id: 'slide' })
+    slide.append(el('path', { class: 'under', id: 'under' }), el('path', { class: 'trace', id: 'trace' }))
+    view.append(slide)
+    svg.append(clip, view, el('line', { class: 'lim', x1: left, x2: W - right, y1: geo.y(LIMIT), y2: geo.y(LIMIT) }),
+      el('text', { class: 'limt', x: left + 6, y: geo.y(LIMIT) - 6 }, 'Alert at 900'), el('circle', { class: 'head', id: 'head', r: 5, cx: left + pw }))
+    trace(false)
+  }
+  function trace(glide) {
+    // 맨 앞의 한 점은 창 밖에 있다가 밀려 나간다
+    const x = (i) => geo.left + (i - 1) * geo.step
+    const d = data.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + geo.y(v).toFixed(1)).join('')
+    byId('trace').setAttribute('d', d)
+    byId('under').setAttribute('d', d + 'V' + geo.y(0) + 'H' + x(0).toFixed(1) + 'z')
+    byId('head').setAttribute('cy', geo.y(data[WINDOW]))
+    const slide = byId('slide')
+    slide.classList.add('jump')
+    if (glide && !still.matches) {
+      slide.style.transform = 'translateX(' + geo.step + 'px)'
+      slide.getBoundingClientRect()
+      slide.classList.remove('jump')
+    }
+    slide.style.transform = 'translateX(0)'
+  }
+  function figures() {
+    const shown = data.slice(1), now = shown[WINDOW - 1]
+    byId('value').textContent = fmt(now)
+    byId('min').textContent = fmt(Math.min(...shown))
+    byId('avg').textContent = fmt(Math.round(shown.reduce((a, b) => a + b, 0) / WINDOW))
+    byId('max').textContent = fmt(Math.max(...shown))
+    // 차트 이름은 조용히 바뀐다: 읽어 달라고 할 때만 들린다
+    svg.setAttribute('aria-label', 'Rolling line chart of requests per second over the last 60 seconds, 0 to 1,200. Now ' + fmt(now) + ', lowest ' + fmt(Math.min(...shown)) + ', highest ' + fmt(Math.max(...shown)) + '. Alert line at 900.')
+    return now
+  }
+  function state() {
+    const s = paused ? 'paused' : over ? 'alert' : 'live'
+    if (badge.dataset.state === s) return
+    badge.dataset.state = s
+    byId('badge-text').textContent = paused ? 'Paused' : over ? 'Over 900' : 'Live'
+  }
+  // 사건만 알린다 (세모 = 경보, 동그라미 = 회복, 네모 = 안내): 목록에 넣고, 조용한 상태 줄에 한 번 적는다
+  function event(kind, title, detail) {
+    const li = tag('li', kind), icon = el('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }), time = tag('time', '', clock())
+    icon.append(el('path', { d: ICONS[kind] }))
+    li.append(icon, tag('b', '', title), time)
+    if (detail) time.textContent += ' · ' + detail
+    list.prepend(li)
+    while (list.children.length > 30) list.lastChild.remove()
+    said.textContent = title + (detail ? ', ' + detail : '') + '.'
+    count()
+  }
+  function count() {
+    const n = list.children.length
+    byId('ev-count').textContent = n ? '(' + n + ')' : ''
+    byId('empty').hidden = n > 0
+    byId('clear').disabled = n === 0
+  }
+  function tick() {
+    data.push(next())
+    data.shift()
+    trace(true)
+    const now = figures()
+    if (now >= LIMIT && !over) { over = true; event('alert', 'Rate crossed 900 rps', fmt(now) + ' rps') }
+    else if (now < LIMIT - 40 && over) { over = false; event('ok', 'Back under 900 rps', fmt(now) + ' rps') }
+    state()
+  }
+  const start = () => { timer = setInterval(tick, 1000) }
+  pause.addEventListener('click', () => {
+    paused = !paused
+    pause.setAttribute('aria-pressed', String(paused))
+    pause.textContent = paused ? 'Resume' : 'Pause'
+    if (paused) clearInterval(timer)
+    else start()
+    state()
+    event('info', paused ? 'Updates paused' : 'Updates resumed', paused ? 'the chart holds its last reading' : '')
+  })
+  byId('spike').addEventListener('click', () => {
+    burst = 6
+    event('info', 'Spike simulated', paused ? 'resume to see it arrive' : 'six seconds of extra traffic')
+  })
+  byId('read').addEventListener('click', () => {
+    const shown = data.slice(1)
+    said.textContent = 'At ' + clock() + ': ' + fmt(shown[WINDOW - 1]) + ' requests per second; over the last minute, lowest ' + fmt(Math.min(...shown)) + ', average ' +
+      fmt(Math.round(shown.reduce((a, b) => a + b, 0) / WINDOW)) + ', highest ' + fmt(Math.max(...shown)) + '.' + (paused ? ' Updates are paused.' : '')
+  })
+  byId('clear').addEventListener('click', () => {
+    list.replaceChildren()
+    count()
+    said.textContent = 'Event list cleared.'
+  })
+  // 탭이 가려져 있는 동안에는 쉬고, 돌아오면 이어 간다
+  document.addEventListener('visibilitychange', () => {
+    clearInterval(timer)
+    if (!document.hidden && !paused) start()
+  })
+  new ResizeObserver(frame).observe(plot)
+  frame()
+  figures()
+  count()
+  state()
+  start()
+</script>
+</body>
+</html>

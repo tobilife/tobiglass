@@ -1,0 +1,248 @@
+<!-- @meta {"id":"145","slug":"drawer-nav","title":"Drawer navigation","category":"Navigation","summary":"A menu button opens a side drawer over a scrim: focus is trapped, Escape closes, a nested section expands and the current page is marked.","tags":["drawer","navigation","focus-trap","scrim","disclosure","aria-current"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drawer navigation</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#16241a,#fff);--soft:light-dark(rgb(22 36 26/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.56),rgb(10 22 15/.5));--line:light-dark(rgb(255 255 255/.76),rgb(255 255 255/.15));--accent:light-dark(#1f6b3c,#8fe0a8);--solid:#1f6b3c;--rule:light-dark(rgb(22 36 26/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(22 36 26/.07),rgb(255 255 255/.1));--bg:linear-gradient(170deg,light-dark(#fdf1e0,#1b1207),light-dark(#eaf5e6,#07140d))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd2a6,#7a3d0c)}.scene .m2{fill:light-dark(#bfe6c2,#0f4a2a)}.scene .m3{fill:light-dark(#fff0a8,#4f4307)}
+  .scene .sun{fill:light-dark(#ffe9b8,#c9772a);stroke:light-dark(#fff,rgb(255 214 150/.5));stroke-width:3}
+  .scene .ray{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(255 200 130/.25));stroke-width:2}
+  .scene .h1{fill:light-dark(#cfe8c8,#14422a)}.scene .h2{fill:light-dark(#a9d6a6,#0f331f)}.scene .h3{fill:light-dark(#86c08a,#0a2616)}
+  .scene .edge{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(160 230 180/.28));stroke-width:2.5}
+  .scene .arch{fill:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05));stroke:light-dark(rgb(31 107 60/.55),rgb(170 235 190/.5));stroke-width:3}
+  .scene .stem{fill:none;stroke:light-dark(#2f7d48,#7fd69a);stroke-width:3;stroke-linecap:round}
+  .scene .leaf{fill:light-dark(#3f9a5a,#58b878)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,select,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .top{position:sticky;top:14px;z-index:3;width:min(1000px,calc(100% - 28px));margin:14px auto 0;height:60px;padding:0 10px;border-radius:999px;display:flex;align-items:center;gap:8px}
+  .iconb{appearance:none;border:0;background:none;color:var(--ink);width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:background-color .2s}
+  .iconb:hover{background-color:var(--hover)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;margin-right:auto;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:28px;height:28px;flex:none}
+  .brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .brand small{font-weight:500;color:var(--soft);font-size:14px}
+  .top .btn{height:40px;padding:0 16px;font-size:14px;white-space:nowrap}
+
+  .scrim{position:fixed;inset:0;z-index:8;background:rgb(6 14 9/.42);opacity:0;transition:opacity .28s}
+  .scrim.on{opacity:1}
+  .drawer{position:fixed;z-index:9;top:12px;bottom:12px;left:12px;width:min(336px,calc(100vw - 56px));border-radius:30px;padding:14px 12px 12px;display:flex;flex-direction:column;--glass-tint:light-dark(rgb(255 255 255/.8),rgb(9 20 13/.8));--glass-blur:14;translate:calc(-100% - 24px) 0;transition:translate .32s cubic-bezier(.2,.8,.2,1)}
+  .drawer.on{translate:0 0}
+  .dhead{display:flex;align-items:center;gap:10px;padding:2px 2px 10px 10px}
+  .dhead b{font-size:16px;letter-spacing:-.01em;margin-right:auto}
+  .drawer nav{flex:1;overflow:auto;margin:0 -4px;padding:0 4px}
+  .drawer ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .drawer h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:14px 0 6px 12px}
+  .nl{appearance:none;border:0;background:none;width:100%;text-align:left;color:var(--ink);font-weight:550;font-size:15px;line-height:1.3;min-height:44px;padding:8px 12px;border-radius:14px;display:flex;align-items:center;gap:12px;text-decoration:none;cursor:pointer;transition:background-color .2s,color .2s}
+  .nl:hover{background-color:var(--hover)}
+  .nl .ic{color:var(--soft)}
+  .nl[aria-current=page]{background:color-mix(in srgb,var(--solid) 16%,transparent);color:var(--accent);font-weight:700;box-shadow:inset 3px 0 0 var(--accent)}
+  .nl[aria-current=page] .ic{color:var(--accent)}
+  .nl .chev{margin-left:auto;width:16px;height:16px;stroke-width:2.2;transition:rotate .2s}
+  .nl[aria-expanded=true] .chev{rotate:90deg}
+  .nl .n{margin-left:auto;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--hover);color:var(--soft)}
+  .sub{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}
+  .sub.on{grid-template-rows:1fr}
+  .sub>ul{overflow:hidden;min-height:0;margin-left:22px;padding-left:10px;border-left:1.5px solid var(--rule)}
+  .sub .nl{min-height:40px;font-size:14.5px;font-weight:500;outline-offset:-2px}
+  tobi-checkbox{--checkbox-on:var(--solid)}
+  .who{margin-top:10px;padding:12px 6px 2px 10px;border-top:1px solid var(--rule);display:flex;align-items:center;gap:10px}
+  .who i{width:36px;height:36px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(140deg,#1f6b3c,#c9772a)}
+  .who span{display:grid;line-height:1.25;min-width:0;margin-right:auto}
+  .who small{color:var(--soft)}
+  @media (prefers-reduced-motion:reduce){.scrim,.drawer,.sub,.nl,.nl .chev,.iconb,.brand{transition:none}}
+
+  main{width:min(1000px,calc(100% - 28px));margin:0 auto;padding:44px 0 80px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(34px,6.4vw,62px);line-height:1;letter-spacing:-.04em;margin-top:10px;max-width:14ch;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:52ch;margin-top:16px}
+  .stats{margin-top:34px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .stat{position:relative;border-radius:26px;padding:20px 22px}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .stat strong{display:block;font-size:32px;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .stat span{font-size:14px;color:var(--soft)}
+  .cols{margin-top:14px;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+  .card{border-radius:28px;padding:22px 24px}
+  .card h2{font-size:19px;letter-spacing:-.015em}
+  .card>p{font-size:14.5px;margin-top:4px}
+  .zones{list-style:none;margin:14px 0 0;padding:0}
+  .zones li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:12px 8px;margin:0 -8px;border-top:1px solid var(--rule);border-radius:10px;transition:background-color .2s}
+  .zones li:hover{background-color:var(--hover)}
+  .zones i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+  .zones b{font-size:15px}
+  .zones small{grid-column:2;color:var(--soft);font-size:13.5px}
+  .zones span{grid-row:1/3;grid-column:3;font-weight:650;font-variant-numeric:tabular-nums;text-align:right;font-size:14.5px}
+  .rounds{display:grid;gap:2px;margin-top:12px}
+  .rounds label{display:flex;align-items:center;gap:12px;padding:10px 8px;margin:0 -8px;border-radius:12px;cursor:pointer;transition:background-color .2s}
+  .rounds label:hover{background-color:var(--hover)}
+  .rounds label span{display:grid;line-height:1.3}
+  .rounds small{color:var(--soft)}
+  .meter{height:8px;border-radius:99px;background:var(--rule);margin-top:14px;overflow:hidden}
+  .meter i{display:block;height:100%;width:50%;border-radius:inherit;background:var(--accent);transition:width .3s ease}
+  #done{font-size:14px;margin-top:8px;font-weight:600}
+  .card .btn{margin-top:16px;height:42px;font-size:14px;padding:0 18px}
+  @media (prefers-reduced-motion:reduce){.zones li,.rounds label,.meter i{transition:none}}
+  @media (max-width:760px){.cols{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.stat{display:flex;align-items:baseline;gap:12px;padding:16px 20px}.stat strong{font-size:26px}.brand small,.top .btn span{display:none}.top .btn{padding:0;width:40px}.card{padding:20px 18px}main{padding-top:30px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1280" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="240" cy="420" rx="420" ry="320"/><ellipse class="m3" cx="820" cy="120" rx="380" ry="170"/></g><circle class="ray" cx="1230" cy="250" r="170"/><circle class="ray" cx="1230" cy="250" r="230"/><circle class="ray" cx="1230" cy="250" r="300"/><circle class="sun" cx="1230" cy="250" r="112"/><path class="h1" d="M-20 560C220 430 470 500 700 560S1180 470 1620 540V1020H-20Z"/><path class="edge" d="M-20 560C220 430 470 500 700 560S1180 470 1620 540"/><path class="arch" d="M150 560v-34a44 44 0 0188 0v34z"/><path class="arch" d="M246 560v-34a44 44 0 0188 0v34z"/><path class="arch" d="M342 560v-34a44 44 0 0188 0v34z"/><path class="arch" d="M438 560v-34a44 44 0 0188 0v34z"/><path class="arch" d="M534 560v-34a44 44 0 0188 0v34z"/><path class="arch" d="M630 560v-34a44 44 0 0188 0v34z"/><path class="h2" d="M-20 720C260 620 520 700 820 690S1320 600 1620 690V1020H-20Z"/><path class="edge" d="M-20 720C260 620 520 700 820 690S1320 600 1620 690"/><path class="stem" d="M60 740v-40"/><ellipse class="leaf" cx="49" cy="706" rx="12" ry="6" transform="rotate(-32 49 706)"/><ellipse class="leaf" cx="71" cy="718" rx="12" ry="6" transform="rotate(32 71 718)"/><path class="stem" d="M152 757v-43"/><ellipse class="leaf" cx="141" cy="720" rx="12" ry="6" transform="rotate(-32 141 720)"/><ellipse class="leaf" cx="163" cy="732" rx="12" ry="6" transform="rotate(32 163 732)"/><path class="stem" d="M244 749v-46"/><ellipse class="leaf" cx="233" cy="709" rx="12" ry="6" transform="rotate(-32 233 709)"/><ellipse class="leaf" cx="255" cy="721" rx="12" ry="6" transform="rotate(32 255 721)"/><path class="stem" d="M336 728v-49"/><ellipse class="leaf" cx="325" cy="685" rx="12" ry="6" transform="rotate(-32 325 685)"/><ellipse class="leaf" cx="347" cy="697" rx="12" ry="6" transform="rotate(32 347 697)"/><path class="stem" d="M428 724v-52"/><ellipse class="leaf" cx="417" cy="678" rx="12" ry="6" transform="rotate(-32 417 678)"/><ellipse class="leaf" cx="439" cy="690" rx="12" ry="6" transform="rotate(32 439 690)"/><path class="stem" d="M520 744v-55"/><ellipse class="leaf" cx="509" cy="695" rx="12" ry="6" transform="rotate(-32 509 695)"/><ellipse class="leaf" cx="531" cy="707" rx="12" ry="6" transform="rotate(32 531 707)"/><path class="stem" d="M612 758v-58"/><ellipse class="leaf" cx="601" cy="706" rx="12" ry="6" transform="rotate(-32 601 706)"/><ellipse class="leaf" cx="623" cy="718" rx="12" ry="6" transform="rotate(32 623 718)"/><path class="stem" d="M704 746v-61"/><ellipse class="leaf" cx="693" cy="691" rx="12" ry="6" transform="rotate(-32 693 691)"/><ellipse class="leaf" cx="715" cy="703" rx="12" ry="6" transform="rotate(32 715 703)"/><path class="stem" d="M796 725v-64"/><ellipse class="leaf" cx="785" cy="667" rx="12" ry="6" transform="rotate(-32 785 667)"/><ellipse class="leaf" cx="807" cy="679" rx="12" ry="6" transform="rotate(32 807 679)"/><path class="stem" d="M888 726v-67"/><ellipse class="leaf" cx="877" cy="665" rx="12" ry="6" transform="rotate(-32 877 665)"/><ellipse class="leaf" cx="899" cy="677" rx="12" ry="6" transform="rotate(32 899 677)"/><path class="stem" d="M980 748v-70"/><ellipse class="leaf" cx="969" cy="684" rx="12" ry="6" transform="rotate(-32 969 684)"/><ellipse class="leaf" cx="991" cy="696" rx="12" ry="6" transform="rotate(32 991 696)"/><path class="stem" d="M1072 758v-73"/><ellipse class="leaf" cx="1061" cy="691" rx="12" ry="6" transform="rotate(-32 1061 691)"/><ellipse class="leaf" cx="1083" cy="703" rx="12" ry="6" transform="rotate(32 1083 703)"/><path class="stem" d="M1164 742v-42"/><ellipse class="leaf" cx="1153" cy="706" rx="12" ry="6" transform="rotate(-32 1153 706)"/><ellipse class="leaf" cx="1175" cy="718" rx="12" ry="6" transform="rotate(32 1175 718)"/><path class="stem" d="M1256 723v-45"/><ellipse class="leaf" cx="1245" cy="684" rx="12" ry="6" transform="rotate(-32 1245 684)"/><ellipse class="leaf" cx="1267" cy="696" rx="12" ry="6" transform="rotate(32 1267 696)"/><path class="stem" d="M1348 729v-48"/><ellipse class="leaf" cx="1337" cy="687" rx="12" ry="6" transform="rotate(-32 1337 687)"/><ellipse class="leaf" cx="1359" cy="699" rx="12" ry="6" transform="rotate(32 1359 699)"/><path class="stem" d="M1440 751v-51"/><ellipse class="leaf" cx="1429" cy="706" rx="12" ry="6" transform="rotate(-32 1429 706)"/><ellipse class="leaf" cx="1451" cy="718" rx="12" ry="6" transform="rotate(32 1451 718)"/><path class="stem" d="M1532 757v-54"/><ellipse class="leaf" cx="1521" cy="709" rx="12" ry="6" transform="rotate(-32 1521 709)"/><ellipse class="leaf" cx="1543" cy="721" rx="12" ry="6" transform="rotate(32 1543 721)"/><path class="h3" d="M-20 880C300 800 620 860 900 850S1380 790 1620 850V1020H-20Z"/><path class="edge" d="M-20 880C300 800 620 860 900 850S1380 790 1620 850"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="top glass" data-glass>
+  <button class="iconb" id="open" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="drawer"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <a class="brand" href="#top" aria-label="Fernbank handbook, back to top"><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="9" fill="#1f6b3c"/><path d="M14 22V11M14 15c-4 0-6-2-6-6 4 0 6 2 6 6zM14 12c0-3 2-5 6-5 0 3-2 5-6 5z" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Fernbank <small>Staff handbook</small></span></a>
+  <button class="iconb" type="button" aria-label="Search the handbook" data-toast="Opens handbook search" data-toast-description="Search is not part of this template."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg></button>
+  <a class="btn" data-glass data-glass-press href="#edit" aria-label="Suggest an edit" data-toast="Opens the page editor" data-toast-description="Edits go to the duty manager for review."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Suggest an edit</span></a>
+</header>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer glass" data-glass id="drawer" role="dialog" aria-modal="true" aria-label="Handbook navigation" hidden>
+  <div class="dhead"><b>Handbook</b><button class="iconb" id="close" type="button" aria-label="Close navigation"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <nav aria-label="Handbook">
+    <ul>
+      <li><a class="nl" href="#home" data-toast="Opens the handbook home"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1 1 0 01-1 1h-4v-6h-6v6H5a1 1 0 01-1-1z"/></svg>Home</a></li>
+      <li><a class="nl" href="#opening" data-toast="Opens the opening checklist"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>Opening checklist<span class="n">12</span></a></li>
+      <li><a class="nl" href="#top" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/></svg>Watering schedule</a></li>
+      <li>
+        <button class="nl" type="button" id="prop-btn" aria-expanded="false" aria-controls="prop-list"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-9M12 14c-4 0-7-2-7-7 5 0 7 3 7 7zM12 11c0-4 2-6 7-6 0 4-2 6-7 6z"/></svg>Propagation<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        <div class="sub" id="prop-list" inert>
+          <ul>
+            <li><a class="nl" href="#cuttings" data-toast="Opens Cuttings">Cuttings</a></li>
+            <li><a class="nl" href="#seed-trays" data-toast="Opens Seed trays">Seed trays</a></li>
+            <li><a class="nl" href="#grafting" data-toast="Opens Grafting">Grafting</a></li>
+          </ul>
+        </div>
+      </li>
+      <li><a class="nl" href="#pests" data-toast="Opens Pests and disease"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="5"/><path d="M12 8V5M9 5l3 3 3-3M4 10l3 1M20 10l-3 1M4 18l3-2M20 18l-3-2"/></svg>Pests and disease</a></li>
+    </ul>
+    <h2 id="shop-h">Shop floor</h2>
+    <ul aria-labelledby="shop-h">
+      <li><a class="nl" href="#tills" data-toast="Opens Tills and returns"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M7 10V5h7v5M8 15h2M14 15h2"/></svg>Tills and returns</a></li>
+      <li><a class="nl" href="#deliveries" data-toast="Opens Deliveries"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg>Deliveries<span class="n">3 today</span></a></li>
+      <li><a class="nl" href="#rota" data-toast="Opens the staff rota"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Rota</a></li>
+    </ul>
+  </nav>
+  <div class="who"><i aria-hidden="true">IO</i><span><b>Imogen Okafor</b><small>Greenhouse lead</small></span><button class="iconb" type="button" aria-label="Sign out" data-toast="Signs you out" data-toast-description="You would return to the sign-in page."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H6a1 1 0 00-1 1v12a1 1 0 001 1h4M15 8l4 4-4 4M19 12H10"/></svg></button></div>
+</aside>
+
+<main id="page">
+  <p class="eyebrow" data-reveal>Greenhouse · updated Tuesday</p>
+  <h1 data-reveal data-reveal-delay="60">Watering schedule</h1>
+  <p class="lead muted" data-reveal data-reveal-delay="120">Four rounds a day in summer, starting with the seedling benches. Check the soil before you water; the schedule is a guide, not an order.</p>
+  <div class="stats" data-reveal-stagger="80" data-reveal-delay="180">
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>42</strong><span>benches on the schedule</span></div>
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>18 L</strong><span>per bench, per round</span></div>
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>4</strong><span>rounds on a summer day</span></div>
+  </div>
+  <div class="cols">
+    <section class="card glass" data-glass data-reveal aria-labelledby="zones-h">
+      <h2 id="zones-h">By zone</h2>
+      <p class="muted">Work in this order so the hose never crosses the shop path.</p>
+      <ul class="zones">
+        <li style="--c:#3f9a5a"><i aria-hidden="true"></i><b>Seedling benches</b><small>Fine rose, tepid water from the butt</small><span>06:30</span></li>
+        <li style="--c:#c9772a"><i aria-hidden="true"></i><b>Tomato house</b><small>At the root only; keep leaves dry</small><span>07:15</span></li>
+        <li style="--c:#d2a514"><i aria-hidden="true"></i><b>Herb tables</b><small>Light pass; skip the rosemary and thyme</small><span>08:00</span></li>
+        <li style="--c:#4a86b8"><i aria-hidden="true"></i><b>Fern tunnel</b><small>Mist the path as well as the pots</small><span>08:40</span></li>
+        <li style="--c:#8a63b8"><i aria-hidden="true"></i><b>Outdoor stock</b><small>Only when the top two knuckles are dry</small><span>16:30</span></li>
+      </ul>
+    </section>
+    <section class="card glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="today-h">
+      <h2 id="today-h">Today’s rounds</h2>
+      <p class="muted">Tick a round when the last bench is done.</p>
+      <div class="rounds" id="rounds">
+        <label><tobi-checkbox name="r1" checked></tobi-checkbox><span><b>First round</b><small>06:30 · Imogen</small></span></label>
+        <label><tobi-checkbox name="r2" checked></tobi-checkbox><span><b>Mid-morning</b><small>10:30 · Tomas</small></span></label>
+        <label><tobi-checkbox name="r3"></tobi-checkbox><span><b>After lunch</b><small>13:30 · Priya</small></span></label>
+        <label><tobi-checkbox name="r4"></tobi-checkbox><span><b>Evening</b><small>16:30 · Imogen</small></span></label>
+      </div>
+      <div class="meter" aria-hidden="true"><i id="bar"></i></div>
+      <p id="done" role="status">2 of 4 rounds done</p>
+      <button class="btn" data-glass data-glass-press type="button" id="browse">Browse the handbook</button>
+    </section>
+  </div>
+</main>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const drawer = document.getElementById('drawer'), scrim = document.getElementById('scrim'), opener = document.getElementById('open')
+  const behind = [document.querySelector('.top'), document.getElementById('page')]
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  let returnTo = opener, timer
+
+  function setOpen(open, from) {
+    clearTimeout(timer)
+    opener.setAttribute('aria-expanded', String(open))
+    // the page behind cannot be reached while the drawer is open
+    for (const el of behind) el.inert = open
+    if (open) {
+      returnTo = from ?? opener
+      drawer.hidden = scrim.hidden = false
+      drawer.getBoundingClientRect() // start the slide from the closed position
+      drawer.classList.add('on'); scrim.classList.add('on')
+      ;(drawer.querySelector('[aria-current=page]') ?? drawer.querySelector('button')).focus()
+    } else {
+      drawer.classList.remove('on'); scrim.classList.remove('on')
+      timer = setTimeout(() => { drawer.hidden = scrim.hidden = true }, still.matches ? 0 : 320)
+      returnTo.focus()
+    }
+  }
+
+  opener.addEventListener('click', () => setOpen(true, opener))
+  document.getElementById('browse').addEventListener('click', (e) => setOpen(true, e.currentTarget))
+  document.getElementById('close').addEventListener('click', () => setOpen(false))
+  scrim.addEventListener('click', () => setOpen(false))
+  // following a link closes the drawer; the library shows where the link would go
+  drawer.addEventListener('click', (e) => { if (e.target.closest('a')) setOpen(false) })
+
+  drawer.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); return setOpen(false) }
+    if (e.key !== 'Tab') return
+    // keep Tab inside the drawer
+    const items = [...drawer.querySelectorAll('a[href],button')].filter((el) => !el.closest('[inert]'))
+    const first = items[0], last = items.at(-1)
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+  })
+
+  // the nested section
+  const propBtn = document.getElementById('prop-btn'), propList = document.getElementById('prop-list')
+  propBtn.addEventListener('click', () => {
+    const open = propBtn.getAttribute('aria-expanded') !== 'true'
+    propBtn.setAttribute('aria-expanded', String(open))
+    propList.classList.toggle('on', open)
+    propList.inert = !open
+  })
+
+  // today's rounds
+  const rounds = document.getElementById('rounds'), boxes = [...rounds.querySelectorAll('tobi-checkbox')]
+  rounds.addEventListener('change', () => {
+    const n = boxes.filter((b) => b.checked).length
+    document.getElementById('bar').style.width = (n / boxes.length) * 100 + '%'
+    document.getElementById('done').textContent = n === boxes.length ? 'All 4 rounds done' : `${n} of 4 rounds done`
+  })
+</script>
+</body>
+</html>

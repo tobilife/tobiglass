@@ -2,15 +2,20 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 import { LOCAL_SCRIPT, loadTemplates, prompt, ROOT, SITE, standalone } from './templates.mjs'
+import { staleThumbs, THUMBS } from './thumbs.mjs'
 
 const out = ROOT + '_site/'
 const templates = loadTemplates()
+// 갤러리는 썸네일을 쓴다: 템플릿이 바뀌었는데 그림이 그대로면 멈춘다
+const stale = staleThumbs(templates)
+if (stale.length) throw new Error(`thumbnails out of date for ${stale.map((t) => t.id).join(', ')}: run npm run thumbs`)
 const version = JSON.parse(readFileSync(ROOT + 'package.json', 'utf8')).version
 
 rmSync(out, { recursive: true, force: true })
 for (const dir of ['', 'templates', 'api/v1/t']) mkdirSync(out + dir, { recursive: true })
 writeFileSync(out + '.nojekyll', '')
 cpSync(ROOT + 'dist/tobiglass.global.js', out + 'tobiglass.global.js')
+cpSync(THUMBS, out + 'thumbs', { recursive: true, filter: (src) => !src.endsWith('manifest.json') })
 
 const demo = readFileSync(ROOT + 'demo/index.html', 'utf8')
 if (!demo.includes(LOCAL_SCRIPT)) throw new Error('demo/index.html must load ' + LOCAL_SCRIPT)

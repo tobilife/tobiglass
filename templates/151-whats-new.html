@@ -1,0 +1,226 @@
+<!-- @meta {"id":"151","slug":"whats-new","title":"What’s new dialog","category":"Feedback","summary":"A bell with an unread dot opens a three-slide what’s new dialog; the same notes are listed on the page, and badges clear as each note is seen.","tags":["whats-new","release-notes","dialog","carousel","unread","bell"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What’s new dialog</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1422,#fff);--soft:light-dark(rgb(42 20 34/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.6),rgb(26 12 22/.52));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#b0245c,#ff9cc0);--solid:#b0245c;--rule:light-dark(rgb(42 20 34/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(42 20 34/.07),rgb(255 255 255/.1));--bg:linear-gradient(165deg,light-dark(#fdeef3,#1d0a15),light-dark(#e8f3ff,#06121f))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc4d8,#7a1440)}.scene .m2{fill:light-dark(#bcdcff,#143e7a)}.scene .m3{fill:light-dark(#fff2a8,#5a4a06)}
+  .scene .ray{stroke-width:3.5;stroke-linecap:round}
+  .scene .r1{stroke:light-dark(#e8558a,#ff8ab8)}.scene .r2{stroke:light-dark(#4a8ee8,#8ac0ff)}.scene .r3{stroke:light-dark(#e0a81a,#ffd86b)}
+  .scene .star{fill:light-dark(#fff,rgb(255 255 255/.85));stroke:light-dark(rgb(176 36 92/.4),transparent);stroke-width:1.5}
+  .scene .orb{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.16));stroke-width:2.5}
+  .scene .trail{fill:none;stroke:light-dark(rgb(42 20 34/.2),rgb(255 255 255/.22));stroke-width:2;stroke-dasharray:3 9;stroke-linecap:round}
+  .scene .bead{stroke:light-dark(#fff,rgb(255 255 255/.25));stroke-width:2.5}
+  .scene .c1{fill:light-dark(#ff9abf,#b83068)}.scene .c2{fill:light-dark(#9ac6ff,#2a62b8)}.scene .c3{fill:light-dark(#ffe07a,#a8820c)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,select,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .top{position:sticky;top:14px;z-index:3;width:min(960px,calc(100% - 28px));margin:14px auto 0;height:60px;padding:0 10px 0 20px;border-radius:999px;display:flex;align-items:center;gap:6px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:26px;height:26px}
+  .top a.link{color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;padding:10px 12px;border-radius:999px;transition:background-color .2s}
+  .top a.link:hover{background-color:var(--hover)}
+  .bell{position:relative;appearance:none;border:0;background:none;color:var(--ink);width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:background-color .2s}
+  .bell:hover{background-color:var(--hover)}
+  .bell .dot{position:absolute;top:5px;right:4px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;font-size:11px;font-weight:700;line-height:17px;text-align:center;color:#fff;background:#d42a6a;box-shadow:0 0 0 2px light-dark(#fff,#2a1422);transition:scale .25s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+  .bell .dot.off{scale:0;opacity:0}
+  .bell.ring svg{animation:ring .7s ease-in-out}
+  @keyframes ring{20%{rotate:14deg}40%{rotate:-12deg}60%{rotate:8deg}80%{rotate:-5deg}}
+
+  main{width:min(960px,calc(100% - 28px));margin:0 auto;padding:56px 0 80px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(36px,6.6vw,66px);line-height:1;letter-spacing:-.04em;margin-top:10px;max-width:14ch;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:52ch;margin-top:16px}
+  .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .stats{margin-top:40px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .stat{position:relative;border-radius:26px;padding:20px 22px}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .stat strong{display:block;font-size:32px;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .stat span{font-size:14px;color:var(--soft)}
+  .notes{margin-top:56px;scroll-margin-top:90px}
+  .notes>h2{font-size:clamp(24px,4vw,34px);letter-spacing:-.03em}
+  .notes>p{margin-top:6px}
+  .list{display:grid;gap:12px;margin-top:20px}
+  .note{border-radius:28px;padding:22px 24px;display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 18px;transition:box-shadow .25s}
+  .note:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  .note .tile{grid-row:1/4;width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,var(--a),var(--b))}
+  .note .tile .ic{width:26px;height:26px}
+  .meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:13.5px;color:var(--soft)}
+  .tag{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--hover);color:var(--ink)}
+  .badge{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 9px;border-radius:999px;color:#fff;background:#d42a6a;transition:opacity .3s,scale .3s}
+  .badge.off{opacity:0;scale:.6}
+  .note h3{font-size:19px;letter-spacing:-.015em;margin-top:2px}
+  .note p{color:var(--soft);max-width:62ch}
+  .note a{justify-self:start;margin-top:6px;color:var(--accent);font-weight:600;text-underline-offset:3px;border-radius:6px;transition:opacity .2s}
+  .note a:hover{opacity:.7}
+
+  tobi-dialog{color:var(--ink);--dialog-width:500px;--dialog-padding:14px;--dialog-tint:light-dark(rgb(255 255 255/.82),rgb(30 14 26/.8));--dialog-scrim:rgb(20 6 14/.45)}
+  .art{position:relative;height:200px;border-radius:22px;overflow:hidden;background:linear-gradient(145deg,var(--a),var(--b));display:grid;place-items:center}
+  .art svg{width:100%;height:100%}
+  .x{position:absolute;top:22px;right:22px;z-index:1;appearance:none;border:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgb(0 0 0/.28);cursor:pointer;transition:background-color .2s}
+  .x:hover{background-color:rgb(0 0 0/.45)}
+  .x:focus-visible{outline-color:#fff}
+  .x .ic{width:17px;height:17px;stroke-width:2.4}
+  .slide{animation:slide .3s ease-out}
+  @keyframes slide{from{opacity:0;translate:calc(var(--dir,1)*24px) 0}}
+  .slide .txt{padding:18px 12px 4px}
+  .slide h2{font-size:23px;letter-spacing:-.02em;margin-top:8px;text-wrap:balance}
+  .slide p{margin-top:6px;color:var(--soft)}
+  .dnav{display:flex;align-items:center;gap:8px;padding:14px 8px 6px 12px}
+  .dots{display:flex;gap:2px;margin-right:auto}
+  .dots button{appearance:none;border:0;background:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+  .dots button::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--rule);box-shadow:inset 0 0 0 1px var(--rule);transition:width .25s,background-color .25s}
+  .dots button[aria-current=true]::before{width:22px;background:var(--accent)}
+  .dnav .btn{height:40px;padding:0 18px;font-size:14px}
+  .dnav .btn[disabled]{opacity:.45;cursor:default}
+  @media (prefers-reduced-motion:reduce){.brand,.top a.link,.bell,.bell .dot,.note,.badge,.note a,.x,.dots button::before{transition:none}.bell.ring svg,.slide{animation:none}}
+  @media (max-width:640px){.top a.link{display:none}.stats{grid-template-columns:1fr}.stat{display:flex;align-items:baseline;gap:12px;padding:16px 20px}.stat strong{font-size:26px}.note{grid-template-columns:1fr;padding:20px 18px}.note .tile{grid-row:auto;width:46px;height:46px;border-radius:14px;margin-bottom:8px}main{padding-top:36px}.art{height:160px}.notes{margin-top:40px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="230" rx="450" ry="310"/><ellipse class="m2" cx="1340" cy="420" rx="440" ry="340"/><ellipse class="m3" cx="760" cy="950" rx="540" ry="190"/></g><path class="trail" d="M70 1010Q110 670 70 375"/><circle class="orb" cx="70" cy="330" r="184"/><path class="ray r1" d="M115 330L220 330"/><circle class="bead c1" cx="254" cy="330" r="7"/><path class="ray r1" d="M129 352L180 370"/><path class="ray r1" d="M104 359L185 426"/><circle class="bead c2" cx="211" cy="448" r="7"/><path class="ray r1" d="M102 385L129 431"/><path class="ray r1" d="M78 374L96 478"/><circle class="bead c3" cx="102" cy="511" r="7"/><path class="ray r1" d="M59 392L50 445"/><path class="ray r1" d="M48 369L-5 460"/><circle class="bead c1" cx="-22" cy="489" r="7"/><path class="ray r1" d="M22 370L-20 405"/><path class="ray r1" d="M28 345L-71 381"/><circle class="bead c2" cx="-103" cy="393" r="7"/><path class="ray r1" d="M7 330L-47 330"/><path class="ray r1" d="M28 315L-71 279"/><circle class="bead c3" cx="-103" cy="267" r="7"/><path class="ray r1" d="M22 290L-20 255"/><path class="ray r1" d="M47 291L-5 200"/><circle class="bead c1" cx="-22" cy="171" r="7"/><path class="ray r1" d="M59 268L50 215"/><path class="ray r1" d="M78 286L96 182"/><circle class="bead c2" cx="102" cy="149" r="7"/><path class="ray r1" d="M102 275L129 229"/><path class="ray r1" d="M104 301L185 234"/><circle class="bead c3" cx="211" cy="212" r="7"/><path class="ray r1" d="M129 308L180 290"/><path class="trail" d="M1250 1010Q1290 625 1250 297"/><circle class="orb" cx="1250" cy="240" r="224"/><path class="ray r2" d="M1307 240L1440 240"/><circle class="bead c1" cx="1474" cy="240" r="7"/><path class="ray r2" d="M1327 262L1392 282"/><path class="ray r2" d="M1298 271L1410 343"/><circle class="bead c2" cx="1438" cy="361" r="7"/><path class="ray r2" d="M1302 300L1347 352"/><path class="ray r2" d="M1274 292L1329 413"/><circle class="bead c3" cx="1343" cy="444" r="7"/><path class="ray r2" d="M1261 319L1271 387"/><path class="ray r2" d="M1242 296L1223 428"/><circle class="bead c1" cx="1218" cy="462" r="7"/><path class="ray r2" d="M1217 313L1188 375"/><path class="ray r2" d="M1213 283L1126 384"/><circle class="bead c2" cx="1103" cy="409" r="7"/><path class="ray r2" d="M1183 283L1125 320"/><path class="ray r2" d="M1195 256L1068 294"/><circle class="bead c3" cx="1035" cy="303" r="7"/><path class="ray r2" d="M1170 240L1102 240"/><path class="ray r2" d="M1195 224L1068 186"/><circle class="bead c1" cx="1035" cy="177" r="7"/><path class="ray r2" d="M1183 197L1125 160"/><path class="ray r2" d="M1213 197L1126 96"/><circle class="bead c2" cx="1103" cy="71" r="7"/><path class="ray r2" d="M1217 167L1188 105"/><path class="ray r2" d="M1242 184L1223 52"/><circle class="bead c3" cx="1218" cy="18" r="7"/><path class="ray r2" d="M1261 161L1271 93"/><path class="ray r2" d="M1274 188L1329 67"/><circle class="bead c1" cx="1343" cy="36" r="7"/><path class="ray r2" d="M1302 180L1347 128"/><path class="ray r2" d="M1298 209L1410 137"/><circle class="bead c2" cx="1438" cy="119" r="7"/><path class="ray r2" d="M1327 218L1392 198"/><path class="trail" d="M900 1010Q940 865 900 759"/><circle class="orb" cx="900" cy="720" r="164"/><path class="ray r3" d="M939 720L1030 720"/><circle class="bead c1" cx="1064" cy="720" r="7"/><path class="ray r3" d="M950 741L994 759"/><path class="ray r3" d="M928 748L992 812"/><circle class="bead c2" cx="1016" cy="836" r="7"/><path class="ray r3" d="M921 770L939 814"/><path class="ray r3" d="M900 759L900 850"/><circle class="bead c3" cx="900" cy="884" r="7"/><path class="ray r3" d="M879 770L861 814"/><path class="ray r3" d="M872 748L808 812"/><circle class="bead c1" cx="784" cy="836" r="7"/><path class="ray r3" d="M850 741L806 759"/><path class="ray r3" d="M861 720L770 720"/><circle class="bead c2" cx="736" cy="720" r="7"/><path class="ray r3" d="M850 699L806 681"/><path class="ray r3" d="M872 692L808 628"/><circle class="bead c3" cx="784" cy="604" r="7"/><path class="ray r3" d="M879 670L861 626"/><path class="ray r3" d="M900 681L900 590"/><circle class="bead c1" cx="900" cy="556" r="7"/><path class="ray r3" d="M921 670L939 626"/><path class="ray r3" d="M928 692L992 628"/><circle class="bead c2" cx="1016" cy="604" r="7"/><path class="ray r3" d="M950 699L994 681"/><path class="trail" d="M1480 1010Q1520 885 1480 793"/><circle class="orb" cx="1480" cy="760" r="144"/><path class="ray r1" d="M1513 760L1590 760"/><circle class="bead c1" cx="1624" cy="760" r="7"/><path class="ray r1" d="M1522 780L1557 797"/><path class="ray r1" d="M1501 786L1549 846"/><circle class="bead c2" cx="1570" cy="873" r="7"/><path class="ray r1" d="M1490 805L1499 844"/><path class="ray r1" d="M1473 792L1456 867"/><circle class="bead c3" cx="1448" cy="900" r="7"/><path class="ray r1" d="M1451 796L1427 827"/><path class="ray r1" d="M1450 774L1381 808"/><circle class="bead c1" cx="1350" cy="822" r="7"/><path class="ray r1" d="M1434 760L1394 760"/><path class="ray r1" d="M1450 746L1381 712"/><circle class="bead c2" cx="1350" cy="698" r="7"/><path class="ray r1" d="M1451 724L1427 693"/><path class="ray r1" d="M1473 728L1456 653"/><circle class="bead c3" cx="1448" cy="620" r="7"/><path class="ray r1" d="M1490 715L1499 676"/><path class="ray r1" d="M1501 734L1549 674"/><circle class="bead c1" cx="1570" cy="647" r="7"/><path class="ray r1" d="M1522 740L1557 723"/><path class="trail" d="M330 1010Q370 930 330 886"/><circle class="orb" cx="330" cy="850" r="154"/><path class="ray r2" d="M366 850L450 850"/><circle class="bead c1" cx="484" cy="850" r="7"/><path class="ray r2" d="M375 872L414 891"/><path class="ray r2" d="M352 878L405 944"/><circle class="bead c2" cx="426" cy="970" r="7"/><path class="ray r2" d="M341 899L351 941"/><path class="ray r2" d="M322 885L303 967"/><circle class="bead c3" cx="296" cy="1000" r="7"/><path class="ray r2" d="M299 889L272 923"/><path class="ray r2" d="M298 866L222 902"/><circle class="bead c1" cx="191" cy="917" r="7"/><path class="ray r2" d="M280 850L236 850"/><path class="ray r2" d="M298 834L222 798"/><circle class="bead c2" cx="191" cy="783" r="7"/><path class="ray r2" d="M299 811L272 777"/><path class="ray r2" d="M322 815L303 733"/><circle class="bead c3" cx="296" cy="700" r="7"/><path class="ray r2" d="M341 801L351 759"/><path class="ray r2" d="M352 822L405 756"/><circle class="bead c1" cx="426" cy="730" r="7"/><path class="ray r2" d="M375 828L414 809"/><path class="star" d="M620 124Q620 150 646 150Q620 150 620 176Q620 150 594 150Q620 150 620 124Z"/><path class="star" d="M760 404Q760 420 776 420Q760 420 760 436Q760 420 744 420Q760 420 760 404Z"/><path class="star" d="M1010 90Q1010 110 1030 110Q1010 110 1010 130Q1010 110 990 110Q1010 110 1010 90Z"/><path class="star" d="M1540 102Q1540 120 1558 120Q1540 120 1540 138Q1540 120 1522 120Q1540 120 1540 102Z"/><path class="star" d="M1100 496Q1100 520 1124 520Q1100 520 1100 544Q1100 520 1076 520Q1100 520 1100 496Z"/><path class="star" d="M520 600Q520 620 540 620Q520 620 520 640Q520 620 500 620Q520 620 520 600Z"/><path class="star" d="M180 546Q180 560 194 560Q180 560 180 574Q180 560 166 560Q180 560 180 546Z"/><path class="star" d="M1330 604Q1330 620 1346 620Q1330 620 1330 636Q1330 620 1314 620Q1330 620 1330 604Z"/><path class="star" d="M680 866Q680 880 694 880Q680 880 680 894Q680 880 666 880Q680 880 680 866Z"/><path class="star" d="M1180 858Q1180 880 1202 880Q1180 880 1180 902Q1180 880 1158 880Q1180 880 1180 858Z"/><path class="star" d="M60 104Q60 120 76 120Q60 120 60 136Q60 120 44 120Q60 120 60 104Z"/><path class="star" d="M420 862Q420 880 438 880Q420 880 420 898Q420 880 402 880Q420 880 420 862Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="top glass" data-glass>
+  <a class="brand" href="#top" aria-label="Harborlight, back to top"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#b0245c"/><path d="M13 5v6M9 21l2-10h4l2 10M7 9l-2-1M19 9l2-1" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Harborlight</a>
+  <a class="link" href="#notes">Release notes</a>
+  <a class="link" href="#roadmap" data-toast="Opens the public roadmap">Roadmap</a>
+  <button class="bell" type="button" id="bell" aria-haspopup="dialog" aria-label="What’s new, 3 unread"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg><span class="dot" id="dot" aria-hidden="true">3</span></button>
+</header>
+
+<main>
+  <p class="eyebrow" data-reveal>Version 5.4 · released Monday</p>
+  <h1 data-reveal data-reveal-delay="60">What’s new in Harborlight</h1>
+  <p class="lead muted" data-reveal data-reveal-delay="120">Software for harbour offices: berths, tides and the people asking about both. Here is what changed this week.</p>
+  <div class="row" data-reveal data-reveal-delay="180">
+    <button class="btn primary" data-glass data-glass-press type="button" id="open">See what’s new</button>
+    <button class="btn" data-glass data-glass-press type="button" id="unread">Mark all as unread</button>
+  </div>
+  <div class="stats" data-reveal-stagger="80" data-reveal-delay="240">
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>3</strong><span>changes this week</span></div>
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>128</strong><span>fixes shipped this year</span></div>
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>3×</strong><span>faster berth search</span></div>
+  </div>
+
+  <section class="notes" id="notes" aria-labelledby="notes-h">
+    <h2 id="notes-h" data-reveal>Release notes</h2>
+    <p class="muted" data-reveal>The same notes as the bell, in full, newest first.</p>
+    <div class="list" data-reveal-stagger="70">
+      <article class="note glass" data-glass data-note="0" style="--a:#b0245c;--b:#ff8a6b"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 14c3-3 5 3 9 0s6 3 9 0"/></svg></span><p class="meta"><span class="tag">Feature</span><span>5.4 · 9 March</span><span class="badge">New</span></p><h3>Shared tide boards</h3><p>Pin a tide board to the office wall screen and to every skipper’s phone. Edit the notice once and both update.</p><a href="#tide-boards" data-toast="Opens the full note on shared tide boards">Read the full note</a></article>
+      <article class="note glass" data-glass data-note="1" style="--a:#3a5fc8;--b:#7ad0e8"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M20 14a8 8 0 01-10-10 8 8 0 1010 10z"/></svg></span><p class="meta"><span class="tag">Feature</span><span>5.4 · 9 March</span><span class="badge">New</span></p><h3>Quiet hours for alerts</h3><p>Hold routine alerts overnight and deliver them at the start of the morning shift. Gale warnings still come through at once.</p><a href="#quiet-hours" data-toast="Opens the full note on quiet hours">Read the full note</a></article>
+      <article class="note glass" data-glass data-note="2" style="--a:#c88a0a;--b:#f0d060"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M13 3L5 13h6l-1 8 8-10h-6z"/></svg></span><p class="meta"><span class="tag">Improvement</span><span>5.4 · 9 March</span><span class="badge">New</span></p><h3>Berth search is three times faster</h3><p>Searching by boat length and draught now answers in under a second, even for marinas with two thousand berths.</p><a href="#berth-search" data-toast="Opens the full note on berth search">Read the full note</a></article>
+      <article class="note glass" data-glass style="--a:#4a4a5a;--b:#9a9aae"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><p class="meta"><span class="tag">Fix</span><span>5.3.2 · 24 February</span></p><h3>Visitor invoices keep their berth number</h3><p>Invoices raised after a boat moved berth showed the new number. They now show the berth that was used.</p><a href="#fix-532" data-toast="Opens the 5.3.2 note">Read the full note</a></article>
+      <article class="note glass" data-glass style="--a:#2a7a5a;--b:#8ad0a8"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 18V8l8-4 8 4v10M9 18v-6h6v6"/></svg></span><p class="meta"><span class="tag">Feature</span><span>5.3 · 10 February</span></p><h3>Winter storage plans</h3><p>Lay out the yard for the off season, with cradle sizes and the order boats come back into the water.</p><a href="#winter-storage" data-toast="Opens the 5.3 note">Read the full note</a></article>
+    </div>
+  </section>
+</main>
+
+<tobi-dialog id="news" label="What’s new in version 5.4">
+  <button class="x" type="button" data-close="x" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div id="slides" aria-live="polite">
+    <section class="slide" aria-roledescription="slide" aria-label="1 of 3">
+      <div class="art" style="--a:#b0245c;--b:#ff8a6b" aria-hidden="true"><svg viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice"><rect x="60" y="34" width="230" height="132" rx="16" fill="rgb(255 255 255/.22)" stroke="#fff" stroke-width="3"/><path d="M60 118c40-34 60 30 115 0s75 30 115 0v32a16 16 0 01-16 16H76a16 16 0 01-16-16z" fill="rgb(255 255 255/.5)"/><rect x="82" y="56" width="90" height="10" rx="5" fill="#fff"/><rect x="82" y="76" width="56" height="8" rx="4" fill="rgb(255 255 255/.7)"/><rect x="320" y="54" width="92" height="132" rx="18" fill="rgb(255 255 255/.22)" stroke="#fff" stroke-width="3"/><path d="M320 136c22-18 30 16 46 0s30 14 46 0v32a18 18 0 01-18 18h-56a18 18 0 01-18-18z" fill="rgb(255 255 255/.5)"/><rect x="336" y="74" width="50" height="8" rx="4" fill="#fff"/><path d="M290 100h30" stroke="#fff" stroke-width="3" stroke-dasharray="2 7" stroke-linecap="round"/></svg></div>
+      <div class="txt"><span class="tag">Feature</span><h2>Shared tide boards</h2><p>Pin a tide board to the office wall screen and to every skipper’s phone. Edit the notice once and both update.</p></div>
+    </section>
+    <section class="slide" aria-roledescription="slide" aria-label="2 of 3" hidden>
+      <div class="art" style="--a:#3a5fc8;--b:#7ad0e8" aria-hidden="true"><svg viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice"><path d="M286 96a62 62 0 01-78-78 62 62 0 1078 78z" fill="rgb(255 255 255/.85)"/><circle cx="330" cy="50" r="4" fill="#fff"/><circle cx="372" cy="92" r="3" fill="#fff"/><circle cx="130" cy="60" r="3" fill="#fff"/><circle cx="96" cy="118" r="4" fill="#fff"/><rect x="120" y="150" width="240" height="14" rx="7" fill="rgb(255 255 255/.25)"/><rect x="120" y="150" width="150" height="14" rx="7" fill="#fff"/><circle cx="270" cy="157" r="13" fill="#fff" stroke="#3a5fc8" stroke-width="3"/></svg></div>
+      <div class="txt"><span class="tag">Feature</span><h2>Quiet hours for alerts</h2><p>Hold routine alerts overnight and deliver them at the start of the morning shift. Gale warnings still come through at once.</p></div>
+    </section>
+    <section class="slide" aria-roledescription="slide" aria-label="3 of 3" hidden>
+      <div class="art" style="--a:#c88a0a;--b:#f0d060" aria-hidden="true"><svg viewBox="0 0 480 200" preserveAspectRatio="xMidYMid slice"><path d="M130 160a110 110 0 01220 0" fill="none" stroke="rgb(255 255 255/.35)" stroke-width="18" stroke-linecap="round"/><path d="M130 160a110 110 0 01188-78" fill="none" stroke="#fff" stroke-width="18" stroke-linecap="round"/><path d="M240 160l62-70" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="240" cy="160" r="14" fill="#fff"/><path d="M252 26l-22 30h18l-4 26 24-32h-18z" fill="#fff"/></svg></div>
+      <div class="txt"><span class="tag">Improvement</span><h2>Berth search is three times faster</h2><p>Searching by boat length and draught now answers in under a second, even for marinas with two thousand berths.</p></div>
+    </section>
+  </div>
+  <div class="dnav">
+    <div class="dots" id="dots">
+      <button type="button" aria-label="Show note 1 of 3: Shared tide boards" aria-current="true"></button>
+      <button type="button" aria-label="Show note 2 of 3: Quiet hours for alerts"></button>
+      <button type="button" aria-label="Show note 3 of 3: Berth search is three times faster"></button>
+    </div>
+    <button class="btn" data-glass data-glass-press type="button" id="back" disabled>Back</button>
+    <button class="btn primary" data-glass data-glass-press type="button" id="next">Next</button>
+  </div>
+</tobi-dialog>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const dialog = document.getElementById('news'), bell = document.getElementById('bell'), dot = document.getElementById('dot')
+  const slides = [...dialog.querySelectorAll('.slide')], dots = [...document.getElementById('dots').children]
+  const back = document.getElementById('back'), next = document.getElementById('next')
+  const badges = slides.map((_, i) => document.querySelector(`[data-note="${i}"] .badge`))
+  const seen = new Set()
+  let at = 0
+
+  function unread() {
+    const n = slides.length - seen.size
+    dot.textContent = n
+    dot.classList.toggle('off', n === 0)
+    bell.setAttribute('aria-label', n ? `What’s new, ${n} unread` : 'What’s new, nothing unread')
+    badges.forEach((b, i) => b.classList.toggle('off', seen.has(i)))
+  }
+
+  function show(i) {
+    slides[i].style.setProperty('--dir', i < at ? -1 : 1)
+    at = i
+    slides.forEach((s, n) => (s.hidden = n !== i))
+    dots.forEach((d, n) => (n === i ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current')))
+    back.disabled = i === 0
+    next.textContent = i === slides.length - 1 ? 'Done' : 'Next'
+    // a note counts as read once its slide has been shown
+    seen.add(i)
+    unread()
+  }
+
+  function open() {
+    // start at the first note that has not been seen
+    const first = slides.findIndex((_, i) => !seen.has(i))
+    dialog.show()
+    show(first < 0 ? 0 : first)
+    next.focus()
+  }
+  bell.addEventListener('click', open)
+  document.getElementById('open').addEventListener('click', open)
+  next.addEventListener('click', () => (at === slides.length - 1 ? dialog.close('done') : show(at + 1)))
+  back.addEventListener('click', () => { show(at - 1); if (at === 0) next.focus() })
+  dots.forEach((d, i) => d.addEventListener('click', () => show(i)))
+  dialog.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' && at < slides.length - 1) show(at + 1)
+    else if (e.key === 'ArrowLeft' && at > 0) show(at - 1)
+  })
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'done') TobiGlass.toast('You are up to date', { type: 'success', description: 'The notes stay on this page under Release notes.' })
+  })
+
+  document.getElementById('unread').addEventListener('click', () => {
+    seen.clear()
+    unread()
+    bell.classList.remove('ring')
+    bell.getBoundingClientRect()
+    bell.classList.add('ring')
+    TobiGlass.toast('3 notes marked as unread')
+  })
+</script>
+</body>
+</html>

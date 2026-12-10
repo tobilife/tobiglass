@@ -103,10 +103,21 @@ import { attachGlass, attachPress } from 'tobiglass'
 
 const glass = attachGlass(element, { depth: 40, dispersion: 0.1 })
 glass.update({ depth: 60 })
+await glass.ready // large maps are encoded off the main thread; this resolves when refraction is on
 glass.destroy()
 
 attachPress(button) // gel press: swells, follows a drag, springs back
 ```
+
+### Cost
+
+Every glass element with a filter costs the GPU one extra render pass each frame it is on screen, whether it refracts or frosts. tobiglass keeps that bounded:
+
+- Glass more than one viewport away from the screen drops its filter (tint, shadow and `data-tobiglass` stay) and takes it back before it scrolls in, so a long page costs what its visible part costs.
+- Maps for large surfaces are encoded off the main thread; the surface shows blur and colour first and refracts a moment later. `handle.ready` resolves when it does.
+- Glass attached together (page load, inserted markup, controls upgrading) is measured in one pass and written in one pass, so the page lays out once instead of once per element.
+
+Keep the number of glass surfaces on one screen modest (a few dozen, not hundreds), and do not show many live pages at once: the template gallery uses pictures and opens one live preview at a time for this reason.
 
 ## Controls
 

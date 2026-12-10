@@ -1,4 +1,4 @@
-import { attachGlass, glassOf, type GlassMode } from './glass'
+import { attachGlass, batchGlass, glassOf, type GlassMode } from './glass'
 import { attachPress, type PressHandle } from './press'
 
 const MODES: readonly string[] = ['auto', 'refract', 'frost', 'off']
@@ -53,7 +53,7 @@ export function observeGlass(target?: Document | ShadowRoot | Element): () => vo
   const root = target ?? document
   const running = observed.get(root)
   if (running) return () => stop(root)
-  const observer = new MutationObserver((records) => {
+  const observer = new MutationObserver((records) => batchGlass(() => {
     for (const record of records) {
       if (record.type === 'attributes') {
         if (record.target instanceof HTMLElement) sync(record.target)
@@ -62,12 +62,13 @@ export function observeGlass(target?: Document | ShadowRoot | Element): () => vo
       record.removedNodes.forEach(drop)
       record.addedNodes.forEach(scan)
     }
-  })
+  }))
   observer.observe(root, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-glass', 'data-glass-press'] })
   observed.set(root, observer)
-  const start = () => {
-    for (const element of (root as ParentNode).querySelectorAll<HTMLElement>(SELECTOR)) sync(element)
-  }
+  const start = () =>
+    batchGlass(() => {
+      for (const element of (root as ParentNode).querySelectorAll<HTMLElement>(SELECTOR)) sync(element)
+    })
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true })
   else start()
   return () => stop(root)

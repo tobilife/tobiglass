@@ -69,3 +69,4 @@ Glass needs something sharp to bend. Each template draws its own scene as inline
 - Realistic sample copy in English; invented names and brands only. No real companies, people or logos.
 - One clear job per template. If it has behaviour (validation, a toggle, a dialog), write it in the inline script and keep it short.
 - Check your work: `npm run build`, then `node scripts/check-template.mjs --shots <dir> templates/<file>` and look at the screenshots in both themes.
+- Then `npm run thumbs -- <id>` for the gallery picture; the site build refuses a template whose picture is out of date.

@@ -1,0 +1,228 @@
+<!-- @meta {"id":"149","slug":"skeleton-loading","title":"Skeleton loading feed","category":"Feedback","summary":"A feed that shows skeleton placeholders, then posts. Reload replays it, aria-busy and a status line follow along, and the shimmer stops under reduced motion.","tags":["skeleton","loading","feed","aria-busy","shimmer","placeholder"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Skeleton loading feed</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10242b,#fff);--soft:light-dark(rgb(16 36 43/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.6),rgb(8 22 28/.52));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#0c6b7a,#8fe3ee);--solid:#0c6b7a;--rule:light-dark(rgb(16 36 43/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(16 36 43/.07),rgb(255 255 255/.1));--bone:light-dark(rgb(16 36 43/.12),rgb(255 255 255/.12));--glint:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.26));--bg:linear-gradient(175deg,light-dark(#e8f3f4,#061519),light-dark(#f5efe2,#17120a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe6ea,#0b4a56)}.scene .m2{fill:light-dark(#f6e2b8,#5a4410)}.scene .m3{fill:light-dark(#cfe0f5,#16305a)}
+  .scene .moon{fill:light-dark(#fffaf0,#e9dcb8);stroke:light-dark(rgb(255 255 255/.9),rgb(255 240 200/.3));stroke-width:10}
+  .scene .w1{fill:light-dark(rgb(150 212 222/.5),rgb(14 84 98/.6))}.scene .w2{fill:light-dark(rgb(120 196 208/.5),rgb(10 64 76/.7))}.scene .w3{fill:light-dark(rgb(232 214 170/.7),rgb(52 42 16/.8))}
+  .scene .crest{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(170 235 245/.3));stroke-width:2.5}
+  .scene .reed{fill:none;stroke:light-dark(#3f7d6a,#7fcdb4);stroke-width:3;stroke-linecap:round}
+  .scene .head{fill:light-dark(#8a6a3a,#d9b878)}
+  .scene .bird{fill:none;stroke:light-dark(rgb(16 36 43/.5),rgb(255 255 255/.6));stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,select,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(680px,calc(100% - 32px));margin:0 auto;padding:40px 0 80px}
+  .head{border-radius:32px;padding:26px 28px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(30px,5.6vw,46px);line-height:1.04;letter-spacing:-.035em;margin-top:6px;text-wrap:balance}
+  .head>p.muted{margin-top:10px;max-width:52ch}
+  .figs{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+  .figs div{display:flex;align-items:baseline;gap:8px}
+  .figs strong{font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .figs span{font-size:14px;color:var(--soft)}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:14px 4px}
+  .tools .btn{height:42px;padding:0 18px;font-size:14px}
+  .tools .btn .ic{width:17px;height:17px;stroke-width:2.1}
+  .tools .btn.busy .ic{animation:spin .9s linear infinite}
+  @keyframes spin{to{rotate:360deg}}
+  .tools label{display:flex;align-items:center;gap:10px;font-weight:550;font-size:14.5px;cursor:pointer}
+  tobi-switch{--switch-on:var(--solid)}
+  #status{margin-left:auto;font-size:14px;font-weight:600;color:var(--soft)}
+  .feed{display:grid;gap:12px}
+  .post,.sk{border-radius:28px;padding:20px 22px}
+  .post{animation:in .34s ease-out both;animation-delay:calc(var(--i,0)*70ms)}
+  @keyframes in{from{opacity:0;translate:0 10px}}
+  .by{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 12px;align-items:center}
+  .by i{grid-row:1/3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:15px;color:#fff;background:linear-gradient(140deg,var(--a),var(--b))}
+  .by b{align-self:end;font-size:15px}
+  .by small{align-self:start;color:var(--soft);font-size:13.5px}
+  .post p{margin-top:12px;font-size:16px;line-height:1.55}
+  .book{margin-top:14px;border-radius:18px;padding:14px;display:grid;grid-template-columns:54px minmax(0,1fr);gap:2px 14px;align-items:center;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule)}
+  .book .cover{grid-row:1/3;width:54px;height:76px;border-radius:6px 10px 10px 6px;background:linear-gradient(150deg,var(--a),var(--b));box-shadow:inset 5px 0 0 rgb(0 0 0/.18),0 6px 14px -6px rgb(0 0 0/.5)}
+  .book b{align-self:end}
+  .book small{align-self:start;color:var(--soft)}
+  .acts{display:flex;gap:4px;margin:12px -8px -6px}
+  .act{appearance:none;border:0;background:none;color:var(--soft);font-weight:600;font-size:14px;height:38px;padding:0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-variant-numeric:tabular-nums;transition:background-color .2s,color .2s}
+  .act:hover{background-color:var(--hover);color:var(--ink)}
+  .act .ic{width:18px;height:18px}
+  .act[aria-pressed=true]{color:var(--accent)}
+  .act[aria-pressed=true] .ic{fill:currentColor}
+  .act:last-child{margin-left:auto}
+  /* skeleton: bones sit where the content will be */
+  .sk .by i,.bone{background:linear-gradient(100deg,var(--bone) 30%,var(--glint) 50%,var(--bone) 70%) 0 0/300% 100%;animation:shimmer 1.5s linear infinite}
+  @keyframes shimmer{from{background-position:100% 0}to{background-position:-50% 0}}
+  .bone{display:block;height:12px;border-radius:6px}
+  .sk .by .bone:nth-of-type(1){width:38%;align-self:end;margin-bottom:5px}
+  .sk .by .bone:nth-of-type(2){width:24%;height:10px;align-self:start;margin-top:5px}
+  .sk .lines{display:grid;gap:11px;margin-top:18px}
+  .sk .lines .bone:last-child{width:62%}
+  .sk .block{height:104px;border-radius:18px;margin-top:16px}
+  .sk .pills{display:flex;gap:10px;margin-top:16px}
+  .sk .pills .bone{width:64px;height:26px;border-radius:13px}
+  .more{display:flex;justify-content:center;margin-top:16px}
+  @media (prefers-reduced-motion:reduce){.sk .by i,.bone,.tools .btn.busy .ic,.post{animation:none}.act{transition:none}}
+  @media (max-width:520px){.head{padding:22px 20px}.post,.sk{padding:18px 18px}#status{margin-left:0;width:100%}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="300" rx="460" ry="320"/><ellipse class="m2" cx="1340" cy="240" rx="420" ry="300"/><ellipse class="m3" cx="800" cy="930" rx="600" ry="200"/></g><circle class="moon" cx="1410" cy="170" r="74"/><path class="bird" d="M300 190q16-16 30 0q14-16 30 0M420 130q12-12 22 0q10-12 22 0M980 150q14-14 26 0q12-14 26 0"/><path class="w1" d="M-40 520q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0V1040H-40Z"/><path class="crest" d="M-40 520q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0q50 -22 100 0t100 0"/><path class="w2" d="M-40 660q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0V1040H-40Z"/><path class="crest" d="M-40 660q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0q40 -18 80 0t80 0"/><path class="w3" d="M-40 830q80 -26 160 0t160 0q80 -26 160 0t160 0q80 -26 160 0t160 0q80 -26 160 0t160 0q80 -26 160 0t160 0q80 -26 160 0t160 0V1040H-40Z"/><path class="crest" d="M-40 830q80 -26 160 0t160 0q80 -26 160 0t160 0q80 -26 160 0t160 0q80 -26 160 0t160 0q80 -26 160 0t160 0q80 -26 160 0t160 0"/><path class="reed" d="M70 860q-10 -65 -20 -130"/><ellipse class="head" cx="50" cy="716" rx="6" ry="20" transform="rotate(-10 50 730)"/><path class="reed" d="M102 860q5.5 -88.5 11 -177"/><ellipse class="head" cx="113" cy="669" rx="6" ry="20" transform="rotate(5.5 113 683)"/><path class="reed" d="M134 860q1 -112 2 -224"/><ellipse class="head" cx="136" cy="622" rx="6" ry="20" transform="rotate(1 136 636)"/><path class="reed" d="M148 860q-3.5 -80.5 -7 -161"/><ellipse class="head" cx="141" cy="685" rx="6" ry="20" transform="rotate(-3.5 141 699)"/><path class="reed" d="M180 860q-8 -104 -16 -208"/><ellipse class="head" cx="164" cy="638" rx="6" ry="20" transform="rotate(-8 164 652)"/><path class="reed" d="M212 860q7.5 -72.5 15 -145"/><ellipse class="head" cx="227" cy="701" rx="6" ry="20" transform="rotate(7.5 227 715)"/><path class="reed" d="M226 860q3 -96 6 -192"/><ellipse class="head" cx="232" cy="654" rx="6" ry="20" transform="rotate(3 232 668)"/><path class="reed" d="M258 860q-1.5 -119.5 -3 -239"/><ellipse class="head" cx="255" cy="607" rx="6" ry="20" transform="rotate(-1.5 255 621)"/><path class="reed" d="M290 860q-6 -88 -12 -176"/><ellipse class="head" cx="278" cy="670" rx="6" ry="20" transform="rotate(-6 278 684)"/><path class="reed" d="M1080 860q9.5 -111.5 19 -223"/><ellipse class="head" cx="1099" cy="623" rx="6" ry="20" transform="rotate(9.5 1099 637)"/><path class="reed" d="M1112 860q5 -80 10 -160"/><ellipse class="head" cx="1122" cy="686" rx="6" ry="20" transform="rotate(5 1122 700)"/><path class="reed" d="M1144 860q0.5 -103.5 1 -207"/><ellipse class="head" cx="1145" cy="639" rx="6" ry="20" transform="rotate(0.5 1145 653)"/><path class="reed" d="M1158 860q-4 -72 -8 -144"/><ellipse class="head" cx="1150" cy="702" rx="6" ry="20" transform="rotate(-4 1150 716)"/><path class="reed" d="M1190 860q-8.5 -95.5 -17 -191"/><ellipse class="head" cx="1173" cy="655" rx="6" ry="20" transform="rotate(-8.5 1173 669)"/><path class="reed" d="M1222 860q7 -119 14 -238"/><ellipse class="head" cx="1236" cy="608" rx="6" ry="20" transform="rotate(7 1236 622)"/><path class="reed" d="M1236 860q2.5 -87.5 5 -175"/><ellipse class="head" cx="1241" cy="671" rx="6" ry="20" transform="rotate(2.5 1241 685)"/><path class="reed" d="M1268 860q-2 -111 -4 -222"/><ellipse class="head" cx="1264" cy="624" rx="6" ry="20" transform="rotate(-2 1264 638)"/><path class="reed" d="M1300 860q-6.5 -79.5 -13 -159"/><ellipse class="head" cx="1287" cy="687" rx="6" ry="20" transform="rotate(-6.5 1287 701)"/><path class="reed" d="M1420 860q9 -103 18 -206"/><ellipse class="head" cx="1438" cy="640" rx="6" ry="20" transform="rotate(9 1438 654)"/><path class="reed" d="M1452 860q4.5 -71.5 9 -143"/><ellipse class="head" cx="1461" cy="703" rx="6" ry="20" transform="rotate(4.5 1461 717)"/><path class="reed" d="M1484 860q0 -95 0 -190"/><ellipse class="head" cx="1484" cy="656" rx="6" ry="20" transform="rotate(0 1484 670)"/><path class="reed" d="M1498 860q-4.5 -118.5 -9 -237"/><ellipse class="head" cx="1489" cy="609" rx="6" ry="20" transform="rotate(-4.5 1489 623)"/><path class="reed" d="M1530 860q-9 -87 -18 -174"/><ellipse class="head" cx="1512" cy="672" rx="6" ry="20" transform="rotate(-9 1512 686)"/><path class="reed" d="M1562 860q6.5 -110.5 13 -221"/><ellipse class="head" cx="1575" cy="625" rx="6" ry="20" transform="rotate(6.5 1575 639)"/><path class="reed" d="M1576 860q2 -79 4 -158"/><ellipse class="head" cx="1580" cy="688" rx="6" ry="20" transform="rotate(2 1580 702)"/><path class="reed" d="M1608 860q-2.5 -102.5 -5 -205"/><ellipse class="head" cx="1603" cy="641" rx="6" ry="20" transform="rotate(-2.5 1603 655)"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <header class="head glass" data-glass data-reveal>
+    <p class="eyebrow">Saltmarsh Reading Circle</p>
+    <h1>What the circle is reading</h1>
+    <p class="muted">Notes, quotes and arguments from this month’s book, newest first.</p>
+    <div class="figs">
+      <div><strong data-count>248</strong><span>members</span></div>
+      <div><strong data-count>31</strong><span>posts this week</span></div>
+      <div><strong data-count>7</strong><span>books this year</span></div>
+    </div>
+  </header>
+
+  <div class="tools" data-reveal data-reveal-delay="80">
+    <button class="btn" data-glass data-glass-press type="button" id="reload"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 11-2.600-5.900M20 4v5h-5"/></svg>Reload</button>
+    <label><tobi-switch id="slow" name="slow"></tobi-switch>Slow connection</label>
+    <p id="status" role="status">Loading posts…</p>
+  </div>
+
+  <!-- aria-busy tells assistive technology to wait; the status line above says when it is done -->
+  <section class="feed" id="feed" aria-label="Posts" aria-busy="true"></section>
+  <div class="more"><button class="btn" data-glass data-glass-press type="button" id="older">Load older posts</button></div>
+</main>
+
+<template id="sk">
+  <div class="sk glass" data-glass aria-hidden="true">
+    <div class="by"><i></i><span class="bone"></span><span class="bone"></span></div>
+    <div class="lines"><span class="bone"></span><span class="bone"></span><span class="bone"></span></div>
+    <div class="pills"><span class="bone"></span><span class="bone"></span></div>
+  </div>
+</template>
+<template id="post">
+  <article class="post glass" data-glass>
+    <div class="by"><i aria-hidden="true"></i><b></b><small></small></div>
+    <p></p>
+    <div class="acts">
+      <button class="act" type="button" data-like aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.500-7-10a4 4 0 017-2.500A4 4 0 0119 10c0 5.500-7 10-7 10z"/></svg><span></span></button>
+      <button class="act" type="button" data-reply><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span></span></button>
+      <button class="act" type="button" data-save aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg><span>Save</span></button>
+    </div>
+  </article>
+</template>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const POSTS = [
+    { who: 'Odile Ferrant', ini: 'OF', a: '#0c6b7a', b: '#58b8a4', when: '12 min ago · chapter 9', text: 'The tide table at the start of each chapter finally made sense to me: every scene happens at slack water. Nobody in this book decides anything while the sea is moving.', likes: 24, replies: 6 },
+    { who: 'Bram Achterberg', ini: 'BA', a: '#8a5a1a', b: '#d9a94a', when: '40 min ago · chapter 7', text: 'Unpopular view: the lighthouse keeper is the least reliable person in the novel, and the author knows it.', likes: 11, replies: 14, book: ['The Salt Road', 'Ines Valcour · this month’s book', '#16305a', '#5a8ad0'] },
+    { who: 'Keziah Monro', ini: 'KM', a: '#7a2a5a', b: '#d07aa8', when: '2 h ago · general', text: 'Thursday’s meeting moves to the boathouse loft because the library is being repainted. Same time, bring a cushion.', likes: 38, replies: 3 },
+    { who: 'Tobias Reng', ini: 'TR', a: '#2a4a7a', b: '#7aa8d8', when: '5 h ago · chapter 4', text: '“She counted the gulls the way other people count money.” I have read that line to three people today.', likes: 52, replies: 9 },
+    { who: 'Marguerite Sol', ini: 'MS', a: '#4a6a2a', b: '#a8c870', when: 'Yesterday · chapter 3', text: 'For anyone stuck on the dialect: read the ferryman aloud. It stops being hard after a page.', likes: 17, replies: 2 },
+    { who: 'Anselm Brook', ini: 'AB', a: '#5a3a8a', b: '#a88ad8', when: 'Yesterday · next month', text: 'Voting for next month closes Sunday. The shortlist is two novels, a memoir and that enormous history of salt.', likes: 9, replies: 21, book: ['A History of Salt', 'Peder Lindqvist · on the shortlist', '#6a2a10', '#d08a4a'] },
+    { who: 'Ilse Varga', ini: 'IV', a: '#0c6b7a', b: '#8ad0d8', when: '2 days ago · chapter 2', text: 'The map inside the cover is wrong on purpose. Compare the harbour mouth with the description on page 31.', likes: 44, replies: 12 },
+    { who: 'Corin Halloway', ini: 'CH', a: '#8a3a2a', b: '#e09a7a', when: '3 days ago · chapter 1', text: 'First chapter down. I did not expect a book about salt panning to open with a wedding.', likes: 13, replies: 4 },
+    { who: 'Keziah Monro', ini: 'KM', a: '#7a2a5a', b: '#d07aa8', when: 'Last week · general', text: 'Copies of The Salt Road are behind the desk at Marlow’s. Say you are with the circle and they take a tenth off.', likes: 61, replies: 8 },
+  ]
+  const feed = document.getElementById('feed'), status = document.getElementById('status'), reload = document.getElementById('reload'), older = document.getElementById('older'), slow = document.getElementById('slow')
+  const skT = document.getElementById('sk').content, postT = document.getElementById('post').content
+  let timer, shown = 0
+
+  function bone(withBlock) {
+    const sk = skT.firstElementChild.cloneNode(true)
+    if (withBlock) sk.querySelector('.lines').after(Object.assign(document.createElement('span'), { className: 'bone block' }))
+    return sk
+  }
+  function card(p, i) {
+    const el = postT.firstElementChild.cloneNode(true)
+    el.style.setProperty('--i', i)
+    const face = el.querySelector('.by i')
+    face.textContent = p.ini
+    face.style.setProperty('--a', p.a); face.style.setProperty('--b', p.b)
+    el.querySelector('.by b').textContent = p.who
+    el.querySelector('.by small').textContent = p.when
+    el.querySelector('p').textContent = p.text
+    if (p.book) {
+      const book = Object.assign(document.createElement('div'), { className: 'book' })
+      const cover = Object.assign(document.createElement('span'), { className: 'cover' })
+      cover.style.setProperty('--a', p.book[2]); cover.style.setProperty('--b', p.book[3])
+      book.append(cover, Object.assign(document.createElement('b'), { textContent: p.book[0] }), Object.assign(document.createElement('small'), { textContent: p.book[1] }))
+      el.querySelector('p').after(book)
+    }
+    const like = el.querySelector('[data-like]'), reply = el.querySelector('[data-reply]'), save = el.querySelector('[data-save]')
+    like.querySelector('span').textContent = p.likes
+    like.dataset.who = p.who
+    like.setAttribute('aria-label', `Like ${p.who}’s post, ${p.likes} likes`)
+    reply.querySelector('span').textContent = p.replies
+    reply.setAttribute('aria-label', `Reply to ${p.who}, ${p.replies} replies`)
+    save.setAttribute('aria-label', `Save ${p.who}’s post`)
+    return el
+  }
+
+  // show placeholders for `count` posts, then swap them for the posts
+  function load(from, count, done) {
+    clearTimeout(timer)
+    const bones = Array.from({ length: count }, (_, i) => bone(Boolean(POSTS[from + i].book)))
+    feed.append(...bones)
+    feed.setAttribute('aria-busy', 'true')
+    status.textContent = 'Loading posts…'
+    reload.classList.add('busy')
+    reload.disabled = older.disabled = true
+    timer = setTimeout(() => {
+      const cards = bones.map((b, i) => card(POSTS[from + i], i))
+      bones.forEach((b, i) => b.replaceWith(cards[i]))
+      shown = from + count
+      feed.setAttribute('aria-busy', 'false')
+      status.textContent = `${shown} posts loaded`
+      reload.classList.remove('busy')
+      reload.disabled = older.disabled = false
+      done?.(cards[0])
+    }, slow.checked ? 3200 : 900)
+  }
+
+  reload.addEventListener('click', () => { feed.replaceChildren(); load(0, 4) })
+  older.addEventListener('click', () => {
+    if (shown >= POSTS.length) return TobiGlass.toast('That is everything', { description: 'The circle started posting in January.' })
+    // focus moves to the first new post so a keyboard user carries on from there
+    load(shown, Math.min(3, POSTS.length - shown), (first) => { first.tabIndex = -1; first.focus({ preventScroll: true }) })
+  })
+  feed.addEventListener('click', (e) => {
+    const b = e.target.closest('.act')
+    if (!b) return
+    if (b.hasAttribute('data-reply')) return TobiGlass.toast('Opens the reply box', { description: 'Replies are not part of this template.' })
+    const on = b.getAttribute('aria-pressed') !== 'true'
+    b.setAttribute('aria-pressed', String(on))
+    const label = b.querySelector('span')
+    if (b.hasAttribute('data-like')) {
+      label.textContent = Number(label.textContent) + (on ? 1 : -1)
+      b.setAttribute('aria-label', `Like ${b.dataset.who}’s post, ${label.textContent} likes`)
+    }
+    else label.textContent = on ? 'Saved' : 'Save'
+  })
+  load(0, 4)
+</script>
+</body>
+</html>

@@ -242,6 +242,30 @@ describe('gallery and API', () => {
     await close()
   })
 
+  it('shows pictures, not live pages, and opens one live preview at a time', async () => {
+    const { page, errors, close } = await open('templates/index.html', { colorScheme: 'dark' })
+    // 목록에는 iframe 도, 유리도 없다: 템플릿 수와 상관없이 GPU 부담이 같다
+    assert.equal(await page.locator('iframe').count(), 0)
+    const img = page.locator('article[id="01"] .frame img')
+    await img.scrollIntoViewIfNeeded()
+    await page.waitForFunction(() => document.querySelector('article[id="01"] .frame img').complete)
+    assert.match(await img.getAttribute('src'), /thumbs\/01-dark\.webp$/)
+    assert.ok((await img.evaluate((i) => i.naturalWidth)) > 0, 'thumbnail loads')
+    await page.locator('article[id="01"] .frame').click()
+    assert.equal(await page.locator('#preview').evaluate((d) => d.open), true)
+    assert.equal(await page.locator('iframe').count(), 1)
+    await page.locator('article[id="02"] .frame').evaluate((b) => b.click())
+    assert.equal(await page.locator('iframe').count(), 1)
+    await page.keyboard.press('Escape')
+    assert.equal(await page.locator('#preview').evaluate((d) => d.open), false)
+    await page.waitForFunction(() => document.querySelectorAll('iframe').length === 0, null, { timeout: 2000 })
+    // 테마를 바꾸면 그림도 바뀐다
+    await page.locator('#theme').click()
+    assert.match(await img.getAttribute('src'), /thumbs\/01-light\.webp$/)
+    assert.deepEqual(errors, [])
+    await close()
+  })
+
   it('the switch themes the gallery', async () => {
     const { page, close } = await open('templates/index.html', { colorScheme: 'light' })
     const before = await background(page)

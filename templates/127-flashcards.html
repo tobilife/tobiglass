@@ -1,0 +1,243 @@
+<!-- @meta {"id":"127","slug":"flashcards","title":"Flashcards","category":"App","summary":"A deck of cards that flip to show the answer, with know and again buttons, progress through the deck, a results summary and restart.","tags":["flashcards","study","quiz","flip","progress","deck"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flashcards</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0a1230,#fff);--soft:light-dark(rgb(10 18 48/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.54),rgb(6 10 30/.52));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#1d4ed8,#2456de);--hi:light-dark(#1a44c2,#9db8ff);--good:light-dark(#1f7a1f,#86e08a);--warn:light-dark(#a15c07,#ffcf70);--rule:light-dark(rgb(10 18 48/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#eef3ff,#060b1c),light-dark(#fffbe4,#141204))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#adc9ff,#12307a)}.scene .m2{fill:light-dark(#fff0a0,#5e5206)}.scene .m3{fill:light-dark(#ffc6de,#6b1240)}
+  .scene .dots{fill:light-dark(rgb(20 50 150/.22),rgb(170 195 255/.16))}
+  .scene .cd{fill:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.045));stroke:light-dark(rgb(20 50 150/.3),rgb(170 195 255/.28));stroke-width:2.5}
+  .scene .cd.a{fill:light-dark(#c9dbff,#152e78)}.scene .cd.b{fill:light-dark(#fff3ae,#5a4e08)}.scene .cd.c{fill:light-dark(#ffd2e4,#5e1438)}
+  .scene .tx{fill:none;stroke:light-dark(rgb(20 50 150/.15),rgb(200 215 255/.12));stroke-width:9;stroke-linecap:round}
+  .scene .tx.t{stroke-width:16;stroke:light-dark(rgb(20 50 150/.24),rgb(200 215 255/.2))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{margin:0 auto;padding:20px 0 56px;display:grid;gap:16px}
+  .bar{min-height:60px;border-radius:999px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px;white-space:nowrap}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.bar .when{display:none}.tile strong{font-size:25px}}
+  .app{width:min(760px,calc(100% - 32px))}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .study{display:grid;gap:14px}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;padding:0 6px}
+  .head h1{font-size:clamp(24px,4.4vw,32px);letter-spacing:-.03em;line-height:1.1}
+  .head p{font-size:14px;font-variant-numeric:tabular-nums}
+  .meter{height:8px;border-radius:999px;background:rgb(120 120 128/.26);overflow:hidden;margin:0 6px}
+  .meter i{display:block;height:100%;width:0;border-radius:inherit;background:var(--hi);transition:width .45s cubic-bezier(.2,.7,.2,1)}
+  .stage{perspective:1400px}
+  .card{appearance:none;border:0;font:inherit;color:var(--ink);width:100%;min-height:310px;border-radius:38px;padding:30px 28px;cursor:pointer;display:grid;grid-template-rows:auto 1fr auto;gap:12px;justify-items:center;text-align:center;--glass-tint:var(--tint);--glass-bevel:22;--glass-depth:34;--glass-blur:7;--glass-shadow:inset 0 0 0 1px var(--line),0 24px 60px -22px rgb(0 0 0/.45)}
+  .card .side{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:5px 13px;border-radius:999px;color:var(--hi);background:color-mix(in srgb,var(--hi) 15%,transparent)}
+  .card .text{align-self:center;font-size:clamp(34px,8vw,54px);font-weight:650;letter-spacing:-.035em;line-height:1.08;text-wrap:balance;overflow-wrap:anywhere}
+  .card.back .text{font-size:clamp(20px,4vw,26px);font-weight:550;letter-spacing:-.015em;line-height:1.35;max-width:30ch}
+  .card.back .side{color:var(--good);background:color-mix(in srgb,var(--good) 15%,transparent)}
+  .card .hint{font-size:13px;color:var(--soft)}
+  .card.turn{animation:turn .5s cubic-bezier(.4,0,.2,1)}
+  @keyframes turn{0%{rotate:y 0deg}49.9%{rotate:y 90deg}50%{rotate:y -90deg}100%{rotate:y 0deg}}
+  .card.deal > *{animation:pop .35s}
+  .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .row .btn{height:54px;padding:0 10px;font-size:15px}
+  .row .again{color:var(--warn)}.row .know{color:var(--good)}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;padding:0 6px;font-size:13px}
+  .foot div{display:flex;gap:4px}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px}
+  .link:hover{background:rgb(120 120 128/.16)}.link .ico{width:16px;height:16px}
+  kbd{font:inherit;font-size:12px;font-weight:600;padding:1px 7px;border-radius:7px;background:rgb(120 120 128/.2)}
+  .done{border-radius:38px;padding:32px 28px;display:grid;gap:14px;justify-items:center;text-align:center}
+  .done > :not(.acts){animation:pop .4s}
+  .done[hidden],.card[hidden],.row[hidden]{display:none}
+  .done h2{font-size:clamp(26px,5vw,36px);letter-spacing:-.03em;line-height:1.1}
+  .score{display:flex;gap:10px 28px;flex-wrap:wrap;justify-content:center;margin:4px 0}
+  .score div{display:grid}
+  .score b{font-size:34px;font-weight:650;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .score span{font-size:13px;color:var(--soft)}
+  #again-list{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  #again-list li{font-size:13.500px;font-weight:600;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+  .done .acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:4px}
+  @media (prefers-reduced-motion:reduce){.meter i{transition:none}.card.turn,.card.deal > *,.done > *{animation:none}}
+  @media (max-width:560px){.tiles{gap:10px}.tile{padding:14px 12px;border-radius:22px}.card{min-height:280px;border-radius:32px;padding:26px 20px}.row{gap:8px}.row .btn{font-size:14px;gap:5px}.row .btn .ico{display:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-dots" width="40" height="40" patternUnits="userSpaceOnUse"><circle class="dots" cx="20" cy="20" r="2"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1320" cy="760" rx="460" ry="300"/><ellipse class="m3" cx="1300" cy="120" rx="300" ry="200"/></g><rect width="1600" height="1000" fill="url(#scene-dots)"/><g transform="translate(170 190) rotate(-14)"><rect class="cd a" x="-150" y="-100" width="300" height="200" rx="28"/><path class="tx t" d="M-70 -20H70"/><path class="tx" d="M-100 26H100M-60 58H60"/></g><g transform="translate(1390 210) rotate(11)"><rect class="cd b" x="-150" y="-100" width="300" height="200" rx="28"/><path class="tx t" d="M-70 -20H70"/><path class="tx" d="M-100 26H100M-60 58H60"/></g><g transform="translate(240 800) rotate(9)"><rect class="cd " x="-150" y="-100" width="300" height="200" rx="28"/><path class="tx t" d="M-70 -20H70"/><path class="tx" d="M-100 26H100M-60 58H60"/></g><g transform="translate(1330 780) rotate(-9)"><rect class="cd c" x="-150" y="-100" width="300" height="200" rx="28"/><path class="tx t" d="M-70 -20H70"/><path class="tx" d="M-100 26H100M-60 58H60"/></g><g transform="translate(800 930) rotate(4)"><rect class="cd " x="-150" y="-100" width="300" height="200" rx="28"/><path class="tx t" d="M-70 -20H70"/><path class="tx" d="M-100 26H100M-60 58H60"/></g><g transform="translate(820 90) rotate(-5)"><rect class="cd " x="-150" y="-100" width="300" height="200" rx="28"/><path class="tx t" d="M-70 -20H70"/><path class="tx" d="M-100 26H100M-60 58H60"/></g><g transform="translate(60 500) rotate(6)"><rect class="cd b" x="-150" y="-100" width="300" height="200" rx="28"/><path class="tx t" d="M-70 -20H70"/><path class="tx" d="M-100 26H100M-60 58H60"/></g><g transform="translate(1560 500) rotate(-16)"><rect class="cd a" x="-150" y="-100" width="300" height="200" rx="28"/><path class="tx t" d="M-70 -20H70"/><path class="tx" d="M-100 26H100M-60 58H60"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7.500h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM7.500 4.500h9"/></svg>Recall</a>
+    <span class="when muted">Daily review</span>
+    <button class="btn" data-glass data-glass-press type="button" data-toast="Opens your other decks" data-toast-description="Colour theory, grid systems and four more.">All decks</button>
+  </header>
+  <div class="tiles" data-reveal-stagger="80">
+    <section class="tile glass" data-glass data-tilt="5"><h2>Deck</h2><strong><span data-count>10</span> <small>cards</small></strong><p class="muted">Typography terms</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>Learned</h2><strong><span id="f-known">0</span> <small id="f-left">· 10 left</small></strong><p class="muted">this run</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>Last run</h2><strong id="f-last" data-count>70%</strong><p class="muted">right first time</p></section>
+  </div>
+  <main class="study" data-reveal data-reveal-delay="140">
+    <div class="head"><h1>Typography terms</h1><p class="muted" id="where" role="status">Card 1 · 10 in the queue</p></div>
+    <div class="meter" id="meter" role="progressbar" aria-label="Cards learned" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><i></i></div>
+    <div class="stage">
+      <button class="card" data-glass data-glass-press type="button" id="card" aria-describedby="card-hint"><span class="side" id="side">Term</span><span class="text" id="text"></span><span class="hint" id="card-hint">Press to see the definition</span></button>
+      <section class="done glass" data-glass id="done" hidden aria-labelledby="done-h">
+        <span class="eyebrow">Deck complete</span>
+        <h2 id="done-h" tabindex="-1"></h2>
+        <div class="score"><div><b id="r-turns"></b><span>turns</span></div><div><b id="r-first"></b><span>right first time</span></div><div><b id="r-again"></b><span>needed another look</span></div></div>
+        <ul id="again-list" aria-label="Cards that needed another look"></ul>
+        <div class="acts"><button class="btn primary" data-glass data-glass-press type="button" id="redo"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4.500v4.500h4.500"/></svg>Study again</button><button class="btn" data-glass data-glass-press type="button" id="redo-mix"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.500 0 2.400-.900 3.100-2.100M20 7h-3.500c-1.500 0-2.400.900-3.100 2.100M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500"/></svg>Shuffle and restart</button></div>
+      </section>
+    </div>
+    <div class="row" id="row">
+      <button class="btn again" data-glass data-glass-press type="button" id="again"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4.500v4.500h4.500"/></svg>Again</button>
+      <button class="btn" data-glass data-glass-press type="button" id="flip">Flip</button>
+      <button class="btn know" data-glass data-glass-press type="button" id="know"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Know it</button>
+    </div>
+    <div class="foot muted">
+      <span><kbd>Space</kbd> flip · <kbd>←</kbd> again · <kbd>→</kbd> know it</span>
+      <div><button class="link" type="button" id="restart"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4.500v4.500h4.500"/></svg>Restart</button><button class="link" type="button" id="mix"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h3.500c5 0 4 10 9 10H20M4 17h3.500c1.500 0 2.400-.900 3.100-2.100M20 7h-3.500c-1.500 0-2.400.900-3.100 2.100M17.500 4.500L20 7l-2.500 2.500M17.500 14.500L20 17l-2.500 2.500"/></svg>Shuffle</button></div>
+    </div>
+  </main>
+</div>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const DECK = [
+    ['Kerning', 'Adjusting the space between one particular pair of letters, such as A and V.'],
+    ['Leading', 'The distance from one baseline of text to the next. Named after strips of lead.'],
+    ['Tracking', 'Even spacing added to or taken from a whole run of letters at once.'],
+    ['X-height', 'The height of lowercase letters without ascenders or descenders, measured on the x.'],
+    ['Serif', 'The small finishing stroke at the end of a letter\'s main strokes.'],
+    ['Ligature', 'Two or more letters drawn as a single joined glyph, such as f and i.'],
+    ['Baseline', 'The invisible line that most letters sit on.'],
+    ['Orphan', 'A single line of a paragraph left alone at the foot or head of a column.'],
+    ['Em', 'A unit of length equal to the current size of the type.'],
+    ['Counter', 'The enclosed or partly enclosed space inside a letter such as o, e or c.'],
+  ]
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  const card = $('#card'), done = $('#done'), row = $('#row')
+  let order = DECK.map((_, i) => i), queue = [], known = 0, turns = 0, tries = [], flipped = false, timer = 0
+  const face = () => {
+    const [term, meaning] = DECK[queue[0]]
+    card.classList.toggle('back', flipped)
+    $('#side').textContent = flipped ? 'Definition of ' + term : 'Term'
+    $('#text').textContent = flipped ? meaning : term
+    $('#card-hint').textContent = flipped ? 'Did you have it? Choose below' : 'Press to see the definition'
+    card.setAttribute('aria-pressed', String(flipped))
+    $('#flip').textContent = flipped ? 'Show term' : 'Flip'
+  }
+  const paint = (dealt) => {
+    const left = queue.length
+    setFig($('#f-known'), known)
+    $('#f-left').textContent = '· ' + left + ' left'
+    $('#meter').setAttribute('aria-valuenow', known)
+    $('#meter').firstElementChild.style.width = (known / DECK.length) * 100 + '%'
+    card.hidden = row.hidden = left === 0
+    done.hidden = left > 0
+    if (left === 0) return
+    $('#where').textContent = 'Card ' + (turns + 1) + ' · ' + left + ' in the queue'
+    face()
+    if (dealt) { card.classList.remove('deal'); void card.offsetWidth; card.classList.add('deal') }
+  }
+  // The flip: turn edge-on, swap the face, turn back. With reduced motion the face just changes.
+  const flip = () => {
+    if (!queue.length) return
+    flipped = !flipped
+    clearTimeout(timer)
+    card.classList.remove('turn', 'deal')
+    if (calm.matches) return face()
+    void card.offsetWidth
+    card.classList.add('turn')
+    timer = setTimeout(face, 250)
+  }
+  const answer = (knew) => {
+    if (!queue.length) return
+    clearTimeout(timer)
+    card.classList.remove('turn')
+    const at = queue.shift()
+    tries[at] = (tries[at] || 0) + 1
+    turns++
+    if (knew) known++
+    else queue.push(at)
+    flipped = false
+    if (queue.length) return paint(true)
+    const first = DECK.filter((_, i) => tries[i] === 1).length, again = DECK.map((c, i) => [c[0], tries[i]]).filter(([, n]) => n > 1)
+    $('#done-h').textContent = again.length ? 'All ' + DECK.length + ' cards learned' : 'A perfect run'
+    $('#r-turns').textContent = turns
+    $('#r-first').textContent = Math.round((first / DECK.length) * 100) + '%'
+    $('#r-again').textContent = again.length
+    $('#again-list').replaceChildren(...again.map(([term, n]) => el('li', { text: term + ' · ' + n + ' tries' })))
+    setFig($('#f-last'), Math.round((first / DECK.length) * 100) + '%')
+    $('#where').textContent = 'Finished in ' + turns + ' turns'
+    paint()
+    $('#done-h').focus()
+  }
+  const begin = (shuffle) => {
+    if (shuffle) for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]] }
+    const wasDone = !done.hidden
+    queue = order.slice(); known = 0; turns = 0; tries = []; flipped = false
+    clearTimeout(timer)
+    card.classList.remove('turn')
+    paint(true)
+    if (wasDone) card.focus()
+    TobiGlass.toast(shuffle ? 'Deck shuffled' : 'Deck restarted', { description: DECK.length + ' cards, starting with ' + DECK[queue[0]][0] + '.' })
+  }
+  card.addEventListener('click', flip)
+  $('#flip').addEventListener('click', flip)
+  $('#again').addEventListener('click', () => answer(false))
+  $('#know').addEventListener('click', () => answer(true))
+  $('#restart').addEventListener('click', () => begin(false))
+  $('#mix').addEventListener('click', () => begin(true))
+  $('#redo').addEventListener('click', () => begin(false))
+  $('#redo-mix').addEventListener('click', () => begin(true))
+  document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || !queue.length) return
+    if (event.key === 'ArrowLeft') answer(false)
+    else if (event.key === 'ArrowRight') answer(true)
+    else if (event.key === ' ' && event.target === document.body) flip()
+    else return
+    event.preventDefault()
+  })
+  queue = order.slice()
+  paint()
+</script>
+</body>
+</html>
