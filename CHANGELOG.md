@@ -13,7 +13,7 @@
 - The template tests press buttons with a real pointer and fail if the screen goes dark while pressing or after.
 
 - New controls: `<tobi-checkbox>` (with a mixed state), `<tobi-dialog>` (on the native dialog) and `<tobi-toaster>` with `toast()`.
-- Templates: 248 self-contained pages in nine categories (marketing, auth, forms, app, navigation, feedback, commerce, content, data) with light and dark themes, a gallery with **Copy code** and **Copy prompt**, and a build that rejects a template breaking the rules.
+- Templates: 296 self-contained pages in nine categories (marketing, auth, forms, app, navigation, feedback, commerce, content, data) with light and dark themes, a gallery with **Copy code** and **Copy prompt**, and a build that rejects a template breaking the rules.
 - Motion attributes: `data-reveal`, `data-reveal-stagger`, `data-tilt` and `data-count`, plus `observeMotion()`. Nothing is hidden or moved with `prefers-reduced-motion` or without the script; a container that holds glass is moved but never faded.
 - `data-toast="text"` shows a toast on click and stops a `#` link that leads nowhere.
 - Every template now has entrance and hover motion, and every button and link does something: the template tests press each one and fail on a control that does nothing.

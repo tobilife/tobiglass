@@ -1,0 +1,345 @@
+<!-- @meta {"id":"285","slug":"practice-metronome","title":"Practice room","category":"App","summary":"A music practice tool: a visual metronome with tap tempo and an optional click sound, a tempo trainer that steps up every few bars, and a practice log.","tags":["music","metronome","tempo","practice","log","web audio"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Practice room</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0f1430,#fff);--soft:light-dark(rgb(15 20 48/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(10 12 32/.55));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.15));--accent:light-dark(#3730a3,#4f46e5);--hi:light-dark(#312e81,#b4b0ff);--rule:light-dark(rgb(15 20 48/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.08));--brass:light-dark(#b45309,#fbbf4d);--err:light-dark(#b42318,#ff9b8f);--bg:linear-gradient(175deg,light-dark(#f8f4ea,#070a1a),light-dark(#e7ebfa,#0f0a1a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d5d2ff,#26206e)}.scene .m2{fill:light-dark(#ffe1b0,#553408)}.scene .m3{fill:light-dark(#c8e4f5,#0c3550)}
+  .scene .staff{fill:none;stroke:light-dark(rgb(15 20 48/.2),rgb(200 200 255/.14));stroke-width:2.5}
+  .scene .barl{stroke:light-dark(rgb(15 20 48/.24),rgb(200 200 255/.16));stroke-width:3}
+  .scene .note{fill:light-dark(#8c86e8,#5a52d6)}.scene .note2{fill:light-dark(#f0b25c,#a86a10)}
+  .scene .stem{stroke:light-dark(#8c86e8,#5a52d6);stroke-width:5;stroke-linecap:round}
+  .scene .stem2{stroke:light-dark(#f0b25c,#a86a10);stroke-width:5;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  .btn:disabled{opacity:.45;cursor:default}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:44px;padding:0 12px;min-width:0;width:100%;transition:border-color .18s}
+  .inp:hover{border-color:var(--soft)}
+  .inp[aria-invalid=true]{border-color:var(--err)}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:24px 0 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+  .top{grid-column:1/-1;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:0 4px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;border-radius:8px;margin-right:auto}
+  .brand .ico{color:var(--brass)}
+  .top .muted{font-size:14px}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card h2{font-size:19px;letter-spacing:-.02em}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+  /* instrument */
+  .inst{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 34px;align-items:center;padding:28px 30px}
+  .inst h1{font-size:15px;font-weight:650;color:var(--soft)}
+  .bpm{display:flex;align-items:baseline;gap:10px;margin-top:4px}
+  .bpm b{font-size:clamp(76px,12vw,128px);font-weight:650;letter-spacing:-.06em;line-height:.9;font-variant-numeric:tabular-nums}
+  .bpm span{font-size:18px;font-weight:600;color:var(--soft)}
+  .marking{font-family:ui-serif,Georgia,serif;font-style:italic;font-size:19px;margin-top:6px;color:var(--hi)}
+  .tempo{display:flex;align-items:center;gap:12px;margin-top:18px}
+  .tempo tobi-slider{flex:1;min-width:0}
+  tobi-slider{--slider-fill:var(--accent);--slider-ring:var(--hi);--slider-width:100%}
+  .ib{appearance:none;border:0;width:40px;height:40px;flex:none;border-radius:50%;background:rgb(120 120 128/.16);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;margin-top:18px}
+  .ctl .btn.primary{min-width:132px}
+  .ctl .btn{height:48px}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-weight:650;font-size:14px}
+  tobi-segmented button{padding:7px 12px}
+  .opts{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;margin-top:18px}
+  .sw{display:inline-flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer}
+  tobi-switch{--switch-on:var(--accent);--switch-ring:var(--hi)}
+  kbd{font:inherit;font-size:12px;font-weight:650;padding:1px 7px;border-radius:7px;background:rgb(120 120 128/.2)}
+  .hint{font-size:13px;margin-top:14px}
+  .stage{display:grid;justify-items:center;gap:18px}
+  .pend{width:min(100%,380px);aspect-ratio:3/2;overflow:visible}
+  .pend .base{fill:light-dark(rgb(15 20 48/.08),rgb(255 255 255/.06));stroke:var(--rule);stroke-width:2}
+  .pend .scale{stroke:var(--soft);stroke-width:1.5;opacity:.45}
+  .pend .arm{transform-origin:160px 196px;transition:rotate var(--beat,.5s) cubic-bezier(.45,0,.55,1)}
+  .pend .rod{stroke:var(--ink);stroke-width:4;stroke-linecap:round}
+  .pend .wt{fill:var(--brass);transition:translate .3s}
+  .pend .pivot{fill:var(--ink)}
+  .beats{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .beats span{width:26px;height:26px;border-radius:50%;background:rgb(120 120 128/.2);box-shadow:inset 0 0 0 2px rgb(120 120 128/.25);transition:background-color .08s,box-shadow .2s}
+  .beats span:first-child{box-shadow:inset 0 0 0 2px var(--brass)}
+  .beats span.on{background:var(--accent)}
+  .beats span.on:first-child{background:var(--brass)}
+  .bar-n{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  /* trainer + log */
+  .grid2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13.5px;min-width:0}
+  .ladder{margin-top:16px;display:grid;gap:8px}
+  .rail{position:relative;height:10px;border-radius:10px;background:rgb(120 120 128/.18)}
+  .rail i{position:absolute;inset:0 auto 0 0;width:var(--p,0%);border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--brass));transition:width .4s cubic-bezier(.2,.8,.2,1)}
+  .ladder .lab{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-variant-numeric:tabular-nums}
+  .tline{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  .logf{display:grid;grid-template-columns:minmax(0,1fr) 90px auto;gap:10px;margin-top:14px;align-items:end}
+  .err{color:var(--err);font-size:13px;font-weight:600;min-height:1.3em;margin-top:6px}
+  .log{list-style:none;margin:4px 0 0;padding:0}
+  .log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 4px;border-top:1px solid var(--rule);transition:background-color .5s,opacity .3s}
+  .log li:first-child{border-top:0}
+  .log li.new{background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:12px}
+  @starting-style{.log li{opacity:0}}
+  .log b{font-weight:600;overflow-wrap:anywhere}
+  .log small{font-size:13px;color:var(--soft)}
+  .log .m{grid-row:1/3;grid-column:2;align-self:center;font-weight:650;font-variant-numeric:tabular-nums}
+  .tot{font-weight:650;font-variant-numeric:tabular-nums}
+  .stat{border-radius:26px;padding:16px 18px;display:grid;gap:2px;position:relative}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .stat:hover::after{opacity:1}
+  .stat span{font-size:13px;font-weight:600;color:var(--soft)}
+  .stat strong{font-size:28px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.pend .wt,.beats span,.rail i,.log li,.stat::after{transition:none}.pend .arm{transition:none;rotate:0deg!important}.pop{animation:none}}
+  @media (max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.inst{grid-template-columns:minmax(0,1fr);padding:24px 20px}.stage{margin-top:10px}}
+  @media (max-width:520px){.card{padding:20px 16px;border-radius:28px}.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.grid2 .field:last-child{grid-column:1/-1}.logf{grid-template-columns:minmax(0,1fr) 84px}.logf .btn{grid-column:1/-1}.stats{grid-template-columns:minmax(0,1fr)}.ctl .btn.primary{flex:1}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1260" cy="260" rx="480" ry="300"/><ellipse class="m2" cx="260" cy="200" rx="380" ry="260"/><ellipse class="m3" cx="700" cy="900" rx="560" ry="220"/></g><g transform="translate(0 600) rotate(-6 800 0)"><path class="staff" d="M-100 0C400 -60 1100 60 1700 -20M-100 30C400 -30 1100 90 1700 10M-100 60C400 0 1100 120 1700 40M-100 90C400 30 1100 150 1700 70M-100 120C400 60 1100 180 1700 100"/><path class="barl" d="M420 -40V100M1060 20V160"/><ellipse class="note" cx="220" cy="40" rx="22" ry="15" transform="rotate(-20 220 40)"/><path class="stem" d="M240 34V-80"/><ellipse class="note2" cx="560" cy="18" rx="22" ry="15" transform="rotate(-20 560 18)"/><path class="stem2" d="M580 12V-100"/><ellipse class="note" cx="660" cy="62" rx="22" ry="15" transform="rotate(-20 660 62)"/><path class="stem" d="M680 56V-60M580 -100L680 -60"/><ellipse class="note2" cx="1240" cy="90" rx="22" ry="15" transform="rotate(-20 1240 90)"/><path class="stem2" d="M1260 84V-30"/><ellipse class="note" cx="1400" cy="40" rx="22" ry="15" transform="rotate(-20 1400 40)"/><path class="stem" d="M1420 34V-80"/></g><g transform="translate(1180 80)"><path class="staff" d="M0 0H460M0 26H460M0 52H460M0 78H460M0 104H460"/><ellipse class="note2" cx="120" cy="65" rx="18" ry="12" transform="rotate(-20 120 65)"/><path class="stem2" d="M136 60V-30"/><ellipse class="note" cx="260" cy="39" rx="18" ry="12" transform="rotate(-20 260 39)"/><path class="stem" d="M276 34V-50"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="top" data-reveal>
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6l4 18H5zM12 17l4-11M8 15h8"/></svg>Tempo Room</a>
+    <span class="muted">Thursday practice · violin</span>
+    <a class="btn" data-glass data-glass-press href="#log-h">Practice log</a>
+  </header>
+
+  <section class="card inst glass" data-glass data-reveal data-reveal-delay="60" aria-labelledby="met-h">
+    <div>
+      <h1 id="met-h">Metronome</h1>
+      <div class="bpm"><b id="bpm">96</b><span>bpm</span></div>
+      <p class="marking" id="marking">Andante</p>
+      <div class="tempo">
+        <button class="ib" type="button" id="slower" aria-label="One beat per minute slower"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+        <tobi-slider id="tempo" min="40" max="220" step="1" value="96" aria-label="Tempo in beats per minute"></tobi-slider>
+        <button class="ib" type="button" id="faster" aria-label="One beat per minute faster"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+      <div class="ctl">
+        <button class="btn primary" data-glass data-glass-press type="button" id="go" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path id="go-i" d="M8 5.5v13l10.5-6.5z"/></svg><span>Start</span></button>
+        <button class="btn" data-glass data-glass-press type="button" id="tap">Tap tempo</button>
+      </div>
+      <div class="opts">
+        <tobi-segmented id="sig" value="4" aria-label="Beats per bar"><button value="2">2/4</button><button value="3">3/4</button><button value="4">4/4</button><button value="6">6/8</button></tobi-segmented>
+        <label class="sw"><tobi-switch id="sound"></tobi-switch>Click sound</label>
+      </div>
+      <p class="hint muted"><kbd>Space</kbd> starts and stops. The click stays silent until you switch the sound on.</p>
+    </div>
+    <div class="stage">
+      <svg class="pend" viewBox="0 0 320 214" aria-hidden="true" focusable="false"><path class="base" d="M120 210 140 30h40l20 180z"/><path class="scale" d="M146 60h28M148 80h24M150 100h20M152 120h16M154 140h12"/><g class="arm" id="arm"><path class="rod" d="M160 196V22"/><path class="wt" id="wt" d="M148 70h24l-4 22h-16z"/></g><circle class="pivot" cx="160" cy="196" r="6"/></svg>
+      <div class="beats" id="beats" aria-hidden="true"></div>
+      <p class="bar-n muted" id="bar-n">Stopped</p>
+    </div>
+  </section>
+
+  <section class="card glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="tr-h">
+    <div class="head"><h2 id="tr-h">Tempo trainer</h2><label class="sw"><tobi-switch id="train"></tobi-switch>On</label></div>
+    <p class="muted" style="margin-top:6px;font-size:14px">Starts slow and adds a few beats per minute every few bars, up to your target.</p>
+    <div class="grid2">
+      <label class="field">Start<input class="inp" id="t-from" type="number" min="40" max="220" value="80" inputmode="numeric"></label>
+      <label class="field">Target<input class="inp" id="t-to" type="number" min="40" max="220" value="120" inputmode="numeric"></label>
+      <label class="field">Add<input class="inp" id="t-step" type="number" min="1" max="20" value="4" inputmode="numeric" aria-describedby="t-every"></label>
+    </div>
+    <div class="ladder">
+      <div class="rail" id="rail"><i></i></div>
+      <div class="lab"><span id="l-from">80</span><span class="muted" id="t-every">every 4 bars</span><span id="l-to">120</span></div>
+    </div>
+    <div class="tline"><span class="muted" id="t-state" aria-live="polite">Trainer is off</span><button class="link" type="button" id="t-next">Skip to next step</button></div>
+  </section>
+
+  <section class="card glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="log-h">
+    <div class="head"><h2 id="log-h" style="scroll-margin-top:20px">Practice log</h2><span class="tot" id="tot"></span></div>
+    <form class="logf" id="logf" novalidate>
+      <label class="field">Piece or exercise<input class="inp" id="l-what" type="text" maxlength="50" autocomplete="off" placeholder="What did you work on?" aria-describedby="l-err"></label>
+      <label class="field">Minutes<input class="inp" id="l-min" type="number" min="1" max="240" value="20" inputmode="numeric" aria-describedby="l-err"></label>
+      <button class="btn primary" data-glass data-glass-press type="submit">Log it</button>
+    </form>
+    <p class="err" id="l-err" aria-live="polite"></p>
+    <ul class="log" id="log" aria-label="Sessions this week"></ul>
+  </section>
+
+  <div class="stats" data-reveal-stagger="80">
+    <div class="stat glass" data-glass data-tilt="5"><span>Practice streak</span><strong data-count>12 days</strong></div>
+    <div class="stat glass" data-glass data-tilt="5"><span>Clean tempo, Tarantella</span><strong data-count>118 bpm</strong></div>
+    <div class="stat glass" data-glass data-tilt="5"><span>Recital in</span><strong data-count>23 days</strong></div>
+  </div>
+  <p class="sr" id="status" role="status"></p>
+</div>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const say = (t) => { $('#status').textContent = t }
+  const setFig = (node, text) => { if (node.textContent === text) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const still = matchMedia('(prefers-reduced-motion:reduce)')
+  const MARKS = [[60, 'Largo'], [76, 'Adagio'], [108, 'Andante'], [120, 'Moderato'], [156, 'Allegro'], [176, 'Vivace'], [999, 'Presto']]
+  const m = { bpm: 96, beats: 4, on: false, beat: -1, bar: 0, next: 0, timer: 0, side: 1 }
+
+  // 박자 점
+  const paintBeats = () => $('#beats').replaceChildren(...Array.from({ length: m.beats }, () => el('span')))
+  const setBpm = (v, why) => {
+    m.bpm = Math.max(40, Math.min(220, Math.round(v)))
+    setFig($('#bpm'), String(m.bpm))
+    $('#marking').textContent = MARKS.find(([max]) => m.bpm < max)[1]
+    if (+$('#tempo').value !== m.bpm) $('#tempo').value = m.bpm
+    $('#slower').disabled = m.bpm <= 40; $('#faster').disabled = m.bpm >= 220
+    // 빠를수록 추가 아래로 내려온다
+    $('#wt').style.translate = '0 ' + ((m.bpm - 40) / 180 * 80).toFixed(1) + 'px'
+    document.documentElement.style.setProperty('--beat', (60 / m.bpm).toFixed(3) + 's')
+    if (why) say(m.bpm + ' beats per minute')
+  }
+
+  // 소리: 스위치를 켤 때만 AudioContext를 만든다
+  let audio = null
+  const click = (accent) => {
+    if (!audio || !$('#sound').checked) return
+    const t = audio.currentTime, o = audio.createOscillator(), g = audio.createGain()
+    o.frequency.value = accent ? 1560 : 1040
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(accent ? 0.5 : 0.3, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06)
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.07)
+  }
+  $('#sound').addEventListener('change', () => {
+    if ($('#sound').checked) { try { audio = audio || new AudioContext(); audio.resume() } catch { TobiGlass.toast.warning('This browser cannot play the click', { description: 'The visual beat keeps going.' }) } }
+    say($('#sound').checked ? 'Click sound on' : 'Click sound off')
+  })
+
+  // 한 박
+  const tick = () => {
+    m.beat = (m.beat + 1) % m.beats
+    if (m.beat === 0) { m.bar++; trainerBar() }
+    const dots = $('#beats').children
+    for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === m.beat)
+    m.side = -m.side
+    $('#arm').style.rotate = still.matches ? '0deg' : (m.side * 24) + 'deg'
+    $('#bar-n').textContent = 'Bar ' + m.bar + ' · beat ' + (m.beat + 1) + ' of ' + m.beats
+    click(m.beat === 0)
+    // 다음 박을 실제 시각에 맞춰 잡아 밀림을 막는다
+    m.next += 60000 / m.bpm
+    m.timer = setTimeout(tick, Math.max(0, m.next - performance.now()))
+  }
+  const start = () => {
+    m.on = true; m.beat = -1; m.bar = 0; m.next = performance.now()
+    if (train.on) { train.at = clampT(+$('#t-from').value); setBpm(train.at) }
+    startedAt = Date.now()
+    tick()
+    paintGo(); say('Metronome started at ' + m.bpm)
+  }
+  const stop = () => {
+    clearTimeout(m.timer); m.on = false
+    $('#arm').style.rotate = '0deg'
+    for (const d of $('#beats').children) d.classList.remove('on')
+    $('#bar-n').textContent = 'Stopped after ' + m.bar + (m.bar === 1 ? ' bar' : ' bars')
+    const mins = Math.round((Date.now() - startedAt) / 60000)
+    if (mins >= 1) $('#l-min').value = mins
+    paintGo(); paintTrainer(); say('Metronome stopped')
+  }
+  let startedAt = 0
+  const paintGo = () => {
+    $('#go').setAttribute('aria-pressed', String(m.on))
+    $('#go span').textContent = m.on ? 'Stop' : 'Start'
+    $('#go-i').setAttribute('d', m.on ? 'M7 6h3.5v12H7zM13.5 6H17v12h-3.5z' : 'M8 5.5v13l10.5-6.5z')
+  }
+  $('#go').addEventListener('click', () => (m.on ? stop() : start()))
+  addEventListener('keydown', (e) => {
+    if (e.key !== ' ' || e.target.closest('input,button,select,textarea,a,tobi-switch,tobi-slider,tobi-segmented,tobi-checkbox')) return
+    e.preventDefault(); m.on ? stop() : start()
+  })
+  $('#tempo').addEventListener('input', () => setBpm($('#tempo').value))
+  $('#tempo').addEventListener('change', () => setBpm($('#tempo').value, true))
+  $('#slower').addEventListener('click', () => setBpm(m.bpm - 1, true))
+  $('#faster').addEventListener('click', () => setBpm(m.bpm + 1, true))
+  $('#sig').addEventListener('change', () => { m.beats = +$('#sig').value; m.beat = -1; paintBeats(); say($('#sig').value + ' beats per bar') })
+
+  // 탭 템포: 마지막 네 번의 간격 평균
+  let taps = []
+  $('#tap').addEventListener('click', () => {
+    const now = performance.now()
+    taps = taps.filter((t) => now - t < 2500).concat(now).slice(-5)
+    if (taps.length < 2) { $('#tap').textContent = 'Tap again'; say('Keep tapping'); return }
+    const gaps = taps.slice(1).map((t, i) => t - taps[i])
+    setBpm(60000 / (gaps.reduce((a, b) => a + b) / gaps.length), true)
+    $('#tap').textContent = 'Tap ×' + taps.length
+    clearTimeout(tapReset); tapReset = setTimeout(() => { $('#tap').textContent = 'Tap tempo' }, 2600)
+  })
+  let tapReset = 0
+
+  // 템포 트레이너
+  const EVERY = 4
+  const train = { on: false, at: 80 }
+  const clampT = (v) => Math.max(40, Math.min(220, Math.round(v) || 40))
+  const paintTrainer = () => {
+    const from = clampT(+$('#t-from').value), to = clampT(+$('#t-to').value), step = Math.max(1, Math.round(+$('#t-step').value) || 1)
+    $('#l-from').textContent = from + ' bpm'; $('#l-to').textContent = to + ' bpm'
+    $('#t-every').textContent = '+' + step + ' every ' + EVERY + ' bars'
+    const span = Math.max(1, to - from)
+    $('#rail').style.setProperty('--p', (train.on ? Math.min(100, Math.max(0, (m.bpm - from) / span * 100)) : 0).toFixed(1) + '%')
+    $('#t-to').setAttribute('aria-invalid', String(to <= from))
+    $('#t-state').textContent = !train.on ? 'Trainer is off' : to <= from ? 'Set a target above the start tempo.' : m.bpm >= to ? 'Target reached. Hold it here.' : m.on ? 'Now ' + m.bpm + ' bpm · next step in ' + (EVERY - (Math.max(0, m.bar - 1) % EVERY)) + ' bars' : 'Press Start to begin at ' + from + ' bpm'
+    $('#t-next').disabled = !train.on || m.bpm >= to || to <= from
+  }
+  const stepUp = () => {
+    const to = clampT(+$('#t-to').value), step = Math.max(1, Math.round(+$('#t-step').value) || 1)
+    if (m.bpm >= to) return
+    setBpm(Math.min(to, m.bpm + step))
+    say('Tempo up to ' + m.bpm)
+    if (m.bpm >= to) TobiGlass.toast.success('Target tempo reached', { description: m.bpm + ' bpm. Stay here for a few clean bars.' })
+  }
+  const trainerBar = () => { if (train.on && m.bar > 1 && (m.bar - 1) % EVERY === 0) stepUp(); paintTrainer() }
+  $('#train').addEventListener('change', () => {
+    train.on = $('#train').checked
+    if (train.on && !m.on) setBpm(clampT(+$('#t-from').value))
+    paintTrainer(); say(train.on ? 'Tempo trainer on' : 'Tempo trainer off')
+  })
+  ;['#t-from', '#t-to', '#t-step'].forEach((s) => $(s).addEventListener('input', paintTrainer))
+  $('#t-next').addEventListener('click', () => { stepUp(); paintTrainer() })
+
+  // 연습 기록
+  const LOG = [
+    { w: 'Tarantella in D, bars 1–32', min: 35, d: 'Wed', bpm: 112 },
+    { w: 'Three-octave scales, G and D', min: 20, d: 'Tue', bpm: 84 },
+    { w: 'Ballad for Rosalind, slow movement', min: 40, d: 'Mon', bpm: 66 },
+    { w: 'Shifting study No. 4', min: 25, d: 'Sun', bpm: 92 },
+  ]
+  const paintLog = (fresh) => {
+    $('#log').replaceChildren(...LOG.map((x) => el('li', { class: x === fresh ? 'new' : '' }, el('b', { text: x.w }), el('small', { text: x.d + ' · at ' + x.bpm + ' bpm' }), el('span', { class: 'm', text: x.min + ' min' }))))
+    const t = LOG.reduce((s, x) => s + x.min, 0)
+    $('#tot').textContent = Math.floor(t / 60) + ' h' + (t % 60 ? ' ' + (t % 60) + ' m' : '') + ' this week'
+  }
+  $('#logf').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const w = $('#l-what').value.trim(), min = Math.round(+$('#l-min').value)
+    const bad = !w ? 'Name the piece or exercise.' : !(min >= 1 && min <= 240) ? 'Minutes go from 1 to 240.' : ''
+    $('#l-err').textContent = bad
+    $('#l-what').setAttribute('aria-invalid', String(!w)); $('#l-min').setAttribute('aria-invalid', String(!!w && !!bad))
+    if (bad) { (!w ? $('#l-what') : $('#l-min')).focus(); return }
+    const x = { w, min, d: 'Today', bpm: m.bpm }
+    LOG.unshift(x); paintLog(x)
+    $('#l-what').value = ''
+    TobiGlass.toast.success('Logged ' + min + ' minutes', { description: w + ' at ' + m.bpm + ' bpm', action: { label: 'Undo', onClick: () => { LOG.splice(LOG.indexOf(x), 1); paintLog(); say('Entry removed') } } })
+  })
+  ;['#l-what', '#l-min'].forEach((s) => $(s).addEventListener('input', () => { $(s).removeAttribute('aria-invalid'); $('#l-err').textContent = '' }))
+
+  paintBeats(); setBpm(96); paintTrainer(); paintLog()
+</script>
+</body>
+</html>

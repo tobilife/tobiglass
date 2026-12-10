@@ -1,0 +1,362 @@
+<!-- @meta {"id": "274", "slug": "conference-landing", "title": "Conference landing", "category": "Marketing", "summary": "A two-day conference: speakers by track with a bio dialog, ticket tiers with quantity and add-on, a live badge preview and a venue map to explore.", "tags": ["conference", "speakers", "tickets", "venue-map", "dialog", "event"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conference landing</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#141a3a,#f4f1ea);--soft:light-dark(rgb(20 26 58/.68),rgb(244 241 234/.72));--tint:light-dark(rgb(255 253 247/.5),rgb(14 18 44/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(20 26 58/.13),rgb(255 255 255/.14));--accent:light-dark(#d0391f,#ff8a6b);--abtn:light-dark(#d0391f,#c73b22);--blue:light-dark(#2140b8,#8fa6ff);--sun:light-dark(#e8a710,#ffd25e);--card:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.06));--bg:linear-gradient(170deg,light-dark(#f7f1e4,#0c0f26),light-dark(#efe9f7,#170a14))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc8b4,#6b1a10)}.scene .m2{fill:light-dark(#c4cffc,#16257a)}.scene .m3{fill:light-dark(#ffe6a6,#4d3a06)}
+  .scene .r{fill:light-dark(rgb(208 57 31/.2),rgb(255 138 107/.16))}
+  .scene .b{fill:light-dark(rgb(33 64 184/.16),rgb(143 166 255/.15))}
+  .scene .y{fill:light-dark(rgb(232 167 16/.24),rgb(255 210 94/.14))}
+  .scene .k{fill:none;stroke:light-dark(rgb(20 26 58/.22),rgb(255 255 255/.2));stroke-width:2}
+  .scene .st{stroke:light-dark(rgb(20 26 58/.14),rgb(255 255 255/.1));stroke-width:22}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 88%,transparent)}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1120px,calc(100% - 32px));margin:0 auto}
+  .top{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:20px 0}
+  .brand{margin-right:auto;display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:6px}
+  .brand svg{width:32px;height:32px}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:500;opacity:.75;border-radius:6px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:760px){.top nav{display:none}}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:40px;align-items:center;padding:48px 0 30px}
+  .when{display:flex;flex-wrap:wrap;gap:6px 18px;font-weight:650;font-size:15px}
+  .when span{display:inline-flex;align-items:center;gap:7px}
+  h1{font-size:clamp(46px,8.4vw,112px);line-height:.9;letter-spacing:-.055em;margin:16px 0 20px;text-wrap:balance}
+  h1 b{color:var(--accent);font-weight:inherit}
+  .lead{font-size:clamp(16px,1.9vw,20px);max-width:48ch;text-wrap:pretty}
+  .row{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+  .badge{position:relative;border-radius:26px;padding:0 0 22px;display:grid;gap:12px;justify-items:center;text-align:center;overflow:hidden;--glass-bevel:24;--glass-depth:38}
+  .badge::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.24),transparent 60%)}
+  .badge:hover::after{opacity:1}
+  .badge .strip{width:100%;height:74px;background:var(--tier,var(--accent));display:grid;place-items:center;transition:background-color .3s}
+  .badge .strip i{width:58px;height:12px;border-radius:999px;background:light-dark(#f7f1e4,#0c0f26)}
+  .badge .tag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+  .badge strong{font-size:28px;letter-spacing:-.03em;line-height:1.05;padding:0 18px;overflow-wrap:anywhere}
+  .badge .tier{font-weight:650;padding:6px 14px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .badge .bars{display:flex;gap:3px;height:34px}
+  .badge .bars i{width:var(--w);background:var(--ink);border-radius:1px}
+  .figs{display:flex;flex-wrap:wrap;gap:8px 28px;margin-top:30px;font-size:14px}
+  .figs strong{display:block;font-size:30px;letter-spacing:-.03em;line-height:1.1}
+  .sec{padding:64px 0 0;scroll-margin-top:12px}
+  .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 20px;margin-bottom:20px}
+  .head h2{font-size:clamp(30px,4.4vw,50px);letter-spacing:-.045em;line-height:1}
+  .head p{max-width:46ch}
+  tobi-segmented{--segmented-bg:var(--card)}
+  .spk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .sp{appearance:none;border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;border-radius:24px;padding:12px 12px 16px;display:grid;gap:4px;align-content:start;transition:opacity .25s,box-shadow .2s}
+  .sp svg{width:100%;aspect-ratio:1;border-radius:16px;display:block;margin-bottom:8px}
+  .sp b{font-size:16px;letter-spacing:-.01em;padding:0 4px}
+  .sp span{font-size:13px;color:var(--soft);padding:0 4px}
+  .sp em{font-style:normal;font-size:12px;font-weight:700;color:var(--c);padding:0 4px;margin-top:4px}
+  .sp:hover{box-shadow:inset 0 0 0 1px var(--line),0 18px 40px -20px rgb(0 0 0/.45)}
+  .count{font-size:14px;margin-top:12px}
+  .tix{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+  .tiers{display:grid;gap:12px;border:0;margin:0;padding:0;min-width:0}
+  .tr{position:relative;cursor:pointer;display:block}
+  .tr input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+  .tr>span{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:20px 22px;border-radius:24px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s,background-color .2s}
+  .tr:hover>span{box-shadow:inset 0 0 0 1px var(--accent)}
+  .tr input:checked+span{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(208 57 31/.07),rgb(255 138 107/.1))}
+  .tr input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+  .tr b{font-size:18px;letter-spacing:-.02em}
+  .tr .p{font-size:24px;font-weight:750;letter-spacing:-.03em;grid-row:1/3;grid-column:2;align-self:center;font-variant-numeric:tabular-nums}
+  .tr small{font-size:13.5px;color:var(--soft)}
+  .tr ul{grid-column:1/-1;list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font-size:13px}
+  .tr li{display:inline-flex;gap:6px;align-items:center}
+  .tr li svg{color:var(--blue)}
+  .order{border-radius:28px;padding:24px;display:grid;gap:16px;position:sticky;top:16px}
+  .order h3{font-size:20px;letter-spacing:-.02em}
+  .qty{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .step{display:inline-flex;align-items:center;gap:4px;background:var(--card);border-radius:999px;padding:4px;box-shadow:inset 0 0 0 1px var(--rule)}
+  .step button{appearance:none;border:0;background:none;color:var(--ink);width:34px;height:34px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+  .step button:hover:not(:disabled){background:var(--card)}
+  .step button:disabled{opacity:.35;cursor:default}
+  .step output{min-width:28px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .sw{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:14px}
+  .sw small{display:block;color:var(--soft);font-size:12.5px}
+  .tot{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding-top:14px;border-top:1px solid var(--rule)}
+  .tot strong{font-size:34px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .f{display:grid;gap:5px;font-size:13px;font-weight:600}
+  .f input{font:inherit;font-weight:400;font-size:15px;color:var(--ink);background:var(--card);border:0;border-radius:12px;padding:11px 12px;box-shadow:inset 0 0 0 1px var(--rule);width:100%;transition:box-shadow .18s}
+  .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .order .btn.primary{width:100%}
+  .done{padding:14px;border-radius:16px;background:light-dark(rgb(33 64 184/.1),rgb(143 166 255/.14));font-size:14px;animation:pop .35s ease-out both}
+  @keyframes pop{from{opacity:0;translate:0 6px}}
+  .venue{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;align-items:start}
+  .map{border-radius:28px;padding:14px}
+  .map svg{width:100%;display:block;border-radius:18px}
+  .rm{fill:var(--card);stroke:var(--ink);stroke-opacity:.5;stroke-width:2;transition:fill .25s}
+  .rm.on{fill:color-mix(in srgb,var(--accent) 34%,transparent);stroke:var(--accent);stroke-opacity:1;stroke-width:3}
+  .lab{font:600 13px/1 ui-sans-serif,system-ui,sans-serif;fill:var(--ink);pointer-events:none}
+  .tram{stroke:var(--blue);stroke-width:5;fill:none;stroke-dasharray:14 8}
+  .rooms{border-radius:28px;padding:10px;display:grid;gap:4px}
+  .room{appearance:none;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 14px;border-radius:18px}
+  .room:hover{background:var(--card)}
+  .room[aria-pressed=true]{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .room i{width:12px;height:12px;border-radius:4px;background:var(--accent);grid-row:1/3}
+  .room b{font-size:15px}
+  .room small{grid-column:2;color:var(--soft);font-size:13px}
+  .room span{grid-row:1/3;grid-column:3;font-size:12.5px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .getting{margin-top:12px;padding:16px 14px 6px;border-top:1px solid var(--rule);font-size:14px;display:grid;gap:6px}
+  tobi-dialog{--dialog-tint:light-dark(rgb(255 253 247/.58),rgb(14 18 44/.56));--dialog-width:520px;--dialog-padding:26px}
+  .dl{display:grid;grid-template-columns:96px minmax(0,1fr);gap:18px;align-items:start}
+  .dl svg{width:96px;height:96px;border-radius:18px}
+  .dl h2{font-size:24px;letter-spacing:-.025em}
+  .talk{margin:16px 0;padding:16px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);display:grid;gap:4px}
+  .talk b{font-size:17px;letter-spacing:-.01em}
+  .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:6px}
+  footer{padding:60px 0 44px;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:13px}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:980px){.spk{grid-template-columns:repeat(3,minmax(0,1fr))}.venue,.tix{grid-template-columns:minmax(0,1fr)}.order{position:static}}
+  @media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.badge{max-width:320px;width:100%;justify-self:center}.spk{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{padding-top:20px}}
+  @media (max-width:420px){.dl{grid-template-columns:minmax(0,1fr)}.tr>span{padding:16px}.order{padding:18px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.sp,.tr>span,.rm,.f input,.badge::after,.badge .strip{transition:none}.done{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="180" rx="460" ry="280"/><ellipse class="m2" cx="220" cy="780" rx="520" ry="300"/><ellipse class="m3" cx="900" cy="980" rx="480" ry="160"/></g><circle class="r" cx="1420" cy="250" r="230"/><circle class="k" cx="1420" cy="250" r="290"/><path class="b" d="M1060 1000a170 170 0 0 1 340 0zM1400 1000a170 170 0 0 1 340 0zM720 1000a170 170 0 0 1 340 0z"/><path class="y" d="M1230 700h260v130h-260z"/><path class="st" d="M1000 780L1380 400M1090 820L1530 380M1180 860L1640 400"/><circle class="y" cx="60" cy="60" r="70"/><path class="k" d="M1060 1000a170 170 0 0 1 340 0"/><path class="r" d="M0 1000V860l180 140z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" style="fill:var(--accent)"/><path d="M4 20q6-6 12 0t12 0" fill="none" style="stroke:light-dark(#f7f1e4,#0c0f26)" stroke-width="3" stroke-linecap="round"/></svg>Lowtide 27</a>
+    <nav aria-label="Main"><a href="#speakers">Speakers</a><a href="#tickets">Tickets</a><a href="#venue">Venue</a></nav>
+    <a class="btn sm primary" data-glass data-glass-press href="#tickets">Get tickets</a>
+  </header>
+
+  <section class="hero" aria-labelledby="h1">
+    <div>
+      <p class="when" data-reveal><span><svg class="ic" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>14 – 15 May 2027</span><span><svg class="ic" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>The Tram Hall, Veldhaven</span></p>
+      <h1 id="h1" data-reveal data-reveal-delay="60">Build software that <b>slows down</b> for people.</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="120">Two days of talks and workshops for designers and engineers who care about calm, durable products. One track at a time, long breaks, no sponsored keynotes.</p>
+      <div class="row" data-reveal data-reveal-delay="180"><a class="btn primary" data-glass data-glass-press href="#tickets">Choose a ticket</a><a class="btn" data-glass data-glass-press href="#speakers">Meet the speakers</a></div>
+      <div class="figs muted" data-reveal-stagger="80" data-reveal-delay="240"><span><strong data-count>24</strong>talks</span><span><strong data-count>6</strong>workshops</span><span><strong data-count>650</strong>seats in the hall</span></div>
+    </div>
+    <div class="badge glass" data-glass data-tilt="6" data-reveal="scale" data-reveal-delay="160" aria-label="Your badge preview" role="img" id="badge">
+      <div class="strip"><i></i></div>
+      <span class="tag">Lowtide 27 · Attendee</span>
+      <strong id="b-name">Your name here</strong>
+      <span class="tier" id="b-tier">Standard pass</span>
+      <span class="bars" aria-hidden="true" id="bars"></span>
+    </div>
+  </section>
+
+  <section class="sec" id="speakers" aria-labelledby="spk-h">
+    <div class="head" data-reveal><h2 id="spk-h">Speakers</h2><tobi-segmented id="track" value="all" aria-label="Filter speakers by track"><button value="all">All</button><button value="craft">Craft</button><button value="systems">Systems</button><button value="people">People</button></tobi-segmented></div>
+    <div class="spk" id="spk" data-reveal-stagger="60"></div>
+    <p class="count muted" id="spk-count" aria-live="polite"></p>
+  </section>
+
+  <section class="sec" id="tickets" aria-labelledby="tix-h">
+    <div class="head" data-reveal><h2 id="tix-h">Tickets</h2><p class="muted">Prices include lunch both days, the evening on the river and recordings. 40 student passes are held back for each university in the city.</p></div>
+    <form class="tix" id="form" novalidate>
+      <fieldset class="tiers" id="tiers" data-reveal-stagger="70">
+        <legend class="vh">Ticket type</legend>
+      </fieldset>
+      <div class="order glass" data-glass data-reveal>
+        <h3>Your order</h3>
+        <div class="qty"><span id="q-l">Tickets</span><span class="step"><button type="button" id="minus" aria-label="One ticket fewer"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 12h12"/></svg></button><output id="qty" aria-labelledby="q-l" aria-live="polite">1</output><button type="button" id="plus" aria-label="One ticket more"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span></div>
+        <label class="sw"><span>Workshop day pass<small>Pick two hands-on sessions on Friday morning</small></span><tobi-switch id="ws" aria-label="Add the workshop day pass"></tobi-switch></label>
+        <label class="f">Name on the badge<input id="name" autocomplete="name" required placeholder="Mira Holt"></label>
+        <label class="f">Email for the tickets<input id="email" type="email" autocomplete="email" required placeholder="mira@studio.example"></label>
+        <div class="tot"><span class="muted" id="tot-l">Total</span><strong id="total" aria-live="polite">€420</strong></div>
+        <button class="btn primary" data-glass data-glass-press type="submit" id="buy">Reserve tickets</button>
+        <p class="done" id="done" role="status" hidden></p>
+      </div>
+    </form>
+  </section>
+
+  <section class="sec" id="venue" aria-labelledby="ven-h">
+    <div class="head" data-reveal><h2 id="ven-h">The Tram Hall</h2><p class="muted">A 1912 tram depot on the harbour, rebuilt with daylight from end to end. Step-free throughout; the quiet room is always open.</p></div>
+    <div class="venue">
+      <div class="map glass" data-glass data-reveal>
+        <svg viewBox="0 0 600 400" role="img" aria-labelledby="map-t"><title id="map-t">Floor plan of the Tram Hall with the selected room highlighted</title>
+          <rect x="1" y="1" width="598" height="398" rx="16" style="fill:light-dark(rgb(255 255 255/.35),rgb(0 0 0/.2))"/>
+          <path class="tram" d="M0 370H600"/>
+          <rect class="rm" id="r-hall" x="30" y="30" width="330" height="200" rx="10"/><text class="lab" x="48" y="58">Main hall</text>
+          <rect class="rm" id="r-loft" x="380" y="30" width="190" height="110" rx="10"/><text class="lab" x="396" y="58">Workshop loft</text>
+          <rect class="rm" id="r-quiet" x="380" y="156" width="90" height="74" rx="10"/><text class="lab" x="392" y="184">Quiet</text>
+          <rect class="rm" id="r-cafe" x="486" y="156" width="84" height="134" rx="10"/><text class="lab" x="498" y="184">Café</text>
+          <rect class="rm" id="r-p2" x="30" y="248" width="200" height="94" rx="10"/><text class="lab" x="48" y="276">Platform 2</text>
+          <rect class="rm" id="r-door" x="248" y="248" width="222" height="94" rx="10"/><text class="lab" x="264" y="276">Entrance &amp; cloakroom</text>
+          <g style="fill:var(--ink)" opacity=".5"><rect x="70" y="120" width="250" height="6" rx="3"/><rect x="70" y="140" width="250" height="6" rx="3"/><rect x="70" y="160" width="250" height="6" rx="3"/><rect x="70" y="180" width="250" height="6" rx="3"/><rect x="120" y="78" width="150" height="14" rx="4"/></g>
+          <text class="lab" x="520" y="364" style="font-size:11px;fill:var(--blue)">Tram 4</text>
+        </svg>
+      </div>
+      <div class="rooms glass" data-glass data-reveal id="rooms" role="group" aria-label="Rooms">
+        <div class="getting"><b>Getting there</b><p class="muted">Tram 4 stops at the door (Kade 9). Bike parking for 400 under the canopy. From the central station it is 11 minutes.</p><a class="btn sm" data-glass data-glass-press href="#route" data-toast="Opens directions in your maps app" data-toast-description="From your location to Kade 9, Veldhaven.">Get directions</a></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="muted"><span>Lowtide 27 · organised by a small non-profit crew</span><a href="#top">Back to top</a><a href="#conduct" data-toast="Opens the code of conduct" data-toast-description="Who to contact on the day, and how reports are handled.">Code of conduct</a><a href="#volunteer" data-toast="Opens the volunteer form" data-toast-description="Volunteers get a free pass and a very good t-shirt.">Volunteer</a></footer>
+</div>
+
+<tobi-dialog id="dlg" label="Speaker">
+  <div class="dl"><div id="d-pic"></div><div><h2 id="d-name"></h2><p class="muted" id="d-role"></p></div></div>
+  <div class="talk"><span class="muted" id="d-when"></span><b id="d-talk"></b></div>
+  <p id="d-bio"></p>
+  <div class="acts"><button class="btn" data-glass data-glass-press type="button" data-close="close">Close</button><button class="btn primary" data-glass data-glass-press type="button" data-close="map" id="d-map">Show the room</button></div>
+</tobi-dialog>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const TRACK = { craft: ['Craft', 'var(--accent)'], systems: ['Systems', 'var(--blue)'], people: ['People', 'light-dark(#a37200,#ffd25e)'] }
+  const ROOM = { hall: ['Main hall', 'Talks, both days', '650 seats'], loft: ['Workshop loft', 'Friday workshops', '60 seats'], p2: ['Platform 2', 'Lunch and the sponsor-free market', 'Standing'], cafe: ['Café', 'Coffee from 08:00, all day', '80 seats'], quiet: ['Quiet room', 'No phones, no talking, soft light', '12 seats'], door: ['Entrance & cloakroom', 'Badges, help desk, lockers', 'Open 08:00'] }
+  const SPK = [
+    ['Oda Brennan', 'Principal engineer, Larchway', 'systems', 'Fri 10:00', 'hall', 'The boring database is a feature', 'Oda has run the same Postgres cluster for nine years and would like to tell you why that is the best thing about her job.'],
+    ['Teodor Ilić', 'Interaction designer, independent', 'craft', 'Fri 11:15', 'hall', 'Designing the slow path', 'Teodor designs for people with patchy connections and patchier attention. He will show twelve screens that load in under a second on a train.'],
+    ['Priya Anand', 'Head of research, Moss & Field', 'people', 'Fri 14:00', 'hall', 'Interviews that change the roadmap', 'Priya has led research teams in three countries. Her talk is about the one interview question she never skips.'],
+    ['Joon Park', 'Staff engineer, Quarry', 'systems', 'Fri 09:30', 'loft', 'Workshop: observability on a budget', 'Joon wrote the tracing library half the room uses. Bring a laptop; you leave with a dashboard for your own service.'],
+    ['Maëlle Fontaine', 'Type designer, Studio Ligne', 'craft', 'Sat 10:00', 'hall', 'Fonts that age well', 'Maëlle has drawn interface type for transit systems and tax forms, both of which have to work for twenty years.'],
+    ['Kwame Mensah', 'Engineering manager, Tilbury Health', 'people', 'Sat 11:15', 'hall', 'On-call without the dread', 'Kwame halved his team’s night pages without adding a single tool. He will share the rota and the rules.'],
+    ['Sigrid Aalto', 'Accessibility lead, the city council', 'craft', 'Sat 13:30', 'hall', 'Forms for everyone, even on Monday', 'Sigrid rebuilt the city’s benefit forms with the people who use them. Completion went from 41% to 88%.'],
+    ['Ruairí Doyle', 'Founder, Holdfast', 'systems', 'Sat 15:00', 'hall', 'Ten years of the same API', 'Ruairí has never shipped a breaking change. He has opinions about versioning and the receipts to back them up.'],
+  ]
+  // 얼굴은 평면 도형으로 그린다
+  const SKIN = ['#f1cfb0', '#c98d63', '#8d5a3b', '#e6b892', '#5e3a24', '#f0d2b9', '#d9a57c', '#a36a45']
+  const HAIR = ['#2a1c14', '#c9a15b', '#141414', '#7a4a26', '#0f0f0f', '#b5452e', '#3b2a1e', '#666b74']
+  const BACK = ['#ffb59d', '#a9b8ff', '#ffd77a', '#ffb59d', '#a9b8ff', '#ffd77a', '#ffb59d', '#a9b8ff']
+  function face(i) {
+    const s = SKIN[i], h = HAIR[i], bg = BACK[i]
+    const hair = [`<path d="M50 52c0-22 14-34 30-34s30 12 30 34l-8-6c-6-10-14-12-22-12s-16 2-22 12z" fill="${h}"/>`, `<path d="M46 60c-2-28 14-42 34-42s36 14 34 42c-3 22-4 40-10 52h-8V64c-6-12-12-16-16-16s-12 4-16 16v48h-8c-6-12-8-30-10-52z" fill="${h}"/>`, `<circle cx="80" cy="44" r="30" fill="${h}"/>`, `<path d="M52 50c4-20 16-30 28-30 16 0 30 12 28 30-10-6-26-8-56 0z" fill="${h}"/>`][i % 4]
+    return `<svg viewBox="0 0 160 160" aria-hidden="true"><rect width="160" height="160" fill="${bg}"/><circle cx="${i % 2 ? 130 : 30}" cy="${i % 3 ? 30 : 130}" r="34" fill="#fff" opacity=".35"/><path d="M26 160c4-30 26-44 54-44s50 14 54 44z" fill="${i % 2 ? '#2140b8' : '#d0391f'}"/><rect x="70" y="92" width="20" height="26" fill="${s}"/><ellipse cx="80" cy="70" rx="28" ry="32" fill="${s}"/>${hair}<circle cx="70" cy="72" r="3" fill="#141a3a"/><circle cx="90" cy="72" r="3" fill="#141a3a"/><path d="M72 86q8 6 16 0" fill="none" stroke="#141a3a" stroke-width="3" stroke-linecap="round"/></svg>`
+  }
+  const spk = $('spk')
+  SPK.forEach((p, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.className = 'sp glass'; b.dataset.track = p[2]
+    b.setAttribute('data-glass', ''); b.setAttribute('data-glass-press', '')
+    b.style.setProperty('--c', TRACK[p[2]][1])
+    b.setAttribute('aria-haspopup', 'dialog')
+    b.innerHTML = face(i) + '<b></b><span></span><em></em>'
+    b.querySelector('b').textContent = p[0]
+    b.querySelector('span').textContent = p[1]
+    b.querySelector('em').textContent = TRACK[p[2]][0] + ' · ' + p[3]
+    b.addEventListener('click', () => openSpeaker(i, b))
+    spk.append(b)
+  })
+  function filter() {
+    const t = $('track').value
+    let n = 0
+    for (const b of spk.children) { const on = t === 'all' || b.dataset.track === t; b.hidden = !on; n += on }
+    $('spk-count').textContent = t === 'all' ? `All ${n} speakers announced so far. Sixteen more in February.` : `${n} speakers in the ${TRACK[t][0].toLowerCase()} track.`
+  }
+  $('track').addEventListener('change', filter)
+  filter()
+
+  const dlg = $('dlg')
+  let opener = null, openRoom = null
+  function openSpeaker(i, from) {
+    const p = SPK[i]
+    opener = from; openRoom = p[4]
+    $('d-pic').innerHTML = face(i)
+    $('d-name').textContent = p[0]
+    $('d-role').textContent = p[1]
+    $('d-when').textContent = TRACK[p[2]][0] + ' track · ' + p[3] + ' · ' + ROOM[p[4]][0]
+    $('d-talk').textContent = p[5]
+    $('d-bio').textContent = p[6]
+    $('d-map').textContent = 'Show the ' + ROOM[p[4]][0].toLowerCase()
+    dlg.setAttribute('label', p[0])
+    dlg.show()
+  }
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue === 'map') { selectRoom(openRoom); $('venue').scrollIntoView(); rooms.querySelector(`[data-room=${openRoom}]`).focus({ preventScroll: true }) }
+    else opener?.focus()
+  })
+
+  // 티켓
+  const TIERS = [
+    ['standard', 'Standard pass', 420, 'Both days, lunch, the river evening', ['Recordings', 'All talks']],
+    ['team', 'Team of four', 390, 'Price per person, four or more on one order', ['Reserved table', 'One invoice']],
+    ['student', 'Student pass', 149, 'Show a student card at the door', ['All talks', 'Mentor lunch']],
+  ]
+  const tick = '<svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  TIERS.forEach(([v, name, price, note, perks], i) => {
+    const l = document.createElement('label')
+    l.className = 'tr'
+    l.innerHTML = `<input type="radio" name="tier" value="${v}"${i ? '' : ' checked'}><span><b></b><span class="p">€${price}</span><small></small><ul>${perks.map((p) => `<li>${tick}${p}</li>`).join('')}</ul></span>`
+    l.querySelector('b').textContent = name
+    l.querySelector('small').textContent = note
+    $('tiers').append(l)
+  })
+  let qty = 1
+  const TIER_COL = { standard: 'var(--accent)', team: 'var(--blue)', student: 'light-dark(#a37200,#e8a710)' }
+  function price() {
+    const v = document.querySelector('input[name=tier]:checked').value
+    if (v === 'team' && qty < 4) qty = 4
+    if (v === 'student' && qty > 1) qty = 1
+    const t = TIERS.find((x) => x[0] === v)
+    const each = t[2] + ($('ws').checked ? 90 : 0)
+    $('qty').textContent = qty
+    $('minus').disabled = qty <= (v === 'team' ? 4 : 1)
+    $('plus').disabled = qty >= (v === 'student' ? 1 : 12)
+    $('total').textContent = '€' + (each * qty).toLocaleString('en-GB')
+    $('tot-l').textContent = `Total for ${qty} ${qty === 1 ? 'ticket' : 'tickets'}`
+    $('b-tier').textContent = t[1] + ($('ws').checked ? ' + workshops' : '')
+    $('badge').style.setProperty('--tier', TIER_COL[v])
+    return { t, each }
+  }
+  $('tiers').addEventListener('change', () => { $('done').hidden = true; price() })
+  $('ws').addEventListener('change', price)
+  $('minus').addEventListener('click', () => { qty--; price() })
+  $('plus').addEventListener('click', () => { qty++; price() })
+  $('name').addEventListener('input', () => { $('b-name').textContent = $('name').value.trim() || 'Your name here' })
+  price()
+  // 배지의 바코드
+  $('bars').innerHTML = [3, 1, 2, 1, 4, 1, 1, 3, 2, 1, 3, 1, 2, 4, 1, 2, 1, 3, 1, 2].map((w) => `<i style="--w:${w}px"></i>`).join('')
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const n = $('name'), m = $('email')
+    const okN = !!n.value.trim(), okM = /^\S+@\S+\.\S+$/.test(m.value)
+    n.setAttribute('aria-invalid', String(!okN)); m.setAttribute('aria-invalid', String(!okM))
+    if (!okN || !okM) { (okN ? m : n).focus(); TobiGlass.toast(okN ? 'Enter an email for the tickets' : 'Enter the name for the badge', { type: 'warning' }); return }
+    const { t, each } = price()
+    const ref = 'LT27-' + String(4100 + Math.floor(Math.random() * 800))
+    $('done').textContent = `Reserved: ${qty} × ${t[1]} for €${(each * qty).toLocaleString('en-GB')}. Reference ${ref}. The payment link and your badge go to ${m.value}; seats are held for 48 hours.`
+    $('done').hidden = false
+    $('buy').textContent = 'Reserve more tickets'
+  })
+
+  // 장소 지도
+  const rooms = $('rooms')
+  Object.entries(ROOM).forEach(([k, [name, what, cap]], i) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.className = 'room'; b.dataset.room = k
+    b.innerHTML = '<i aria-hidden="true"></i><b></b><small></small><span></span>'
+    b.querySelector('b').textContent = name; b.querySelector('small').textContent = what; b.querySelector('span').textContent = cap
+    b.addEventListener('click', () => selectRoom(k))
+    rooms.insertBefore(b, rooms.querySelector('.getting'))
+  })
+  function selectRoom(k) {
+    for (const b of rooms.querySelectorAll('.room')) b.setAttribute('aria-pressed', String(b.dataset.room === k))
+    for (const r of document.querySelectorAll('.rm')) r.classList.toggle('on', r.id === 'r-' + k)
+    $('map-t').textContent = 'Floor plan of the Tram Hall. Highlighted: ' + ROOM[k][0]
+  }
+  selectRoom('hall')
+</script>
+</body>
+</html>

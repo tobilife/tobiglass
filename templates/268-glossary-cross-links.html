@@ -1,0 +1,259 @@
+<!-- @meta {"id":"268","slug":"glossary-cross-links","title":"Glossary with cross-links","category":"Content","summary":"A weather glossary from A to Z with search, topic chips, see-also links that preview on hover, jump to the term and leave a way back.","tags":["glossary","a-z","search","cross-links","preview","reference","filter"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glossary with cross-links</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0f1c2b,#eef4fb);--soft:light-dark(rgb(15 28 43/.68),rgb(238 244 251/.72));--tint:light-dark(rgb(255 255 255/.52),rgb(18 28 44/.5));--line:light-dark(rgb(255 255 255/.8),rgb(200 225 255/.14));--accent:light-dark(#1d5f9e,#8cc8ff);--solid:#1d5f9e;--warm:light-dark(#c2412a,#ff9a84);--rule:light-dark(rgb(15 28 43/.12),rgb(238 244 251/.13));--hover:light-dark(rgb(15 28 43/.06),rgb(238 244 251/.08));--bg:linear-gradient(170deg,light-dark(#eef4f8,#0a1220),light-dark(#f6f2ec,#0c1016))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b8dcf5,#123c6a)}.scene .m2{fill:light-dark(#ffcdbd,#6a2418)}.scene .m3{fill:light-dark(#c6eee6,#0f4a44)}
+  .scene .iso{fill:none;stroke:light-dark(rgb(29 95 158/.3),rgb(140 200 255/.22));stroke-width:2.5}
+  .scene .cold{fill:light-dark(#4a8fd6,#3a7cc8)}.scene .coldl{fill:none;stroke:light-dark(#4a8fd6,#3a7cc8);stroke-width:5}
+  .scene .warm{fill:light-dark(#e86a4f,#c24a30)}.scene .warml{fill:none;stroke:light-dark(#e86a4f,#c24a30);stroke-width:5}
+  .scene .pl{fill:light-dark(rgb(15 28 43/.32),rgb(238 244 251/.3));font:800 96px ui-sans-serif,system-ui,sans-serif}
+  .scene .barb{fill:none;stroke:light-dark(rgb(15 28 43/.3),rgb(238 244 251/.26));stroke-width:3;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 88%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit;color:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .top{width:min(1080px,calc(100% - 28px));margin:14px auto 0;min-height:56px;padding:8px 8px 8px 18px;border-radius:999px;display:flex;align-items:center;gap:8px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .top .btn{height:40px;padding:0 16px;font-size:14px}
+
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:46px 0 120px}
+  .hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.9fr);gap:36px;align-items:end}
+  h1{font-size:clamp(36px,6vw,62px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:clamp(16px,1.9vw,18px);max-width:50ch;margin-top:14px}
+  .search{position:relative;margin-top:24px;border-radius:999px;height:56px;display:flex;align-items:center;padding:0 8px 0 20px;gap:10px}
+  .search input{flex:1;min-width:0;height:100%;border:0;background:none;font-size:16px}
+  .search input:focus{outline:none}
+  .search:focus-within{box-shadow:var(--glass-shadow),0 0 0 2px var(--accent)}
+  .search output{font-size:13px;color:var(--soft);white-space:nowrap;padding-right:10px}
+  .figs{display:flex;flex-wrap:wrap;gap:8px 26px;margin-top:20px}
+  .figs>span{font-size:14px;color:var(--soft)}
+  .figs strong{font-size:24px;letter-spacing:-.02em;color:var(--ink);margin-right:4px}
+  .wod{position:relative;border-radius:30px;padding:20px}
+  .wod::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .wod svg{display:block;width:100%;height:auto;border-radius:18px}
+  .wod small{display:block;font-size:13px;color:var(--soft);margin-top:14px}
+  .wod b{display:block;font-size:22px;letter-spacing:-.02em}
+  .wod p{font-size:14.5px;margin-top:4px;color:var(--soft)}
+
+  .az{position:sticky;top:12px;z-index:3;margin-top:40px;border-radius:24px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+  .letters{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+  .letters a,.letters span{flex:1 0 auto;min-width:28px;height:32px;display:grid;place-items:center;border-radius:9px;font-weight:700;font-size:14px;text-decoration:none;color:var(--ink);transition:background-color .2s,color .2s,opacity .2s}
+  .letters span{opacity:.28}
+  .letters a:hover{background-color:var(--hover)}
+  .letters a.dim{opacity:.35}
+  .letters a[aria-current=true]{background:var(--solid);color:#fff}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px}
+  .chips button{appearance:none;border:0;height:32px;padding:0 13px;border-radius:999px;font-size:13.5px;font-weight:600;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);cursor:pointer;transition:background-color .2s,color .2s}
+  .chips button:hover{background-color:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .chips button[aria-pressed=true]{background:var(--solid);color:#fff;box-shadow:none}
+
+  .sect{margin-top:34px;scroll-margin-top:130px}
+  .sect h2{font-size:44px;line-height:1;letter-spacing:-.04em;color:var(--accent);padding-left:4px}
+  .terms{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  .term{border-radius:26px;padding:20px 22px;scroll-margin-top:140px;transition:box-shadow .4s}
+  .term.flash{box-shadow:var(--glass-shadow),0 0 0 3px var(--warm)}
+  .term h3{font-size:19px;letter-spacing:-.015em;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+  .tag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--hover);color:var(--soft)}
+  .term p{margin-top:6px;max-width:60ch}
+  .see{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:14px;color:var(--soft)}
+  .see a{color:var(--accent);font-weight:600;text-underline-offset:3px;text-decoration-thickness:1px;border-radius:4px;transition:color .2s}
+  .see a:hover{color:var(--warm)}
+  mark{background:color-mix(in srgb,#ffc94a 60%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+  .empty{margin-top:40px;border-radius:28px;padding:34px;text-align:center;display:grid;gap:10px;justify-items:center}
+  .empty .btn{margin-top:6px}
+
+  .peek{position:absolute;z-index:5;width:min(300px,calc(100vw - 24px));padding:14px 16px;border-radius:18px;pointer-events:none;font-size:14px;background:light-dark(rgb(255 255 255/.96),rgb(20 32 50/.97));box-shadow:0 0 0 1px var(--rule),0 18px 40px -16px rgb(0 0 0/.45);opacity:0;translate:0 4px;transition:opacity .15s,translate .15s}
+  .peek.on{opacity:1;translate:0 0}
+  .peek b{display:block;font-size:15px;margin-bottom:2px}
+  .back{position:fixed;left:50%;bottom:20px;z-index:4;translate:-50% 0;height:48px;padding:0 20px;animation:up .25s ease-out}
+  @keyframes up{from{opacity:0;translate:-50% 12px}}
+
+  @media (max-width:820px){.hero{grid-template-columns:1fr}.terms{grid-template-columns:1fr}.wod{max-width:440px}}
+  @media (max-width:640px){main{padding-top:30px}.top .btn span{display:none}.sect h2{font-size:36px}.term{padding:18px}.az{border-radius:20px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.back{animation:none}.brand,.letters a,.chips button,.term,.see a,.peek{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="240" rx="480" ry="320"/><ellipse class="m2" cx="220" cy="860" rx="420" ry="260"/><ellipse class="m3" cx="760" cy="520" rx="380" ry="240"/></g><g transform="rotate(-18 1380 230)"><ellipse class="iso" cx="1380" cy="230" rx="80" ry="54"/><ellipse class="iso" cx="1380" cy="230" rx="150" ry="104"/><ellipse class="iso" cx="1390" cy="236" rx="230" ry="162"/><ellipse class="iso" cx="1400" cy="244" rx="320" ry="226"/><ellipse class="iso" cx="1412" cy="254" rx="420" ry="300"/></g><text class="pl" x="1350" y="264">L</text><g transform="rotate(12 140 940)"><ellipse class="iso" cx="140" cy="940" rx="90" ry="62"/><ellipse class="iso" cx="140" cy="940" rx="170" ry="120"/><ellipse class="iso" cx="130" cy="946" rx="260" ry="184"/><ellipse class="iso" cx="120" cy="952" rx="360" ry="256"/></g><text class="pl" x="106" y="974">H</text><g transform="translate(1150 760) rotate(36)"><path class="coldl" d="M0 0H520"/><path class="cold" d="M20 0l20-30 20 30zM100 0l20-30 20 30zM180 0l20-30 20 30zM260 0l20-30 20 30zM340 0l20-30 20 30zM420 0l20-30 20 30z"/></g><g transform="translate(1150 760) rotate(-8)"><path class="warml" d="M0 0H-600"/><path class="warm" d="M-30 0a22 22 0 01-44 0zM-130 0a22 22 0 01-44 0zM-230 0a22 22 0 01-44 0zM-330 0a22 22 0 01-44 0zM-430 0a22 22 0 01-44 0zM-530 0a22 22 0 01-44 0z"/></g><path class="barb" d="M640 820l90-40M730 780l-6-30M714 787l-6-30M820 880l90-40M910 840l-6-30M1180 900l90-40M1270 860l-6-30M1254 867l-6-30M1238 874l-6-30"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="top glass" data-glass>
+  <a class="brand" href="#top" aria-label="Cloudbook, back to top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#1d5f9e"/><path d="M8 17h10a3.5 3.5 0 00-.6-7A4.5 4.5 0 009 11a3 3 0 00-1 6z" fill="#fff"/></svg>Cloudbook</a>
+  <a class="btn" data-glass data-glass-press href="#suggest" aria-label="Suggest a term" data-toast="Opens the suggest-a-term form" data-toast-description="An editor replies within a week."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Suggest a term</span></a>
+</header>
+
+<main>
+  <div class="hero">
+    <div>
+      <h1 data-reveal>Weather words, plainly explained</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="60">The terms forecasters use on air, written for people who want to read the map themselves. Every entry links to the words it depends on.</p>
+      <label class="search glass" data-glass data-reveal data-reveal-delay="120"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span class="vh">Search the glossary</span><input id="q" type="search" placeholder="Search terms and definitions" autocomplete="off"><output id="count" aria-live="polite"></output></label>
+      <p class="figs" data-reveal data-reveal-delay="180"><span><strong data-count>26</strong> terms</span><span><strong data-count>48</strong> cross-links</span><span><strong data-count>5</strong> topics</span></p>
+    </div>
+    <figure class="wod glass" data-glass data-tilt="5" data-reveal="scale" data-reveal-delay="100" style="margin:0">
+      <svg viewBox="0 0 400 180" role="img" aria-label="A small weather chart: a cold front with blue triangles catching up with a warm front with red semicircles, joined in a purple occluded front."><rect width="400" height="180" fill="#e9f2fa"/><g fill="none" stroke="#9cb8d4" stroke-width="2"><ellipse cx="120" cy="80" rx="50" ry="34"/><ellipse cx="120" cy="80" rx="95" ry="66"/><ellipse cx="120" cy="80" rx="140" ry="98"/></g><text x="106" y="94" font-family="ui-sans-serif,system-ui,sans-serif" font-weight="800" font-size="38" fill="#1d5f9e">L</text><path d="M150 84l70 6" stroke="#8a4ac8" stroke-width="5"/><path d="M220 90l120 70" stroke="#4a8fd6" stroke-width="5"/><path d="M220 90l140-22" stroke="#e86a4f" stroke-width="5"/><g fill="#4a8fd6"><path d="M246 105l-2-22 20 10zM286 128l-2-22 20 10zM320 148l-2-22 20 10z"/></g><g fill="#e86a4f"><path d="M262 84a12 12 0 0124-4zM312 76a12 12 0 0124-4z"/></g><g fill="#8a4ac8"><path d="M164 86l10-18 10 20zM196 89a10 10 0 0120 2z"/></g></svg>
+      <small>Word of the day</small>
+      <b>Occlusion</b>
+      <p>When a cold front catches the warm front ahead of it and lifts the warm air off the ground.</p>
+    </figure>
+  </div>
+
+  <nav class="az glass" data-glass aria-label="Glossary index">
+    <div class="letters" id="letters"></div>
+    <div class="chips" id="chips" role="group" aria-label="Topic"></div>
+  </nav>
+
+  <div id="list"></div>
+  <div class="empty glass" data-glass id="empty" hidden>
+    <svg class="ic" viewBox="0 0 24 24" style="width:34px;height:34px" aria-hidden="true"><path d="M7 18h10a4 4 0 00-.7-8A5 5 0 007 11a3.5 3.5 0 000 7zM9 21l1-2M13 21l1-2"/></svg>
+    <h2 style="font-size:22px">Nothing under that name</h2>
+    <p class="muted" id="emptyText">Try a shorter word, or clear the topic filter.</p>
+    <button class="btn primary" data-glass data-glass-press type="button" id="clear">Clear search and topic</button>
+  </div>
+</main>
+<div class="peek" id="peek" role="tooltip"></div>
+<button class="btn primary back" data-glass data-glass-press type="button" id="back" hidden>Back</button>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const T = [
+    ['Advection', 'Fronts', 'The sideways movement of heat or moisture by the wind. Warm, damp air advected over cold sea is the classic recipe for coastal fog.', ['Fog', 'Front']],
+    ['Anticyclone', 'Pressure', 'An area of high pressure where air sinks and spreads out. It brings settled weather: clear skies in summer, frost and fog in winter.', ['Subsidence', 'Isobar']],
+    ['Backing', 'Wind', 'A wind that changes direction anticlockwise, say from west to south-west. Often a sign that a depression is approaching.', ['Veering']],
+    ['Beaufort scale', 'Wind', 'A scale of wind force from 0 to 12, judged by what the wind does to the sea and the land rather than by an instrument.', ['Gale', 'Knot']],
+    ['Cold front', 'Fronts', 'The leading edge of colder air pushing under warmer air. It passes quickly, with a band of heavy rain and a sharp drop in temperature.', ['Front', 'Occlusion']],
+    ['Convection', 'Moisture', 'Warm air rising because it is lighter than the air around it. On a sunny afternoon it builds the cumulus clouds that can grow into storms.', ['Cumulonimbus', 'Lapse rate']],
+    ['Cumulonimbus', 'Moisture', 'The tallest cloud, often reaching the top of the lower atmosphere and spreading into an anvil. It brings thunder, hail and sudden gusts.', ['Convection', 'Hail']],
+    ['Depression', 'Pressure', 'An area of low pressure where air rises, usually with fronts wrapped around it. Most of the rain in a mid-latitude winter comes from them.', ['Isobar', 'Front', 'Jet stream']],
+    ['Dew point', 'Moisture', 'The temperature air must cool to before its water vapour condenses. When the air temperature meets the dew point, expect dew or fog.', ['Fog', 'Relative humidity']],
+    ['Fog', 'Moisture', 'Cloud at ground level that cuts visibility below one kilometre. It forms when air cools to its dew point near the surface.', ['Dew point', 'Inversion']],
+    ['Front', 'Fronts', 'The boundary between two air masses of different temperature. On a chart, blue triangles mark a cold front and red semicircles a warm one.', ['Cold front', 'Warm front', 'Occlusion']],
+    ['Gale', 'Wind', 'Force 8 on the Beaufort scale: a mean wind of 34 to 40 knots. Twigs break off trees and walking against it is hard.', ['Beaufort scale', 'Gust']],
+    ['Gust', 'Wind', 'A brief burst of wind, lasting a few seconds, well above the average speed. Forecasts give both because gusts do the damage.', ['Gale']],
+    ['Hail', 'Moisture', 'Balls of ice that grow as they are carried up and down inside a cumulonimbus. Big hail needs a very strong updraught.', ['Cumulonimbus']],
+    ['Inversion', 'Temperature', 'A layer where temperature rises with height instead of falling. It acts as a lid, trapping fog, smoke and pollution underneath.', ['Fog', 'Subsidence']],
+    ['Isobar', 'Pressure', 'A line on a chart joining places with the same air pressure. The closer the isobars, the stronger the wind.', ['Depression', 'Anticyclone']],
+    ['Jet stream', 'Wind', 'A narrow ribbon of very fast wind about ten kilometres up. It steers depressions and decides where the rain goes.', ['Depression']],
+    ['Knot', 'Wind', 'One nautical mile per hour, a little over 1.8 kilometres an hour. Sea and aviation forecasts give wind in knots.', ['Beaufort scale', 'Gale']],
+    ['Lapse rate', 'Temperature', 'How fast temperature falls as you go up, about 6.5 °C per kilometre on average. A steep lapse rate means lively convection.', ['Convection', 'Inversion']],
+    ['Occlusion', 'Fronts', 'What happens when a cold front catches up with the warm front ahead of it and lifts the warm air clear of the ground.', ['Cold front', 'Warm front', 'Front']],
+    ['Relative humidity', 'Moisture', 'How much water vapour the air holds compared with the most it could hold at that temperature, as a percentage.', ['Dew point']],
+    ['Sea breeze', 'Wind', 'A wind blowing from sea to land on a sunny day, as the land warms faster than the water. It can drop the temperature by several degrees.', ['Advection', 'Convection']],
+    ['Subsidence', 'Pressure', 'Air sinking slowly over a wide area, warming as it falls. It clears cloud and builds the inversions that trap winter fog.', ['Anticyclone', 'Inversion']],
+    ['Veering', 'Wind', 'A wind that changes direction clockwise, say from south-west to north-west, as it often does when a cold front passes.', ['Backing']],
+    ['Warm front', 'Fronts', 'The edge of warmer air riding up over colder air. Cloud thickens and lowers for hours ahead of it, then rain sets in steadily.', ['Front', 'Occlusion']],
+    ['Wind chill', 'Temperature', 'How cold the air feels on exposed skin once the wind is taken into account. A 30 km/h wind makes 0 °C feel like −6 °C.', ['Gust']]
+  ]
+  const slug = (s) => 't-' + s.toLowerCase().replace(/\W+/g, '-')
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const TOPICS = ['All', ...new Set(T.map((t) => t[1]))]
+  const byName = Object.fromEntries(T.map((t) => [t[0], t]))
+  let q = '', topic = 'All'
+
+  // 글자 막대: 낱말이 없는 글자는 링크가 아니다
+  const used = new Set(T.map((t) => t[0][0]))
+  $('letters').innerHTML = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map((l) => used.has(l) ? `<a href="#l-${l}" aria-label="Terms starting with ${l}">${l}</a>` : `<span aria-hidden="true">${l}</span>`).join('')
+  $('chips').innerHTML = TOPICS.map((t) => `<button type="button" aria-pressed="${t === topic}">${t}</button>`).join('')
+  $('chips').addEventListener('click', (e) => {
+    const b = e.target.closest('button')
+    if (!b) return
+    topic = b.textContent
+    $('chips').querySelectorAll('button').forEach((o) => o.setAttribute('aria-pressed', o === b))
+    render()
+  })
+
+  function hl(text) {
+    const safe = esc(text)
+    if (!q) return safe
+    return safe.replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), (m) => `<mark>${m}</mark>`)
+  }
+  function render() {
+    const hits = T.filter(([name, tp, def]) => (topic === 'All' || tp === topic) && (!q || (name + ' ' + def).toLowerCase().includes(q.toLowerCase())))
+    const groups = {}
+    hits.forEach((t) => (groups[t[0][0]] ||= []).push(t))
+    $('list').innerHTML = Object.entries(groups).map(([l, ts]) => `<section class="sect" id="l-${l}" aria-labelledby="h-${l}"><h2 id="h-${l}">${l}</h2><div class="terms">${ts.map(([name, tp, def, see]) =>
+      `<article class="term glass" data-glass id="${slug(name)}"><h3><span>${hl(name)}</span><span class="tag">${tp}</span></h3><p>${hl(def)}</p><p class="see">See also ${see.map((s) => `<a href="#${slug(s)}" data-term="${s}">${s}</a>`).join('')}</p></article>`).join('')}</div></section>`).join('')
+    $('empty').hidden = hits.length > 0
+    $('emptyText').textContent = q ? `No term or definition mentions “${q}”${topic !== 'All' ? ' under ' + topic : ''}.` : 'No terms under this topic.'
+    $('count').textContent = q || topic !== 'All' ? `${hits.length} of ${T.length}` : ''
+    $('letters').querySelectorAll('a').forEach((a) => a.classList.toggle('dim', !groups[a.textContent]))
+    spy()
+  }
+  $('q').addEventListener('input', (e) => { q = e.target.value.trim(); render() })
+  $('clear').addEventListener('click', () => { $('q').value = ''; q = ''; $('chips').firstChild.click(); $('q').focus() })
+
+  // 교차 링크: 해당 낱말로 가서 반짝이고, 돌아갈 길을 남긴다
+  const trail = []
+  function go(name, from) {
+    if (!document.getElementById(slug(name))) { $('q').value = ''; q = ''; topic = 'All'; $('chips').querySelectorAll('button').forEach((o, i) => o.setAttribute('aria-pressed', i === 0)); render() }
+    const card = document.getElementById(slug(name))
+    card.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+    card.classList.remove('flash'); card.offsetWidth; card.classList.add('flash')
+    clearTimeout(go.t); go.t = setTimeout(() => card.classList.remove('flash'), 1800)
+    card.querySelector('.see a')?.focus({ preventScroll: true })
+    if (from) trail.push(from)
+    const back = $('back')
+    back.hidden = !trail.length
+    back.textContent = trail.length ? `Back to ${trail.at(-1)}` : ''
+    hidePeek()
+  }
+  $('list').addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-term]')
+    if (!a) return
+    e.preventDefault()
+    go(a.dataset.term, a.closest('.term').querySelector('h3 span').textContent)
+  })
+  $('back').addEventListener('click', () => { const to = trail.pop(); go(to) })
+
+  // 미리보기: 링크 위에 올리거나 초점을 주면 뜻의 첫 문장을 보여 준다
+  const peek = $('peek')
+  function showPeek(a) {
+    const t = byName[a.dataset.term]
+    peek.innerHTML = `<b>${t[0]}</b>${esc(t[2].split('. ')[0])}.`
+    const r = a.getBoundingClientRect(), w = peek.offsetWidth
+    peek.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + scrollX)) + 'px'
+    peek.style.top = r.bottom + scrollY + 8 + 'px'
+    peek.classList.add('on'); a.setAttribute('aria-describedby', 'peek')
+  }
+  function hidePeek() { peek.classList.remove('on'); document.querySelectorAll('[aria-describedby=peek]').forEach((a) => a.removeAttribute('aria-describedby')) }
+  for (const [ev, on] of [['mouseover', true], ['focusin', true], ['mouseout', false], ['focusout', false]]) {
+    $('list').addEventListener(ev, (e) => { const a = e.target.closest('a[data-term]'); if (a) on ? showPeek(a) : hidePeek() })
+  }
+  addEventListener('keydown', (e) => e.key === 'Escape' && hidePeek())
+
+  // 지금 보이는 글자를 막대에 표시한다
+  let queued = false
+  function spy() {
+    queued = false
+    const sects = [...document.querySelectorAll('.sect')]
+    const cur = sects.findLast((s) => s.getBoundingClientRect().top < 200) || sects[0]
+    $('letters').querySelectorAll('a').forEach((a) => a.setAttribute('aria-current', cur && a.textContent === cur.id.slice(2)))
+  }
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy) } }, { passive: true })
+  render()
+</script>
+</body>
+</html>

@@ -1,0 +1,317 @@
+<!-- @meta {"id":"289","slug":"activation-funnel","title":"Activation funnel","category":"Data","summary":"A six-step trial activation funnel in SVG with the drop-off between steps, a customer-segment switch, an overlay of all sign-ups and a step readout.","tags":["funnel","activation","conversion","chart","svg","segmented","switch","table","accessible"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Activation funnel</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1609,#fff4ec);--soft:light-dark(rgb(42 22 9/.72),rgb(255 244 236/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(28 14 8/.44));--panel:light-dark(rgb(255 251 247/.8),rgb(26 14 10/.76));--line:light-dark(rgb(255 255 255/.8),rgb(255 220 200/.16));--rule:light-dark(rgb(42 22 9/.14),rgb(255 244 236/.15));--accent:light-dark(#a8420f,#ffa476);--primary:#a8420f;--bar:light-dark(#d3622c,#f47a3e);--bar-soft:light-dark(rgb(211 98 44/.18),rgb(244 122 62/.2));--ghost:light-dark(#2a1609,#fff4ec);--halo:light-dark(#fffaf5,#1a0e09);--bg:linear-gradient(155deg,light-dark(#fff1e4,#170b06),light-dark(#eaf6f0,#06161a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffcfae,#6a2c0c)}.scene .m2{fill:light-dark(#bfe9db,#0c4a40)}.scene .m3{fill:light-dark(#fbe6a4,#4a3806)}
+  .scene .ray{fill:none;stroke:light-dark(rgb(42 22 9/.16),rgb(255 236 220/.16));stroke-width:1.5}
+  .scene .t1{fill:light-dark(#ffe2cc,#3c1a0b)}.scene .t2{fill:light-dark(#d8f2e8,#0c2f2a)}.scene .t3{fill:light-dark(#fff3d0,#2f2408)}
+  .scene .te{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(255 220 200/.2));stroke-width:2}
+  .scene .vp{fill:light-dark(#d3622c,#f47a3e)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 88%,transparent)}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,64px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+  main>*{min-width:0}
+  .intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 48px;align-items:end}
+  .kicker{font-weight:600;color:var(--accent);margin-bottom:10px}
+  h1{font-size:clamp(34px,6vw,62px);line-height:1;letter-spacing:-.045em;text-wrap:balance;max-width:14ch}
+  .intro .lead{font-size:17px;max-width:50ch;margin-top:14px}
+  .big{text-align:right}
+  .big b{display:block;font-size:clamp(52px,9vw,96px);line-height:.9;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+  .big>span{font-size:14px}
+  .work{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:22px;align-items:start}
+  .work>*{min-width:0}
+  .panel{border-radius:32px;padding:clamp(16px,2.8vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .panel>*{min-width:0}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px}
+  .tools h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  tobi-switch{--switch-on:var(--primary)}
+  .cmp{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;cursor:pointer}
+  .plot{position:relative;border-radius:16px}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot:focus-visible{outline-offset:8px}
+  .plot text{font:600 13px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums;pointer-events:none}
+  .plot text.n{font-weight:400;fill:var(--soft)}
+  .plot text.drop{font-size:12.5px;fill:var(--accent);paint-order:stroke;stroke:var(--halo);stroke-width:4px;stroke-linejoin:round}
+  .plot .bar{fill:var(--bar);cursor:pointer;transition:opacity .25s,width .45s,x .45s}
+  .plot .neck{fill:var(--bar-soft);transition:opacity .25s}
+  .plot .ghost{fill:none;stroke:var(--ghost);stroke-width:1.5;stroke-dasharray:4 4;opacity:.6;transition:opacity .3s}
+  .plot.dim .bar:not(.on){opacity:.55}
+  .plot .hit{fill:transparent;cursor:pointer}
+  .plot .ring{fill:none;stroke:var(--accent);stroke-width:2.5}
+  .plot .pill{fill:var(--primary)}.plot text.worst{fill:#fff;stroke:none}
+  .readout{font-size:14px;min-height:3em}
+  .insp{border-radius:28px;padding:22px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:14px;align-content:start}
+  .insp .step{font-size:13px;font-weight:600;color:var(--soft)}
+  .insp h2{font-size:24px;letter-spacing:-.025em;line-height:1.1}
+  .insp dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;font-size:14.5px}
+  .insp dt{color:var(--soft)}
+  .insp dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .insp blockquote{margin:0;padding:12px 14px;border-left:3px solid var(--accent);border-radius:4px 12px 12px 4px;background:color-mix(in srgb,var(--ink) 5%,transparent);font-size:14px}
+  .insp .nav{display:flex;flex-wrap:wrap;gap:8px}
+  .insp .nav .btn{height:38px;padding:0 16px;font-size:14px}
+  .insp>*{transition:opacity .25s}
+  .insp.swap>*{opacity:.35}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  .tablewrap{position:relative;overflow-x:auto;border-radius:12px;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:520px}
+  th,td{text-align:right;padding:10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child{text-align:left}
+  thead th{font-size:12.5px;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .src{font-size:13px}
+  .next{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:18px}
+  .next>*{min-width:0}
+  .idea{position:relative;border-radius:26px;padding:22px;display:grid;gap:10px;align-content:start;--glass-tint:var(--tint)}
+  .idea::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%);opacity:0;transition:opacity .3s}
+  .idea:hover::after{opacity:1}
+  .idea h3{font-size:17px;letter-spacing:-.01em}
+  .idea .lift{font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1}
+  .idea svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .idea .btn{justify-self:start;height:40px;font-size:14px;padding:0 18px}
+  @media (max-width:920px){.work{grid-template-columns:minmax(0,1fr)}.next{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:640px){tobi-segmented button{padding:8px 12px}.intro{grid-template-columns:minmax(0,1fr)}.big{text-align:left}.plot text{font-size:12px}th,td{padding:9px 7px}}
+  @media (prefers-reduced-motion:reduce){.btn,.plot .bar,.plot .neck,.plot .ghost,.insp>*,summary,tbody tr,.idea::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="220" cy="200" rx="460" ry="320"/><ellipse class="m2" cx="1420" cy="820" rx="460" ry="300"/><ellipse class="m3" cx="1250" cy="140" rx="320" ry="190"/></g><path class="ray" d="M1480 520L-40 -40M1480 520L-40 120M1480 520L-40 280M1480 520L-40 440M1480 520L-40 600M1480 520L-40 760M1480 520L-40 920M1480 520L-40 1080M1480 520L300 1080M1480 520L700 1080M1480 520L700 -40M1480 520L300 -40"/><path class="t1" d="M-40 60L620 250V790L-40 980Z"/><path class="te" d="M-40 60L620 250V790L-40 980"/><path class="t2" d="M700 274L1040 372V668L700 766Z"/><path class="te" d="M700 274L1040 372V668L700 766Z"/><path class="t3" d="M1110 392L1290 444V596L1110 648Z"/><path class="te" d="M1110 392L1290 444V596L1110 648Z"/><circle class="vp" cx="1480" cy="520" r="14"/><circle class="te" cx="1480" cy="520" r="34"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="intro">
+    <div data-reveal>
+      <p class="kicker">Larkspur Boards · trials started in October 2026</p>
+      <h1>Who makes it from sign-up to paid</h1>
+      <p class="lead muted">Six steps every new workspace passes through in its first 30 days. Pick a segment to see where its people stop, and press a step to read what happened there.</p>
+    </div>
+    <div class="big" data-reveal data-reveal-delay="120" aria-live="polite">
+      <b id="n-rate"></b>
+      <span class="muted" id="n-sub">of sign-ups started a paid plan</span>
+    </div>
+  </header>
+  <div class="work">
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="chart-h">
+      <div class="tools">
+        <h2 id="chart-h">Trial to paid, by step</h2>
+        <tobi-segmented id="seg" value="all" aria-label="Customer segment">
+          <button value="all">All</button>
+          <button value="self">Self-serve</button>
+          <button value="sales">Sales</button>
+          <button value="edu">Schools</button>
+        </tobi-segmented>
+      </div>
+      <label class="cmp" id="cmp-l"><tobi-switch id="cmp" aria-labelledby="cmp-l"></tobi-switch>Outline all sign-ups for comparison</label>
+      <div class="plot" id="plot" tabindex="0" role="group" aria-label="Funnel chart. Up and down arrows move between steps, Home and End jump to the first and last.">
+        <svg id="chart" role="img" aria-label="Funnel chart"></svg>
+      </div>
+      <p class="readout muted" id="readout" aria-live="polite">Bar widths are the share of the segment's sign-ups still in the funnel. The number between two bars is how many left at that step.</p>
+      <details>
+        <summary>Show the steps as a table</summary>
+        <div class="tablewrap" tabindex="0" role="region" aria-label="Funnel steps, data table">
+          <table>
+            <caption class="sr" id="cap">Funnel steps</caption>
+            <thead><tr><th scope="col">Step</th><th scope="col">Workspaces</th><th scope="col">Of sign-ups</th><th scope="col">From previous step</th><th scope="col">Left here</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </details>
+      <p class="src muted">Source: Larkspur product events for workspaces created 1 to 31 October 2026, followed for 30 days. Sample data.</p>
+    </section>
+    <aside class="insp glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="i-h" aria-live="polite" id="insp">
+      <p class="step" id="i-step"></p>
+      <h2 id="i-h"></h2>
+      <dl id="i-dl"></dl>
+      <blockquote id="i-q"></blockquote>
+      <div class="nav">
+        <button class="btn" data-glass data-glass-press type="button" id="prev">Previous step</button>
+        <button class="btn" data-glass data-glass-press type="button" id="next">Next step</button>
+      </div>
+    </aside>
+  </div>
+  <section class="next" aria-label="Experiments for the biggest leaks" data-reveal-stagger="90">
+    <article class="idea glass" data-glass data-tilt="4">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg>
+      <h3>Invite during board setup</h3>
+      <p class="muted">Ask for one teammate's email on the second screen, not after the first board is done.</p>
+      <p class="lift" data-count>+6.4 pts</p>
+      <p class="muted">expected on the invite step</p>
+      <button class="btn" data-glass data-glass-press type="button" data-target="2">Show that step</button>
+    </article>
+    <article class="idea glass" data-glass data-tilt="4">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>
+      <h3>Day-two nudge</h3>
+      <p class="muted">A digest of what teammates changed, sent the morning after setup.</p>
+      <p class="lift" data-count>+3.1 pts</p>
+      <p class="muted">expected on the three-day step</p>
+      <button class="btn" data-glass data-glass-press type="button" data-target="4">Show that step</button>
+    </article>
+    <article class="idea glass" data-glass data-tilt="4">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+      <h3>Plan picker in the trial banner</h3>
+      <p class="muted">Show the two plans that fit the team's size instead of the full price table.</p>
+      <p class="lift" data-count>+1.8 pts</p>
+      <p class="muted">expected on the paid step</p>
+      <button class="btn" data-glass data-glass-press type="button" data-target="5">Show that step</button>
+    </article>
+  </section>
+  <p style="display:flex;flex-wrap:wrap;gap:10px" data-reveal>
+    <button class="btn primary" data-glass data-glass-press type="button" id="share">Copy link to this view</button>
+    <button class="btn" data-glass data-glass-press type="button" data-toast="Downloads activation-oct-2026.csv" data-toast-description="Six steps for each of the four segments.">Export CSV</button>
+  </p>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const n = document.createElementNS(NS, name)
+    for (const k in attrs) n.setAttribute(k, attrs[k])
+    if (text !== undefined) n.textContent = text
+    return n
+  }
+  const tag = (name, text) => { const n = document.createElement(name); if (text !== undefined) n.textContent = text; return n }
+  const fmt = (n) => n.toLocaleString('en-US')
+  const pc = (a, b, d = 1) => (a / b * 100).toFixed(d) + '%'
+  const STEPS = [
+    { name: 'Signed up', time: 'Day 0', q: 'Everyone who created a workspace from the sign-up page or an invite link to a new team.' },
+    { name: 'Created a board', time: '4 minutes', q: '"I wasn\'t sure which template matched how we plan, so I closed the tab." Exit survey, agency owner' },
+    { name: 'Invited a teammate', time: '1.2 days', q: '"I wanted to set it up properly before showing anyone." Exit survey, team lead' },
+    { name: 'Added ten cards', time: '2.0 days', q: '"Importing from our spreadsheet took longer than doing it by hand." Support chat, operations manager' },
+    { name: 'Active on 3 days in week 1', time: '6.5 days', q: '"We used it for one sprint and then went back to the group chat." Exit survey, developer' },
+    { name: 'Started a paid plan', time: '24 days', q: '"Fine for us, but the price jump from five to six seats was hard to explain." Sales call notes' },
+  ]
+  const SEGS = {
+    all: { name: 'All sign-ups', n: [12480, 8610, 4960, 3720, 2280, 690] },
+    self: { name: 'Self-serve', n: [9140, 6030, 3150, 2330, 1310, 330] },
+    sales: { name: 'Sales-led', n: [1620, 1390, 1080, 880, 650, 270] },
+    edu: { name: 'Schools', n: [1720, 1190, 730, 510, 320, 90] },
+  }
+  const svg = byId('chart'), plot = byId('plot'), seg = byId('seg'), cmp = byId('cmp')
+  let cur = 0
+  // 큰 숫자는 처음 한 번만 센다
+  let counted = false
+  const figure = (text) => {
+    const s = tag('span', text)
+    if (!counted) s.setAttribute('data-count', '1100')
+    byId('n-rate').replaceChildren(s)
+  }
+  const data = () => SEGS[seg.value].n
+  const leak = (n) => { let w = 1; for (let i = 2; i < n.length; i++) if (1 - n[i] / n[i - 1] > 1 - n[w] / n[w - 1]) w = i; return w }
+  function draw() {
+    const n = data(), base = SEGS.all.n, W = Math.max(280, plot.clientWidth), narrow = W < 520
+    const row = narrow ? 90 : 80, bh = narrow ? 26 : 30, top = 4, H = top + row * STEPS.length - (row - bh - 24)
+    const maxW = W, big = leak(n)
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.style.height = H + 'px'
+    svg.replaceChildren()
+    const g = el('g')
+    svg.append(g)
+    const geo = n.map((v, i) => { const w = Math.max(6, maxW * v / n[0]), y = top + i * row + 22; return { x: (W - w) / 2, y, w } })
+    geo.forEach((b, i) => {
+      if (i) {
+        const a = geo[i - 1]
+        g.append(el('path', { class: 'neck', d: 'M' + a.x + ' ' + (a.y + bh) + 'L' + (a.x + a.w) + ' ' + (a.y + bh) + 'L' + (b.x + b.w) + ' ' + b.y + 'L' + b.x + ' ' + b.y + 'Z' }))
+        const lost = n[i - 1] - n[i], mid = (a.y + bh + b.y) / 2 + 4
+        const t = el('text', { class: 'drop' + (i === big ? ' worst' : ''), x: W / 2, y: mid, 'text-anchor': 'middle' }, '−' + pc(lost, n[i - 1], 0) + ' · ' + fmt(lost) + ' left' + (i === big ? ' · biggest leak' : ''))
+        g.append(t)
+        if (i === big) {
+          // 가장 큰 손실은 알약 모양 바탕으로 표시한다
+          const w = t.getComputedTextLength() + 20
+          t.before(el('rect', { class: 'pill', x: (W - w) / 2, y: mid - 15, width: w, height: 22, rx: 11 }))
+        }
+      }
+    })
+    geo.forEach((b, i) => {
+      g.append(el('rect', { class: 'bar' + (i === cur ? ' on' : ''), x: b.x, y: b.y, width: b.w, height: bh, rx: 6, 'data-i': i }))
+      if (cmp.checked && seg.value !== 'all') {
+        const w = Math.max(6, maxW * base[i] / base[0])
+        g.append(el('rect', { class: 'ghost', x: (W - w) / 2 - 1, y: b.y - 3, width: w + 2, height: bh + 6, rx: 8 }))
+      }
+      g.append(el('text', { x: 0, y: b.y - 8 }, (i + 1) + '. ' + STEPS[i].name))
+      g.append(el('text', { class: 'n', x: W, y: b.y - 8, 'text-anchor': 'end' }, fmt(n[i]) + ' · ' + pc(n[i], n[0], 0)))
+      g.append(el('rect', { class: 'hit', x: 0, y: b.y - 24, width: W, height: bh + 26, 'data-i': i }))
+      if (i === cur) g.append(el('rect', { class: 'ring', x: b.x - 4, y: b.y - 4, width: b.w + 8, height: bh + 8, rx: 9 }))
+    })
+    svg.append(g)
+    plot.classList.add('dim')
+    svg.setAttribute('aria-label', 'Funnel for ' + SEGS[seg.value].name + ': ' + STEPS.map((s, i) => s.name + ' ' + fmt(n[i])).join(', ') + '. The biggest loss is before ' + STEPS[big].name + '. The same numbers are in the table below.')
+  }
+  function inspect(announce) {
+    const n = data(), i = cur, s = STEPS[i], insp = byId('insp')
+    insp.classList.add('swap')
+    requestAnimationFrame(() => requestAnimationFrame(() => insp.classList.remove('swap')))
+    byId('i-step').textContent = 'Step ' + (i + 1) + ' of ' + STEPS.length + ' · ' + SEGS[seg.value].name
+    byId('i-h').textContent = s.name
+    const rows = [['Workspaces', fmt(n[i])], ['Of sign-ups', pc(n[i], n[0])], ['From the step before', i ? pc(n[i], n[i - 1]) : '–'], ['Left at this step', i ? fmt(n[i - 1] - n[i]) : '–'], ['Median time to reach', s.time]]
+    if (seg.value !== 'all') rows.push(['All sign-ups, of total', pc(SEGS.all.n[i], SEGS.all.n[0])])
+    byId('i-dl').replaceChildren(...rows.flatMap(([a, b]) => [tag('dt', a), tag('dd', b)]))
+    byId('i-q').textContent = s.q
+    byId('prev').disabled = i === 0
+    byId('next').disabled = i === STEPS.length - 1
+    if (announce) byId('readout').textContent = s.name + ': ' + fmt(n[i]) + ' workspaces, ' + pc(n[i], n[0]) + ' of ' + SEGS[seg.value].name.toLowerCase() + (i ? ', ' + pc(n[i], n[i - 1]) + ' of the step before.' : '.')
+  }
+  function select(i, announce = true) { cur = Math.max(0, Math.min(STEPS.length - 1, i)); draw(); inspect(announce) }
+  function render() {
+    const n = data()
+    figure(pc(n[5], n[0]))
+    byId('n-sub').textContent = 'of ' + SEGS[seg.value].name.toLowerCase() + ' started a paid plan'
+    byId('cap').textContent = 'Funnel steps, ' + SEGS[seg.value].name
+    byId('rows').replaceChildren(...STEPS.map((s, i) => {
+      const r = tag('tr'), h = tag('th', s.name)
+      h.scope = 'row'
+      r.append(h, tag('td', fmt(n[i])), tag('td', pc(n[i], n[0])), tag('td', i ? pc(n[i], n[i - 1]) : '–'), tag('td', i ? fmt(n[i - 1] - n[i]) : '–'))
+      return r
+    }))
+    select(cur, false)
+  }
+  svg.addEventListener('click', (e) => { const i = e.target.dataset.i; if (i !== undefined) { select(+i); plot.focus({ preventScroll: true }) } })
+  plot.addEventListener('keydown', (e) => {
+    const map = { ArrowUp: cur - 1, ArrowDown: cur + 1, ArrowLeft: cur - 1, ArrowRight: cur + 1, Home: 0, End: STEPS.length - 1 }
+    if (!(e.key in map)) return
+    e.preventDefault()
+    select(map[e.key])
+  })
+  byId('prev').addEventListener('click', () => select(cur - 1))
+  byId('next').addEventListener('click', () => select(cur + 1))
+  for (const b of document.querySelectorAll('[data-target]')) b.addEventListener('click', () => {
+    select(+b.dataset.target)
+    plot.scrollIntoView({ block: 'center' })
+    plot.focus({ preventScroll: true })
+  })
+  seg.addEventListener('change', () => { render(); byId('readout').textContent = SEGS[seg.value].name + ': ' + fmt(data()[0]) + ' sign-ups, ' + pc(data()[5], data()[0]) + ' paid by day 30.' })
+  cmp.addEventListener('change', () => {
+    draw()
+    byId('readout').textContent = cmp.checked ? (seg.value === 'all' ? 'Pick a segment to compare it with the dashed outline of all sign-ups.' : 'Dashed outlines show all sign-ups at each step.') : 'Comparison outline hidden.'
+  })
+  byId('share').addEventListener('click', () => TobiGlass.toast('Link copied', { type: 'success', description: SEGS[seg.value].name + ', step ' + (cur + 1) + ': ' + STEPS[cur].name + '.' }))
+  new ResizeObserver(() => draw()).observe(plot)
+  render()
+  setTimeout(() => { counted = true })
+</script>
+</body>
+</html>

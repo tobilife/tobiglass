@@ -1,0 +1,313 @@
+<!-- @meta {"id": "263", "slug": "coupon-stacking", "title": "Coupon wallet with stacking rules", "category": "Commerce", "summary": "A coupon wallet beside a bag: apply codes, see expiry and minimum spend, and watch stacking rules swap or block codes, with a best-combination button.", "tags": ["coupons", "stacking", "discount", "wallet", "bag", "rules"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coupon wallet with stacking rules</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#22101c,#fbf2f8);--soft:light-dark(rgb(34 16 28/.7),rgb(251 242 248/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#a3166a,#ff8ccc);--fill:light-dark(#ad1c73,#b0236f);--teal:light-dark(#0f6e68,#6fe0d4);--warn:light-dark(#a3470b,#ffb27a);--err:light-dark(#b42318,#ff9d8f);--rule:light-dark(rgb(34 16 28/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--paper:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.09));--bg:linear-gradient(160deg,light-dark(#fbeef5,#1b0715),light-dark(#e6f4f2,#051514))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f8c0dc,#5e0f42)}.scene .m2{fill:light-dark(#b8e6df,#0b4a45)}.scene .m3{fill:light-dark(#fde2c4,#4a2810)}
+  .scene .edge{stroke-width:2;stroke:light-dark(rgb(163 22 106/.3),rgb(255 140 204/.25))}
+  .scene .t1{fill:light-dark(#fbd3e6,#4a0f36)}.scene .t2{fill:light-dark(#c9ece6,#0d3d39)}.scene .t3{fill:light-dark(#fde6cc,#3d2410)}
+  .scene .pf{fill:none;stroke:light-dark(rgb(34 16 28/.28),rgb(255 255 255/.22));stroke-width:2;stroke-dasharray:3 8;stroke-linecap:round}
+  .scene .hole{fill:light-dark(#fbeef5,#1b0715)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn{white-space:nowrap;transition:opacity .2s ease}
+  button,input{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .top{width:min(1140px,calc(100% - 28px));margin:18px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:750;font-size:18px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:24px;height:24px;color:var(--accent)}
+  .top a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease}
+  .top a.link:hover{opacity:1}
+  @media (max-width:640px){.top a.link{display:none}}
+  main{width:min(1140px,calc(100% - 28px));margin:0 auto;padding:36px 0 90px}
+  .hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:16px 40px;margin-bottom:22px}
+  h1{font-size:clamp(32px,5vw,56px);line-height:1;letter-spacing:-.04em;max-width:15ch;text-wrap:balance}
+  .hero p{max-width:46ch;margin-top:10px}
+  .saved{display:grid;gap:2px;text-align:right}
+  .saved b{font-size:40px;letter-spacing:-.04em;line-height:1;color:var(--teal)}
+  .saved span{font-size:13.5px}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:18px;align-items:start}
+  .wallet{padding:22px;border-radius:32px;display:grid;gap:16px}
+  .wbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
+  .wbar h2{font-size:20px;letter-spacing:-.02em}
+  tobi-segmented{--segmented-bg:light-dark(rgb(34 16 28/.08),rgb(255 255 255/.1));max-width:100%}
+  .add{display:flex;gap:8px;flex-wrap:wrap}
+  .add input{flex:1 1 180px;min-width:0;height:46px;border:0;border-radius:999px;padding:0 18px;font:inherit;text-transform:uppercase;letter-spacing:.06em;color:inherit;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s ease}
+  .add input::placeholder{text-transform:none;letter-spacing:0;color:var(--soft)}
+  .add input:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .add input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--err)}
+  .msg{font-size:13px;font-weight:600;min-height:1em}
+  .msg:empty{display:none}
+  .msg.bad{color:var(--err)}.msg.good{color:var(--teal)}
+  .tickets{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .tk{position:relative;display:grid;grid-template-columns:86px minmax(0,1fr);border-radius:18px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule);-webkit-mask:radial-gradient(circle at 86px 0,#0000 9px,#000 9.5px) top/100% 51% no-repeat,radial-gradient(circle at 86px 100%,#0000 9px,#000 9.5px) bottom/100% 51% no-repeat;mask:radial-gradient(circle at 86px 0,#0000 9px,#000 9.5px) top/100% 51% no-repeat,radial-gradient(circle at 86px 100%,#0000 9px,#000 9.5px) bottom/100% 51% no-repeat;transition:background-color .25s ease,box-shadow .25s ease,opacity .25s ease;animation:in .35s ease}
+  @keyframes in{from{opacity:0}}
+  .tk.on{box-shadow:inset 0 0 0 2px var(--teal);background:light-dark(rgb(235 250 247/.85),rgb(111 224 212/.12))}
+  .tk.dead{opacity:.55}
+  .val{display:grid;place-items:center;text-align:center;padding:14px 6px;border-right:2px dashed var(--rule);font-weight:800;font-size:24px;letter-spacing:-.03em;line-height:1;color:var(--accent)}
+  .val small{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;margin-top:4px;color:var(--soft)}
+  .body{padding:12px 14px;display:grid;gap:6px;min-width:0}
+  .body code{font:700 13px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
+  .body p{font-size:13px;line-height:1.35}
+  .exp{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600}
+  .exp.soon{color:var(--warn)}
+  .why{font-size:12px;font-weight:600;color:var(--warn)}
+  .body .btn{height:34px;padding:0 13px;font-size:13px;justify-self:start}
+  .body .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--teal) 85%,transparent)}
+  .side{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;position:sticky;top:16px}
+  .bag{padding:22px;border-radius:30px;display:grid;gap:14px}
+  .bag h2{font-size:18px;letter-spacing:-.02em}
+  .lines{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .ln{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:center;font-size:14px;transition:opacity .25s ease}
+  .ln small{display:block;font-size:12px;color:var(--soft)}
+  .ln s{color:var(--soft);font-size:12px;margin-right:4px}
+  .rm{appearance:none;border:0;background:none;color:var(--soft);width:34px;height:34px;border-radius:999px;cursor:pointer;display:grid;place-items:center;transition:background-color .2s ease,color .2s ease}
+  .rm:hover{color:var(--ink);background:light-dark(rgb(34 16 28/.08),rgb(255 255 255/.1))}
+  .applied{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{display:inline-flex;align-items:center;gap:4px;height:32px;padding:0 4px 0 12px;border-radius:999px;font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.06em;background:light-dark(rgb(15 110 104/.12),rgb(111 224 212/.14));color:var(--teal)}
+  .chip .rm{width:26px;height:26px;color:inherit}
+  dl{margin:0;display:grid;gap:7px;font-size:14px;padding-top:12px;border-top:1px solid var(--rule)}
+  dl div{display:flex;justify-content:space-between;gap:12px}
+  dt{color:var(--soft)}dd{margin:0;font-weight:600}
+  dd.save{color:var(--teal)}
+  dl .grand{padding-top:10px;margin-top:4px;border-top:1px solid var(--rule);align-items:baseline}
+  .grand dt{color:var(--ink);font-weight:650}.grand dd{font-size:26px;letter-spacing:-.03em}
+  .bag .btn{width:100%}
+  .rules{position:relative;padding:20px 22px;border-radius:26px;display:grid;gap:10px}
+  .rules::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .rules h2{font-size:16px}
+  .rules ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:13.5px}
+  .rules li{display:flex;gap:9px;align-items:flex-start;transition:color .25s ease}
+  .rules li svg{margin-top:2px;color:var(--soft);transition:color .25s ease}
+  .rules li.hit{color:var(--ink);font-weight:600}.rules li.hit svg{color:var(--teal)}
+  .flash{animation:flash .5s ease}
+  @keyframes flash{30%{opacity:.4}}
+  @media (max-width:980px){.cols{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+  @media (max-width:640px){.tickets{grid-template-columns:minmax(0,1fr)}.wallet,.bag{padding:16px;border-radius:26px}.saved{text-align:left}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.brand,.top a.link,.add input,.tk,.ln,.rm,.rules li,.rules li svg{transition:none}.tk,.flash{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1360" cy="200" rx="420" ry="280"/><ellipse class="m2" cx="220" cy="840" rx="440" ry="280"/><ellipse class="m3" cx="880" cy="1000" rx="520" ry="200"/></g><g transform="translate(40 260) rotate(-14 1380 300)"><rect class="t1 edge" x="1180" y="200" width="420" height="190" rx="22"/><path class="pf" d="M1300 210v170"/><circle class="hole" cx="1300" cy="200" r="16"/><circle class="hole" cx="1300" cy="390" r="16"/></g><g transform="rotate(10 1300 760)"><rect class="t2 edge" x="1120" y="660" width="380" height="170" rx="22"/><path class="pf" d="M1230 670v150"/><circle class="hole" cx="1230" cy="660" r="15"/><circle class="hole" cx="1230" cy="830" r="15"/></g><g transform="rotate(-8 240 760)"><rect class="t3 edge" x="20" y="680" width="400" height="170" rx="22"/><path class="pf" d="M140 690v150"/><circle class="hole" cx="140" cy="680" r="15"/><circle class="hole" cx="140" cy="850" r="15"/></g><g transform="rotate(16 700 960)"><rect class="t1 edge" x="560" y="900" width="340" height="150" rx="20"/><path class="pf" d="M660 910v130"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="top" data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M15 3l6 6-11 11H4v-6zM12.5 5.5l6 6"/></svg>Inkwell &amp; Ash</a>
+  <a class="link" href="#wallet">Coupons</a>
+  <a class="link" href="#bag">Bag</a>
+  <a class="link" href="#help" data-toast="Opens the coupon help page" data-toast-description="How codes, expiry dates and stacking work.">Help</a>
+</header>
+<main>
+  <div class="hero">
+    <div data-reveal>
+      <h1>Your coupons, and how they stack.</h1>
+      <p class="muted">Apply codes straight to the bag. One percentage code per order, one money-off code, and free delivery goes with anything.</p>
+    </div>
+    <p class="saved" data-reveal data-reveal-delay="80"><b class="num" data-count>$84</b><span class="muted">saved with codes this year</span></p>
+  </div>
+  <div class="cols">
+    <section class="wallet glass" data-glass data-reveal id="wallet" aria-labelledby="w-h">
+      <div class="wbar">
+        <h2 id="w-h">Wallet</h2>
+        <tobi-segmented id="view" value="live" aria-label="Show coupons"><button value="live" id="v-live">Usable</button><button value="dead" id="v-dead">Expired</button></tobi-segmented>
+      </div>
+      <form class="add" id="add" novalidate>
+        <input id="code" aria-label="Add a code" placeholder="Got a code? Try STUDENT10" autocomplete="off" aria-describedby="msg">
+        <button class="btn" data-glass data-glass-press type="submit">Add to wallet</button>
+      </form>
+      <p class="msg" id="msg" aria-live="polite"></p>
+      <ul class="tickets" id="tickets"></ul>
+    </section>
+    <div class="side">
+      <section class="bag glass" data-glass data-reveal data-reveal-delay="80" id="bag" aria-labelledby="b-h">
+        <h2 id="b-h">Bag</h2>
+        <ul class="lines" id="lines"></ul>
+        <div class="applied" id="applied" aria-label="Applied codes"></div>
+        <dl class="num" aria-live="polite">
+          <div><dt>Items</dt><dd id="sub">$0.00</dd></div>
+          <div id="r-pct" hidden><dt id="l-pct">Percentage code</dt><dd class="save" id="pct"></dd></div>
+          <div id="r-fix" hidden><dt id="l-fix">Money-off code</dt><dd class="save" id="fix"></dd></div>
+          <div><dt>Delivery</dt><dd id="ship">$4.95</dd></div>
+          <div id="r-gift" hidden><dt>Gift</dt><dd class="save">Canvas tote</dd></div>
+          <div class="grand"><dt>Total</dt><dd id="total">$0.00</dd></div>
+        </dl>
+        <button class="btn" data-glass data-glass-press type="button" id="best">Find the best combination</button>
+        <button class="btn primary" data-glass data-glass-press type="button" id="pay" data-toast="Opens checkout" data-toast-description="Your codes travel with the bag.">Checkout</button>
+      </section>
+      <aside class="rules glass" data-glass data-tilt="4" data-reveal data-reveal-delay="140" aria-labelledby="r-h">
+        <h2 id="r-h">Stacking rules</h2>
+        <ul id="rules">
+          <li data-r="pct"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One percentage code per order</li>
+          <li data-r="fix"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One money-off code per order</li>
+          <li data-r="sale"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Some codes skip items already on sale</li>
+          <li data-r="ship"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Free delivery and gifts stack with anything</li>
+        </ul>
+      </aside>
+    </div>
+  </div>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const money = (n) => '$' + n.toFixed(2)
+  const items = [
+    { name: 'Fountain pen, smoke', note: 'Pens & ink', price: 48, pens: true },
+    { name: 'Iron gall ink, 50 ml', note: 'Pens & ink', price: 16, pens: true },
+    { name: 'Dot grid notebook A5, set of 3', note: 'Paper · on sale', price: 18, was: 24, sale: true },
+    { name: 'Brass desk ruler', note: 'Desk', price: 22 },
+  ]
+  // kind: pct(퍼센트, 하나만), fix(금액, 하나만), ship, gift(함께 쓸 수 있음)
+  const coupons = [
+    { code: 'WELCOME15', kind: 'pct', value: 15, title: '15% off your order', min: 40, days: 12 },
+    { code: 'WINTER20', kind: 'pct', value: 20, title: '20% off full-price items', min: 0, days: 5, fullOnly: true },
+    { code: 'INK10', kind: 'fix', value: 10, title: '$10 off pens and ink', min: 30, days: 2, pensOnly: true },
+    { code: 'FREESHIP', kind: 'ship', title: 'Free tracked delivery', min: 0, days: 30 },
+    { code: 'TOTE', kind: 'gift', title: 'Free canvas tote over $60', min: 60, days: 21 },
+    { code: 'BDAY5', kind: 'fix', value: 5, title: '$5 birthday treat', min: 0, days: -3 },
+    { code: 'AUTUMN25', kind: 'pct', value: 25, title: '25% off paper', min: 0, days: -40 },
+  ]
+  const EXTRA = { STUDENT10: { code: 'STUDENT10', kind: 'pct', value: 10, title: '10% off, student discount', min: 0, days: 365 } }
+  let applied = new Set(['FREESHIP'])
+  const find = (code) => coupons.find((c) => c.code === code)
+  const subtotal = () => items.reduce((s, it) => s + it.price, 0)
+  const pctSave = (c) => c.value / 100 * items.filter((it) => !(c.fullOnly && it.sale)).reduce((s, it) => s + it.price, 0)
+  const fixSave = (c) => (c.pensOnly ? Math.min(c.value, items.filter((it) => it.pens).reduce((s, it) => s + it.price, 0)) : c.value)
+  const blocker = (c) => {
+    if (c.days < 0) return 'Expired ' + -c.days + ' days ago'
+    if (subtotal() < c.min) return 'Spend ' + money(c.min - subtotal()) + ' more to use it'
+    if (c.pensOnly && !items.some((it) => it.pens)) return 'Needs a pen or ink in the bag'
+    if (c.fullOnly && !items.some((it) => !it.sale)) return 'Everything in the bag is on sale'
+    return ''
+  }
+  const clash = (c) => (c.kind === 'pct' || c.kind === 'fix') ? [...applied].map(find).find((o) => o.kind === c.kind && o.code !== c.code) : null
+  const saving = (c) => (c.kind === 'pct' ? pctSave(c) : c.kind === 'fix' ? fixSave(c) : c.kind === 'ship' ? 4.95 : 0)
+  const apply = (code, quiet) => {
+    const c = find(code), other = clash(c)
+    if (other) applied.delete(other.code)
+    applied.add(code)
+    render()
+    if (quiet) return
+    if (other) TobiGlass.toast(code + ' replaced ' + other.code, { description: 'Only one ' + (c.kind === 'pct' ? 'percentage' : 'money-off') + ' code per order. This one saves ' + money(saving(c)) + ' against ' + money(saving(other)) + '.', action: { label: 'Undo', onClick: () => { applied.delete(code); applied.add(other.code); render() } } })
+    else TobiGlass.toast(code + ' applied', { description: c.title + '.', type: 'success' })
+  }
+  const remove = (code) => { applied.delete(code); render() }
+  const ticket = (c) => {
+    const li = document.createElement('li'), why = blocker(c), on = applied.has(c.code), other = !on && !why && clash(c)
+    li.className = 'tk' + (on ? ' on' : '') + (c.days < 0 ? ' dead' : '')
+    const big = c.kind === 'pct' ? c.value + '%' : c.kind === 'fix' ? '$' + c.value : c.kind === 'ship' ? 'Free' : 'Gift'
+    const sub = c.kind === 'pct' ? 'OFF' : c.kind === 'fix' ? 'OFF' : c.kind === 'ship' ? 'DELIVERY' : 'TOTE'
+    li.innerHTML = '<div class="val num"><span></span><small></small></div><div class="body"><code></code><p></p><span class="exp"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span></span></span><span class="why" hidden></span><button class="btn" data-glass data-glass-press type="button"></button></div>'
+    li.querySelector('.val span').textContent = big
+    li.querySelector('.val small').textContent = sub
+    li.querySelector('code').textContent = c.code
+    li.querySelector('p').textContent = c.title + (c.min ? ', min spend $' + c.min : '')
+    const exp = li.querySelector('.exp')
+    exp.lastChild.textContent = c.days < 0 ? 'Ended ' + -c.days + ' days ago' : c.days <= 3 ? 'Ends in ' + c.days + (c.days === 1 ? ' day' : ' days') : 'Valid for ' + c.days + ' days'
+    exp.classList.toggle('soon', c.days >= 0 && c.days <= 3)
+    const w = li.querySelector('.why'), b = li.querySelector('button')
+    if (why && c.days >= 0) { w.hidden = false; w.textContent = why }
+    if (other) { w.hidden = false; w.textContent = 'Would replace ' + other.code }
+    b.setAttribute('aria-pressed', String(on))
+    b.textContent = on ? 'Applied' : other ? 'Use instead' : 'Apply'
+    b.setAttribute('aria-label', (on ? 'Remove ' : 'Apply ') + c.code)
+    if (c.days < 0) { b.textContent = 'Expired'; b.disabled = true; b.removeAttribute('aria-pressed') }
+    else if (why) { b.setAttribute('aria-disabled', 'true') }
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-disabled') === 'true') return TobiGlass.toast(c.code + ' cannot be used yet', { description: why, type: 'warning' })
+      on ? remove(c.code) : apply(c.code)
+    })
+    return li
+  }
+  const render = () => {
+    for (const code of [...applied]) if (blocker(find(code))) applied.delete(code)
+    const live = coupons.filter((c) => c.days >= 0), dead = coupons.filter((c) => c.days < 0)
+    $('v-live').textContent = 'Usable (' + live.length + ')'
+    $('v-dead').textContent = 'Expired (' + dead.length + ')'
+    const list = $('view').value === 'dead' ? dead : live.sort((a, b) => a.days - b.days)
+    $('tickets').replaceChildren(...list.map(ticket))
+    $('lines').replaceChildren(...items.map((it, i) => {
+      const li = document.createElement('li'), name = document.createElement('span'), small = document.createElement('small'), price = document.createElement('span'), rm = document.createElement('button')
+      li.className = 'ln'
+      name.textContent = it.name; small.textContent = it.note; name.append(small)
+      price.className = 'num'
+      if (it.was) { const s = document.createElement('s'); s.textContent = '$' + it.was; price.append(s) }
+      price.append('$' + it.price)
+      rm.type = 'button'; rm.className = 'rm'; rm.setAttribute('aria-label', 'Remove ' + it.name)
+      rm.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+      rm.addEventListener('click', () => {
+        const [gone] = items.splice(i, 1), before = new Set(applied)
+        render()
+        const lost = [...before].filter((c) => !applied.has(c))
+        TobiGlass.toast('Removed ' + gone.name, { description: lost.length ? lost.join(', ') + ' no longer applies.' : 'Codes still apply.', type: lost.length ? 'warning' : undefined, action: { label: 'Undo', onClick: () => { items.splice(i, 0, gone); for (const c of before) applied.add(c); render() } } })
+      })
+      li.append(name, price, rm)
+      return li
+    }))
+    $('applied').replaceChildren(...[...applied].map((code) => {
+      const chip = document.createElement('span'), rm = document.createElement('button')
+      chip.className = 'chip'; chip.textContent = code
+      rm.type = 'button'; rm.className = 'rm'; rm.setAttribute('aria-label', 'Remove code ' + code)
+      rm.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17"/></svg>'
+      rm.addEventListener('click', () => remove(code))
+      chip.append(rm)
+      return chip
+    }))
+    const codes = [...applied].map(find), p = codes.find((c) => c.kind === 'pct'), f = codes.find((c) => c.kind === 'fix')
+    const sub = subtotal(), ps = p ? pctSave(p) : 0, fs = f ? Math.min(fixSave(f), sub - ps) : 0, ship = !items.length || codes.some((c) => c.kind === 'ship') ? 0 : 4.95
+    $('sub').textContent = money(sub)
+    $('r-pct').hidden = !p; if (p) { $('l-pct').textContent = p.code; $('pct').textContent = '−' + money(ps) }
+    $('r-fix').hidden = !f; if (f) { $('l-fix').textContent = f.code; $('fix').textContent = '−' + money(fs) }
+    $('ship').textContent = ship ? money(ship) : 'Free'
+    $('r-gift').hidden = !codes.some((c) => c.kind === 'gift')
+    $('total').textContent = money(Math.max(0, sub - ps - fs + ship))
+    for (const li of $('rules').children) {
+      const r = li.dataset.r
+      li.classList.toggle('hit', r === 'pct' ? !!p : r === 'fix' ? !!f : r === 'sale' ? !!(p?.fullOnly && items.some((it) => it.sale)) : codes.some((c) => c.kind === 'ship' || c.kind === 'gift'))
+    }
+  }
+  $('view').addEventListener('change', render)
+  $('add').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const input = $('code'), code = input.value.trim().toUpperCase(), msg = $('msg')
+    const bad = (t) => { input.setAttribute('aria-invalid', 'true'); msg.className = 'msg bad'; msg.textContent = t; input.focus() }
+    if (!code) return bad('Type a code first.')
+    if (find(code)) return bad(code + ' is already in your wallet.')
+    if (!EXTRA[code]) return bad('We do not recognise ' + code + '. Codes are letters and numbers, like STUDENT10.')
+    input.removeAttribute('aria-invalid'); input.value = ''
+    coupons.push(EXTRA[code])
+    msg.className = 'msg good'; msg.textContent = code + ' added: ' + EXTRA[code].title + '.'
+    $('view').value = 'live'
+    render()
+  })
+  $('best').addEventListener('click', () => {
+    const before = money(Math.max(0, Number($('total').textContent.slice(1))))
+    const usable = coupons.filter((c) => !blocker(c))
+    const top = (kind) => usable.filter((c) => c.kind === kind).sort((a, b) => saving(b) - saving(a))[0]
+    applied = new Set(['pct', 'fix', 'ship', 'gift'].map(top).filter(Boolean).map((c) => c.code))
+    render()
+    $('total').classList.remove('flash'); void $('total').offsetWidth; $('total').classList.add('flash')
+    TobiGlass.toast('Best combination applied', { description: [...applied].join(' + ') + '. Total ' + before + ' → ' + $('total').textContent + '.', type: 'success' })
+  })
+  render()
+</script>
+</body>
+</html>
