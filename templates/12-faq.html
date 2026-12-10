@@ -1,0 +1,76 @@
+<!-- @meta {"id": "12", "slug": "faq", "title": "FAQ accordion", "category": "Marketing", "summary": "Frequently asked questions as native details and summary elements, each on its own glass panel, beside a contact card.", "tags": ["faq", "accordion", "details", "help"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FAQ accordion</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.46),rgb(4 12 34/.34));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.14));--accent:light-dark(#0b5bd3,#7db7ff);--bg:linear-gradient(160deg,light-dark(#e7f3ff,#04101f),light-dark(#eaeaff,#0a0a2a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b5d8ff,#123a8a)}.scene .m2{fill:light-dark(#c9c4ff,#35208f)}.scene .m3{fill:light-dark(#b4f0ea,#0a5a66)}
+  .scene .sun{fill:light-dark(#ffffff,#8ea6e6)}.scene .halo{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(200 220 255/.28));stroke-width:2}
+  .scene .w1{fill:light-dark(#cfe6ff,#0f2f6e)}.scene .w2{fill:light-dark(#a9d2ff,#0c3f8f)}.scene .w3{fill:light-dark(#8fc4fb,#0b55ad)}.scene .w4{fill:light-dark(#a7e3ee,#0a6f8c)}.scene .w5{fill:light-dark(#c8f1f0,#063a52)}
+  .scene .foam{fill:none;stroke:light-dark(rgb(255 255 255/.85),rgb(190 225 255/.3));stroke-width:3;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:600 15px/1 inherit;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  button.btn{font-family:inherit;font-size:15px;font-weight:600}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .btn.primary{--glass-tint:color-mix(in srgb,light-dark(#0b5bd3,#1668e3) 86%,transparent)}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:88px 0 96px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:start}
+  .intro{position:sticky;top:40px;display:grid;gap:18px}
+  h1{font-size:clamp(34px,5vw,56px);line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
+  .lead{font-size:17px;max-width:38ch;text-wrap:pretty}
+  .help{margin-top:14px;padding:24px;border-radius:28px;display:grid;gap:8px;justify-items:start}
+  .help h2{font-size:18px;letter-spacing:-.015em}
+  .help .btn{margin-top:10px}
+  .list{display:grid;gap:12px}
+  details{border-radius:24px;--glass-blur:10}
+  summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:20px 22px 20px 26px;font-size:17px;font-weight:600;letter-spacing:-.01em;border-radius:24px}
+  summary::-webkit-details-marker{display:none}
+  summary .ic{width:34px;height:34px;padding:7px;border-radius:50%;color:var(--accent);background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.1));transition:transform .2s}
+  details[open] summary .ic{transform:rotate(45deg)}
+  details p{padding:0 70px 24px 26px;color:var(--soft);font-size:16px;line-height:1.6;text-wrap:pretty}
+  @media (prefers-reduced-motion:reduce){summary .ic{transition:none}}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:32px;padding:56px 0 64px}.intro{position:static}}
+  @media (max-width:520px){summary{padding:18px 16px 18px 20px;font-size:16px}details p{padding:0 20px 22px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="1320" cy="260" rx="440" ry="300"/><ellipse class="m3" cx="800" cy="900" rx="620" ry="220"/></g><circle class="halo" cx="1180" cy="250" r="230"/><circle class="halo" cx="1180" cy="250" r="170"/><circle class="sun" cx="1180" cy="250" r="110"/><path class="w1" d="M-40 430Q90 396 220 430Q350 464 480 430Q610 396 740 430Q870 464 1000 430Q1130 396 1260 430Q1390 464 1520 430Q1650 396 1780 430V1040H-40z"/><path class="w2" d="M-40 540Q130 498 180 540Q350 582 400 540Q570 498 620 540Q790 582 840 540Q1010 498 1060 540Q1230 582 1280 540Q1450 498 1500 540Q1670 582 1720 540V1040H-40z"/><path class="w3" d="M-40 660Q15 622 150 660Q205 698 340 660Q395 622 530 660Q585 698 720 660Q775 622 910 660Q965 698 1100 660Q1155 622 1290 660Q1345 698 1480 660Q1535 622 1670 660V1040H-40z"/><path class="w4" d="M-40 780Q165 734 190 780Q395 826 420 780Q625 734 650 780Q855 826 880 780Q1085 734 1110 780Q1315 826 1340 780Q1545 734 1570 780Q1775 826 1800 780V1040H-40z"/><path class="w5" d="M-40 900Q65 870 130 900Q235 930 300 900Q405 870 470 900Q575 930 640 900Q745 870 810 900Q915 930 980 900Q1085 870 1150 900Q1255 930 1320 900Q1425 870 1490 900Q1595 930 1660 900V1040H-40z"/><path class="foam" d="M120 600q60-26 120 0M520 500q70-30 140 0M980 620q60-26 120 0M1360 520q70-30 140 0M300 850q70-28 140 0M1100 860q60-24 120 0M760 730q50-22 100 0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="intro">
+    <span class="eyebrow">Help centre</span>
+    <h1>Questions, answered plainly.</h1>
+    <p class="lead muted">Everything people ask before moving their mail to Pebblepost. If yours is missing, a person will reply within a working day.</p>
+    <aside class="help glass" data-glass aria-labelledby="help-h">
+      <h2 id="help-h">Still unsure?</h2>
+      <p class="muted">Talk to someone on the support team, Monday to Friday, 8:00 to 18:00 UTC.</p>
+      <a class="btn primary" data-glass data-glass-press href="#contact"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4z"/></svg>Ask a question</a>
+    </aside>
+  </div>
+  <div class="list">
+    <details class="glass" data-glass name="faq" open><summary>Can I keep my current address?<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></summary><p>Yes. Point your domain at Pebblepost and mail starts arriving within the hour. Your address, aliases and folders stay exactly as they are, and nothing is deleted from your old provider until you say so.</p></details>
+    <details class="glass" data-glass name="faq"><summary>How long does moving my old mail take?<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></summary><p>A mailbox of 20,000 messages usually copies across in under an hour. You can read and send from Pebblepost while the import runs in the background.</p></details>
+    <details class="glass" data-glass name="faq"><summary>What happens when I reach my storage limit?<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></summary><p>We email you at 80% and again at 95%. New mail keeps arriving for 30 days after the limit, so nothing bounces while you decide whether to tidy up or add space.</p></details>
+    <details class="glass" data-glass name="faq"><summary>Do you read or scan my messages?<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></summary><p>No. Mail is checked for spam and viruses by automated filters on our own servers, and that is all. We do not build advertising profiles, and we do not sell data.</p></details>
+    <details class="glass" data-glass name="faq"><summary>Can I share an inbox with my team?<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></summary><p>Team plans include shared addresses such as hello@ or billing@. Each message shows who is replying, so two people never answer the same customer.</p></details>
+    <details class="glass" data-glass name="faq"><summary>How do I cancel?<svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></summary><p>Settings, then Plan, then Cancel. You keep access until the end of the paid period and can export everything as standard mailbox files at any time.</p></details>
+  </div>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+
+</body>
+</html>

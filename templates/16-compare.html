@@ -1,0 +1,107 @@
+<!-- @meta {"id": "16", "slug": "compare", "title": "Comparison table", "category": "Marketing", "summary": "An us-versus-them feature table with a highlighted column, which scrolls sideways inside its glass panel on phones.", "tags": ["comparison", "table", "versus", "features"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comparison table</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(16 10 20/.42));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.14));--accent:light-dark(#d6336c,#ff8fab);--bg:linear-gradient(160deg,light-dark(#fff1ea,#170b0b),light-dark(#eef0fb,#0a0d1e))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc4b0,#7a1f1a)}.scene .m2{fill:light-dark(#c3ccff,#1c2a8a)}.scene .m3{fill:light-dark(#ffe2a6,#6b4608)}
+  .scene polygon{stroke:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.08));stroke-width:1.5;stroke-linejoin:round}
+  .scene .t1{fill:light-dark(#ffab9a,#c2342a)}.scene .t2{fill:light-dark(#ffcf8a,#c9820c)}.scene .t3{fill:light-dark(#ff9fc0,#a81b5c)}.scene .t4{fill:light-dark(#aab8ff,#2a3fc2)}.scene .t5{fill:light-dark(#c9d2ff,#17206e)}.scene .t6{fill:light-dark(#ffe1d6,#4a1420)}.scene .t7{fill:light-dark(#8fd3ff,#0f6aa8)}
+  .scene .cut{fill:none;stroke:light-dark(rgb(11 16 32/.3),rgb(255 255 255/.3));stroke-width:1.5;stroke-dasharray:2 10;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:600 15px/1 inherit;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  button.btn{font-family:inherit;font-size:15px;font-weight:600}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .btn.primary{--glass-tint:color-mix(in srgb,light-dark(#c2255c,#d6336c) 86%,transparent)}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:80px 0 96px}
+  header{display:grid;gap:16px;margin-bottom:36px;max-width:680px}
+  h1{font-size:clamp(34px,5.6vw,60px);line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
+  .lead{font-size:clamp(16px,1.8vw,18px);max-width:56ch;text-wrap:pretty}
+  .panel{border-radius:32px;padding:10px;--glass-blur:12}
+  .scroll{position:relative;overflow-x:auto;border-radius:24px;overscroll-behavior-x:contain}
+  table{width:100%;min-width:720px;border-collapse:separate;border-spacing:0;font-size:15px}
+  th,td{padding:16px 18px;text-align:left;vertical-align:top;border-top:1px solid var(--rule)}
+  thead th{border-top:0;vertical-align:bottom;padding-top:22px;padding-bottom:18px}
+  thead th b{display:block;font-size:18px;letter-spacing:-.015em}
+  thead th span{display:block;font-size:13px;font-weight:500;color:var(--soft)}
+  tbody th{font-weight:600;width:27%}
+  td{width:24.33%}
+  td small{display:block;color:var(--soft);font-size:13px;margin-top:2px}
+  td b{font-weight:600}
+  .us{background:light-dark(rgb(214 51 108/.09),rgb(255 143 171/.12));border-inline:1px solid light-dark(rgb(214 51 108/.3),rgb(255 143 171/.34))}
+  thead .us{border-top:1px solid light-dark(rgb(214 51 108/.3),rgb(255 143 171/.34));border-radius:20px 20px 0 0}
+  tbody tr:last-child .us{border-bottom:1px solid light-dark(rgb(214 51 108/.3),rgb(255 143 171/.34));border-radius:0 0 20px 20px}
+  .pick{display:inline-block;white-space:nowrap;margin-bottom:8px;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:999px;color:#fff;background:light-dark(#c2255c,#d6336c)}
+  .mark{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%}
+  .mark .ic{width:16px;height:16px;stroke-width:2.6}
+  .mark.y{color:#fff;background:light-dark(#2b8a3e,#2f9e44)}
+  .mark.n{color:light-dark(#b02525,#ffa8a8);background:light-dark(rgb(201 42 42/.13),rgb(255 135 135/.18))}
+  .mark.p{color:light-dark(#8a5300,#ffd98a);background:light-dark(rgb(217 119 6/.18),rgb(251 191 36/.2))}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .hint{display:none;align-items:center;gap:6px;font-size:13px;color:var(--soft);margin:0 0 10px 6px}
+  .hint .ic{width:16px;height:16px}
+  .after{margin-top:28px;display:flex;flex-wrap:wrap;align-items:center;gap:14px 20px}
+  .after p{font-size:13px;margin-left:auto;max-width:44ch;text-align:right}
+  @media (max-width:760px){main{padding:56px 0 64px}.hint{display:flex}.panel{border-radius:26px;padding:8px}.scroll{border-radius:20px}th,td{padding:14px 14px}table{min-width:680px}.after p{margin-left:0;text-align:left}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="220" cy="760" rx="460" ry="320"/><ellipse class="m2" cx="1380" cy="240" rx="460" ry="320"/><ellipse class="m3" cx="640" cy="160" rx="260" ry="160"/></g><polygon class="t6" points="-40,1040 -40,300 420,1040"/><polygon class="t1" points="-40,1040 300,520 620,1040"/><polygon class="t2" points="200,1040 520,640 760,1040"/><polygon class="t3" points="-40,560 240,360 120,760"/><polygon class="t1" points="560,1040 800,820 980,1040"/><polygon class="t2" points="-40,120 180,-40 -40,-40"/><polygon class="t3" points="330,470 470,410 440,560"/><polygon class="t5" points="1640,-40 1640,720 1160,-40"/><polygon class="t4" points="1640,-40 1300,500 980,-40"/><polygon class="t7" points="1420,-40 1100,360 860,-40"/><polygon class="t4" points="1640,460 1380,680 1500,280"/><polygon class="t7" points="1040,-40 800,180 620,-40"/><polygon class="t5" points="1640,900 1440,1040 1640,1040"/><polygon class="t4" points="1250,560 1120,620 1160,470"/><path class="cut" d="M420 1040L1180 -40"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header>
+    <span class="eyebrow">Cinderbox compared</span>
+    <h1>Shipping should not be a project of its own.</h1>
+    <p class="lead muted">How Cinderbox compares with running your own build server and with a traditional release suite, line by line.</p>
+  </header>
+  <p class="hint"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Swipe the table to see every column</p>
+  <div class="panel glass" data-glass>
+    <div class="scroll" role="region" aria-labelledby="cmp-cap" tabindex="0">
+      <table>
+        <caption class="sr" id="cmp-cap">Cinderbox compared with a self-hosted build server and a legacy release suite</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span>Feature</span></th>
+            <th scope="col" class="us"><span class="pick">Our pick</span><b>Cinderbox</b><span>Hosted delivery</span></th>
+            <th scope="col"><b>Self-hosted server</b><span>Open-source build tools</span></th>
+            <th scope="col"><b>Legacy suite</b><span>All-in-one release platform</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Time to first deploy</th><td class="us"><b>8 minutes</b><small>median, new projects</small></td><td><b>2 to 3 days</b></td><td><b>1 to 2 weeks</b></td></tr>
+          <tr><th scope="row">Preview for every pull request</th><td class="us"><span class="mark y"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="sr">Yes</span></td><td><span class="mark p"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></span><span class="sr">Partly</span><small>With plugins</small></td><td><span class="mark n"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span class="sr">No</span></td></tr>
+          <tr><th scope="row">One-click rollback</th><td class="us"><span class="mark y"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="sr">Yes</span><small>Under 10 seconds</small></td><td><span class="mark n"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span class="sr">No</span><small>Re-run the pipeline</small></td><td><span class="mark p"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></span><span class="sr">Partly</span><small>Manual approval</small></td></tr>
+          <tr><th scope="row">Zero-downtime releases</th><td class="us"><span class="mark y"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="sr">Yes</span></td><td><span class="mark y"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="sr">Yes</span><small>You configure it</small></td><td><span class="mark p"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></span><span class="sr">Partly</span><small>Maintenance window</small></td></tr>
+          <tr><th scope="row">Secrets rotated automatically</th><td class="us"><span class="mark y"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="sr">Yes</span></td><td><span class="mark n"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></span><span class="sr">No</span></td><td><span class="mark y"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="sr">Yes</span></td></tr>
+          <tr><th scope="row">Single sign-on</th><td class="us"><span class="mark y"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="sr">Yes</span><small>Every plan</small></td><td><span class="mark p"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></span><span class="sr">Partly</span><small>Self-managed</small></td><td><span class="mark p"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></span><span class="sr">Partly</span><small>Top plan only</small></td></tr>
+          <tr><th scope="row">Human support</th><td class="us"><b>Under 1 hour</b><small>weekdays, all plans</small></td><td><b>Community forum</b></td><td><b>2 working days</b></td></tr>
+          <tr><th scope="row">Price for a team of 10</th><td class="us"><b>$190 / month</b><small>flat, no build minutes</small></td><td><b>Servers + upkeep</b><small>about 6 hours a week</small></td><td><b>$640 / month</b><small>plus overage</small></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="after">
+    <a class="btn primary" data-glass data-glass-press href="#start">Deploy your first project <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <a class="btn" data-glass data-glass-press href="#migrate">Read the migration guide</a>
+    <p class="muted">Based on each option’s public documentation and our own set-up tests, checked in November 2026.</p>
+  </div>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+
+</body>
+</html>
