@@ -40,7 +40,7 @@
   form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:6px}
   form label.top{font-size:13px;font-weight:600}
   .line{display:flex;gap:10px}
-  .field{flex:1;min-width:0;height:50px;padding:0 20px;border-radius:999px;border:1px solid light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));background:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.3));color:var(--ink);font:inherit;font-size:16px}
+  .field{flex:1;min-width:0;height:50px;padding:0 20px;border-radius:999px;border:1px solid light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));background:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.3));color:var(--ink);font:inherit;font-size:16px;transition:border-color .2s,box-shadow .2s}
   .field::placeholder{color:var(--soft);opacity:.8}
   .field[aria-invalid=true]{border-color:light-dark(#c92a2a,#ff8787);box-shadow:0 0 0 3px light-dark(rgb(201 42 42/.15),rgb(255 135 135/.2))}
   .line .btn{height:50px}
@@ -56,13 +56,19 @@
   .perks li{border-radius:22px;padding:16px 18px;display:grid;gap:2px;font-size:14px}
   .perks b{font-size:15px}
   .perks span{color:var(--soft)}
+  .err{transition:opacity .2s}.err:empty{opacity:0}
+  @keyframes queue-in{from{opacity:0;translate:0 6px}}
+  #queue.joined{display:inline-block;animation:queue-in .35s cubic-bezier(.2,.7,.2,1)}
+  @media (prefers-reduced-motion:reduce){.field,.err{transition:none}#queue.joined{animation:none}}
   @media (max-width:560px){main{padding:32px 0}.card{padding:32px 24px 28px;border-radius:30px}.line{flex-direction:column}.field{flex:none}.perks{grid-template-columns:1fr}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><linearGradient id="scene-sun" gradientUnits="userSpaceOnUse" x1="0" y1="170" x2="0" y2="740"><stop class="s1" offset="0"/><stop class="s2" offset=".55"/><stop class="s3" offset="1"/></linearGradient><clipPath id="scene-disc"><circle cx="800" cy="600" r="430"/></clipPath></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="800" cy="380" rx="560" ry="300"/><ellipse class="m2" cx="220" cy="760" rx="420" ry="260"/><ellipse class="m3" cx="1420" cy="160" rx="380" ry="260"/></g><circle class="st" cx="150" cy="110" r="2.5"/><circle class="st" cx="330" cy="260" r="2"/><circle class="st" cx="90" cy="420" r="2"/><circle class="st" cx="420" cy="80" r="1.5"/><circle class="st" cx="1210" cy="120" r="2"/><circle class="st" cx="1390" cy="300" r="2.5"/><circle class="st" cx="1520" cy="90" r="2"/><circle class="st" cx="1290" cy="480" r="1.5"/><circle class="st" cx="260" cy="560" r="1.5"/><circle class="st" cx="15" cy="560" r="2"/><g class="sun" clip-path="url(#scene-disc)"><rect x="360" y="170" width="880" height="74"/><rect x="360" y="252" width="880" height="59.2"/><rect x="360" y="321.4" width="880" height="47.4"/><rect x="360" y="381.9" width="880" height="37.9"/><rect x="360" y="436.6" width="880" height="30.3"/><rect x="360" y="488.4" width="880" height="24.2"/><rect x="360" y="540.1" width="880" height="19.4"/><rect x="360" y="594.7" width="880" height="15.5"/><rect x="360" y="655.2" width="880" height="12.4"/><rect x="360" y="725.3" width="880" height="9.9"/></g><rect class="ground" x="-40" y="740" width="1680" height="300"/><path class="gl" d="M156 740L-3820 1010"/><path class="gl" d="M202 740L-3490 1010"/><path class="gl" d="M248 740L-3160 1010"/><path class="gl" d="M294 740L-2830 1010"/><path class="gl" d="M340 740L-2500 1010"/><path class="gl" d="M386 740L-2170 1010"/><path class="gl" d="M432 740L-1840 1010"/><path class="gl" d="M478 740L-1510 1010"/><path class="gl" d="M524 740L-1180 1010"/><path class="gl" d="M570 740L-850 1010"/><path class="gl" d="M616 740L-520 1010"/><path class="gl" d="M662 740L-190 1010"/><path class="gl" d="M708 740L140 1010"/><path class="gl" d="M754 740L470 1010"/><path class="gl" d="M800 740L800 1010"/><path class="gl" d="M846 740L1130 1010"/><path class="gl" d="M892 740L1460 1010"/><path class="gl" d="M938 740L1790 1010"/><path class="gl" d="M984 740L2120 1010"/><path class="gl" d="M1030 740L2450 1010"/><path class="gl" d="M1076 740L2780 1010"/><path class="gl" d="M1122 740L3110 1010"/><path class="gl" d="M1168 740L3440 1010"/><path class="gl" d="M1214 740L3770 1010"/><path class="gl" d="M1260 740L4100 1010"/><path class="gl" d="M1306 740L4430 1010"/><path class="gl" d="M1352 740L4760 1010"/><path class="gl" d="M1398 740L5090 1010"/><path class="gl" d="M1444 740L5420 1010"/><path class="gl" d="M-40 740H1640"/><path class="gl" d="M-40 752H1640"/><path class="gl" d="M-40 768.3H1640"/><path class="gl" d="M-40 790.5H1640"/><path class="gl" d="M-40 820.7H1640"/><path class="gl" d="M-40 861.8H1640"/><path class="gl" d="M-40 917.6H1640"/><path class="gl" d="M-40 993.5H1640"/><path class="hz" d="M-40 740H1640"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 <main>
-  <section class="card glass" data-glass aria-labelledby="wl-h">
+  <section class="card glass" data-glass data-reveal aria-labelledby="wl-h">
     <span class="pill"><i></i>Private beta opens in March</span>
     <h1 id="wl-h">Notes that write themselves up.</h1>
     <p class="lead muted">Driftnote listens to your meeting and hands you the decisions, owners and dates before you have closed the laptop. Join the list for an invite.</p>
@@ -75,9 +81,9 @@
       <p class="err" id="email-err" role="alert"></p>
       <label class="opt"><tobi-checkbox name="notes" checked></tobi-checkbox>Send me the monthly build notes too</label>
     </form>
-    <p class="queue"><span class="faces" aria-hidden="true"><span class="f1"></span><span class="f2"></span><span class="f3"></span><span class="f4"></span></span><span class="muted" id="queue" aria-live="polite"><b>2,481 people</b> are ahead of you. Invites go out weekly.</span></p>
+    <p class="queue"><span class="faces" aria-hidden="true"><span class="f1"></span><span class="f2"></span><span class="f3"></span><span class="f4"></span></span><span class="muted" id="queue" aria-live="polite"><b data-count>2,481 people</b> are ahead of you. Invites go out weekly.</span></p>
   </section>
-  <ul class="perks">
+  <ul class="perks" data-reveal-stagger="80" data-reveal-delay="160">
     <li class="glass" data-glass><b>Free in beta</b><span>No card, no trial clock.</span></li>
     <li class="glass" data-glass><b>Yours to delete</b><span>Audio is erased after 24 hours.</span></li>
     <li class="glass" data-glass><b>One email</b><span>We write when your invite is ready.</span></li>
@@ -102,7 +108,9 @@
     if (!check()) return email.focus()
     const notes = new FormData(form).has('notes')
     TobiGlass.toast('You are on the list', { type: 'success', description: 'We will write to ' + email.value.trim() + (notes ? ' with your invite and the monthly notes.' : ' once, when your invite is ready.') })
-    document.getElementById('queue').textContent = 'You are number 2,482 in line. Invites go out weekly.'
+    const queue = document.getElementById('queue')
+    queue.textContent = 'You are number 2,482 in line. Invites go out weekly.'
+    queue.classList.add('joined')
     email.value = ''
     email.removeAttribute('aria-invalid')
   })

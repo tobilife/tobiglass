@@ -1,0 +1,248 @@
+<!-- @meta {"id": "79", "slug": "status-page", "title": "Status page", "category": "Data", "summary": "A service status page: overall state, components with 90-day uptime bars and a written equivalent, incident history and an email subscribe form.", "tags": ["status", "uptime", "incidents", "timeline", "form", "accessible"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Status page</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0a2019,#eefbf5);--soft:light-dark(rgb(10 32 25/.74),rgb(238 251 245/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(5 20 15/.44));--panel:light-dark(rgb(255 255 255/.8),rgb(7 18 18/.78));--line:light-dark(rgb(255 255 255/.74),rgb(210 255 235/.16));--rule:light-dark(rgb(10 32 25/.13),rgb(238 251 245/.14));--accent:light-dark(#0c6a4c,#7be0b9);--primary:#0c6a4c;--bg:linear-gradient(160deg,light-dark(#e7f8f0,#04140f),light-dark(#e9effa,#070d1d));--ok:light-dark(#0a8f22,#2fc447);--warn:light-dark(#b97a00,#fbb315);--down:light-dark(#cf3a3b,#f0696a);--info:light-dark(#1b64be,#6aabf1)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 86%,transparent)}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(940px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,52px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top p.muted{font-size:16.5px;max-width:56ch}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent)}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .fact{border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;--glass-tint:var(--panel);--glass-blur:12}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact span{font-size:13.5px}
+  .tablewrap{overflow-x:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  @media (max-width:640px){.facts{grid-template-columns:1fr;gap:14px}}
+  .scene .m1{fill:light-dark(#b4ecd2,#0a4a38)}.scene .m2{fill:light-dark(#c3d5f8,#152c70)}.scene .m3{fill:light-dark(#d9f3c0,#27480c)}
+  .scene .ln{fill:none;stroke:light-dark(rgb(10 32 25/.2),rgb(238 251 245/.18));stroke-width:1.5}
+  .scene .sw{fill:none;stroke-width:40;stroke-linecap:round}
+  .scene .sw1{stroke:light-dark(#8fdcb8,#0f6048)}.scene .sw2{stroke:light-dark(#aac3f2,#1d3a8a)}.scene .sw3{stroke:light-dark(#f4fbf7,#12282a)}
+  .scene .pulse{fill:none;stroke:light-dark(#0c6a4c,#7be0b9);stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+  .scene .pulse2{stroke:light-dark(rgb(255 255 255/.95),rgb(210 255 235/.2));stroke-width:14}
+  .scene .node{fill:light-dark(#fff,#0b2a22);stroke:light-dark(#0c6a4c,#7be0b9);stroke-width:4}
+  .scene .beacon{fill:light-dark(#f4fbf7,#12282a);stroke:light-dark(rgb(255 255 255/.95),rgb(210 255 235/.24));stroke-width:2}
+  .ico{width:20px;height:20px;flex:none}
+  .ico.ok{fill:var(--ok)}.ico.warn{fill:var(--warn)}.ico.down{fill:var(--down)}.ico.info{fill:var(--info)}
+  .overall{border-radius:28px;padding:20px clamp(16px,3vw,28px);display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;--glass-tint:var(--panel);--glass-blur:14}
+  .overall .ico{width:40px;height:40px}
+  .overall div{flex:1 1 240px;min-width:0}
+  .overall h2{font-size:clamp(20px,3.4vw,26px);letter-spacing:-.02em;line-height:1.2}
+  .comps{list-style:none;margin:0;padding:0;display:grid}
+  .comp{padding:16px 0;border-top:1px solid var(--rule);display:grid;gap:8px}
+  .comp:first-child{border-top:0;padding-top:0}
+  .comp .head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+  .comp h3{font-size:16px;margin-right:auto}
+  .state{display:inline-flex;align-items:center;gap:6px;font-weight:650;font-size:14px}
+  .days{display:flex;align-items:flex-end;gap:1px;height:34px}
+  .days i{flex:1 1 0;min-width:0;height:100%;border-radius:2px;background:var(--ok)}
+  .days i.warn{background:var(--warn);height:68%}
+  .days i.down{background:var(--down);height:38%}
+  .days i.maint{background:var(--info);height:68%}
+  .under{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 16px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .sum{font-size:14px;font-variant-numeric:tabular-nums}
+  .key{list-style:none;margin:0;padding:12px 0 0;border-top:1px solid var(--rule);display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--soft)}
+  .key li{display:inline-flex;align-items:flex-end;gap:7px;white-space:nowrap}
+  .key .days{display:inline-flex;width:6px;height:18px}
+  .log{list-style:none;margin:0;padding:0;display:grid}
+  .inc{padding:18px 0;border-top:1px solid var(--rule);display:grid;gap:10px}
+  .inc:first-child{border-top:0;padding-top:0}
+  .inc .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+  .inc h3{font-size:16.5px;margin-right:auto}
+  .inc time{font-size:13.5px;color:var(--soft)}
+  .ups{list-style:none;margin:0;padding:0 0 0 16px;border-left:2px solid var(--rule);display:grid;gap:8px;font-size:14.5px}
+  .ups b{display:inline-block;min-width:92px}
+  .ups time{font-size:13px;color:var(--soft);white-space:nowrap}
+  .sub{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+  .sub .field{display:grid;gap:6px;flex:1 1 240px;min-width:0}
+  .sub label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .sub input{width:100%;height:46px;border-radius:14px;border:1px solid light-dark(rgb(10 32 25/.3),rgb(238 251 245/.3));background:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.25));color:var(--ink);font:inherit;padding:0 14px}
+  .sub input[aria-invalid=true]{border-color:var(--down);border-width:2px}
+  .err{color:light-dark(#a3221f,#ff9c9a);font-size:13.5px;font-weight:600;flex-basis:100%;margin:0}
+  .err[hidden]{display:none}
+  .comp h3,.inc h3{transition:color .2s}
+  .comp:hover h3,.inc:hover h3{color:var(--accent)}
+  #email{transition:box-shadow .2s,border-color .2s}
+  @media (prefers-reduced-motion:reduce){.comp h3,.inc h3,#email{transition:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-ok" viewBox="0 0 20 20"><path d="M10 0a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.7 7.6-5.6 6-3.6-3.5 1.4-1.5 2.1 2.1 4.2-4.5z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 20 20"><path d="M10 .8 20 19H0zM9 7.5v5.6h2V7.5zm0 7.3v2h2v-2z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 20 20"><path d="M6 0h8l6 6v8l-6 6H6l-6-6V6zm.9 5.5L5.5 6.9 8.6 10l-3.1 3.1 1.4 1.4 3.1-3.1 3.1 3.1 1.4-1.4-3.1-3.1 3.1-3.1-1.4-1.4L10 8.6z"/></symbol>
+  <symbol id="i-info" viewBox="0 0 20 20"><path d="M3 0h14a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3zm6 8.5V16h2V8.5zM9 4.4v2.2h2V4.4z"/></symbol>
+</defs></svg>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1360" cy="160" rx="440" ry="300"/><ellipse class="m2" cx="220" cy="760" rx="440" ry="320"/><ellipse class="m3" cx="900" cy="1000" rx="420" ry="160"/></g><circle class="ln" cx="1600" cy="0" r="260"/><circle class="ln" cx="1600" cy="0" r="520"/><circle class="ln" cx="1600" cy="0" r="650"/><circle class="ln" cx="1600" cy="0" r="910"/><circle class="ln" cx="1600" cy="0" r="1040"/><path class="sw sw1" d="M1210 0A390 390 0 0 0 1600 390"/><path class="sw sw2" d="M820 0A780 780 0 0 0 1050 553"/><path class="sw sw3" d="M1190 669A780 780 0 0 0 1600 780"/><circle class="beacon" cx="1600" cy="0" r="130"/><path class="pulse pulse2" d="M-10 690H330l34-70 44 170 56-330 60 380 44-190 30 40H820l30-46 34 92 30-46h696"/><path class="pulse" d="M-10 690H330l34-70 44 170 56-330 60 380 44-190 30 40H820l30-46 34 92 30-46h696"/><circle class="node" cx="464" cy="460" r="11"/><circle class="node" cx="1180" cy="690" r="9"/><circle class="node" cx="120" cy="690" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="top" data-reveal>
+    <p class="eyebrow">Pallet Cloud · system status</p>
+    <h1>Is Pallet up?</h1>
+    <p class="muted">Live state of every service, the last 90 days of uptime, and what happened when something went wrong. Times are UTC.</p>
+  </div>
+  <section class="overall glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="overall-title">
+    <svg class="ico warn" aria-hidden="true"><use href="#i-warn"/></svg>
+    <div>
+      <h2 id="overall-title">Partly degraded: webhooks are delayed</h2>
+      <p class="muted">Four of five services are operational. Updated 10 December 2026, 09:42.</p>
+    </div>
+    <a class="btn small" data-glass data-glass-press href="#subscribe">Get updates</a>
+  </section>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="comp-title">
+    <div class="bar">
+      <h2 id="comp-title">Services</h2>
+      <span class="muted src">One bar per day, oldest on the left</span>
+    </div>
+    <ul class="comps" id="comps" data-reveal-stagger="70" data-reveal-delay="240"></ul>
+    <ul class="key" aria-label="Legend">
+      <li><span class="days"><i></i></span>Full bar: no incident</li>
+      <li><span class="days"><i class="warn"></i></span>Two-thirds, amber: degraded</li>
+      <li><span class="days"><i class="down"></i></span>Short, red: outage</li>
+      <li><span class="days"><i class="maint"></i></span>Two-thirds, blue: maintenance</li>
+    </ul>
+  </section>
+  <section class="panel glass" data-glass data-reveal aria-labelledby="inc-title">
+    <h2 id="inc-title">Incident history</h2>
+    <ol class="log" data-reveal-stagger="90">
+      <li class="inc">
+        <div class="head"><h3>Webhook deliveries delayed</h3><span class="state"><svg class="ico warn" aria-hidden="true"><use href="#i-warn"/></svg>Ongoing</span><time datetime="2026-12-10">10 December 2026</time></div>
+        <ul class="ups">
+          <li><b>Identified</b> <time datetime="2026-12-10T09:42Z">09:42</time> A queue worker pool is undersized after last night’s deploy. Deliveries arrive up to 6 minutes late; none are lost.</li>
+          <li><b>Investigating</b> <time datetime="2026-12-10T09:15Z">09:15</time> We are seeing webhook latency above our 30-second target.</li>
+        </ul>
+      </li>
+      <li class="inc">
+        <div class="head"><h3>Dashboard unavailable in the EU region</h3><span class="state"><svg class="ico ok" aria-hidden="true"><use href="#i-ok"/></svg>Resolved</span><time datetime="2026-11-17">17 November 2026</time></div>
+        <ul class="ups">
+          <li><b>Resolved</b> <time datetime="2026-11-17T14:58Z">14:58</time> Traffic is back on the primary load balancer. Total impact: 47 minutes.</li>
+          <li><b>Monitoring</b> <time datetime="2026-11-17T14:36Z">14:36</time> A certificate rotation failed; we rolled it back and pages load again.</li>
+          <li><b>Investigating</b> <time datetime="2026-11-17T14:11Z">14:11</time> The dashboard returns errors for sign-ins from Europe. The API is not affected.</li>
+        </ul>
+      </li>
+      <li class="inc">
+        <div class="head"><h3>Planned storage migration</h3><span class="state"><svg class="ico info" aria-hidden="true"><use href="#i-info"/></svg>Completed</span><time datetime="2026-10-25">25 October 2026</time></div>
+        <ul class="ups">
+          <li><b>Completed</b> <time datetime="2026-10-25T03:40Z">03:40</time> File storage moved to the new cluster. Uploads were read-only for 1 hour 40 minutes, as announced.</li>
+        </ul>
+      </li>
+    </ol>
+  </section>
+  <section class="panel glass" data-glass data-reveal id="subscribe" aria-labelledby="sub-title">
+    <div>
+      <h2 id="sub-title">Hear about incidents first</h2>
+      <p class="muted">One email when an incident opens and one when it closes. Nothing else.</p>
+    </div>
+    <form class="sub" id="form" novalidate>
+      <div class="field">
+        <label for="email" id="email-label">Email address</label>
+        <input id="email" aria-labelledby="email-label" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="err">
+      </div>
+      <button class="btn primary" data-glass data-glass-press type="submit">Subscribe</button>
+      <p class="err" id="err" role="alert" hidden></p>
+    </form>
+  </section>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  // 사고가 있었던 날만 적는다: 0 = 90일 전, 89 = 오늘. 값은 [상태, 영향 분]
+  const SERVICES = [
+    { name: 'API', state: 'ok', days: { 41: ['warn', 18] } },
+    { name: 'Dashboard', state: 'ok', days: { 66: ['down', 47], 12: ['warn', 9] } },
+    { name: 'Webhooks', state: 'warn', days: { 89: ['warn', 27], 41: ['warn', 31], 73: ['warn', 12] } },
+    { name: 'File storage', state: 'ok', days: { 43: ['maint', 100] } },
+    { name: 'Email delivery', state: 'ok', days: {} },
+  ]
+  const LABEL = { ok: 'Operational', warn: 'Degraded', down: 'Outage', maint: 'Maintenance' }
+  const WORD = { warn: 'degraded', down: 'outage', maint: 'maintenance' }
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const TODAY = Date.UTC(2026, 11, 10), NS = 'http://www.w3.org/2000/svg'
+  const dateOf = (i) => { const d = new Date(TODAY - (89 - i) * 864e5); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const icon = (kind) => {
+    const svg = document.createElementNS(NS, 'svg'), use = document.createElementNS(NS, 'use')
+    svg.setAttribute('class', 'ico ' + (kind === 'maint' ? 'info' : kind))
+    svg.setAttribute('aria-hidden', 'true')
+    use.setAttribute('href', '#i-' + (kind === 'maint' ? 'info' : kind))
+    svg.append(use)
+    return svg
+  }
+  document.getElementById('comps').append(...SERVICES.map((s) => {
+    const item = tag('li', 'comp'), head = tag('div', 'head'), state = tag('span', 'state'), bars = tag('div', 'days'), under = tag('div', 'under')
+    state.append(icon(s.state), LABEL[s.state])
+    head.append(tag('h3', '', s.name), state)
+    const hit = Object.keys(s.days).map(Number).sort((a, b) => a - b)
+    // 계획된 점검은 가동률에서 뺀다
+    const lost = hit.reduce((a, i) => a + (s.days[i][0] === 'maint' ? 0 : s.days[i][1]), 0)
+    const uptime = (100 - lost / (90 * 1440) * 100).toFixed(2) + '%'
+    for (let i = 0; i < 90; i++) {
+      const bar = tag('i', s.days[i] ? s.days[i][0] : '')
+      bar.title = dateOf(i) + ': ' + (s.days[i] ? LABEL[s.days[i][0]] + ', ' + s.days[i][1] + ' min' : 'no incident')
+      bars.append(bar)
+    }
+    const words = hit.length ? hit.map((i) => dateOf(i) + ' (' + WORD[s.days[i][0]] + ', ' + s.days[i][1] + ' min)').join('; ') : 'no incidents'
+    bars.setAttribute('role', 'img')
+    bars.setAttribute('aria-label', s.name + ', last 90 days: ' + uptime + ' uptime; ' + words + '.')
+    const sum = tag('p', 'sum'), strong = tag('b', '', uptime)
+    sum.append(strong, ' uptime · ' + (hit.length ? hit.length + (hit.length === 1 ? ' day' : ' days') + ' with an incident' : 'no incidents'))
+    under.append(tag('span', '', '90 days ago'), tag('span', '', 'Today'))
+    item.append(head, bars, under, sum, tag('p', 'src muted', hit.length ? 'Affected days: ' + words + '.' : 'No incident or maintenance in 90 days.'))
+    return item
+  }))
+  const form = document.getElementById('form'), email = document.getElementById('email'), err = document.getElementById('err')
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const value = email.value.trim(), bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+    email.setAttribute('aria-invalid', String(bad))
+    err.hidden = !bad
+    if (bad) {
+      err.textContent = value ? 'That does not look like an email address. Check it and try again.' : 'Enter an email address to subscribe.'
+      email.focus()
+      return
+    }
+    TobiGlass.toast('Subscribed', { type: 'success', description: 'Updates will go to ' + value + '. Nothing was sent: this is a template.' })
+    form.reset()
+    email.removeAttribute('aria-invalid')
+  })
+</script>
+</body>
+</html>

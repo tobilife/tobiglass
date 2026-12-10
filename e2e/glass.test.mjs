@@ -4,6 +4,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { chromium } from 'playwright'
 
+import { findDeadControls } from './lib/dead.mjs'
 import { crop, decodePng, diffRatio } from './lib/png.mjs'
 
 const url = (path) => pathToFileURL(fileURLToPath(new URL(path, import.meta.url))).href
@@ -720,5 +721,12 @@ describe('motion attributes', () => {
     assert.equal(await page.evaluate(() => location.hash), '')
     await page.locator('#real').click()
     assert.equal(await page.evaluate(() => location.hash), '#far')
+  })
+})
+
+describe('the dead-control finder', () => {
+  it('names the controls that do nothing, even beside a clock and right after a toast', async () => {
+    await open(url('./fixtures/dead.html'))
+    assert.deepEqual(await findDeadControls(page), ['Dead link', 'Dead button'])
   })
 })

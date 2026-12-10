@@ -52,12 +52,17 @@
   .note p:first-child{font-weight:600}
   @media (max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}}
   @media (max-width:600px){.tiles{grid-template-columns:1fr}}
+  html{scroll-behavior:smooth}
+  .delta b{transition:color .25s ease}
+  .tile h2{transition:color .2s ease}
+  .tile:hover h2{color:var(--accent)}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.delta b{transition:none}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="240" rx="420" ry="300"/><ellipse class="m2" cx="300" cy="420" rx="420" ry="320"/><ellipse class="m3" cx="820" cy="940" rx="560" ry="200"/></g><path class="gl" d="M0 180h1600M0 340h1600M0 500h1600M0 660h1600M0 820h1600"/><circle class="moon" cx="1380" cy="170" r="110"/><circle class="moon" cx="1380" cy="170" r="150"/><circle class="moon" cx="1380" cy="170" r="196"/><rect class="col c4" x="20" y="700" width="84" height="400" rx="16"/><rect class="col c2" x="124" y="610" width="84" height="500" rx="16"/><rect class="col c1" x="228" y="660" width="84" height="440" rx="16"/><rect class="col c3" x="332" y="520" width="84" height="580" rx="16"/><rect class="col c4" x="436" y="570" width="84" height="530" rx="16"/><rect class="col c2" x="540" y="450" width="84" height="650" rx="16"/><rect class="col c1" x="644" y="500" width="84" height="600" rx="16"/><rect class="col c3" x="748" y="380" width="84" height="720" rx="16"/><rect class="col c4" x="852" y="430" width="84" height="670" rx="16"/><rect class="col c1" x="956" y="320" width="84" height="780" rx="16"/><rect class="col c2" x="1060" y="390" width="84" height="710" rx="16"/><rect class="col c3" x="1164" y="260" width="84" height="840" rx="16"/><rect class="col c4" x="1268" y="330" width="84" height="770" rx="16"/><rect class="col c1" x="1372" y="210" width="84" height="890" rx="16"/><rect class="col c2" x="1476" y="270" width="84" height="830" rx="16"/><path class="tr" d="M62 640 166 550 270 600 374 460 478 510 582 390 686 440 790 320 894 370 998 260 1102 330 1206 200 1310 270 1414 150 1518 210"/><circle class="pt" cx="374" cy="460" r="8"/><circle class="pt" cx="790" cy="320" r="8"/><circle class="pt" cx="1206" cy="200" r="8"/><circle class="pt" cx="1414" cy="150" r="8"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 <main>
-  <div class="top">
+  <div class="top" data-reveal>
     <div>
       <p class="eyebrow">Larkspur Ceramics · online store</p>
       <h1>Store pulse</h1>
@@ -68,7 +73,7 @@
       <button value="90d">90 days</button>
     </tobi-segmented>
   </div>
-  <div class="tiles" id="tiles">
+  <div class="tiles" id="tiles" data-reveal-stagger="70">
     <section class="tile glass" data-glass data-key="revenue" aria-labelledby="k-revenue">
       <header><h2 id="k-revenue">Revenue</h2><span class="flag" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5 11 10.5H1zM6 5v2.5M6 9v.1"/></svg>Needs attention</span></header>
       <p class="value">$18,420</p>
@@ -112,7 +117,7 @@
       <p class="axis"><span>3 Dec</span><span>9 Dec</span></p>
     </section>
   </div>
-  <div class="note glass" data-glass>
+  <div class="note glass" data-glass data-reveal>
     <p id="summary" role="status">Last 7 days: 5 of 6 measures moved the right way.</p>
     <p class="muted">Sample data · updated 10 Dec 2026, 09:40</p>
   </div>
@@ -158,11 +163,26 @@
     },
   }
   const period = document.getElementById('period'), summary = document.getElementById('summary')
+  // 값이 바뀌면 이전 숫자에서 새 숫자로 센다. 움직임을 줄인 설정에서는 바로 바꾼다
+  const still = matchMedia('(prefers-reduced-motion:reduce)'), NUMBER = /\d[\d,]*(?:\.\d+)?/
+  function count(node, text) {
+    const raw = NUMBER.exec(text)[0], to = Number(raw.replace(/,/g, '')), from = node.shown ?? 0
+    const digits = (raw.split('.')[1] || '').length, start = performance.now()
+    node.shown = to
+    cancelAnimationFrame(node.frame)
+    if (still.matches || from === to) return void (node.textContent = text)
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 700), v = from + (to - from) * (1 - (1 - t) ** 3)
+      node.textContent = t === 1 ? text : text.replace(raw, () => v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }))
+      if (t < 1) node.frame = requestAnimationFrame(step)
+    }
+    node.frame = requestAnimationFrame(step)
+  }
   function draw(tile, key) {
     const p = PERIODS[key]
     const [value, change, good, points] = DATA[tile.dataset.key][key]
     const up = change.startsWith('+')
-    tile.querySelector('.value').textContent = value
+    count(tile.querySelector('.value'), value)
     const delta = tile.querySelector('.delta b')
     delta.className = good ? 'good' : 'bad'
     delta.querySelector('svg').setAttribute('class', up ? '' : 'down')

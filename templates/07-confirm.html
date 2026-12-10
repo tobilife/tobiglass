@@ -36,12 +36,17 @@
   tobi-dialog .btn.danger{--glass-tint:rgb(255 59 48/.85)}
   .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
   [hidden]{display:none!important}
+  @keyframes confirm-in{from{opacity:0;translate:0 10px}}
+  #gone,.file.back{animation:confirm-in .35s cubic-bezier(.2,.7,.2,1)}
+  @media (prefers-reduced-motion:reduce){#gone,.file.back{animation:none}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="1320" cy="760" rx="440" ry="300"/><ellipse class="m3" cx="1200" cy="160" rx="300" ry="220"/></g><g transform="rotate(24 800 500)"><rect class="s1" x="-500" y="-600" width="70" height="2400"/><rect class="s2" x="-310" y="-600" width="120" height="2400"/><rect class="s3" x="-120" y="-600" width="40" height="2400"/><rect class="s1" x="70" y="-600" width="70" height="2400"/><rect class="s2" x="260" y="-600" width="120" height="2400"/><rect class="s3" x="450" y="-600" width="40" height="2400"/><rect class="s1" x="640" y="-600" width="70" height="2400"/><rect class="s2" x="830" y="-600" width="120" height="2400"/><rect class="s3" x="1020" y="-600" width="40" height="2400"/><rect class="s1" x="1210" y="-600" width="70" height="2400"/><rect class="s2" x="1400" y="-600" width="120" height="2400"/><rect class="s3" x="1590" y="-600" width="40" height="2400"/><rect class="s1" x="1780" y="-600" width="70" height="2400"/><rect class="s2" x="1970" y="-600" width="120" height="2400"/><rect class="s3" x="2160" y="-600" width="40" height="2400"/><rect class="s1" x="2350" y="-600" width="70" height="2400"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 <main>
-  <section class="file glass" data-glass id="file">
+  <section class="file glass" data-glass data-reveal="scale" id="file">
     <div class="rowx"><div class="icon" aria-hidden="true"></div><div><h1 style="font-size:18px">Q3 report.pdf</h1><p class="muted">2.4 MB · edited yesterday</p></div></div>
     <button class="btn danger" data-glass data-glass-press id="delete">Delete file…</button>
   </section>
@@ -64,7 +69,7 @@
     if (dialog.returnValue !== 'delete') return trigger.focus()
     file.hidden = true
     gone.hidden = false
-    TobiGlass.toast('File deleted', { duration: 6000, action: { label: 'Undo', onClick: () => { file.hidden = false; gone.hidden = true; trigger.focus() } } })
+    TobiGlass.toast('File deleted', { duration: 6000, action: { label: 'Undo', onClick: () => { file.classList.add('back'); file.hidden = false; gone.hidden = true; trigger.focus() } } })
   })
 </script>
 </body>

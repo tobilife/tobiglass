@@ -1,0 +1,205 @@
+<!-- @meta {"id": "90", "slug": "pagination-toolbar", "title": "List with toolbar and pagination", "category": "Navigation", "summary": "A catalogue list under a glass toolbar with search and sort, and working pagination that marks the page with aria-current.", "tags": ["pagination", "toolbar", "list", "search", "aria-current"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>List with toolbar and pagination</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1c2416,#fff);--soft:light-dark(rgb(28 36 22/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.62),rgb(14 18 10/.52));--line:light-dark(rgb(255 255 255/.74),rgb(255 255 255/.15));--accent:light-dark(#46631a,#bfdf80);--solid:#4a6a1c;--rule:light-dark(rgb(28 36 22/.1),rgb(255 255 255/.12));--bg:linear-gradient(160deg,light-dark(#f2f5e6,#0d130a),light-dark(#fbece2,#1c0f0a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d5e8b0,#2c4410)}.scene .m2{fill:light-dark(#ffd0b8,#6e2a12)}.scene .m3{fill:light-dark(#f6e7b0,#4a3a0a)}
+  .scene .bk{stroke:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.14));stroke-width:1.5}
+  .scene .b1{fill:light-dark(#b9cf8c,#4f6a22)}.scene .b2{fill:light-dark(#f0a988,#9a4424)}.scene .b3{fill:light-dark(#f4e3b4,#7a6220)}.scene .b4{fill:light-dark(#9fc3b4,#245848)}.scene .b5{fill:light-dark(#e9ded0,#3c3428)}
+  .scene .band{fill:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.22))}
+  .scene .shelf{fill:light-dark(#c9b79c,#2a2118)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(880px,calc(100% - 32px));margin:0 auto;padding:36px 0 80px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  .intro{border-radius:30px;padding:24px 26px}
+  h1{font-size:clamp(30px,5.4vw,46px);line-height:1.05;letter-spacing:-.035em;margin-top:6px}
+  .intro p.muted{margin-top:8px;max-width:56ch}
+  .toolbar{position:sticky;top:12px;z-index:3;margin:14px 0;padding:10px 12px;border-radius:26px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;--glass-blur:10}
+  .search{flex:1 1 220px;position:relative;display:flex;align-items:center}
+  .search .ic{position:absolute;left:14px;color:var(--soft);pointer-events:none}
+  .search input{width:100%;height:44px;border-radius:999px;border:1px solid var(--rule);background:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.28));color:var(--ink);padding:0 16px 0 42px;font-size:15px}
+  .search input::placeholder{color:var(--soft)}
+  .sort{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+  tobi-segmented{--segmented-bg:light-dark(rgb(28 36 22/.09),rgb(255 255 255/.12));--segmented-ring:var(--accent);font-weight:600;font-size:14px}
+  .list{border-radius:30px;padding:8px 24px 10px}
+  table{width:100%;border-collapse:collapse}
+  caption{text-align:left;padding:14px 0 10px;font-size:14px;color:var(--soft)}
+  th{text-align:left;font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);padding:10px 14px 10px 0;border-bottom:1px solid var(--rule)}
+  td{padding:14px 14px 14px 0;border-bottom:1px solid var(--rule);vertical-align:middle}
+  tbody tr:last-child td{border-bottom:0}
+  td:last-child,th:last-child{padding-right:0;text-align:right}
+  td.t{display:flex;align-items:center;gap:14px;min-width:0}
+  .spine{width:10px;height:40px;border-radius:3px;flex:none;background:var(--c)}
+  td.t a{color:var(--ink);font-weight:650;font-size:16px;letter-spacing:-.01em;text-decoration:none;border-radius:4px}
+  td.t a:hover{text-decoration:underline;text-underline-offset:3px}
+  td.t small{display:block;font-size:13.5px;color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;background:light-dark(rgb(40 110 50/.14),rgb(150 230 150/.16));color:light-dark(#1f6a2c,#a5e8a8)}
+  .tag.loan{background:light-dark(rgb(170 80 20/.14),rgb(255 180 120/.18));color:light-dark(#99470d,#ffc08f)}
+  .tag.hold{background:rgb(127 127 127/.18);color:var(--soft)}
+  .none{padding:44px 12px;text-align:center}
+  .none b{display:block;font-size:19px;letter-spacing:-.01em}
+  .pager{margin:14px auto 0;width:fit-content;max-width:100%;padding:8px;border-radius:999px;display:flex;align-items:center;gap:4px}
+  .pager ul{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:2px}
+  .pg{appearance:none;border:0;background:none;color:var(--ink);min-width:40px;height:40px;padding:0 10px;border-radius:999px;font-weight:600;font-size:14.5px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-variant-numeric:tabular-nums}
+  .pg:hover{background:light-dark(rgb(28 36 22/.08),rgb(255 255 255/.12))}
+  .pg[aria-current]{background:var(--ink);color:light-dark(#fff,#1c2416)}
+  .pg:disabled{color:var(--soft);opacity:.55;cursor:default;background:none}
+  .gap{min-width:24px;text-align:center;color:var(--soft)}
+  #status{text-align:center;font-size:14px;margin-top:12px}
+  @media (max-width:640px){.list{padding:4px 16px 6px}.c-shelf,.c-year{display:none}.pg{min-width:36px;height:38px;padding:0 6px}.pg .w{display:none}.intro{padding:20px}.sort span{display:none}.sort{flex:1 1 100%}.sort tobi-segmented{flex:1}}
+  td.t a{transition:color .2s}
+  td.t a:hover{color:var(--accent)}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 4%,transparent)}
+  .pg,.pager ul button,.pager ul a{transition:background-color .2s,color .2s}
+  @media (prefers-reduced-motion:reduce){td.t a,tbody tr,.pg,.pager ul button,.pager ul a{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1320" cy="500" rx="420" ry="340"/><ellipse class="m3" cx="700" cy="940" rx="560" ry="200"/></g><g><rect class="bk b4" x="-19" y="81" width="33" height="154" rx="4"/></g><g><rect class="bk b1" x="17" y="34" width="22" height="201" rx="4"/></g><g><rect class="bk b5" x="42" y="29" width="34" height="206" rx="4"/></g><g><rect class="bk b3" x="219" y="109" width="28" height="126" rx="4"/></g><g><rect class="bk b1" x="250" y="46" width="34" height="189" rx="4"/></g><g><rect class="bk b3" x="287" y="59" width="39" height="176" rx="4"/><rect class="band" x="293" y="77" width="27" height="6" rx="2"/></g><g><rect class="bk b5" x="329" y="62" width="29" height="173" rx="4"/></g><g><rect class="bk b2" x="361" y="37" width="55" height="198" rx="4"/><rect class="band" x="367" y="55" width="43" height="6" rx="2"/></g><g><rect class="bk b5" x="419" y="34" width="33" height="201" rx="4"/></g><g><rect class="bk b4" x="455" y="22" width="44" height="213" rx="4"/><rect class="band" x="461" y="40" width="32" height="22" rx="2"/></g><g><rect class="bk b4" x="502" y="94" width="54" height="141" rx="4"/><rect class="band" x="508" y="112" width="42" height="22" rx="2"/></g><g><rect class="bk b5" x="559" y="94" width="24" height="141" rx="4"/></g><g><rect class="bk b5" x="586" y="69" width="49" height="166" rx="4"/><rect class="band" x="592" y="87" width="37" height="22" rx="2"/></g><g><rect class="bk b4" x="638" y="48" width="32" height="187" rx="4"/></g><g><rect class="bk b3" x="673" y="53" width="56" height="182" rx="4"/><rect class="band" x="679" y="71" width="44" height="22" rx="2"/></g><g><rect class="bk b5" x="732" y="88" width="46" height="147" rx="4"/><rect class="band" x="738" y="106" width="34" height="22" rx="2"/></g><g><rect class="bk b2" x="781" y="54" width="33" height="181" rx="4"/></g><g><rect class="bk b2" x="888" y="62" width="49" height="173" rx="4"/><rect class="band" x="894" y="80" width="37" height="6" rx="2"/></g><g><rect class="bk b3" x="940" y="74" width="52" height="161" rx="4"/><rect class="band" x="946" y="92" width="40" height="6" rx="2"/></g><g><rect class="bk b3" x="1051" y="89" width="50" height="146" rx="4"/><rect class="band" x="1057" y="107" width="38" height="6" rx="2"/></g><g><rect class="bk b2" x="1104" y="60" width="36" height="175" rx="4"/><rect class="band" x="1110" y="78" width="24" height="22" rx="2"/></g><g><rect class="bk b5" x="1143" y="59" width="45" height="176" rx="4"/><rect class="band" x="1149" y="77" width="33" height="6" rx="2"/></g><g><rect class="bk b5" x="1191" y="38" width="60" height="197" rx="4"/><rect class="band" x="1197" y="56" width="48" height="22" rx="2"/></g><g><rect class="bk b2" x="1254" y="51" width="32" height="184" rx="4"/></g><g><rect class="bk b5" x="1289" y="90" width="41" height="145" rx="4"/><rect class="band" x="1295" y="108" width="29" height="22" rx="2"/></g><g><rect class="bk b3" x="1333" y="37" width="31" height="198" rx="4"/></g><g><rect class="bk b1" x="1367" y="27" width="44" height="208" rx="4"/><rect class="band" x="1373" y="45" width="32" height="6" rx="2"/></g><g><rect class="bk b5" x="1414" y="77" width="54" height="158" rx="4"/><rect class="band" x="1420" y="95" width="42" height="22" rx="2"/></g><g><rect class="bk b4" x="1471" y="26" width="55" height="209" rx="4"/><rect class="band" x="1477" y="44" width="43" height="6" rx="2"/></g><g><rect class="bk b4" x="1529" y="37" width="40" height="198" rx="4"/><rect class="band" x="1535" y="55" width="28" height="22" rx="2"/></g><g><rect class="bk b2" x="1572" y="36" width="51" height="199" rx="4"/><rect class="band" x="1578" y="54" width="39" height="22" rx="2"/></g><rect class="shelf" x="-10" y="235" width="1620" height="12" rx="3"/><g><rect class="bk b2" x="9" y="288" width="29" height="197" rx="4"/></g><g><rect class="bk b4" x="41" y="343" width="53" height="142" rx="4"/><rect class="band" x="47" y="361" width="41" height="6" rx="2"/></g><g><rect class="bk b5" x="97" y="315" width="23" height="170" rx="4"/></g><g><rect class="bk b5" x="123" y="271" width="57" height="214" rx="4"/><rect class="band" x="129" y="289" width="45" height="22" rx="2"/></g><g><rect class="bk b4" x="183" y="330" width="37" height="155" rx="4"/><rect class="band" x="189" y="348" width="25" height="22" rx="2"/></g><g><rect class="bk b2" x="223" y="345" width="24" height="140" rx="4"/></g><g><rect class="bk b2" x="250" y="292" width="54" height="193" rx="4"/><rect class="band" x="256" y="310" width="42" height="6" rx="2"/></g><g><rect class="bk b2" x="307" y="308" width="58" height="177" rx="4"/><rect class="band" x="313" y="326" width="46" height="22" rx="2"/></g><g><rect class="bk b5" x="368" y="286" width="30" height="199" rx="4"/></g><g><rect class="bk b1" x="401" y="349" width="25" height="136" rx="4"/></g><g><rect class="bk b5" x="429" y="359" width="33" height="126" rx="4"/></g><g><rect class="bk b1" x="465" y="321" width="52" height="164" rx="4"/><rect class="band" x="471" y="339" width="40" height="22" rx="2"/></g><g><rect class="bk b3" x="520" y="292" width="54" height="193" rx="4"/><rect class="band" x="526" y="310" width="42" height="22" rx="2"/></g><g><rect class="bk b3" x="577" y="352" width="25" height="133" rx="4"/></g><g><rect class="bk b2" x="605" y="346" width="31" height="139" rx="4"/></g><g><rect class="bk b4" x="639" y="335" width="51" height="150" rx="4"/><rect class="band" x="645" y="353" width="39" height="6" rx="2"/></g><g><rect class="bk b1" x="765" y="283" width="43" height="202" rx="4"/><rect class="band" x="771" y="301" width="31" height="22" rx="2"/></g><g><rect class="bk b4" x="811" y="296" width="47" height="189" rx="4"/><rect class="band" x="817" y="314" width="35" height="22" rx="2"/></g><g><rect class="bk b4" x="861" y="272" width="43" height="213" rx="4"/><rect class="band" x="867" y="290" width="31" height="6" rx="2"/></g><g><rect class="bk b1" x="907" y="349" width="36" height="136" rx="4"/><rect class="band" x="913" y="367" width="24" height="6" rx="2"/></g><g transform="rotate(9 970.798563119024 485)"><rect class="bk b3" x="946" y="360" width="50" height="125" rx="4"/><rect class="band" x="952" y="378" width="38" height="6" rx="2"/></g><g><rect class="bk b5" x="999" y="348" width="36" height="137" rx="4"/><rect class="band" x="1005" y="366" width="24" height="22" rx="2"/></g><g><rect class="bk b2" x="1038" y="324" width="42" height="161" rx="4"/><rect class="band" x="1044" y="342" width="30" height="6" rx="2"/></g><g><rect class="bk b2" x="1083" y="351" width="39" height="134" rx="4"/><rect class="band" x="1089" y="369" width="27" height="6" rx="2"/></g><g><rect class="bk b1" x="1125" y="342" width="27" height="143" rx="4"/></g><g><rect class="bk b3" x="1287" y="353" width="38" height="132" rx="4"/><rect class="band" x="1293" y="371" width="26" height="22" rx="2"/></g><g><rect class="bk b1" x="1328" y="292" width="22" height="193" rx="4"/></g><g><rect class="bk b4" x="1510" y="300" width="57" height="185" rx="4"/><rect class="band" x="1516" y="318" width="45" height="22" rx="2"/></g><g><rect class="bk b2" x="1570" y="294" width="36" height="191" rx="4"/><rect class="band" x="1576" y="312" width="24" height="22" rx="2"/></g><g transform="rotate(-9 1623.807030689437 485)"><rect class="bk b4" x="1609" y="270" width="29" height="215" rx="4"/></g><rect class="shelf" x="-10" y="485" width="1620" height="12" rx="3"/><g><rect class="bk b4" x="2" y="564" width="27" height="171" rx="4"/></g><g><rect class="bk b1" x="32" y="527" width="51" height="208" rx="4"/><rect class="band" x="38" y="545" width="39" height="6" rx="2"/></g><g><rect class="bk b3" x="86" y="602" width="51" height="133" rx="4"/><rect class="band" x="92" y="620" width="39" height="22" rx="2"/></g><g><rect class="bk b3" x="140" y="552" width="52" height="183" rx="4"/><rect class="band" x="146" y="570" width="40" height="22" rx="2"/></g><g><rect class="bk b2" x="195" y="546" width="46" height="189" rx="4"/><rect class="band" x="201" y="564" width="34" height="6" rx="2"/></g><g><rect class="bk b2" x="244" y="534" width="50" height="201" rx="4"/><rect class="band" x="250" y="552" width="38" height="6" rx="2"/></g><g><rect class="bk b1" x="297" y="524" width="62" height="211" rx="4"/><rect class="band" x="303" y="542" width="50" height="22" rx="2"/></g><g><rect class="bk b1" x="362" y="606" width="30" height="129" rx="4"/></g><g><rect class="bk b1" x="395" y="547" width="58" height="188" rx="4"/><rect class="band" x="401" y="565" width="46" height="6" rx="2"/></g><g><rect class="bk b1" x="456" y="571" width="53" height="164" rx="4"/><rect class="band" x="462" y="589" width="41" height="6" rx="2"/></g><g><rect class="bk b5" x="512" y="522" width="29" height="213" rx="4"/></g><g><rect class="bk b3" x="544" y="589" width="54" height="146" rx="4"/><rect class="band" x="550" y="607" width="42" height="6" rx="2"/></g><g><rect class="bk b5" x="601" y="527" width="31" height="208" rx="4"/></g><g><rect class="bk b4" x="635" y="587" width="55" height="148" rx="4"/><rect class="band" x="641" y="605" width="43" height="6" rx="2"/></g><g><rect class="bk b1" x="693" y="522" width="33" height="213" rx="4"/></g><g><rect class="bk b3" x="729" y="525" width="23" height="210" rx="4"/></g><g><rect class="bk b2" x="755" y="534" width="23" height="201" rx="4"/></g><g><rect class="bk b5" x="920" y="525" width="30" height="210" rx="4"/></g><g><rect class="bk b1" x="953" y="539" width="55" height="196" rx="4"/><rect class="band" x="959" y="557" width="43" height="22" rx="2"/></g><g><rect class="bk b5" x="1011" y="539" width="56" height="196" rx="4"/><rect class="band" x="1017" y="557" width="44" height="6" rx="2"/></g><g><rect class="bk b4" x="1070" y="562" width="38" height="173" rx="4"/><rect class="band" x="1076" y="580" width="26" height="22" rx="2"/></g><g><rect class="bk b3" x="1111" y="558" width="43" height="177" rx="4"/><rect class="band" x="1117" y="576" width="31" height="6" rx="2"/></g><g><rect class="bk b5" x="1157" y="568" width="31" height="167" rx="4"/></g><g><rect class="bk b5" x="1191" y="549" width="54" height="186" rx="4"/><rect class="band" x="1197" y="567" width="42" height="6" rx="2"/></g><g><rect class="bk b5" x="1248" y="587" width="58" height="148" rx="4"/><rect class="band" x="1254" y="605" width="46" height="22" rx="2"/></g><g><rect class="bk b3" x="1309" y="603" width="35" height="132" rx="4"/><rect class="band" x="1315" y="621" width="23" height="22" rx="2"/></g><g><rect class="bk b5" x="1347" y="566" width="57" height="169" rx="4"/><rect class="band" x="1353" y="584" width="45" height="6" rx="2"/></g><g><rect class="bk b1" x="1407" y="570" width="42" height="165" rx="4"/><rect class="band" x="1413" y="588" width="30" height="6" rx="2"/></g><g><rect class="bk b5" x="1452" y="576" width="42" height="159" rx="4"/><rect class="band" x="1458" y="594" width="30" height="22" rx="2"/></g><g><rect class="bk b5" x="1582" y="549" width="24" height="186" rx="4"/></g><g transform="rotate(-9 1628.3105174754746 735)"><rect class="bk b5" x="1609" y="582" width="39" height="153" rx="4"/><rect class="band" x="1615" y="600" width="27" height="22" rx="2"/></g><rect class="shelf" x="-10" y="735" width="1620" height="12" rx="3"/><g><rect class="bk b5" x="-10" y="865" width="41" height="120" rx="4"/><rect class="band" x="-4" y="883" width="29" height="6" rx="2"/></g><g><rect class="bk b4" x="34" y="807" width="44" height="178" rx="4"/><rect class="band" x="40" y="825" width="32" height="6" rx="2"/></g><g><rect class="bk b1" x="81" y="816" width="32" height="169" rx="4"/></g><g><rect class="bk b3" x="116" y="838" width="24" height="147" rx="4"/></g><g><rect class="bk b3" x="143" y="820" width="41" height="165" rx="4"/><rect class="band" x="149" y="838" width="29" height="6" rx="2"/></g><g><rect class="bk b3" x="187" y="839" width="61" height="146" rx="4"/><rect class="band" x="193" y="857" width="49" height="6" rx="2"/></g><g transform="rotate(9 270.12431590119377 985)"><rect class="bk b5" x="251" y="786" width="38" height="199" rx="4"/><rect class="band" x="257" y="804" width="26" height="22" rx="2"/></g><g><rect class="bk b3" x="292" y="781" width="41" height="204" rx="4"/><rect class="band" x="298" y="799" width="29" height="6" rx="2"/></g><g><rect class="bk b3" x="336" y="838" width="31" height="147" rx="4"/></g><g><rect class="bk b3" x="370" y="853" width="34" height="132" rx="4"/></g><g><rect class="bk b3" x="407" y="794" width="61" height="191" rx="4"/><rect class="band" x="413" y="812" width="49" height="22" rx="2"/></g><g transform="rotate(9 495.62431590119377 985)"><rect class="bk b5" x="471" y="801" width="49" height="184" rx="4"/><rect class="band" x="477" y="819" width="37" height="22" rx="2"/></g><g><rect class="bk b5" x="707" y="783" width="53" height="202" rx="4"/><rect class="band" x="713" y="801" width="41" height="22" rx="2"/></g><g><rect class="bk b2" x="763" y="824" width="35" height="161" rx="4"/><rect class="band" x="769" y="842" width="23" height="22" rx="2"/></g><g><rect class="bk b1" x="801" y="793" width="43" height="192" rx="4"/><rect class="band" x="807" y="811" width="31" height="6" rx="2"/></g><g><rect class="bk b5" x="847" y="839" width="61" height="146" rx="4"/><rect class="band" x="853" y="857" width="49" height="22" rx="2"/></g><g><rect class="bk b1" x="911" y="862" width="36" height="123" rx="4"/><rect class="band" x="917" y="880" width="24" height="6" rx="2"/></g><g><rect class="bk b3" x="950" y="793" width="51" height="192" rx="4"/><rect class="band" x="956" y="811" width="39" height="6" rx="2"/></g><g><rect class="bk b1" x="1004" y="848" width="55" height="137" rx="4"/><rect class="band" x="1010" y="866" width="43" height="22" rx="2"/></g><g><rect class="bk b3" x="1062" y="789" width="22" height="196" rx="4"/></g><g><rect class="bk b5" x="1087" y="834" width="53" height="151" rx="4"/><rect class="band" x="1093" y="852" width="41" height="22" rx="2"/></g><g><rect class="bk b2" x="1143" y="810" width="52" height="175" rx="4"/><rect class="band" x="1149" y="828" width="40" height="6" rx="2"/></g><g><rect class="bk b1" x="1198" y="817" width="50" height="168" rx="4"/><rect class="band" x="1204" y="835" width="38" height="6" rx="2"/></g><g><rect class="bk b4" x="1251" y="842" width="57" height="143" rx="4"/><rect class="band" x="1257" y="860" width="45" height="22" rx="2"/></g><g><rect class="bk b3" x="1311" y="844" width="39" height="141" rx="4"/><rect class="band" x="1317" y="862" width="27" height="6" rx="2"/></g><g><rect class="bk b1" x="1353" y="783" width="40" height="202" rx="4"/><rect class="band" x="1359" y="801" width="28" height="22" rx="2"/></g><g><rect class="bk b5" x="1603" y="796" width="32" height="189" rx="4"/></g><rect class="shelf" x="-10" y="985" width="1620" height="12" rx="3"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <header class="intro glass" data-glass data-reveal>
+    <p class="eyebrow">Marlow Street Library</p>
+    <h1 id="title">Catalogue</h1>
+    <p class="muted">Forty titles from the reading-room shelves. Search by title or author, then page through the results.</p>
+  </header>
+
+  <form class="toolbar glass" data-glass id="tools" role="search" aria-label="Catalogue">
+    <label class="search"><span class="vh">Search title or author</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input type="search" id="q" placeholder="Search title or author" autocomplete="off"></label>
+    <div class="sort"><span id="sort-label">Sort by</span>
+      <tobi-segmented id="sort" value="title" aria-labelledby="sort-label">
+        <button value="title">Title</button>
+        <button value="author">Author</button>
+        <button value="year">Newest</button>
+      </tobi-segmented>
+    </div>
+  </form>
+
+  <section class="list glass" data-glass data-reveal data-reveal-delay="120" aria-labelledby="title">
+    <table id="table">
+      <caption id="caption"></caption>
+      <thead><tr><th scope="col">Title</th><th scope="col" class="c-shelf">Shelf</th><th scope="col" class="c-year">Year</th><th scope="col">Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="none" id="none" hidden><b>No titles match</b><span class="muted">Try a shorter search, or clear it to see everything.</span></div>
+  </section>
+
+  <nav class="pager glass" data-glass data-reveal data-reveal-delay="180" id="pager" aria-label="Pagination">
+    <button class="pg" id="prev" aria-label="Previous page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg><span class="w">Previous</span></button>
+    <ul id="pages"></ul>
+    <button class="pg" id="next" aria-label="Next page"><span class="w">Next</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </nav>
+  <p class="muted" id="status" role="status"></p>
+</main>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const PER = 6
+  const COLOURS = { Travel: '#d98a4a', Science: '#4a8fb5', Food: '#c9a227', Fiction: '#7d9a3c', Nature: '#3f8f6f', Memoir: '#a2677f', Art: '#8a6fc0' }
+  const BOOKS = [["The Salt Road","Ines Varga","2019","Travel"],["A Short History of Rain","Tomas Lindqvist","2021","Science"],["Bread for Forty","Amara Okafor","2017","Food"],["The Quiet Cartographer","Helen Ashby","2020","Fiction"],["Moss and Other Small Kingdoms","Yuki Tanabe","2022","Nature"],["Letters from a Lighthouse","Oisin Byrne","2014","Memoir"],["Field Notes on Fog","Mirela Stan","2023","Nature"],["The Clockmaker of Orra","Dario Neri","2016","Fiction"],["How Bridges Stand","Priyanka Rao","2018","Science"],["Twelve Winter Soups","Greta Holm","2020","Food"],["An Atlas of Lost Rivers","Samuel Adeyemi","2021","Travel"],["The Night Gardener's Almanac","Lucie Marchand","2015","Nature"],["Paper Boats","Noor Haddad","2022","Fiction"],["Tidewater","Callum Reyes","2019","Fiction"],["The Weight of Small Stones","Anja Petrov","2013","Memoir"],["Slow Trains South","Bao Nguyen","2024","Travel"],["A Beekeeper's Year","Marta Kowalczyk","2018","Nature"],["What the Glacier Kept","Erik Solberg","2023","Science"],["Saffron and Smoke","Leila Farahani","2021","Food"],["The Second Violin","Clara Benedetti","2017","Fiction"],["Maps Drawn from Memory","Kwame Mensah","2020","Memoir"],["Every Kind of Blue","Sofia Lindgren","2022","Art"],["The Orchard at Dusk","Hannah Whitlow","2016","Fiction"],["Notes for a Small Boat","Rafael Duarte","2019","Travel"],["Ink, Pressed","Mei-Ling Chow","2024","Art"],["The Long Table","Jonas Brandt","2015","Food"],["Under a Borrowed Sky","Aisha Karim","2021","Fiction"],["The Shape of Wind","Peter Halloran","2018","Science"],["Harbour Lights","Nadia Sorensen","2023","Fiction"],["Ferns of the Northern Coast","Ivo Kranjc","2012","Nature"],["A Year of Mending","Ruth Abara","2022","Memoir"],["The Paper Mill Girls","Elena Voss","2020","Fiction"],["Colour Before Words","Thabo Nkosi","2019","Art"],["Salt, Fat and Patience","Bruno Castell","2024","Food"],["The Cloud Collector","Mina Sato","2017","Fiction"],["Walking the Old Border","Dmitri Vance","2021","Travel"],["Small Hours","Freya Lund","2023","Fiction"],["The Tin Kettle Cookbook","Olive Hartley","2014","Food"],["Stone, Water, Light","Andrei Ionescu","2016","Art"],["Why Birds Leave","Carmen Ortiz","2022","Science"]]
+    .map(([title, author, year, shelf], i) => ({ title, author, year: +year, shelf, status: i % 5 === 1 ? 'On loan' : i % 7 === 3 ? 'Reserved' : 'Available' }))
+
+  const rows = document.getElementById('rows'), pages = document.getElementById('pages'), status = document.getElementById('status')
+  const prev = document.getElementById('prev'), next = document.getElementById('next'), q = document.getElementById('q'), sort = document.getElementById('sort')
+  let page = 1
+
+  const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n }
+
+  function matches() {
+    const term = q.value.trim().toLowerCase(), by = sort.value
+    return BOOKS.filter((b) => (b.title + ' ' + b.author).toLowerCase().includes(term))
+      .sort((a, b) => by === 'year' ? b.year - a.year || a.title.localeCompare(b.title) : a[by].localeCompare(b[by]))
+  }
+
+  // 1 … 3 4 5 … 7: first, last and the neighbours of the current page
+  function pageList(count) {
+    const out = []
+    for (let n = 1; n <= count; n++) {
+      if (n === 1 || n === count || Math.abs(n - page) <= 1) out.push(n)
+      else if (out[out.length - 1] !== 0) out.push(0)
+    }
+    return out
+  }
+
+  function render(focusCurrent) {
+    const found = matches(), count = Math.max(1, Math.ceil(found.length / PER))
+    page = Math.min(Math.max(1, page), count)
+    const from = (page - 1) * PER, shown = found.slice(from, from + PER)
+
+    rows.replaceChildren(...shown.map((b) => {
+      const spine = el('span', { className: 'spine' })
+      spine.style.setProperty('--c', COLOURS[b.shelf])
+      const link = el('a', { href: '#' + b.title.toLowerCase().replace(/[^a-z]+/g, '-'), textContent: b.title })
+      const tag = el('span', { className: 'tag' + (b.status === 'On loan' ? ' loan' : b.status === 'Reserved' ? ' hold' : ''), textContent: b.status })
+      return el('tr', {},
+        el('td', { className: 't' }, spine, el('div', {}, link, el('small', { textContent: b.author }))),
+        el('td', { className: 'c-shelf', textContent: b.shelf }),
+        el('td', { className: 'c-year num', textContent: b.year }),
+        el('td', {}, tag))
+    }))
+    document.getElementById('table').hidden = !found.length
+    document.getElementById('none').hidden = !!found.length
+    document.getElementById('pager').hidden = !found.length
+
+    pages.replaceChildren(...pageList(count).map((n) => {
+      if (!n) return el('li', { className: 'gap', textContent: '…', ariaHidden: 'true' })
+      const b = el('button', { className: 'pg', type: 'button', textContent: n })
+      b.dataset.page = n
+      b.setAttribute('aria-label', 'Page ' + n)
+      if (n === page) b.setAttribute('aria-current', 'page')
+      return el('li', {}, b)
+    }))
+    prev.disabled = page === 1
+    next.disabled = page === count
+
+    const text = found.length ? 'Page ' + page + ' of ' + count + ': titles ' + (from + 1) + ' to ' + (from + shown.length) + ' of ' + found.length : 'No titles match “' + q.value.trim() + '”'
+    document.getElementById('caption').textContent = found.length + (found.length === 1 ? ' title' : ' titles') + (q.value.trim() ? ' matching “' + q.value.trim() + '”' : '')
+    status.textContent = text
+    // the page buttons are rebuilt, so put focus back on the current one
+    if (focusCurrent) pages.querySelector('[aria-current]').focus()
+  }
+
+  function go(n) { page = n; render(true) }
+  pages.addEventListener('click', (e) => { const b = e.target.closest('[data-page]'); if (b) go(+b.dataset.page) })
+  prev.addEventListener('click', () => go(page - 1))
+  next.addEventListener('click', () => go(page + 1))
+  q.addEventListener('input', () => { page = 1; render() })
+  sort.addEventListener('change', () => { page = 1; render() })
+  document.getElementById('tools').addEventListener('submit', (e) => e.preventDefault())
+  rows.addEventListener('click', (e) => {
+    const a = e.target.closest('a')
+    if (!a) return
+    e.preventDefault()
+    TobiGlass.toast(a.textContent, { description: 'The detail page is not part of this template.' })
+  })
+  render()
+</script>
+</body>
+</html>

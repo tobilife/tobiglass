@@ -38,12 +38,15 @@
   li::before{content:"✓";margin-right:8px;color:var(--accent);font-weight:700}
   .plan .btn{margin-top:6px}
   @media (max-width:820px){.plans{grid-template-columns:1fr}}
+  .price span{display:inline-block}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="1300" cy="800" rx="460" ry="300"/></g><path class="r1" d="M-120 470C380 130 860 770 1720 310"/><path class="r2" d="M-120 640C380 300 860 940 1720 480"/><path class="r3" d="M-120 810C380 470 860 1110 1720 650"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 <main>
-  <div class="top">
+  <div class="top" data-reveal>
     <h1>Simple pricing</h1>
     <p class="muted">Change or cancel at any time.</p>
     <tobi-segmented id="billing" value="monthly" aria-label="Billing period">
@@ -51,35 +54,41 @@
       <button value="yearly">Yearly · 2 months free</button>
     </tobi-segmented>
   </div>
-  <div class="plans">
+  <div class="plans" data-reveal-stagger="90" data-reveal-delay="100">
     <section class="plan glass" data-glass aria-labelledby="p1">
       <h2 id="p1">Starter</h2>
       <p class="price"><span data-monthly="0" data-yearly="0">$0</span> <small class="muted">/ month</small></p>
       <ul><li>3 projects</li><li>Community support</li><li>1 GB storage</li></ul>
-      <a class="btn" data-glass data-glass-press href="#starter">Start free</a>
+      <a class="btn" data-glass data-glass-press href="#starter" data-toast="Creates a free Starter workspace" data-toast-description="3 projects and 1 GB. No card needed.">Start free</a>
     </section>
     <section class="plan best glass" data-glass aria-labelledby="p2">
       <span class="tag">Most popular</span>
       <h2 id="p2">Team</h2>
       <p class="price"><span data-monthly="24" data-yearly="20">$24</span> <small class="muted">/ seat / month</small></p>
       <ul><li>Unlimited projects</li><li>Priority support</li><li>100 GB storage</li><li>Audit log</li></ul>
-      <a class="btn primary" data-glass data-glass-press href="#team">Choose Team</a>
+      <a class="btn primary" data-glass data-glass-press href="#team" data-toast="Opens checkout for Team">Choose Team</a>
     </section>
     <section class="plan glass" data-glass aria-labelledby="p3">
       <h2 id="p3">Enterprise</h2>
       <p class="price"><span data-monthly="60" data-yearly="50">$60</span> <small class="muted">/ seat / month</small></p>
       <ul><li>SSO and SCIM</li><li>Dedicated manager</li><li>Custom retention</li></ul>
-      <a class="btn" data-glass data-glass-press href="#sales">Talk to sales</a>
+      <a class="btn" data-glass data-glass-press href="#sales" data-toast="Opens the sales contact form" data-toast-description="A person replies within one working day.">Talk to sales</a>
     </section>
   </div>
-  <p class="muted" id="note" aria-live="polite" style="margin-top:20px">Billed monthly.</p>
+  <p class="muted" id="note" aria-live="polite" style="margin-top:20px" data-reveal="fade" data-reveal-delay="300">Billed monthly.</p>
 </main>
 <script src="../dist/tobiglass.global.js"></script>
 <script>
   const billing = document.getElementById('billing')
+  const still = matchMedia('(prefers-reduced-motion:reduce)')
   const apply = () => {
     const period = billing.value || 'monthly'
-    for (const el of document.querySelectorAll('[data-monthly]')) el.textContent = '$' + el.dataset[period]
+    for (const el of document.querySelectorAll('[data-monthly]')) {
+      const next = '$' + el.dataset[period]
+      // 값이 바뀐 가격만 살짝 올라오며 바뀐다
+      if (next !== el.textContent && !still.matches) el.animate([{ opacity: 0, translate: '0 10px' }, { opacity: 1, translate: '0 0' }], { duration: 280, easing: 'cubic-bezier(.2,.7,.2,1)' })
+      el.textContent = next
+    }
     document.getElementById('note').textContent = period === 'yearly' ? 'Billed yearly. Prices shown per month.' : 'Billed monthly.'
   }
   billing.addEventListener('change', apply)

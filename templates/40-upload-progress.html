@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Upload progress</title>
 <style>
+  html{scroll-behavior:smooth}
   *{box-sizing:border-box}
   :root{color-scheme:light dark;--ink:light-dark(#072019,#fff);--soft:light-dark(rgb(7 32 25/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.56),rgb(4 18 16/.44));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--accent:light-dark(#0a7d56,#43d39a);--accent-ink:light-dark(#086a49,#7be8bb);--rule:light-dark(rgb(7 32 25/.11),rgb(255 255 255/.13));--track:light-dark(rgb(7 32 25/.12),rgb(255 255 255/.16));--bad:light-dark(#b3261a,#ff9c8f);--bg:linear-gradient(165deg,light-dark(#e6faf1,#04170f),light-dark(#e7f2ff,#061022))}
   /* data-theme on <html> overrides the system setting */
@@ -72,7 +73,12 @@
   .sk{display:block;border-radius:8px;background:linear-gradient(90deg,rgb(127 127 127/.16) 25%,rgb(127 127 127/.36) 50%,rgb(127 127 127/.16) 75%) 0 0/200% 100%;animation:sk 1.5s linear infinite}
   .sk.kind{border-radius:14px}
   @keyframes sk{to{background-position:-200% 0}}
-  @media (prefers-reduced-motion:reduce){.sk{animation:none}progress::-webkit-progress-value{transition:none}}
+  .mini{transition:background-color .2s,color .2s}
+  .state{transition:color .2s}
+  .queue li{animation:row-in .36s cubic-bezier(.2,.7,.2,1)}
+  @keyframes row-in{from{opacity:0;translate:0 10px}}
+  #files li.out{opacity:0;translate:24px 0;transition:opacity .2s ease-in,translate .2s ease-in}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sk,.queue li{animation:none}progress::-webkit-progress-value,.mini,.state,#files li.out{transition:none}}
   .none{padding:36px 12px;text-align:center}
   .none .ic{width:40px;height:40px;stroke-width:1.5;color:var(--accent-ink);margin-bottom:6px}
   .foot{font-size:13px;text-align:center}
@@ -84,7 +90,7 @@
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="700" rx="480" ry="320"/><ellipse class="m2" cx="1300" cy="260" rx="460" ry="340"/><ellipse class="m3" cx="760" cy="80" rx="300" ry="160"/></g><g class="up" stroke-width="70"><path class="u2" d="M830 420L1180 70l350 350" opacity=".45"/><path class="u1" d="M830 600l350-350 350 350" opacity=".65"/><path class="u3" d="M830 780l350-350 350 350" opacity=".85"/><path class="u2" d="M830 960l350-350 350 350"/><path class="u1" d="M830 1140l350-350 350 350"/></g><g class="up" stroke-width="40"><path class="u3" d="M90 620l190-190 190 190" opacity=".5"/><path class="u1" d="M90 730l190-190 190 190" opacity=".75"/><path class="u2" d="M90 840l190-190 190 190"/><path class="u3" d="M90 950l190-190 190 190"/><path class="u1" d="M90 1060l190-190 190 190"/></g><path class="cloud" d="M250 300a62 62 0 0 1 8-123 92 92 0 0 1 176-22 70 70 0 0 1 46 145z"/><path class="cloud" d="M690 190a40 40 0 0 1 5-80 60 60 0 0 1 114-14 46 46 0 0 1 30 94z"/><path class="cloud" d="M1330 700a54 54 0 0 1 7-107 80 80 0 0 1 153-19 61 61 0 0 1 40 126z"/><circle class="mote" cx="560" cy="420" r="7"/><circle class="mote" cx="640" cy="560" r="5"/><circle class="mote" cx="700" cy="330" r="6"/><circle class="mote" cx="1180" cy="60" r="9"/><circle class="mote" cx="280" cy="400" r="8"/><circle class="mote" cx="1560" cy="520" r="6"/><circle class="mote" cx="60" cy="140" r="6"/><circle class="mote" cx="960" cy="250" r="5"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 
 <main>
-  <header class="head glass" data-glass>
+  <header class="head glass" data-glass data-reveal>
     <div class="top">
       <div>
         <p class="kicker">Spring catalogue · Assets</p>
@@ -101,7 +107,7 @@
     </div>
   </header>
 
-  <section class="queue glass" data-glass aria-label="Upload queue">
+  <section class="queue glass" data-glass data-reveal data-reveal-delay="100" aria-label="Upload queue">
     <ul id="files"></ul>
     <ul id="skeletons" aria-hidden="true" hidden></ul>
     <div class="none" id="none" hidden>
@@ -110,7 +116,7 @@
       <p class="muted">Add files to start another upload.</p>
     </div>
   </section>
-  <p class="foot muted">Up to 2 GB per file. Uploads continue if you switch to another tab.</p>
+  <p class="foot muted" data-reveal="fade" data-reveal-delay="200">Up to 2 GB per file. Uploads continue if you switch to another tab.</p>
   <p class="vh" id="announce" role="status"></p>
 </main>
 
@@ -179,7 +185,16 @@
     render()
   }
 
+  // 줄은 옆으로 밀려 나간 뒤에 지운다
+  const still = matchMedia('(prefers-reduced-motion:reduce)')
   function remove(item) {
+    if (item.el.classList.contains('out')) return
+    if (still.matches) return drop(item)
+    item.el.classList.add('out')
+    setTimeout(() => drop(item), 210)
+  }
+
+  function drop(item) {
     const at = items.indexOf(item), neighbour = items[at + 1] ?? items[at - 1]
     items.splice(at, 1)
     item.el.remove()

@@ -1,0 +1,166 @@
+<!-- @meta {"id": "72", "slug": "smart-home", "title": "Smart home", "category": "App", "summary": "Room cards with a glass switch and slider for each device, scene buttons that set several at once and a live count of what is on.", "tags": ["smart-home", "rooms", "switch", "slider", "controls", "scenes"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home controls</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(12 10 34/.5));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#5a3fd6,#6a52e0);--hi:light-dark(#4f35c9,#c3b8ff);--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.09));--bg:linear-gradient(160deg,light-dark(#f1efff,#0b0a22),light-dark(#fff3e2,#1a1006))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c0b6ff,#2d2390)}.scene .m2{fill:light-dark(#ffd08a,#7a4a08)}.scene .m3{fill:light-dark(#ffb3c8,#6e1640)}
+  .scene .fl{fill:light-dark(rgb(255 255 255/.4),rgb(20 16 60/.45))}
+  .scene .wl{fill:none;stroke:light-dark(#fff,rgb(190 185 255/.38));stroke-width:9;stroke-linejoin:round;stroke-linecap:round}
+  .scene .dr{fill:none;stroke:light-dark(rgb(70 50 180/.3),rgb(190 185 255/.25));stroke-width:1.5;stroke-dasharray:6 6}
+  .scene .fn{fill:light-dark(rgb(90 63 214/.1),rgb(190 185 255/.07));stroke:light-dark(rgb(70 50 180/.28),rgb(190 185 255/.2));stroke-width:1.5}
+  .scene .dm{fill:none;stroke:light-dark(rgb(70 50 180/.3),rgb(190 185 255/.22));stroke-width:1.5}
+  .scene .gl{fill:none;stroke:light-dark(rgb(220 140 20/.35),rgb(255 190 90/.25));stroke-width:1.5}.scene .lp{fill:light-dark(#ffb938,#f0a22a)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:20px 0 56px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .bar{border-radius:32px;padding:18px 20px 18px 26px;display:flex;align-items:center;gap:14px 20px;flex-wrap:wrap;--glass-depth:36}
+  .bar .who{margin-right:auto;min-width:0}
+  .bar h1{font-size:clamp(24px,4vw,32px);letter-spacing:-.035em;line-height:1.1}
+  .bar p{font-size:14px}
+  .scenes{display:flex;gap:8px;flex-wrap:wrap}
+  .scenes .btn{height:42px;padding:0 16px;font-size:14px}
+  .rooms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+  .room{border-radius:32px;padding:20px 22px 8px}
+  .room header{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+  .room .ic{width:40px;height:40px;border-radius:13px;background:var(--well);display:grid;place-items:center;color:var(--hi);flex:none}
+  .room h2{font-size:19px;letter-spacing:-.02em;margin-right:auto}
+  .room header p{font-variant-numeric:tabular-nums;font-weight:600}
+  .dev{padding:14px 0;border-top:1px solid var(--rule)}
+  .dev-h{display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:650;cursor:pointer}
+  .dev-s{display:grid;grid-template-columns:82px minmax(0,1fr) 52px;gap:12px;align-items:center;margin-top:10px;font-size:13.5px}
+  .dev-s output{text-align:right;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .dev.off .dev-s{opacity:.5}
+  tobi-switch{--switch-on:var(--accent)}
+  tobi-slider{--slider-width:100%;--slider-fill:var(--hi);--slider-rail:rgb(120 120 128/.35)}
+  @media (max-width:760px){.rooms{grid-template-columns:minmax(0,1fr)}.bar{padding:18px 18px}.room{padding:18px 18px 6px;border-radius:28px}.scenes{width:100%}.scenes .btn{flex:1 1 auto;padding:0 10px}}
+  @media (max-width:420px){.dev-s{grid-template-columns:70px minmax(0,1fr) 46px;gap:8px}}
+  .dev-s{transition:opacity .25s}
+  .dev-h span{transition:color .2s}
+  .dev:hover .dev-h span{color:var(--accent)}
+  .room{transition:box-shadow .25s}
+  @media (prefers-reduced-motion:reduce){.dev-s,.dev-h span,.room{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="480" ry="320"/><ellipse class="m2" cx="1300" cy="700" rx="460" ry="320"/><ellipse class="m3" cx="1200" cy="120" rx="320" ry="180"/></g><g transform="translate(150 110) rotate(-6 650 400)"><path class="fl" d="M0 0H1300V800H0z"/><path class="wl" d="M0 0H1300V800H0zM520 0V300M520 420V800M0 460H360M480 460H520M520 380H900M1020 380H1300M860 380V560M860 680V800"/><path class="dr" d="M520 300A120 120 0 0 1 640 420M360 460A120 120 0 0 1 480 580M900 380A120 120 0 0 0 1020 260M860 560A120 120 0 0 0 740 680"/><path class="fn" d="M70 80h260v130H70zM110 300h120v90H110zM640 520h140v220H640zM1040 480h200v260H1040zM640 70h300v90H640zM1100 70h130v200h-130z"/><path class="dm" d="M0 -50H1300M0 -64v28M1300 -64v28M-50 0V800M-64 0h28M-64 800h28"/><circle class="gl" cx="200" cy="145" r="104"/><circle class="gl" cx="200" cy="145" r="80"/><circle class="lp" cx="200" cy="145" r="27"/><circle class="gl" cx="170" cy="345" r="84"/><circle class="gl" cx="170" cy="345" r="60"/><circle class="lp" cx="170" cy="345" r="18"/><circle class="gl" cx="710" cy="630" r="100"/><circle class="gl" cx="710" cy="630" r="76"/><circle class="lp" cx="710" cy="630" r="25.2"/><circle class="gl" cx="1140" cy="610" r="114"/><circle class="gl" cx="1140" cy="610" r="90"/><circle class="lp" cx="1140" cy="610" r="31.5"/><circle class="gl" cx="790" cy="115" r="90"/><circle class="gl" cx="790" cy="115" r="66"/><circle class="lp" cx="790" cy="115" r="20.7"/><circle class="gl" cx="1165" cy="170" r="82"/><circle class="gl" cx="1165" cy="170" r="58"/><circle class="lp" cx="1165" cy="170" r="17.1"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <div class="who"><p class="eyebrow">14 Alder Lane</p><h1>Good evening, Noor</h1><p class="muted" id="count" role="status"></p></div>
+    <div class="scenes" role="group" aria-label="Scenes">
+      <button class="btn" data-glass data-glass-press type="button" data-scene="evening"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 14.500A8 8 0 0 1 9.5 4.500a8 8 0 1 0 10 10z"/></svg>Evening</button>
+      <button class="btn" data-glass data-glass-press type="button" data-scene="bright"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.500V5M12 19v2.500M2.5 12H5M19 12h2.500M5.3 5.300l1.8 1.800M16.9 16.900l1.8 1.800M5.3 18.700l1.8-1.800M16.9 7.100l1.8-1.8"/></svg>Bright</button>
+      <button class="btn" data-glass data-glass-press type="button" data-scene="off"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.500V12M7 6.500a7.5 7.5 0 1 0 10 0"/></svg>All off</button>
+    </div>
+  </header>
+  <div class="rooms" data-reveal-stagger="90" data-reveal-delay="100">
+    <section class="room glass" data-glass aria-labelledby="r-living">
+      <header><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5.5 11V8a2.5 2.5 0 0 1 2.5-2.500h8A2.5 2.5 0 0 1 18.5 8v3M3.5 12.500a2 2 0 0 1 4 0V15h9v-2.500a2 2 0 0 1 4 0V18h-17zM6 18v2M18 18v2"/></svg></span><h2 id="r-living">Living room</h2><p class="muted"><span class="sr">Temperature </span>21.5°</p></header>
+      <div class="dev" data-unit="%">
+        <label class="dev-h"><span>Ceiling light</span><tobi-switch name="living-0" checked></tobi-switch></label>
+        <div class="dev-s"><span class="muted">Brightness</span><tobi-slider min="1" max="100" step="1" value="70" aria-label="Living room ceiling light brightness"></tobi-slider><output></output></div>
+      </div>
+      <div class="dev" data-unit="%">
+        <label class="dev-h"><span>Reading lamp</span><tobi-switch name="living-1"></tobi-switch></label>
+        <div class="dev-s"><span class="muted">Brightness</span><tobi-slider min="1" max="100" step="1" value="40" aria-label="Living room reading lamp brightness" disabled></tobi-slider><output></output></div>
+      </div>
+      <div class="dev" data-unit="%">
+        <label class="dev-h"><span>Speaker</span><tobi-switch name="living-2" checked></tobi-switch></label>
+        <div class="dev-s"><span class="muted">Volume</span><tobi-slider min="0" max="100" step="1" value="35" aria-label="Living room speaker volume"></tobi-slider><output></output></div>
+      </div>
+    </section>
+    <section class="room glass" data-glass aria-labelledby="r-kitchen">
+      <header><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 10h14v6.500a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.5 12H5M19 12h2.500M9 6.500c0-1.5 1.5-1.5 1.5-3M13.5 6.500c0-1.5 1.5-1.5 1.5-3"/></svg></span><h2 id="r-kitchen">Kitchen</h2><p class="muted"><span class="sr">Temperature </span>22.0°</p></header>
+      <div class="dev" data-unit="%">
+        <label class="dev-h"><span>Counter lights</span><tobi-switch name="kitchen-0" checked></tobi-switch></label>
+        <div class="dev-s"><span class="muted">Brightness</span><tobi-slider min="1" max="100" step="1" value="85" aria-label="Kitchen counter lights brightness"></tobi-slider><output></output></div>
+      </div>
+      <div class="dev" data-unit=" of 3">
+        <label class="dev-h"><span>Extractor fan</span><tobi-switch name="kitchen-1"></tobi-switch></label>
+        <div class="dev-s"><span class="muted">Speed</span><tobi-slider min="1" max="3" step="1" value="2" aria-label="Kitchen extractor fan speed" disabled></tobi-slider><output></output></div>
+      </div>
+    </section>
+    <section class="room glass" data-glass aria-labelledby="r-bedroom">
+      <header><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 18V7M3.5 14h17v4M20.5 14v-1.500a3 3 0 0 0-3-3H11V14"/><circle cx="7.25" cy="10.5" r="1.75"/></svg></span><h2 id="r-bedroom">Bedroom</h2><p class="muted"><span class="sr">Temperature </span>19.0°</p></header>
+      <div class="dev" data-unit="%">
+        <label class="dev-h"><span>Bedside lamps</span><tobi-switch name="bedroom-0"></tobi-switch></label>
+        <div class="dev-s"><span class="muted">Brightness</span><tobi-slider min="1" max="100" step="1" value="25" aria-label="Bedroom bedside lamps brightness" disabled></tobi-slider><output></output></div>
+      </div>
+      <div class="dev" data-unit="°">
+        <label class="dev-h"><span>Radiator</span><tobi-switch name="bedroom-1" checked></tobi-switch></label>
+        <div class="dev-s"><span class="muted">Target</span><tobi-slider min="15" max="25" step="0.5" value="19" aria-label="Bedroom radiator target"></tobi-slider><output></output></div>
+      </div>
+    </section>
+    <section class="room glass" data-glass aria-labelledby="r-study">
+      <header><span class="ic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 9h17M5.5 9v10.500M18.5 9v10.500M13 9v6h5.500M9 5.500h6V9H9z"/></svg></span><h2 id="r-study">Study</h2><p class="muted"><span class="sr">Temperature </span>20.5°</p></header>
+      <div class="dev" data-unit="%">
+        <label class="dev-h"><span>Desk lamp</span><tobi-switch name="study-0" checked></tobi-switch></label>
+        <div class="dev-s"><span class="muted">Brightness</span><tobi-slider min="1" max="100" step="1" value="60" aria-label="Study desk lamp brightness"></tobi-slider><output></output></div>
+      </div>
+      <div class="dev" data-unit=" of 3">
+        <label class="dev-h"><span>Air purifier</span><tobi-switch name="study-1"></tobi-switch></label>
+        <div class="dev-s"><span class="muted">Speed</span><tobi-slider min="1" max="3" step="1" value="1" aria-label="Study air purifier speed" disabled></tobi-slider><output></output></div>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const devices = [...document.querySelectorAll('.dev')].map((el) => ({ el, toggle: el.querySelector('tobi-switch'), slider: el.querySelector('tobi-slider'), out: el.querySelector('output'), unit: el.dataset.unit }))
+  // A device that is off keeps its level, but the slider is disabled until it is on again.
+  const paint = () => {
+    let on = 0
+    for (const d of devices) {
+      const text = d.slider.value + d.unit
+      d.out.textContent = d.toggle.checked ? text : 'Off'
+      d.slider.setAttribute('aria-valuetext', text.trim())
+      d.slider.toggleAttribute('disabled', !d.toggle.checked)
+      d.el.classList.toggle('off', !d.toggle.checked)
+      if (d.toggle.checked) on++
+    }
+    document.getElementById('count').textContent = (on ? on + ' of ' + devices.length + ' devices on' : 'Everything is off') + ' · 20.8° average indoors'
+  }
+  for (const d of devices) {
+    d.toggle.addEventListener('change', paint)
+    d.slider.addEventListener('input', paint)
+  }
+  // Scenes: [on, level] per device in page order; null leaves a level as it is.
+  const SCENES = {
+    evening: ['Evening scene', [[0, null], [1, 45], [1, 20], [1, 30], [0, null], [1, 15], [1, 19.5], [0, null], [0, null]]],
+    bright: ['Bright scene', [[1, 100], [1, 100], [0, null], [1, 100], [0, null], [1, 80], [1, null], [1, 100], [0, null]]],
+    off: ['Everything off', devices.map(() => [0, null])],
+  }
+  for (const button of document.querySelectorAll('[data-scene]')) button.addEventListener('click', () => {
+    const [title, states] = SCENES[button.dataset.scene]
+    devices.forEach((d, i) => {
+      d.toggle.checked = !!states[i][0]
+      if (states[i][1] !== null) { d.slider.removeAttribute('disabled'); d.slider.value = states[i][1] }
+    })
+    paint()
+    TobiGlass.toast(title, { description: devices.filter((d) => d.toggle.checked).length + ' devices are on.' })
+  })
+  customElements.whenDefined('tobi-slider').then(paint)
+</script>
+</body>
+</html>

@@ -78,14 +78,19 @@
   .quick button:focus-visible,.menu button:focus-visible{outline-offset:-2px}
   .cancel{width:100%;height:52px;font-size:16px;--glass-tint:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.12))}
   @media (max-width:340px){.quick{grid-template-columns:repeat(2,1fr)}}
+  html{scroll-behavior:smooth}
+  .round,.quick button,.menu button{transition:background-color .2s}
+  #save path{transition:fill .2s}
+  .info h2{transition:color .2s}.info:hover h2{color:light-dark(#a83a0a,#ffb07c)}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.round,.quick button,.menu button,#save path,.info h2{transition:none}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="360" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1280" cy="760" rx="480" ry="320"/><ellipse class="m3" cx="1240" cy="160" rx="300" ry="200"/></g><path class="ray" d="M800 330L-200 1000M800 330L140 1000M800 330L470 1000M800 330L800 1000M800 330L1130 1000M800 330L1460 1000M800 330L1800 1000M800 330L-200 620M800 330L1800 620M800 330L-200 300M800 330L1800 300"/><circle class="sun" cx="800" cy="330" r="96"/><path class="f f4" d="M560-40L1040-40 800 330z"/><path class="f f3" d="M-80-40L420-40 170 360z"/><path class="f f2" d="M1180-40L1680-40 1430 360z"/><path class="f f1" d="M-260 1040L260 300 780 1040z"/><path class="f f2" d="M240 1040L640 470 1040 1040z"/><path class="f f3" d="M620 1040L1100 360 1580 1040z"/><path class="f f4" d="M1120 1040L1500 500 1880 1040z"/><path class="f f1" d="M260 300L420 528 100 528z" opacity=".7"/><path class="f f2" d="M1100 360L1240 558 960 558z" opacity=".7"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 
-<div class="app">
+<div class="app" data-reveal-stagger="90">
   <header class="nav glass" data-glass>
-    <a class="round" href="#trails" aria-label="Back to trails"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <a class="round" href="#trails" aria-label="Back to trails" data-toast="Back to the trail list" data-toast-description="14 coastal trails near Port Alder."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
     <b>Trail</b>
     <button class="round" id="save" aria-label="Save trail" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4.5L6 21z"/></svg></button>
   </header>
@@ -97,9 +102,9 @@
       <h1>Saltmarsh loop</h1>
       <p class="muted">Out along the sea wall and back through the reed beds. Flat, exposed, best two hours either side of low tide.</p>
       <div class="facts">
-        <div><strong>7.4 km</strong><span>Distance</span></div>
+        <div><strong data-count>7.4 km</strong><span>Distance</span></div>
         <div><strong>1 h 50</strong><span>Walking time</span></div>
-        <div><strong>18 m</strong><span>Total climb</span></div>
+        <div><strong data-count>18 m</strong><span>Total climb</span></div>
       </div>
       <div class="cta">
         <button class="btn primary" id="start" data-glass data-glass-press>Start walk</button>
@@ -148,20 +153,30 @@
     picked = ''
     sheet.show()
   })
+  const WOULD = {
+    'Share': 'Opens the share sheet with a link to this trail.',
+    'Download map': 'Saves the map and route for use without signal.',
+    'Add to list': 'Lets you pick one of your lists for this trail.',
+    'Directions': 'Opens directions to Quay Lane car park in your maps app.',
+    'Log a past walk': 'Asks for the date and adds the walk to your history.',
+    'Print route card': 'Sends a two-page route card to the printer.',
+    'Suggest an edit': 'Opens a form for corrections to this trail.',
+    'Report a problem': 'Opens a report about a blocked path or a hazard.',
+  }
+  // 고른 것은 누른 자리에서 바로 알린다. 시트는 data-close 가 닫는다
   sheet.addEventListener('click', (e) => {
-    picked = e.target.closest('[data-close]')?.dataset.close ?? picked
+    picked = e.target.closest('[data-close]')?.dataset.close ?? ''
+    if (picked) TobiGlass.toast(picked, { description: WOULD[picked] })
   })
-  // 닫히면 포커스는 연 버튼으로 돌아간다. 고른 것이 있으면 알린다
-  sheet.addEventListener('close', () => {
-    more.focus()
-    if (picked) TobiGlass.toast(picked, { description: 'Nothing happened: this is a template.' })
-  })
+  // 닫히면 포커스는 연 버튼으로 돌아간다
+  sheet.addEventListener('close', () => more.focus())
 
   const save = document.getElementById('save')
   save.addEventListener('click', () => {
     const saved = save.getAttribute('aria-pressed') !== 'true'
     save.setAttribute('aria-pressed', String(saved))
     save.querySelector('path').style.fill = saved ? 'currentColor' : ''
+    save.setAttribute('aria-label', saved ? 'Saved: remove from saved trails' : 'Save trail')
   })
   document.getElementById('start').addEventListener('click', () => TobiGlass.toast('Walk started', { description: 'Tracking is not real: this is a template.' }))
 </script>

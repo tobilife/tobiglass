@@ -53,12 +53,19 @@
   #done{display:grid;gap:18px}
   [hidden]{display:none!important}
   @media (max-width:400px){.digits{gap:6px}.digit{height:52px;font-size:22px;border-radius:14px}}
+  /* motion */
+  html{scroll-behavior:smooth}
+  .link,.text{transition:opacity .2s}.link:hover,.text:hover{opacity:.72}
+  .error{transition:opacity .25s}
+  #done>:not(.btn){transition:opacity .4s,translate .4s cubic-bezier(.2,.7,.2,1)}
+  @starting-style{#done>:not(.btn){opacity:0;translate:0 12px}.error{opacity:0}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.link,.text,.error,#done>:not(.btn){transition:none}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-dots" width="40" height="40" patternUnits="userSpaceOnUse"><circle cx="20" cy="20" r="2.6"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1180" cy="260" rx="460" ry="320"/><ellipse class="m2" cx="260" cy="760" rx="440" ry="300"/></g><rect class="dots" width="1600" height="1000" fill="url(#scene-dots)"/><circle class="k3" cx="210" cy="860" r="250"/><circle class="ln" cx="210" cy="860" r="320"/><circle class="ln" cx="210" cy="860" r="400"/><g transform="rotate(-12 1040 480)"><rect class="k1" x="640" y="-80" width="230" height="230" rx="58"/><rect class="ko" x="910" y="-80" width="230" height="230" rx="58"/><rect class="k2" x="1180" y="-80" width="230" height="230" rx="58"/><rect class="k2" x="640" y="190" width="230" height="230" rx="58"/><rect class="k1" x="910" y="190" width="230" height="230" rx="58"/><rect class="ko" x="1180" y="190" width="230" height="230" rx="58"/><rect class="ko" x="640" y="460" width="230" height="230" rx="58"/><rect class="k3" x="910" y="460" width="230" height="230" rx="58"/><rect class="k1" x="1180" y="460" width="230" height="230" rx="58"/><rect class="k1" x="640" y="730" width="230" height="230" rx="58"/><rect class="k2" x="910" y="730" width="230" height="230" rx="58"/><rect class="ko" x="1180" y="730" width="230" height="230" rx="58"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 <main>
-  <div class="card glass" data-glass>
+  <div class="card glass" data-glass data-reveal="scale">
     <form id="form" novalidate style="display:grid;gap:18px">
       <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5 4 5.5v6c0 5 3.4 8.6 8 10 4.6-1.4 8-5 8-10v-6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <div><h1 id="title">Enter the 6-digit code</h1><p class="muted">We sent it by text to the phone number ending in <b style="color:var(--ink)">42</b>. It expires in 10 minutes.</p></div>
@@ -73,12 +80,12 @@
       <p class="error" id="err" role="alert"></p>
       <p class="hint muted" id="hint">Demo: any six digits pass. <b>000000</b> shows the error. You can paste the whole code.</p>
       <button class="btn primary" data-glass data-glass-press type="submit">Verify</button>
-      <div class="row"><button class="text" type="button" id="resend">Send a new code</button><a class="link" href="#other-methods">Use another method</a></div>
+      <div class="row"><button class="text" type="button" id="resend">Send a new code</button><a class="link" href="#other-methods" data-toast="Shows other ways to verify" data-toast-description="An email link or an authenticator app.">Use another method</a></div>
     </form>
     <div id="done" hidden>
       <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <div><h1 id="done-title" tabindex="-1">This device is verified</h1><p class="muted">We will not ask for a code on this browser for 30 days.</p></div>
-      <a class="btn primary" data-glass data-glass-press href="#continue">Continue to Plumline</a>
+      <a class="btn primary" data-glass data-glass-press href="#continue" data-toast="Continues to your Plumline workspace">Continue to Plumline</a>
       <div class="row"><button class="text" type="button" id="again">Run the demo again</button></div>
     </div>
   </div>

@@ -55,7 +55,7 @@
   [role=tabpanel]{border-radius:28px}
   .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
   .card{border-radius:26px;padding:22px}
-  .metric span{font-size:13px;font-weight:600}
+  .metric span{font-size:13px;font-weight:600}.metric strong span{font-size:inherit;font-weight:inherit}
   .metric strong{display:block;font-size:34px;line-height:1.1;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
   .metric strong small{font-size:16px;font-weight:600;letter-spacing:0;color:var(--soft)}
   .metric em{font-style:normal;font-size:13px;color:var(--soft)}
@@ -96,17 +96,26 @@
     .hide-s{display:none}
     .logs li{grid-template-columns:64px minmax(0,1fr)}.logs b{display:none}
   }
+  html{scroll-behavior:smooth}
+  .crumbs a{transition:color .2s}
+  [role=tab]{transition:background-color .2s,color .2s}
+  .logs li,tbody tr{transition:background-color .2s}
+  .logs li:hover,tbody tr:hover{background:rgb(127 127 127/.08)}
+  .opts label b{transition:color .2s}.opts label:hover b{color:var(--accent)}
+  [role=tabpanel].in{animation:panel-in .38s cubic-bezier(.2,.7,.2,1)}
+  @keyframes panel-in{from{translate:0 16px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.crumbs a,[role=tab],.logs li,tbody tr,.opts label b{transition:none}[role=tabpanel].in{animation:none}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1280" cy="260" rx="440" ry="320"/><ellipse class="m2" cx="300" cy="760" rx="480" ry="320"/><ellipse class="m3" cx="620" cy="120" rx="320" ry="180"/></g><g><rect class="sh c2" x="980" y="260" width="620" height="900" rx="56" transform="rotate(-52 1290 1260)"/><rect class="sh c1" x="980" y="260" width="620" height="900" rx="56" transform="rotate(-38 1290 1260)"/><rect class="sh c3" x="980" y="260" width="620" height="900" rx="56" transform="rotate(-24 1290 1260)"/><rect class="sh c2" x="980" y="260" width="620" height="900" rx="56" transform="rotate(-10 1290 1260)"/><rect class="sh c1" x="980" y="260" width="620" height="900" rx="56" transform="rotate(4 1290 1260)"/><rect class="sh c3" x="980" y="260" width="620" height="900" rx="56" transform="rotate(18 1290 1260)"/></g><g><rect class="sh c3" x="-60" y="-420" width="420" height="600" rx="44" transform="rotate(128 150 -120)"/><rect class="sh c1" x="-60" y="-420" width="420" height="600" rx="44" transform="rotate(146 150 -120)"/><rect class="sh c2" x="-60" y="-420" width="420" height="600" rx="44" transform="rotate(164 150 -120)"/></g><g class="tick" transform="rotate(-10 1290 1260)"><rect x="1040" y="320" width="150" height="14" rx="7"/><rect x="1040" y="352" width="90" height="14" rx="7"/></g><g class="tick" transform="rotate(-38 1290 1260)"><rect x="1040" y="320" width="150" height="14" rx="7"/><rect x="1040" y="352" width="90" height="14" rx="7"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 
 <div class="page">
-  <header class="head glass" data-glass>
+  <header class="head glass" data-glass data-reveal>
     <nav class="crumbs" aria-label="Breadcrumb">
       <ol>
-        <li><a href="#projects">Projects</a></li>
-        <li><a href="#payments">Payments</a></li>
+        <li><a href="#projects" data-toast="Opens all projects">Projects</a></li>
+        <li><a href="#payments" data-toast="Opens the Payments team" data-toast-description="Six services, kestrel-api among them.">Payments</a></li>
         <li><span aria-current="page">kestrel-api</span></li>
       </ol>
     </nav>
@@ -131,12 +140,12 @@
   </div>
 
   <section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">
-    <div class="grid3">
-      <div class="card metric glass" data-glass><span>Requests</span><strong>1,284 <small>/ min</small></strong><em>Peak 2,910 at 09:14</em></div>
-      <div class="card metric glass" data-glass><span>p95 latency</span><strong>182 <small>ms</small></strong><em>Budget 250 ms</em></div>
-      <div class="card metric glass" data-glass><span>Error rate</span><strong>0.04 <small>%</small></strong><em>31 failed of 77,040</em></div>
+    <div class="grid3" data-reveal-stagger="70" data-reveal-delay="80">
+      <div class="card metric glass" data-glass data-tilt="5"><span>Requests</span><strong><span data-count>1,284</span> <small>/ min</small></strong><em>Peak 2,910 at 09:14</em></div>
+      <div class="card metric glass" data-glass data-tilt="5"><span>p95 latency</span><strong><span data-count>182</span> <small>ms</small></strong><em>Budget 250 ms</em></div>
+      <div class="card metric glass" data-glass data-tilt="5"><span>Error rate</span><strong><span data-count>0.04</span> <small>%</small></strong><em>31 failed of 77,040</em></div>
     </div>
-    <div class="card chart glass" data-glass>
+    <div class="card chart glass" data-glass data-reveal data-reveal-delay="200">
       <h2>Traffic, last 24 hours</h2>
       <svg viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="Requests per minute rose from about 300 overnight to a peak near 2,900 at 09:14, then settled around 1,300."><path class="axis" d="M0 169.5h600M0 113h600M0 56.5h600"/><path class="area" d="M0 150L40 146 80 152 120 148 160 140 200 110 230 52 250 18 275 40 310 70 350 82 390 76 430 92 470 88 510 96 550 90 600 94V170H0z"/><path class="curve" d="M0 150L40 146 80 152 120 148 160 140 200 110 230 52 250 18 275 40 310 70 350 82 390 76 430 92 470 88 510 96 550 90 600 94"/></svg>
       <div class="x" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>Now</span></div>
@@ -160,7 +169,7 @@
 
   <section class="card glass" data-glass role="tabpanel" id="panel-logs" aria-labelledby="tab-logs" tabindex="0" hidden>
     <h2>Live tail</h2>
-    <ul class="logs mono">
+    <ul class="logs mono" data-reveal-stagger="40">
       <li class="i"><time>14:02:11</time><b>INFO</b><span>POST /v2/charges 201 in 94 ms</span></li>
       <li class="i"><time>14:02:11</time><b>INFO</b><span>GET /v2/customers/cus_81f2 200 in 31 ms</span></li>
       <li class="w"><time>14:02:09</time><b>WARN</b><span>gateway slow: 1,820 ms, retrying (1 of 3)</span></li>
@@ -191,7 +200,10 @@
       const on = t === tab
       t.setAttribute('aria-selected', String(on))
       t.tabIndex = on ? 0 : -1
-      document.getElementById(t.getAttribute('aria-controls')).hidden = !on
+      const panel = document.getElementById(t.getAttribute('aria-controls'))
+      // 새로 보이는 패널은 살짝 올라오며 들어온다
+      panel.classList.toggle('in', on && panel.hidden)
+      panel.hidden = !on
     }
     if (focus) tab.focus()
   }

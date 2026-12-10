@@ -34,14 +34,18 @@
   .error{color:light-dark(#d70015,#ff6961);font-size:13px;font-weight:500;min-height:1.2em}
   .between{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
   .between label{display:flex;align-items:center;gap:10px;cursor:pointer}
-  .between a{color:var(--accent);font-weight:600;border-radius:6px}
+  .between a{color:var(--accent);font-weight:600;border-radius:6px;transition:opacity .2s}
+  .between a:hover{opacity:.7}
+  .error{transition:opacity .2s}.error:empty{opacity:0}
   .btn{width:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1100" cy="330" rx="360" ry="260"/><ellipse class="m2" cx="300" cy="200" rx="420" ry="260"/></g><circle class="star" cx="120" cy="90" r="2"/><circle class="star" cx="340" cy="210" r="1.5"/><circle class="star" cx="560" cy="120" r="2"/><circle class="star" cx="760" cy="260" r="1.5"/><circle class="star" cx="900" cy="80" r="2"/><circle class="star" cx="1380" cy="150" r="2"/><circle class="star" cx="1500" cy="330" r="1.5"/><circle class="star" cx="220" cy="380" r="1.5"/><circle class="star" cx="640" cy="400" r="2"/><circle class="star" cx="1300" cy="60" r="1.5"/><circle class="ln" cx="1100" cy="340" r="210"/><circle class="ln" cx="1100" cy="340" r="290"/><circle class="sun" cx="1100" cy="340" r="130"/><path class="h1" d="M0 600C260 500 480 680 760 580S1300 460 1600 580V1000H0Z"/><path class="h2" d="M0 700C300 620 520 780 860 680S1380 620 1600 700V1000H0Z"/><path class="h3" d="M0 800C340 740 640 880 980 790S1420 760 1600 820V1000H0Z"/><path class="h4" d="M0 900C400 850 800 950 1600 890V1000H0Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 <main>
-  <form class="glass" data-glass novalidate id="form">
+  <form class="glass" data-glass data-reveal novalidate id="form">
     <div><h1>Welcome back</h1><p class="muted">Sign in to continue.</p></div>
     <label class="field">Email
       <input data-glass type="email" name="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="err">
@@ -52,7 +56,7 @@
     <p class="error" id="err" role="alert"></p>
     <div class="between">
       <label><tobi-checkbox name="remember" checked></tobi-checkbox> Remember me</label>
-      <a href="#reset">Forgot password?</a>
+      <a href="#reset" id="forgot">Forgot password?</a>
     </div>
     <button class="btn primary" data-glass data-glass-press type="submit">Sign in</button>
   </form>
@@ -72,6 +76,17 @@
       return
     }
     TobiGlass.toast.success('Signed in', { description: new FormData(form).get('email') })
+  })
+  // 비밀번호 재설정: 이메일이 맞으면 링크를 보냈다고 알리고, 아니면 이메일 칸으로 보낸다
+  document.getElementById('forgot').addEventListener('click', (e) => {
+    e.preventDefault()
+    const email = form.elements.email
+    if (!email.checkValidity()) {
+      email.setAttribute('aria-invalid', 'true')
+      err.textContent = 'Enter your email address first, then choose Forgot password.'
+      return email.focus()
+    }
+    TobiGlass.toast('Reset link sent', { description: 'Check ' + email.value + ' for a link to choose a new password.' })
   })
 </script>
 </body>

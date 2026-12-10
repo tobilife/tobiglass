@@ -60,24 +60,33 @@
   @media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.agenda{position:static}}
   @media (max-width:640px){.bar{padding-left:18px;gap:6px}.bar .today-btn{display:none}.month{padding:6px;border-radius:24px}table{border-spacing:2px}th{padding-left:0;text-align:center;letter-spacing:0}td{height:56px;padding:4px 2px;border-radius:12px;text-align:center}.day{margin:0 auto;font-size:13px}.day::after{border-radius:12px}.chips{display:flex;justify-content:center;gap:3px;margin-top:5px}.chips li{font-size:0;padding:0;width:6px;height:6px;border-radius:50%;background:var(--c)}.chips li::before{display:none}}
   .btn.primary{color:light-dark(#fff,#0a0f14)}
+  /* motion */
+  html{scroll-behavior:smooth}
+  td{transition:background-color .2s,box-shadow .2s,opacity .35s}
+  td:not(.out):hover{background-color:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.1))}
+  .day{transition:background-color .2s,color .2s}
+  .agenda li{transition:opacity .35s,translate .35s cubic-bezier(.2,.7,.2,1),background-color .2s}
+  .agenda li:hover{background-color:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.13))}
+  @starting-style{td{opacity:0}.agenda li{opacity:0;translate:0 10px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}td,.day,.agenda li{transition:none}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><linearGradient id="scene-sun" x1="0" y1="0" x2="1" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="800" rx="480" ry="320"/><ellipse class="m2" cx="1250" cy="200" rx="460" ry="280"/><ellipse class="m3" cx="1400" cy="850" rx="320" ry="240"/></g><path class="band b1" d="M520 -50L880 -50L380 1050L20 1050z"/><path class="band b2" d="M980 -50L1160 -50L660 1050L480 1050z"/><path class="band b1" d="M1380 -50L1500 -50L1000 1050L880 1050z"/><circle class="ln" cx="230" cy="930" r="300"/><circle class="ln" cx="230" cy="930" r="390"/><circle class="ln" cx="230" cy="930" r="490"/><circle class="ln" cx="230" cy="930" r="600"/><circle class="ln" cx="230" cy="930" r="720"/><circle class="sun" cx="230" cy="930" r="220"/><circle class="moon" cx="520" cy="905" r="44"/><path class="lit" d="M520 861A44 44 0 0 1 520 949A44 44 0 0 0 520 861z"/><circle class="moon" cx="655" cy="905" r="44"/><path class="lit" d="M655 861A44 44 0 0 1 655 949A31 44 0 0 0 655 861z"/><circle class="moon" cx="790" cy="905" r="44"/><path class="lit" d="M790 861A44 44 0 0 1 790 949A19 44 0 0 0 790 861z"/><circle class="moon" cx="925" cy="905" r="44"/><path class="lit" d="M925 861A44 44 0 0 1 925 949A6 44 0 0 0 925 861z"/><circle class="moon" cx="1060" cy="905" r="44"/><path class="lit" d="M1060 861A44 44 0 0 1 1060 949A6 44 0 0 1 1060 861z"/><circle class="moon" cx="1195" cy="905" r="44"/><path class="lit" d="M1195 861A44 44 0 0 1 1195 949A19 44 0 0 1 1195 861z"/><circle class="moon" cx="1330" cy="905" r="44"/><path class="lit" d="M1330 861A44 44 0 0 1 1330 949A31 44 0 0 1 1330 861z"/><circle class="moon" cx="1465" cy="905" r="44"/><path class="lit" d="M1465 861A44 44 0 0 1 1465 949A44 44 0 0 1 1465 861z"/><path class="ln" d="M470 905H1540"/><circle class="pip" cx="1330" cy="560" r="16"/><circle class="pip p2" cx="1420" cy="700" r="26"/><circle class="pip" cx="1180" cy="840" r="10"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 <div class="app">
-  <header class="bar glass" data-glass>
+  <header class="bar glass" data-glass data-reveal="down">
     <h1 id="title" aria-live="polite">December <span>2026</span></h1>
-    <button class="btn today-btn" data-glass data-glass-press id="today">Today</button>
+    <button class="btn today-btn" data-glass data-glass-press type="button" id="today">Today</button>
     <button class="btn icon" data-glass data-glass-press id="prev" aria-label="Previous month"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
     <button class="btn icon" data-glass data-glass-press id="next" aria-label="Next month"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
   </header>
-  <main class="month glass" data-glass>
+  <main class="month glass" data-glass data-reveal data-reveal-delay="80">
     <table aria-labelledby="title">
       <thead><tr><th scope="col" abbr="Monday">Mon</th><th scope="col" abbr="Tuesday">Tue</th><th scope="col" abbr="Wednesday">Wed</th><th scope="col" abbr="Thursday">Thu</th><th scope="col" abbr="Friday">Fri</th><th scope="col" abbr="Saturday">Sat</th><th scope="col" abbr="Sunday">Sun</th></tr></thead>
       <tbody id="grid"></tbody>
     </table>
   </main>
-  <aside class="agenda glass" data-glass aria-live="polite" aria-label="Agenda">
+  <aside class="agenda glass" data-glass data-reveal data-reveal-delay="160" aria-live="polite" aria-label="Agenda">
     <h2><small id="a-count">2 events</small><span id="a-day">Thursday 10 December</span></h2>
     <ol id="a-list"></ol>
     <button class="btn primary" data-glass data-glass-press id="new"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>New event</button>
@@ -149,7 +158,14 @@
   document.getElementById('prev').addEventListener('click', () => move(-1))
   document.getElementById('next').addEventListener('click', () => move(1))
   document.getElementById('today').addEventListener('click', () => { shown = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); picked = key(TODAY); render() })
-  document.getElementById('new').addEventListener('click', () => TobiGlass.toast('New event', { description: 'Nothing was created: this is a template.' }))
+  // 새 일정: 고른 날에 한 줄을 더하고 달력과 목록을 다시 그린다
+  document.getElementById('new').addEventListener('click', () => {
+    const list = (EVENTS[picked] ||= [])
+    list.push([String(12 + (list.length % 6)).padStart(2, '0') + ':00', 'New event', 'work'])
+    list.sort((a, b) => a[0].localeCompare(b[0]))
+    render()
+    TobiGlass.toast.success('Event added', { description: document.getElementById('a-day').textContent + '. Demo only: it is gone when you reload.' })
+  })
   render()
 </script>
 </body>

@@ -57,17 +57,23 @@
   .more{display:flex;justify-content:center;margin-top:28px}
   @media (max-width:520px){.feed li{grid-template-columns:32px 1fr;gap:10px}.node{width:32px;height:32px}.feed::before{left:16px}.item{padding:14px}}
   @media (max-width:420px){tobi-segmented button{padding-inline:10px;font-size:13px}}
+  html{scroll-behavior:smooth}
+  .head a{transition:color .2s ease,text-decoration-color .2s ease}
+  .head a:hover{color:var(--accent);text-decoration-color:currentColor}
+  @keyframes item-in{from{translate:0 12px}}
+  .days.filtered .feed li{animation:item-in .4s cubic-bezier(.2,.8,.2,1)}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.days.filtered .feed li{animation:none}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-grid" width="80" height="80" patternUnits="userSpaceOnUse"><path class="gr" d="M80 0H0v80" fill="none"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="420" ry="300"/><ellipse class="m2" cx="1340" cy="700" rx="420" ry="320"/><ellipse class="m3" cx="860" cy="80" rx="360" ry="180"/></g><rect width="1600" height="1000" fill="url(#scene-grid)"/><path class="river" d="M-20 700c220-80 380 60 620 0s360-150 560-90 300 20 460-40v150c-180 70-300 80-470 30s-320 40-540 100-400-70-630 10z"/><path class="rt r1" d="M-20 160h300l160 160h360l200 200v500"/><path class="rt r2" d="M200-20v260l240 240v180l160 160h1020"/><path class="rt r3" d="M1620 240h-260l-160 160H800L640 560H-20"/><path class="rt r4" d="M1400-20v260l-200 200v200l180 180v200"/><circle class="st" cx="120" cy="160" r="13"/><circle class="st" cx="280" cy="160" r="13"/><circle class="st" cx="440" cy="320" r="13"/><circle class="st" cx="800" cy="320" r="13"/><circle class="st" cx="1000" cy="520" r="13"/><circle class="st" cx="1000" cy="860" r="13"/><circle class="st" cx="200" cy="240" r="13"/><circle class="st" cx="440" cy="480" r="20"/><circle class="st" cx="600" cy="820" r="13"/><circle class="st" cx="1100" cy="820" r="13"/><circle class="st" cx="1480" cy="820" r="13"/><circle class="st" cx="1360" cy="240" r="13"/><circle class="st" cx="1200" cy="400" r="20"/><circle class="st" cx="640" cy="560" r="13"/><circle class="st" cx="160" cy="560" r="13"/><circle class="st" cx="1200" cy="640" r="13"/><circle class="st" cx="1400" cy="100" r="13"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 <main>
-  <div class="top">
+  <div class="top" data-reveal>
     <p class="eyebrow">Harbor Atlas · web app</p>
     <h1>Activity</h1>
     <p class="muted">Everything that happened in this project, newest first. Times are shown in your local time zone.</p>
   </div>
-  <div class="tools">
+  <div class="tools" data-reveal data-reveal-delay="80">
     <tobi-segmented id="kind" value="all" aria-label="Filter activity by kind">
       <button value="all">All</button>
       <button value="deploy">Deploys</button>
@@ -78,69 +84,69 @@
   </div>
   <ol class="days" id="days">
     <li class="day"><h2>Today <span>Thursday 10 December</span></h2>
-      <ol class="feed">
+      <ol class="feed" data-reveal-stagger="80">
         <li data-kind="deploy"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14V3M4.5 7.5 9 3l4.5 4.5M3 16h12"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#priya">Priya Nakamura-Holt</a> deployed <a href="#v382">v3.8.2</a> to production</p><time datetime="2026-12-10T14:32">14:32</time></div>
+            <div class="head"><p><a href="#priya" data-toast="Opens Priya Nakamura-Holt’s profile">Priya Nakamura-Holt</a> deployed <a href="#v382" data-toast="Opens release v3.8.2">v3.8.2</a> to production</p><time datetime="2026-12-10T14:32">14:32</time></div>
             <div class="chips"><span class="chip ok"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.5 5 9l5-6"/></svg>Live</span><span>4 commits · built in 2 min 14 s · 312 checks passed</span></div>
           </article></li>
         <li data-kind="review"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 7.5 13.5 14.5 5"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#emeka">Emeka Sørensen</a> approved <a href="#pr482">Tile cache eviction (#482)</a></p><time datetime="2026-12-10T13:05">13:05</time></div>
+            <div class="head"><p><a href="#emeka" data-toast="Opens Emeka Sørensen’s profile">Emeka Sørensen</a> approved <a href="#pr482" data-toast="Opens pull request #482">Tile cache eviction (#482)</a></p><time datetime="2026-12-10T13:05">13:05</time></div>
             <div class="chips"><span class="chip ok">Approved</span><span>+184 −61 across 7 files</span></div>
           </article></li>
         <li data-kind="comment"><span class="node note"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h12v8.5H8l-3.5 3v-3H3z"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#lotte">Lotte Brandvold</a> commented on <a href="#spec">Offline maps spec</a></p><time datetime="2026-12-10T11:48">11:48</time></div>
+            <div class="head"><p><a href="#lotte" data-toast="Opens Lotte Brandvold’s profile">Lotte Brandvold</a> commented on <a href="#spec" data-toast="Opens the Offline maps spec">Offline maps spec</a></p><time datetime="2026-12-10T11:48">11:48</time></div>
             <blockquote>If we cap the download at the visible region plus one ring of tiles, the first sync fits in 18 MB. I would rather ship that than the whole county.</blockquote>
           </article></li>
         <li data-kind="deploy"><span class="node bad"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4v6M9 13.5v.5"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p>Deploy of <a href="#v382rc">v3.8.2-rc1</a> to staging failed</p><time datetime="2026-12-10T09:20">09:20</time></div>
+            <div class="head"><p>Deploy of <a href="#v382rc" data-toast="Opens the failed deploy log for v3.8.2-rc1">v3.8.2-rc1</a> to staging failed</p><time datetime="2026-12-10T09:20">09:20</time></div>
             <div class="chips"><span class="chip bad"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3 3 9"/></svg>Failed</span><span>Migration <code>0042_tile_index</code> timed out after 90 s. Rolled back automatically.</span></div>
           </article></li>
       </ol></li>
     <li class="day"><h2>Yesterday <span>Wednesday 9 December</span></h2>
-      <ol class="feed">
+      <ol class="feed" data-reveal-stagger="80">
         <li data-kind="review"><span class="node warn"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h9.5M10.5 3.5l3 3-3 3M14 11.5H4.5M7.5 8.5l-3 3 3 3"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#emeka">Emeka Sørensen</a> requested changes on <a href="#pr479">Route share links (#479)</a></p><time datetime="2026-12-09T17:40">17:40</time></div>
+            <div class="head"><p><a href="#emeka" data-toast="Opens Emeka Sørensen’s profile">Emeka Sørensen</a> requested changes on <a href="#pr479" data-toast="Opens pull request #479">Route share links (#479)</a></p><time datetime="2026-12-09T17:40">17:40</time></div>
             <div class="chips"><span class="chip warn">Changes requested</span><span>3 comments, 1 blocking</span></div>
           </article></li>
         <li data-kind="comment"><span class="node note"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h12v8.5H8l-3.5 3v-3H3z"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#jun">Jun Castellanos</a> replied in <a href="#issue311">Pins drift at zoom 17 (#311)</a></p><time datetime="2026-12-09T16:12">16:12</time></div>
+            <div class="head"><p><a href="#jun" data-toast="Opens Jun Castellanos’s profile">Jun Castellanos</a> replied in <a href="#issue311" data-toast="Opens issue #311">Pins drift at zoom 17 (#311)</a></p><time datetime="2026-12-09T16:12">16:12</time></div>
             <blockquote>Reproduced on two phones. It is the rounding in the projection helper, not the renderer. Fix is one line; the test is forty.</blockquote>
           </article></li>
         <li data-kind="team"><span class="node"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6.5" r="3"/><path d="M3.5 15a5.5 5.5 0 0 1 11 0"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#wren">Wren Achterberg</a> joined the project as a maintainer</p><time datetime="2026-12-09T10:03">10:03</time></div>
+            <div class="head"><p><a href="#wren" data-toast="Opens Wren Achterberg’s profile">Wren Achterberg</a> joined the project as a maintainer</p><time datetime="2026-12-09T10:03">10:03</time></div>
             <div class="chips"><span class="chip">Team</span><span>Invited by Priya Nakamura-Holt</span></div>
           </article></li>
       </ol></li>
     <li class="day"><h2>Monday <span>7 December</span></h2>
-      <ol class="feed">
+      <ol class="feed" data-reveal-stagger="80">
         <li data-kind="deploy"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14V3M4.5 7.5 9 3l4.5 4.5M3 16h12"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#jun">Jun Castellanos</a> deployed <a href="#v381">v3.8.1</a> to production</p><time datetime="2026-12-07T15:26">15:26</time></div>
+            <div class="head"><p><a href="#jun" data-toast="Opens Jun Castellanos’s profile">Jun Castellanos</a> deployed <a href="#v381" data-toast="Opens release v3.8.1">v3.8.1</a> to production</p><time datetime="2026-12-07T15:26">15:26</time></div>
             <div class="chips"><span class="chip ok">Live</span><span>2 commits · hotfix for search on slow connections</span></div>
           </article></li>
         <li data-kind="comment"><span class="node note"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h12v8.5H8l-3.5 3v-3H3z"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#priya">Priya Nakamura-Holt</a> commented on <a href="#roadmap">Q1 roadmap</a></p><time datetime="2026-12-07T09:14">09:14</time></div>
+            <div class="head"><p><a href="#priya" data-toast="Opens Priya Nakamura-Holt’s profile">Priya Nakamura-Holt</a> commented on <a href="#roadmap" data-toast="Opens the Q1 roadmap">Q1 roadmap</a></p><time datetime="2026-12-07T09:14">09:14</time></div>
             <blockquote>Moving offline maps ahead of the redesign. Field crews asked for it in every one of the nine interviews.</blockquote>
           </article></li>
       </ol></li>
     <li class="day" id="earlier" hidden><h2 tabindex="-1">Friday <span>4 December</span></h2>
-      <ol class="feed">
+      <ol class="feed" data-reveal-stagger="80">
         <li data-kind="review"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 7.5 13.5 14.5 5"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#lotte">Lotte Brandvold</a> approved <a href="#pr471">Search on slow connections (#471)</a></p><time datetime="2026-12-04T16:50">16:50</time></div>
+            <div class="head"><p><a href="#lotte" data-toast="Opens Lotte Brandvold’s profile">Lotte Brandvold</a> approved <a href="#pr471" data-toast="Opens pull request #471">Search on slow connections (#471)</a></p><time datetime="2026-12-04T16:50">16:50</time></div>
             <div class="chips"><span class="chip ok">Approved</span><span>+92 −140 across 5 files</span></div>
           </article></li>
         <li data-kind="deploy"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14V3M4.5 7.5 9 3l4.5 4.5M3 16h12"/></svg></span>
           <article class="item glass" data-glass>
-            <div class="head"><p><a href="#priya">Priya Nakamura-Holt</a> deployed <a href="#v380">v3.8.0</a> to production</p><time datetime="2026-12-04T11:02">11:02</time></div>
+            <div class="head"><p><a href="#priya" data-toast="Opens Priya Nakamura-Holt’s profile">Priya Nakamura-Holt</a> deployed <a href="#v380" data-toast="Opens release v3.8.0">v3.8.0</a> to production</p><time datetime="2026-12-04T11:02">11:02</time></div>
             <div class="chips"><span class="chip ok">Live</span><span>23 commits · route sharing, new legend</span></div>
           </article></li>
       </ol></li>
@@ -166,7 +172,11 @@
     }
     count.textContent = shown + (shown === 1 ? ' event' : ' events')
   }
-  kind.addEventListener('change', apply)
+  kind.addEventListener('change', () => {
+    // 다시 나타나는 항목은 살짝 올라오며 들어온다
+    document.getElementById('days').classList.add('filtered')
+    apply()
+  })
   more.addEventListener('click', () => {
     loaded = true
     apply()

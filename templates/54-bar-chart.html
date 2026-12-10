@@ -70,17 +70,26 @@
   .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
   .fact span{font-size:13.5px}
   @media (max-width:640px){.facts{grid-template-columns:1fr;gap:14px}.plot svg{height:300px}}
+  html{scroll-behavior:smooth}
+  tbody tr{transition:background-color .2s ease}
+  tbody tr:hover{background:light-dark(rgb(7 32 43/.05),rgb(240 251 255/.06))}
+  .plot .hit{transition:fill .15s ease}
+  @keyframes bar-up{from{transform:scaleY(0)}}
+  @keyframes val-in{from{opacity:0}}
+  .plot svg.grow :is(.b1,.b2,.h){transform-box:fill-box;transform-origin:50% 100%;animation:bar-up .7s cubic-bezier(.2,.8,.2,1) both}
+  .plot svg.grow .val{animation:val-in .4s ease .45s both}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.plot svg.grow :is(.b1,.b2,.h),.plot svg.grow .val{animation:none}.plot .hit{transition:none}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="260" rx="420" ry="300"/><ellipse class="m2" cx="1380" cy="760" rx="440" ry="300"/><ellipse class="m3" cx="1100" cy="120" rx="360" ry="200"/></g><g transform="rotate(-32 800 500)"><rect class="rb b3" x="-400" y="60" width="2400" height="70"/><rect class="rb b1" x="-400" y="130" width="2400" height="150"/><rect class="rb b4" x="-400" y="280" width="2400" height="40"/><path class="hl" d="M-400 380h2400M-400 400h2400M-400 420h2400M-400 440h2400M-400 460h2400"/><rect class="rb b2" x="-400" y="560" width="2400" height="110"/><rect class="rb b3" x="-400" y="670" width="2400" height="30"/><rect class="rb b1" x="-400" y="840" width="2400" height="60"/><path class="hl" d="M-400 960h2400M-400 980h2400M-400 1000h2400"/></g><circle class="disc" cx="1330" cy="210" r="84"/><circle class="ro" cx="1330" cy="210" r="116"/><circle class="disc" cx="210" cy="820" r="46"/><circle class="ro" cx="210" cy="820" r="72"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 <main>
-  <div class="top">
+  <div class="top" data-reveal>
     <p class="eyebrow">Brightwater Support · half-year review</p>
     <h1>Tickets resolved by channel</h1>
     <p class="muted">Monthly totals, July to December 2026. Chat grew every month and passed email in December.</p>
   </div>
-  <section class="panel glass" data-glass aria-labelledby="chart-title">
+  <section class="panel glass" data-glass data-reveal aria-labelledby="chart-title">
     <div class="bar">
       <fieldset>
         <legend id="chart-title">Series shown</legend>
@@ -106,10 +115,10 @@
     </div>
     <p class="src muted">Source: Brightwater help desk export, 2 January 2027. A ticket counts in the month it was closed. Sample data.</p>
   </section>
-  <div class="facts">
-    <div class="fact glass" data-glass><span class="muted">Resolved in six months</span><b>4,828</b><span class="muted">2,555 by email, 2,273 by chat</span></div>
+  <div class="facts" data-reveal-stagger="90">
+    <div class="fact glass" data-glass><span class="muted">Resolved in six months</span><b data-count>4,828</b><span class="muted">2,555 by email, 2,273 by chat</span></div>
     <div class="fact glass" data-glass><span class="muted">Busiest month</span><b>November</b><span class="muted">931 tickets closed</span></div>
-    <div class="fact glass" data-glass><span class="muted">Chat share in December</span><b>56%</b><span class="muted">up from 39% in July</span></div>
+    <div class="fact glass" data-glass><span class="muted">Chat share in December</span><b data-count>56%</b><span class="muted">up from 39% in July</span></div>
   </div>
 </main>
 <script src="../dist/tobiglass.global.js"></script>
@@ -141,7 +150,9 @@
     })
     return row
   }))
-  function draw() {
+  // grow: 막대가 바닥에서 자란다. 크기만 바뀌어 다시 그릴 때는 자라지 않는다
+  function draw(grow) {
+    svg.classList.toggle('grow', grow === true)
     const shown = SERIES.filter((s) => boxes[s.id].checked)
     const W = Math.max(280, plot.clientWidth), H = svg.clientHeight || 340
     const left = 40, right = 8, top = 30, bottom = 46
@@ -199,15 +210,16 @@
       boxes[id].checked = true
       TobiGlass.toast('Keep at least one series', { description: 'The chart needs something to draw.' })
     }
-    draw()
+    draw(true)
   })
   const view = document.getElementById('view')
   view.addEventListener('change', () => {
     plot.hidden = view.value !== 'chart'
     document.getElementById('tablewrap').hidden = view.value !== 'table'
-    if (!plot.hidden) draw()
+    if (!plot.hidden) draw(true)
   })
-  new ResizeObserver(draw).observe(plot)
+  let first = true
+  new ResizeObserver(() => { draw(first); first = false }).observe(plot)
   draw()
 </script>
 </body>

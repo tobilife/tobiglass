@@ -34,7 +34,7 @@
   .icon-btn{appearance:none;border:0;background:none;color:inherit;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}
   .icon-btn:hover{background:rgb(120 120 120/.16)}
   .bar .where{font-weight:600;display:flex;gap:8px;align-items:center;min-width:0;white-space:nowrap}
-  .bar .where span{font-weight:400}
+  .bar .where span{font-weight:400}.bar .where b{font-weight:inherit}
   .bar .btn{margin-left:auto;height:40px;padding:0 18px;font-size:14px}
 
   .side{grid-column:1;grid-row:1/3;width:268px;position:sticky;top:16px;height:calc(100vh - 32px);border-radius:30px;padding:14px;display:flex;flex-direction:column;overflow:hidden auto;--glass-blur:8}
@@ -102,19 +102,26 @@
     .work li{grid-template-columns:20px minmax(0,1fr) auto}
     .work .meter{display:none}
   }
-  @media (prefers-reduced-motion:reduce){.side,.sec .ic{transition:none}}
+  html{scroll-behavior:smooth}
+  .side li a,.icon-btn,.sec{transition:background-color .2s,color .2s}
+  .work li b{transition:color .2s}.work li:hover b{color:var(--accent)}
+  .meter i{transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  @media (min-width:821px){.side{transition:width .28s cubic-bezier(.2,.9,.3,1)}}
+  .side li.new,.work li.new{animation:row-in .4s cubic-bezier(.2,.7,.2,1)}
+  @keyframes row-in{from{opacity:0;translate:0 10px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.side,.sec .ic,.side li a,.icon-btn,.sec,.work li b,.meter i{transition:none}.side li.new,.work li.new{animation:none}}
 </style>
 </head>
 <body>
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="260" rx="460" ry="320"/><ellipse class="m2" cx="1340" cy="240" rx="420" ry="300"/><ellipse class="m3" cx="900" cy="900" rx="560" ry="220"/></g><path class="grid" d="M200 0v1000M400 0v1000M600 0v1000M800 0v1000M1000 0v1000M1200 0v1000M1400 0v1000M0 200h1600M0 400h1600M0 600h1600M0 800h1600"/><path class="t1" d="M0 0h200a200 200 0 0 1-200 200z"/><circle class="ring" cx="300" cy="100" r="72"/><path class="t2" d="M400 200V0a200 200 0 0 1 200 200z"/><path class="t3" d="M800 200H600A200 200 0 0 1 800 0z"/><path class="t1" d="M1200 0v200A200 200 0 0 1 1000 0z"/><circle class="t2" cx="1300" cy="100" r="100"/><path class="t3" d="M1400 0h200a200 200 0 0 1-200 200z"/><path class="t2" d="M200 200v200A200 200 0 0 1 0 200z"/><path class="t3" d="M400 200h200a200 200 0 0 1-200 200z"/><path class="t1" d="M1000 400H800a200 200 0 0 1 200-200z"/><path class="t2" d="M1000 400V200a200 200 0 0 1 200 200z"/><circle class="ring" cx="1500" cy="300" r="72"/><path class="t1" d="M400 600H200a200 200 0 0 1 200-200z"/><circle class="t3" cx="700" cy="500" r="100"/><path class="t2" d="M800 400h200a200 200 0 0 1-200 200z"/><path class="t3" d="M1400 400v200a200 200 0 0 1-200-200z"/><path class="t1" d="M1400 600V400a200 200 0 0 1 200 200z"/><path class="t3" d="M0 800V600a200 200 0 0 1 200 200z"/><path class="t2" d="M200 600h200a200 200 0 0 1-200 200z"/><path class="t1" d="M800 600v200a200 200 0 0 1-200-200z"/><path class="t2" d="M1200 800h-200a200 200 0 0 1 200-200z"/><circle class="ring" cx="1300" cy="700" r="72"/><circle class="t1" cx="100" cy="900" r="100"/><path class="t3" d="M600 1000H400a200 200 0 0 1 200-200z"/><path class="t1" d="M800 1000V800a200 200 0 0 1 200 200z"/><path class="t3" d="M1000 800h200a200 200 0 0 1-200 200z"/><path class="t2" d="M1600 800v200a200 200 0 0 1-200-200z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 
 <div class="shell" id="shell" data-side="open">
-  <header class="bar glass" data-glass>
+  <header class="bar glass" data-glass data-reveal="down">
     <button class="icon-btn" id="toggle" aria-label="Sidebar" aria-expanded="true" aria-controls="sidebar">
       <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="M9 4v16"/></svg>
     </button>
-    <p class="where">Home <span class="muted">/ This week</span></p>
-    <a class="btn primary" data-glass data-glass-press href="#new">New project</a>
+    <p class="where"><b id="here">Home</b> <span class="muted">/ This week</span></p>
+    <a class="btn primary" data-glass data-glass-press href="#new" id="new">New project</a>
   </header>
 
   <nav class="side glass" data-glass id="sidebar" aria-label="Workspace">
@@ -145,16 +152,16 @@
   <div class="scrim" id="scrim"></div>
 
   <main>
-    <h1>Good morning, Mira.</h1>
-    <p class="sub muted">Three projects are moving this week. One review is waiting on you.</p>
-    <div class="stats">
-      <div class="stat glass" data-glass><span>Open tasks</span><strong>48</strong><em>12 due this week</em></div>
-      <div class="stat glass" data-glass><span>In review</span><strong>7</strong><em>1 waiting on you</em></div>
-      <div class="stat glass" data-glass><span>Shipped in May</span><strong>23</strong><em>Up 4 on April</em></div>
+    <h1 data-reveal>Good morning, Mira.</h1>
+    <p class="sub muted" data-reveal data-reveal-delay="70">Three projects are moving this week. One review is waiting on you.</p>
+    <div class="stats" data-reveal-stagger="70" data-reveal-delay="120">
+      <div class="stat glass" data-glass data-tilt="5"><span>Open tasks</span><strong data-count>48</strong><em>12 due this week</em></div>
+      <div class="stat glass" data-glass data-tilt="5"><span>In review</span><strong data-count>7</strong><em>1 waiting on you</em></div>
+      <div class="stat glass" data-glass data-tilt="5"><span>Shipped in May</span><strong data-count>23</strong><em>Up 4 on April</em></div>
     </div>
-    <section class="work glass" data-glass aria-labelledby="work-title">
+    <section class="work glass" data-glass data-reveal aria-labelledby="work-title">
       <h2 id="work-title">Active projects</h2>
-      <ul>
+      <ul id="work-list" data-reveal-stagger="60">
         <li style="--c:#3d8a35"><span class="dot" aria-hidden="true"></span><div><b>Tidewater rebrand</b><small>Logo system, signage, stationery</small></div><div class="meter" role="img" aria-label="72% complete"><i style="width:72%"></i></div><span class="due">Due 14 June</span></li>
         <li style="--c:#d18a12"><span class="dot" aria-hidden="true"></span><div><b>Field guide app</b><small>Onboarding and species pages</small></div><div class="meter" role="img" aria-label="41% complete"><i style="width:41%"></i></div><span class="due">Due 2 July</span></li>
         <li style="--c:#c2571f"><span class="dot" aria-hidden="true"></span><div><b>Spring catalogue</b><small>Print proofs back from Lindqvist Press</small></div><div class="meter" role="img" aria-label="90% complete"><i style="width:90%"></i></div><span class="due">Due Friday</span></li>
@@ -201,10 +208,40 @@
     e.preventDefault()
     side.querySelector('[aria-current]')?.removeAttribute('aria-current')
     link.setAttribute('aria-current', 'page')
+    document.getElementById('here').textContent = link.querySelector('span:not(.dot)').firstChild.textContent
     if (phone.matches) {
       setOpen(false)
       toggle.focus()
     }
+  })
+
+  // New project: a row in the sidebar and one in the list, both empty to start with
+  const COLOURS = ['#5a6fd8', '#b0489a', '#2f8f9d', '#8a6a2f']
+  let made = 0
+  const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' })
+  document.getElementById('new').addEventListener('click', (e) => {
+    e.preventDefault()
+    const name = 'Untitled project' + (made ? ' ' + (made + 1) : ''), colour = COLOURS[made++ % COLOURS.length]
+    const item = make('li', 'new'), link = make('a'), dot = make('span', 'dot')
+    link.href = '#untitled-' + made
+    dot.style.setProperty('--c', colour)
+    dot.setAttribute('aria-hidden', 'true')
+    link.append(dot, make('span', '', name))
+    item.append(link)
+    projects.append(item)
+    if (sec.getAttribute('aria-expanded') !== 'true') sec.click()
+    const row = make('li', 'new'), text = make('div'), meter = make('div', 'meter')
+    row.style.setProperty('--c', colour)
+    text.append(make('b', '', name), make('small', '', 'No tasks yet'))
+    meter.setAttribute('role', 'img')
+    meter.setAttribute('aria-label', '0% complete')
+    meter.append(make('i'))
+    meter.firstChild.style.width = '0%'
+    const mark = make('span', 'dot')
+    mark.setAttribute('aria-hidden', 'true')
+    row.append(mark, text, meter, make('span', 'due', 'No due date'))
+    document.getElementById('work-list').append(row)
+    TobiGlass.toast.success('Project created', { description: name + ' was added to Projects.' })
   })
 </script>
 </body>

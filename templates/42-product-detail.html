@@ -84,21 +84,34 @@
   .spec span{font-size:13px}
   @media (max-width:860px){main{grid-template-columns:minmax(0,1fr);padding-top:24px}.info{padding:22px}.specs{grid-template-columns:1fr;gap:12px}.hero{aspect-ratio:1/.86}}
   @media (max-width:480px){.chips{display:grid;grid-template-columns:repeat(4,1fr)}.chip span{padding:0 4px}}
+  html{scroll-behavior:smooth}#top{scroll-margin-top:24px}
+  .bar a.link{transition:opacity .2s}
+  .crumbs a{transition:color .2s}.crumbs a:hover{color:var(--ink)}
+  .shot svg *{transition:fill .3s,stroke .3s}
+  .thumb{transition:box-shadow .2s,opacity .2s}.thumb:hover{opacity:.86}
+  .chip span{transition:background-color .2s,color .2s,box-shadow .2s}
+  .chip:hover input:not(:checked)+span{background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.12))}
+  .stepper button{transition:background-color .2s}.stepper button:hover{background:rgb(127 127 127/.18)}
+  .spec strong{transition:color .2s}.spec:hover strong{color:var(--accent)}
+  #price{display:inline-block}
+  .bump{animation:bump .36s cubic-bezier(.2,.7,.2,1)}
+  @keyframes bump{40%{scale:1.18}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar a.link,.crumbs a,.shot svg *,.thumb,.chip span,.stepper button,.spec strong{transition:none}.bump{animation:none}}
 </style>
 </head>
-<body>
+<body id="top">
 <div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1250" cy="200" rx="420" ry="300"/><ellipse class="m2" cx="260" cy="760" rx="440" ry="300"/></g><circle class="sun" cx="1010" cy="210" r="96"/><path class="a1" d="M-40 1000V510a150 150 0 0 1 300 0V1000z"/><path class="a2" d="M170 1000V670a100 100 0 0 1 200 0V1000z"/><path class="a3" d="M430 1000V380a180 180 0 0 1 360 0V1000z"/><path class="a4" d="M690 1000V595a115 115 0 0 1 230 0V1000z"/><path class="a2" d="M980 1000V460a160 160 0 0 1 320 0V1000z"/><path class="a1" d="M1190 1000V245a125 125 0 0 1 250 0V1000z"/><path class="a3" d="M1390 1000V580a140 140 0 0 1 280 0V1000z"/><path class="ln" d="M380 1000V350a230 230 0 0 1 460 0V1000z"/><path class="ln" d="M940 1000V430a200 200 0 0 1 400 0V1000z"/><path class="ln" d="M1150 1000V215a165 165 0 0 1 330 0V1000z"/><path class="ln" d="M-80 1000V470a190 190 0 0 1 380 0V1000z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
-<header class="bar glass" data-glass>
-  <a class="brand" href="#home"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M12 3.500c3.5 4.2 6 7.2 6 10.500a6 6 0 0 1-12 0c0-3.3 2.5-6.3 6-10.500z"/></svg>Ostra</a>
-  <a class="link" href="#drinkware">Drinkware</a>
-  <a class="link" href="#bags">Bags</a>
-  <a class="link" href="#repairs">Repairs</a>
-  <a class="btn" data-glass data-glass-press href="#cart"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2.2l2.3 11h10.6l2-8H6.3"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>Cart <span class="count num" id="count">0</span></a>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.4" d="M12 3.500c3.5 4.2 6 7.2 6 10.500a6 6 0 0 1-12 0c0-3.3 2.5-6.3 6-10.500z"/></svg>Ostra</a>
+  <a class="link" href="#drinkware" data-toast="Opens Drinkware" data-toast-description="Flasks, tumblers and cups.">Drinkware</a>
+  <a class="link" href="#bags" data-toast="Opens Bags">Bags</a>
+  <a class="link" href="#repairs" data-toast="Opens Repairs" data-toast-description="Book a cap or seal replacement.">Repairs</a>
+  <a class="btn" data-glass data-glass-press href="#cart" id="cart"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 4h2.2l2.3 11h10.6l2-8H6.3"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>Cart <span class="count num" id="count">0</span></a>
 </header>
 <main>
-  <p class="crumbs muted"><a href="#drinkware">Drinkware</a> / <a href="#flasks">Flasks</a> / Tarn insulated flask</p>
-  <section class="gallery glass" data-glass aria-label="Product pictures">
-    <figure class="hero shot" id="hero" data-finish="glacier">
+  <p class="crumbs muted" data-reveal="fade"><a href="#drinkware" data-toast="Opens Drinkware" data-toast-description="Flasks, tumblers and cups.">Drinkware</a> / <a href="#flasks" data-toast="Opens Flasks" data-toast-description="Six insulated flasks.">Flasks</a> / Tarn insulated flask</p>
+  <section class="gallery glass" data-glass data-reveal aria-label="Product pictures">
+    <figure class="hero shot" id="hero" data-finish="glacier" data-tilt="5">
       <svg viewBox="0 0 240 320" role="img" aria-labelledby="hero-cap"><ellipse class="sh" cx="120" cy="298" rx="64" ry="9"/><path fill="none" stroke="var(--b)" stroke-width="7" d="M104 26a16 16 0 0 1 32 0"/><rect fill="var(--b)" x="92" y="24" width="56" height="34" rx="10"/><rect class="steel" x="100" y="56" width="40" height="16"/><path fill="var(--a)" d="M82 86a18 18 0 0 1 18-18h40a18 18 0 0 1 18 18v186a22 22 0 0 1-22 22h-32a22 22 0 0 1-22-22z"/><rect fill="var(--b)" opacity=".5" x="82" y="232" width="76" height="6"/><rect class="hl" x="95" y="98" width="9" height="120" rx="4.5"/><text x="120" y="172" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="4" fill="rgb(255 255 255/.9)">OSTRA</text></svg>
       <figcaption id="hero-cap">Tarn flask in Glacier</figcaption>
     </figure>
@@ -109,7 +122,7 @@
       <button class="thumb shot" type="button" data-finish="ink" data-label="Ink" aria-label="Ink finish" aria-pressed="false"><svg viewBox="0 0 240 320" aria-hidden="true" focusable="false"><ellipse class="sh" cx="120" cy="298" rx="64" ry="9"/><path fill="none" stroke="var(--b)" stroke-width="7" d="M104 26a16 16 0 0 1 32 0"/><rect fill="var(--b)" x="92" y="24" width="56" height="34" rx="10"/><rect class="steel" x="100" y="56" width="40" height="16"/><path fill="var(--a)" d="M82 86a18 18 0 0 1 18-18h40a18 18 0 0 1 18 18v186a22 22 0 0 1-22 22h-32a22 22 0 0 1-22-22z"/><rect fill="var(--b)" opacity=".5" x="82" y="232" width="76" height="6"/><rect class="hl" x="95" y="98" width="9" height="120" rx="4.5"/><text x="120" y="172" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="4" fill="rgb(255 255 255/.9)">OSTRA</text></svg></button>
     </div>
   </section>
-  <section class="info glass" data-glass aria-labelledby="name">
+  <section class="info glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="name">
     <div>
       <p class="eyebrow">Ostra · Drinkware</p>
       <h1 id="name">Tarn insulated flask</h1>
@@ -142,7 +155,7 @@
       <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9h10a5 5 0 0 1 0 10h-3M4 9l4-4M4 9l4 4"/></svg>30-day returns, lifetime cap replacement</li>
     </ul>
   </section>
-  <div class="specs">
+  <div class="specs" data-reveal-stagger="80">
     <div class="spec glass" data-glass><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/></svg><div><strong>Cold for 24 hours</strong><span class="muted">Hot for 12</span></div></div>
     <div class="spec glass" data-glass><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5c3.5 4.2 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 2.5-6.3 6-10.5z"/></svg><div><strong>Leak-proof loop cap</strong><span class="muted">Tested upside down</span></div></div>
     <div class="spec glass" data-glass><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14zM5 19l8-8"/></svg><div><strong>90% recycled steel</strong><span class="muted">Plastic-free packaging</span></div></div>
@@ -153,20 +166,28 @@
   const hero = document.getElementById('hero'), caption = document.getElementById('hero-cap'), price = document.getElementById('price')
   const qty = document.getElementById('qty'), count = document.getElementById('count'), thumbs = [...document.querySelectorAll('.thumb')]
   let finish = 'Glacier'
+  // 바뀐 숫자는 한 번 튄다
+  const bump = (el) => { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump') }
   for (const thumb of thumbs) thumb.addEventListener('click', () => {
     for (const other of thumbs) other.setAttribute('aria-pressed', String(other === thumb))
     hero.dataset.finish = thumb.dataset.finish
     finish = thumb.dataset.label
     caption.textContent = 'Tarn flask in ' + finish
   })
-  for (const radio of document.querySelectorAll('input[name=size]')) radio.addEventListener('change', () => (price.textContent = '$' + radio.dataset.price))
+  for (const radio of document.querySelectorAll('input[name=size]')) radio.addEventListener('change', () => { price.textContent = '$' + radio.dataset.price; bump(price) })
   const step = (by) => (qty.textContent = Math.min(10, Math.max(1, Number(qty.textContent) + by)))
   document.getElementById('dec').addEventListener('click', () => step(-1))
   document.getElementById('inc').addEventListener('click', () => step(1))
   document.getElementById('add').addEventListener('click', () => {
     const n = Number(qty.textContent), size = document.querySelector('input[name=size]:checked').value
     count.textContent = Number(count.textContent) + n
+    bump(count)
     TobiGlass.toast('Added to cart', { description: n + ' × Tarn flask, ' + size + ', ' + finish, type: 'success' })
+  })
+  document.getElementById('cart').addEventListener('click', (event) => {
+    event.preventDefault()
+    const n = Number(count.textContent)
+    TobiGlass.toast('Opens the cart', { description: n ? n + (n === 1 ? ' flask' : ' flasks') + ' waiting.' : 'Nothing in it yet.' })
   })
 </script>
 </body>

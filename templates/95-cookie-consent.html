@@ -1,0 +1,185 @@
+<!-- @meta {"id": "95", "slug": "cookie-consent", "title": "Cookie consent", "category": "Feedback", "summary": "A consent banner where Accept and Reject carry equal weight, with a preferences dialog of switches and a way to reopen the choice.", "tags": ["cookies", "consent", "banner", "dialog", "switch"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cookie consent</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1a0e,#fff);--soft:light-dark(rgb(42 26 14/.74),rgb(255 255 255/.76));--tint:light-dark(rgb(255 251 244/.62),rgb(26 15 8/.52));--line:light-dark(rgb(255 255 255/.76),rgb(255 255 255/.15));--accent:light-dark(#8f4310,#f3b884);--solid:#8f4310;--rule:light-dark(rgb(42 26 14/.11),rgb(255 255 255/.13));--bg:linear-gradient(160deg,light-dark(#fbf1e1,#1a0f07),light-dark(#f5e1d4,#100a14))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f8dcae,#6a3a0c)}.scene .m2{fill:light-dark(#f4c4b4,#5a1c22)}.scene .m3{fill:light-dark(#e9dcf2,#2a1a4a)}
+  .scene .ck{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.2));stroke-width:3}
+  .scene .k1{fill:light-dark(#eec489,#8a5216)}.scene .k2{fill:light-dark(#e3ad74,#6e3c12)}.scene .k3{fill:light-dark(#f4d7a6,#9a6a28)}
+  .scene .chip{fill:light-dark(#8a4f22,#2a1408)}
+  .scene .crumb{fill:light-dark(rgb(160 100 40/.45),rgb(240 190 130/.4))}
+  .scene mask circle{fill:#000}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .top{width:min(960px,calc(100% - 32px));margin:16px auto 0;height:58px;border-radius:999px;padding:0 10px 0 22px;display:flex;align-items:center;gap:18px}
+  .top b{font-size:17px;letter-spacing:-.01em;margin-right:auto}
+  .top a.link{color:var(--ink);text-decoration:none;font-weight:500;opacity:.85;border-radius:8px}
+  .top .btn{height:40px;padding:0 18px;font-size:14px}
+  main{width:min(960px,calc(100% - 32px));margin:0 auto;padding:9vh 0 280px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(38px,7.4vw,78px);line-height:.98;letter-spacing:-.04em;max-width:12ch;margin-top:12px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:46ch;margin:20px 0 26px}
+  .state{margin-top:44px;border-radius:26px;padding:18px 22px;max-width:560px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+  .state p{font-size:14.5px}.state b{display:block;font-size:15.5px}
+  .text-btn{appearance:none;border:0;background:none;color:var(--accent);font-weight:650;font-size:14.5px;padding:8px 10px;margin:0 -10px;border-radius:10px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .consent{position:fixed;z-index:6;left:50%;translate:-50% 0;bottom:max(16px,env(safe-area-inset-bottom));width:min(960px,calc(100% - 32px));border-radius:30px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:center;--glass-tint:light-dark(rgb(255 251 244/.84),rgb(26 15 8/.8));--glass-blur:12;animation:up .32s ease-out}
+  @keyframes up{from{opacity:0;translate:-50% 16px}}
+  @media (prefers-reduced-motion:reduce){.consent{animation:none}}
+  .consent h2{font-size:19px;letter-spacing:-.015em;border-radius:6px;width:fit-content}
+  .consent p{font-size:14.5px;margin-top:4px;color:var(--soft);max-width:62ch}
+  .consent p a{color:var(--ink);font-weight:600;text-underline-offset:3px;border-radius:4px}
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  /* accept and reject are the same size, colour and weight on purpose */
+  .choices .btn{min-width:132px;--glass-tint:light-dark(rgb(42 26 14/.9),rgb(255 255 255/.92));color:light-dark(#fff,#2a1a0e)}
+  .choices .text-btn{grid-column:1/-1;margin:0;text-align:center}
+  tobi-dialog{color:var(--ink);--dialog-width:520px;--dialog-padding:26px;--dialog-tint:light-dark(rgb(255 251 244/.86),rgb(30 18 10/.8));--dialog-scrim:light-dark(rgb(60 30 0/.28),rgb(0 0 0/.55))}
+  tobi-dialog::part(panel){box-shadow:inset 0 0 0 1px var(--line)}
+  tobi-dialog h2{font-size:23px;letter-spacing:-.02em}
+  tobi-dialog>p{font-size:14.5px;color:var(--soft);margin-top:6px}
+  .prefs{list-style:none;margin:14px 0 0;padding:0}
+  .prefs li{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 0;border-top:1px solid var(--rule)}
+  .prefs b{font-size:15.5px}.prefs p{font-size:13.5px;color:var(--soft);line-height:1.4;margin-top:2px}
+  .prefs em{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);margin-left:8px}
+  tobi-switch{flex:none;--switch-on:light-dark(#8f4310,#d98a48);--switch-ring:var(--accent)}
+  .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;padding-top:18px;border-top:1px solid var(--rule)}
+  .acts .btn{flex:1 1 130px;height:44px;padding:0 14px;font-size:14.5px;white-space:nowrap}
+  .acts .btn.same{--glass-tint:light-dark(rgb(42 26 14/.9),rgb(255 255 255/.92));color:light-dark(#fff,#2a1a0e)}
+  @media (max-width:760px){.consent{grid-template-columns:1fr;padding:20px}.top a.link{display:none}}
+  .top a.link{transition:opacity .2s,color .2s}
+  .top a.link:hover{opacity:1;color:var(--accent)}
+  .text-btn{transition:background-color .2s}
+  .text-btn:hover{background-color:rgb(127 127 127/.14)}
+  .more-sec{margin-top:64px;scroll-margin-top:24px}
+  .more-sec h2{font-size:clamp(24px,3.4vw,32px);letter-spacing:-.03em;margin-bottom:14px}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;scroll-margin-top:24px}
+  .card{border-radius:24px;padding:18px 20px;display:grid;gap:4px;align-content:start;min-width:0}
+  .card b{font-size:16px}.card span{font-size:14px;color:var(--soft)}.card em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;margin-top:6px}
+  @media (max-width:640px){.cards{grid-template-columns:minmax(0,1fr)}}
+  @media (prefers-reduced-motion:reduce){.top a.link,.text-btn{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><mask id="scene-bite0"><rect width="1600" height="1000" fill="#fff"/><circle cx="141.4" cy="69.4" r="54.6"/><circle cx="172.6" cy="134.4" r="39"/></mask><mask id="scene-bite2"><rect width="1600" height="1000" fill="#fff"/><circle cx="1237" cy="667" r="63"/><circle cx="1273" cy="742" r="45"/></mask><mask id="scene-bite5"><rect width="1600" height="1000" fill="#fff"/><circle cx="1633.6" cy="565.6" r="50.4"/><circle cx="1662.4" cy="625.6" r="36"/></mask></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1320" cy="400" rx="420" ry="320"/><ellipse class="m3" cx="760" cy="940" rx="560" ry="200"/></g><g mask="url(#scene-bite0)"><circle class="ck k1" cx="40" cy="150" r="130"/><circle class="chip" cx="-13.3" cy="109.3" r="10.5"/><circle class="chip" cx="67" cy="144.8" r="16.5"/><circle class="chip" cx="40.1" cy="116.9" r="14.3"/><circle class="chip" cx="43.3" cy="58.9" r="10.8"/><circle class="chip" cx="70.4" cy="145.1" r="16.5"/><circle class="chip" cx="79.2" cy="157.2" r="11.1"/><circle class="chip" cx="-22.4" cy="84.1" r="13.2"/><circle class="chip" cx="95.9" cy="190" r="13.9"/><circle class="chip" cx="28" cy="145.8" r="12.3"/></g><g><circle class="ck k2" cx="1330" cy="250" r="210"/><circle class="chip" cx="1414.4" cy="157.3" r="16"/><circle class="chip" cx="1311" cy="208.3" r="16.5"/><circle class="chip" cx="1344.4" cy="265.6" r="22.6"/><circle class="chip" cx="1348.9" cy="217.3" r="22.9"/><circle class="chip" cx="1281.3" cy="340.7" r="13.9"/><circle class="chip" cx="1332" cy="385.4" r="20.3"/><circle class="chip" cx="1332.1" cy="253.2" r="17.5"/><circle class="chip" cx="1319.9" cy="257.6" r="20.2"/><circle class="chip" cx="1408.1" cy="259.2" r="17.7"/></g><g mask="url(#scene-bite2)"><circle class="ck k3" cx="1120" cy="760" r="150"/><circle class="chip" cx="1073.7" cy="784.6" r="12.3"/><circle class="chip" cx="1138.2" cy="790.8" r="15.2"/><circle class="chip" cx="1131.7" cy="759.1" r="18.6"/><circle class="chip" cx="1091.3" cy="839.8" r="12.6"/><circle class="chip" cx="1100" cy="791.6" r="17.6"/><circle class="chip" cx="1138.4" cy="705.7" r="19.4"/><circle class="chip" cx="1140" cy="771.3" r="15.1"/><circle class="chip" cx="1094.1" cy="762.1" r="15.8"/><circle class="chip" cx="1125.9" cy="756.6" r="13.5"/></g><g><circle class="ck k1" cx="420" cy="800" r="220"/><circle class="chip" cx="480.3" cy="907" r="20.5"/><circle class="chip" cx="404" cy="819.2" r="14.3"/><circle class="chip" cx="334.7" cy="906.9" r="15.3"/><circle class="chip" cx="532.1" cy="877.1" r="24.2"/><circle class="chip" cx="369" cy="894.2" r="16.6"/><circle class="chip" cx="503.7" cy="771.6" r="20.7"/><circle class="chip" cx="462.5" cy="659.2" r="22.5"/><circle class="chip" cx="430" cy="819.4" r="17.3"/><circle class="chip" cx="438.1" cy="770.6" r="27.7"/></g><g><circle class="ck k2" cx="930" cy="610" r="90"/><circle class="chip" cx="907.1" cy="599" r="9.1"/><circle class="chip" cx="924.2" cy="609.7" r="7.6"/><circle class="chip" cx="881" cy="593.6" r="7.6"/><circle class="chip" cx="939.2" cy="662.3" r="9.4"/><circle class="chip" cx="936.2" cy="637.5" r="8.5"/><circle class="chip" cx="957.4" cy="600" r="11"/><circle class="chip" cx="884.2" cy="587.3" r="9.6"/><circle class="chip" cx="946.8" cy="560.9" r="8.2"/><circle class="chip" cx="978.2" cy="582.5" r="7.6"/></g><g mask="url(#scene-bite5)"><circle class="ck k3" cx="1540" cy="640" r="120"/><circle class="chip" cx="1537.4" cy="639.2" r="8.6"/><circle class="chip" cx="1457.4" cy="648.9" r="14.4"/><circle class="chip" cx="1609.1" cy="615.6" r="12.3"/><circle class="chip" cx="1572.3" cy="585.9" r="11.6"/><circle class="chip" cx="1541.6" cy="643.4" r="14"/><circle class="chip" cx="1519.7" cy="695.1" r="10.2"/><circle class="chip" cx="1493.1" cy="654.2" r="7.8"/><circle class="chip" cx="1492.9" cy="658" r="8.8"/><circle class="chip" cx="1538.6" cy="657.1" r="14.1"/></g><g><circle class="ck k1" cx="60" cy="560" r="100"/><circle class="chip" cx="39.8" cy="515.4" r="11.5"/><circle class="chip" cx="13.1" cy="579.4" r="12.7"/><circle class="chip" cx="80.5" cy="560" r="8.5"/><circle class="chip" cx="68.1" cy="563" r="11.9"/><circle class="chip" cx="57.8" cy="622.6" r="8.9"/><circle class="chip" cx="63.5" cy="564.5" r="9.4"/><circle class="chip" cx="60.1" cy="568.8" r="6"/><circle class="chip" cx="85.4" cy="564.5" r="11.9"/><circle class="chip" cx="23.7" cy="549.2" r="10.9"/></g><circle class="crumb" cx="991" cy="104" r="5.3"/><circle class="crumb" cx="569" cy="480" r="3.5"/><circle class="crumb" cx="1403" cy="957" r="4.1"/><circle class="crumb" cx="898" cy="837" r="4.2"/><circle class="crumb" cx="847" cy="916" r="2.3"/><circle class="crumb" cx="1179" cy="464" r="3"/><circle class="crumb" cx="1464" cy="840" r="6.7"/><circle class="crumb" cx="610" cy="376" r="5.9"/><circle class="crumb" cx="135" cy="680" r="6"/><circle class="crumb" cx="942" cy="534" r="6.2"/><circle class="crumb" cx="1096" cy="666" r="6"/><circle class="crumb" cx="902" cy="43" r="3.6"/><circle class="crumb" cx="1211" cy="61" r="3"/><circle class="crumb" cx="1509" cy="749" r="5.2"/><circle class="crumb" cx="688" cy="635" r="7.8"/><circle class="crumb" cx="65" cy="31" r="4.4"/><circle class="crumb" cx="832" cy="656" r="2.9"/><circle class="crumb" cx="982" cy="766" r="5.6"/><circle class="crumb" cx="972" cy="200" r="3.3"/><circle class="crumb" cx="991" cy="575" r="4.4"/><circle class="crumb" cx="1177" cy="2" r="4.4"/><circle class="crumb" cx="1549" cy="901" r="6.8"/><circle class="crumb" cx="725" cy="608" r="5.1"/><circle class="crumb" cx="62" cy="902" r="5.9"/><circle class="crumb" cx="998" cy="216" r="5.1"/><circle class="crumb" cx="1461" cy="137" r="6.7"/><circle class="crumb" cx="1056" cy="154" r="7.6"/><circle class="crumb" cx="456" cy="586" r="6.2"/><circle class="crumb" cx="337" cy="150" r="3.3"/><circle class="crumb" cx="1248" cy="182" r="5"/><circle class="crumb" cx="888" cy="554" r="2.1"/><circle class="crumb" cx="1494" cy="106" r="7.1"/><circle class="crumb" cx="1488" cy="800" r="2.2"/><circle class="crumb" cx="812" cy="959" r="7.9"/><circle class="crumb" cx="510" cy="474" r="7.9"/><circle class="crumb" cx="1020" cy="692" r="7.3"/><circle class="crumb" cx="179" cy="40" r="5.7"/><circle class="crumb" cx="1004" cy="102" r="7.1"/><circle class="crumb" cx="1165" cy="833" r="5.2"/><circle class="crumb" cx="357" cy="203" r="2.1"/><circle class="crumb" cx="447" cy="689" r="6.8"/><circle class="crumb" cx="55" cy="177" r="3.1"/><circle class="crumb" cx="108" cy="811" r="4.4"/><circle class="crumb" cx="367" cy="400" r="3.6"/><circle class="crumb" cx="139" cy="812" r="5.8"/><circle class="crumb" cx="1099" cy="649" r="7.5"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<nav class="top glass" data-glass data-reveal="down" aria-label="Main">
+  <b>Oat &amp; Ember</b>
+  <a class="link" href="#bakes">Bakes</a>
+  <a class="link" href="#classes">Classes</a>
+  <a class="btn primary" data-glass data-glass-press href="#order" data-toast="Opens the order form" data-toast-description="Order by nine in the evening, collect from seven.">Order a box</a>
+</nav>
+
+<main>
+  <p class="eyebrow" data-reveal>Neighbourhood bakery · Aldhaven</p>
+  <h1 id="title" tabindex="-1" data-reveal data-reveal-delay="70">Warm from the oven by seven.</h1>
+  <p class="lead muted" data-reveal data-reveal-delay="140">Sourdough, brown-butter cookies and a rye that takes three days. Order by nine in the evening and collect it the next morning.</p>
+  <a class="btn primary" data-glass data-glass-press href="#menu" data-reveal data-reveal-delay="210">See this week’s menu</a>
+
+  <section class="state glass" data-glass data-reveal data-reveal-delay="280" aria-labelledby="state-title">
+    <p><b id="state-title">Cookie choice</b><span class="muted" id="state" role="status">Not chosen yet. Only necessary cookies are in use.</span></p>
+    <button class="text-btn" type="button" id="reopen">Cookie settings</button>
+  </section>
+
+  <section class="more-sec" id="bakes" aria-labelledby="bakes-title">
+    <h2 id="bakes-title" data-reveal>This week’s menu</h2>
+    <div class="cards" id="menu" data-reveal-stagger="80">
+      <div class="card glass" data-glass><b>Country sourdough</b><span>Wheat and a little rye, 36-hour ferment.</span><em>€6.50</em></div>
+      <div class="card glass" data-glass><b>Three-day rye</b><span>Dense, dark and seeded. Keeps a week.</span><em>€7.00</em></div>
+      <div class="card glass" data-glass><b>Brown-butter cookies</b><span>Box of six, with sea salt.</span><em>€9.00</em></div>
+    </div>
+  </section>
+
+  <section class="more-sec" id="classes" aria-labelledby="classes-title">
+    <h2 id="classes-title" data-reveal>Classes</h2>
+    <div class="cards" data-reveal-stagger="80">
+      <div class="card glass" data-glass><b>Sourdough from scratch</b><span>Saturday mornings, four hours, starter to take home.</span><em>€65</em></div>
+      <div class="card glass" data-glass><b>Laminated dough</b><span>Croissants and morning buns, first Sunday of the month.</span><em>€80</em></div>
+      <div class="card glass" data-glass><b>Baking with children</b><span>Wednesday afternoons, ages six and up.</span><em>€25</em></div>
+    </div>
+  </section>
+</main>
+
+<section class="consent glass" data-glass id="consent" aria-labelledby="consent-title">
+  <div>
+    <h2 id="consent-title" tabindex="-1">The only cookies you choose here are the digital kind</h2>
+    <p>We use necessary cookies to keep your basket. With your permission we would also measure visits and remember your usual order. <a href="#cookie-policy" data-toast="Opens the cookie policy">Cookie policy</a></p>
+  </div>
+  <div class="choices">
+    <button class="btn" data-glass data-glass-press type="button" data-choice="reject">Reject all</button>
+    <button class="btn" data-glass data-glass-press type="button" data-choice="accept">Accept all</button>
+    <button class="text-btn" type="button" id="open-prefs" aria-haspopup="dialog">Choose which cookies</button>
+  </div>
+</section>
+
+<tobi-dialog id="prefs" label="Cookie preferences">
+  <h2>Cookie preferences</h2>
+  <p>Switch a group on or off. You can change this at any time from Cookie settings.</p>
+  <ul class="prefs">
+    <li><div><b id="c-necessary">Necessary <em>Always on</em></b><p id="d-necessary">Keep your basket and remember this choice.</p></div><tobi-switch name="necessary" aria-labelledby="c-necessary" aria-describedby="d-necessary" checked disabled></tobi-switch></li>
+    <li><div><b id="c-analytics">Analytics</b><p id="d-analytics">Count visits so we know which pages are useful. No profiles.</p></div><tobi-switch name="analytics" aria-labelledby="c-analytics" aria-describedby="d-analytics"></tobi-switch></li>
+    <li><div><b id="c-personal">Personalisation</b><p id="d-personal">Remember your usual order and pick-up time.</p></div><tobi-switch name="personal" aria-labelledby="c-personal" aria-describedby="d-personal"></tobi-switch></li>
+    <li><div><b id="c-marketing">Marketing</b><p id="d-marketing">Let partner sites show our offers to you.</p></div><tobi-switch name="marketing" aria-labelledby="c-marketing" aria-describedby="d-marketing"></tobi-switch></li>
+  </ul>
+  <div class="acts">
+    <button class="btn same" data-glass type="button" data-close="reject">Reject all</button>
+    <button class="btn same" data-glass type="button" data-close="accept">Accept all</button>
+    <button class="btn" data-glass type="button" data-close="save">Save choices</button>
+  </div>
+</tobi-dialog>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const GROUPS = { analytics: 'analytics', personal: 'personalisation', marketing: 'marketing' }
+  const consent = document.getElementById('consent'), prefs = document.getElementById('prefs'), state = document.getElementById('state')
+  const reopen = document.getElementById('reopen'), openPrefs = document.getElementById('open-prefs')
+  const switches = Object.keys(GROUPS).map((name) => prefs.querySelector('tobi-switch[name=' + name + ']'))
+  // the choice lives in memory only: a real site would store it and load scripts to match
+  let opener = openPrefs
+
+  function decide(how) {
+    if (how === 'accept' || how === 'reject') for (const s of switches) s.checked = how === 'accept'
+    const on = switches.filter((s) => s.checked).map((s) => GROUPS[s.getAttribute('name')])
+    state.textContent = on.length ? 'Necessary cookies plus ' + on.join(', ').replace(/, ([^,]*)$/, ' and $1') + '.' : 'Necessary cookies only.'
+    consent.hidden = true
+    reopen.focus()
+    TobiGlass.toast('Cookie choice saved', { description: state.textContent, type: 'success' })
+  }
+
+  consent.addEventListener('click', (e) => {
+    const choice = e.target.closest('[data-choice]')?.dataset.choice
+    if (choice) decide(choice)
+  })
+  function showPrefs(from) { opener = from; prefs.show() }
+  openPrefs.addEventListener('click', () => showPrefs(openPrefs))
+  reopen.addEventListener('click', () => showPrefs(reopen))
+  prefs.addEventListener('close', () => {
+    // Escape or a click outside changes nothing and returns to the button that opened the dialog
+    if (prefs.returnValue) decide(prefs.returnValue)
+    else opener.focus()
+  })
+</script>
+</body>
+</html>
