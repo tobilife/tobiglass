@@ -1,0 +1,236 @@
+<!-- @meta {"id":"81","slug":"search-filters","title":"Search with filters","category":"Forms","summary":"A search field with terrain chips, a length slider, two switches and a sort menu; the result list and its count update as you type.","tags":["search","filters","chips","slider","switch","results"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Find a walk</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#2a6a2f,#9fe08f);--on-accent:light-dark(#fff,#0b2a0d);--bg:linear-gradient(160deg,light-dark(#f1f6e4,#0c1a10),light-dark(#f8efdc,#1d1608))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 86%,transparent)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  [hidden]{display:none!important}
+  .chip,.input,.mark{transition:background-color .15s,box-shadow .15s,color .15s}
+  @media (prefers-reduced-motion:reduce){.chip,.input,.mark{transition:none}}
+  .chip:hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .chip[aria-pressed=true]:hover{background:var(--accent)}
+  .scene .m1{fill:light-dark(#cfe8b4,#1f4a22)}.scene .m2{fill:light-dark(#f6dfae,#5a4310)}.scene .m3{fill:light-dark(#c4e6ee,#0f3d4a)}
+  .scene .h{fill:light-dark(rgb(74 130 60/.1),rgb(140 210 120/.07));stroke:light-dark(rgb(52 100 44/.42),rgb(160 220 140/.34));stroke-width:1.6}
+  .scene .rv{fill:none;stroke:light-dark(#9fd3e6,#124a5e);stroke-width:26;stroke-linecap:round}
+  .scene .tr{fill:none;stroke:light-dark(#c2571c,#ffb36b);stroke-width:4;stroke-dasharray:3 13;stroke-linecap:round}
+  .scene .pin{fill:light-dark(#fff,#1d1608);stroke:light-dark(#c2571c,#ffb36b);stroke-width:4}.scene .pin2{fill:light-dark(#c2571c,#ffb36b)}
+  .scene .pk{fill:light-dark(#2a6a2f,#9fe08f)}
+  tobi-switch{--switch-on:#2f7a34}tobi-slider{--slider-fill:#2f7a34;--slider-width:100%;display:block}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  legend{padding:0;font-weight:600;font-size:13px;margin-bottom:8px}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:56px 0 72px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:28px;align-items:start}
+  .top{grid-column:1/-1;display:grid;gap:12px;margin-bottom:8px}
+  .top h1{font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:54ch}
+  .panel{padding:22px;border-radius:28px;display:grid;gap:20px;position:sticky;top:20px}
+  .search{position:relative}
+  .search svg{position:absolute;left:14px;top:13px;width:20px;height:20px;color:var(--soft);pointer-events:none}
+  .search .input{padding-left:42px;border-radius:999px}
+  .chips div{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;border:0;font:inherit;font-weight:600;font-size:14px;line-height:1;height:36px;padding:0 14px;border-radius:999px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .chip svg{width:14px;height:14px;display:none}
+  .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .chip[aria-pressed=true] svg{display:block}
+  .field output{font-weight:400;color:var(--soft);float:right}
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:600;font-size:14px;cursor:pointer}
+  .toggle small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+  select.input{padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 20px,calc(100% - 14px) 20px;background-size:6px 6px;background-repeat:no-repeat}
+  select.input option{color:#0b1020;background:#fff}
+  .panel .btn{width:100%}
+  .bar{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 4px 14px}
+  .bar h2{font-size:22px;letter-spacing:-.02em}
+  #list{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .walk{padding:16px 20px 16px 16px;border-radius:24px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 16px;align-items:center;--glass-bevel:14;--glass-depth:24}
+  .thumb{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .thumb svg{width:26px;height:26px}
+  .walk h3{font-size:17px;letter-spacing:-.01em}
+  .walk p{font-size:14px}
+  .stats{display:flex;gap:18px;margin:0;text-align:right}
+  .stats div{display:grid}
+  .stats dt{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .stats dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .marks{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+  .mark{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--edge);color:var(--soft)}
+  .empty{padding:36px 24px;border-radius:24px;text-align:center;display:grid;gap:10px;justify-items:center}
+  .empty h3{font-size:19px}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:32px 0 56px;gap:20px}.panel{position:static}}
+  @media (max-width:560px){.walk{grid-template-columns:52px minmax(0,1fr)}.stats{grid-column:1/-1;text-align:left;gap:22px;margin-top:8px}.marks{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="760" rx="480" ry="300"/><ellipse class="m3" cx="900" cy="80" rx="360" ry="160"/></g><path class="h" d="M833 300L832 336L818 371L795 404L766 434L734 461L700 485L664 507L626 526L584 541L540 551L495 555L451 555L408 552L368 546L330 542L293 539L256 539L217 539L175 539L133 535L91 526L54 511L24 489L2 464L-12 436L-21 408L-29 380L-38 354L-50 327L-66 300L-84 270L-99 237L-108 202L-107 166L-94 132L-70 100L-35 74L6 53L52 37L99 25L147 17L194 13L241 12L287 16L330 25L370 40L404 59L434 81L458 103L479 122L502 137L529 148L562 156L604 163L653 172L704 185L752 206L793 232L820 265Z"/><path class="h" d="M761 293L755 323L741 352L722 379L700 403L675 426L648 448L619 466L586 482L550 493L513 500L474 502L438 502L403 500L370 498L339 498L308 499L275 501L240 503L204 502L168 497L136 486L108 469L87 449L72 426L61 403L52 381L41 360L27 339L10 317L-9 293L-27 267L-39 238L-44 207L-38 177L-22 150L3 125L34 104L70 87L108 74L147 64L186 57L226 54L265 54L303 60L339 70L371 84L398 101L421 119L441 135L462 147L485 155L514 160L549 163L590 167L634 176L677 189L714 209L741 234L757 263Z"/><path class="h" d="M687 286L680 310L668 333L654 354L638 375L619 394L598 411L573 426L546 437L516 445L485 450L455 451L426 452L399 452L374 453L348 456L321 460L293 463L264 464L235 461L208 453L184 441L165 426L150 408L139 390L129 373L118 356L104 341L87 324L69 306L51 286L36 263L29 239L29 215L37 191L54 169L76 150L103 134L132 121L162 110L193 102L225 96L257 94L289 96L320 103L348 113L372 126L393 139L411 152L429 161L448 166L472 169L500 170L533 171L570 175L606 184L638 197L663 216L680 237L687 261Z"/><path class="h" d="M613 279L608 297L600 315L591 331L579 347L565 362L548 375L529 385L507 393L483 399L460 402L438 404L417 405L397 408L377 411L357 415L336 418L313 420L291 419L269 415L250 407L234 396L221 383L210 370L201 357L191 345L178 334L163 322L147 310L130 295L117 279L107 261L104 242L107 223L117 205L131 189L150 175L170 163L192 153L215 144L239 138L264 135L289 135L313 138L336 145L357 154L375 163L390 172L404 179L420 182L438 183L459 182L484 182L512 183L541 187L567 196L588 208L604 224L613 242L615 260Z"/><path class="h" d="M544 272L540 285L536 297L530 309L522 320L512 330L499 339L484 345L469 350L452 354L437 356L422 359L408 361L395 364L381 368L366 371L350 374L334 374L319 372L305 367L292 360L282 351L274 342L266 334L258 326L248 319L236 312L223 304L210 295L198 284L190 272L185 259L185 246L189 233L198 220L208 209L221 200L235 191L250 184L267 178L284 174L302 173L320 174L337 178L352 183L366 189L378 195L389 199L399 201L412 201L427 200L444 198L463 198L484 199L503 204L519 211L532 221L540 233L544 246L545 259Z"/><path class="h" d="M477 265L476 272L474 279L470 286L465 293L459 298L451 303L442 307L433 309L424 312L416 313L408 316L400 318L392 321L384 323L375 325L366 326L357 325L348 322L340 319L334 314L328 309L323 305L318 300L312 297L304 293L296 289L287 285L280 279L273 272L269 265L268 257L269 250L272 242L278 235L284 229L291 223L299 218L308 214L318 211L328 209L339 209L349 211L359 213L368 217L375 220L382 222L388 223L395 222L403 221L413 219L424 218L436 218L447 220L457 224L466 229L471 235L475 243L477 250L478 258Z"/><path class="h" d="M1761 640L1742 676L1719 709L1693 739L1669 768L1646 797L1623 827L1599 856L1569 884L1533 908L1489 925L1441 935L1390 935L1339 929L1293 918L1250 907L1211 897L1172 893L1131 892L1085 895L1033 898L977 898L919 893L864 879L813 858L771 830L737 797L711 760L693 721L683 681L680 640L686 599L703 560L732 524L773 494L824 471L881 456L939 447L994 444L1041 442L1080 438L1113 429L1143 413L1173 391L1208 367L1250 343L1298 324L1351 313L1405 311L1459 318L1509 332L1555 352L1597 375L1637 401L1674 428L1708 458L1737 491L1759 526L1770 564L1771 602Z"/><path class="h" d="M1690 633L1674 663L1657 691L1640 718L1624 745L1609 772L1591 799L1569 825L1540 848L1504 865L1463 876L1418 879L1374 876L1332 869L1294 861L1259 855L1225 853L1191 855L1152 860L1109 866L1061 869L1011 868L961 860L915 846L875 825L840 799L813 770L791 738L775 704L766 669L764 633L773 598L793 565L824 536L865 512L912 495L962 485L1009 478L1051 474L1085 468L1113 459L1137 444L1160 424L1188 402L1220 380L1259 361L1302 349L1348 344L1394 346L1439 355L1481 369L1520 386L1557 405L1593 426L1627 449L1657 475L1681 504L1697 535L1704 568L1701 601Z"/><path class="h" d="M1623 626L1613 651L1602 675L1593 699L1583 722L1571 746L1555 770L1534 791L1505 807L1471 818L1434 824L1396 823L1359 819L1326 814L1296 811L1268 810L1239 814L1208 820L1173 827L1134 833L1092 836L1050 832L1010 823L973 809L940 790L912 767L889 742L870 715L857 686L850 656L852 626L864 597L886 570L917 548L955 530L996 518L1036 510L1071 504L1099 497L1122 488L1141 474L1159 457L1179 437L1204 417L1233 400L1268 387L1305 381L1344 380L1382 385L1418 394L1453 405L1487 418L1520 433L1552 450L1581 470L1605 492L1623 517L1634 544L1636 572L1632 600Z"/><path class="h" d="M1562 619L1557 639L1552 659L1547 679L1541 700L1530 720L1515 738L1494 753L1467 764L1437 770L1405 772L1375 770L1347 768L1322 766L1300 767L1277 771L1253 778L1226 786L1195 793L1162 797L1128 797L1094 792L1062 783L1033 770L1007 754L985 735L965 714L950 692L940 668L937 644L942 619L957 596L979 575L1008 559L1040 546L1071 537L1100 530L1123 523L1140 515L1155 503L1167 488L1182 472L1199 455L1221 439L1248 427L1277 420L1308 418L1339 419L1369 424L1399 431L1428 440L1456 449L1484 461L1510 474L1533 491L1551 510L1564 531L1569 554L1570 576L1567 598Z"/><path class="h" d="M1506 612L1504 628L1503 644L1501 660L1495 676L1485 691L1470 704L1450 714L1427 720L1403 723L1379 723L1357 722L1338 722L1320 724L1304 728L1286 734L1266 741L1244 748L1219 753L1193 755L1167 754L1142 749L1118 741L1096 730L1075 717L1058 703L1043 687L1031 669L1026 650L1026 631L1034 612L1049 595L1069 580L1093 569L1116 560L1137 553L1155 546L1168 539L1178 529L1186 518L1196 504L1207 491L1223 478L1241 468L1263 461L1286 457L1310 457L1333 459L1357 463L1380 467L1403 473L1426 480L1448 489L1467 500L1484 513L1496 529L1504 545L1507 563L1508 580L1507 596Z"/><path class="h" d="M1452 605L1453 616L1453 628L1450 640L1445 651L1435 661L1422 669L1406 674L1389 677L1372 678L1357 679L1343 679L1331 681L1320 684L1308 689L1295 695L1280 701L1264 706L1246 709L1228 709L1209 707L1192 703L1175 697L1159 689L1144 680L1132 670L1122 658L1115 645L1113 632L1116 618L1125 605L1137 594L1153 584L1168 577L1183 571L1194 565L1203 559L1210 552L1215 544L1220 534L1227 524L1237 515L1249 507L1263 501L1279 498L1295 496L1312 497L1328 498L1345 500L1361 502L1378 506L1395 511L1410 517L1423 526L1433 536L1441 547L1445 559L1448 571L1449 582L1451 594Z"/><path class="h" d="M1397 598L1399 605L1398 612L1396 619L1391 625L1384 630L1375 634L1365 636L1355 637L1346 638L1338 639L1331 640L1325 643L1319 646L1312 650L1304 654L1295 657L1285 659L1274 661L1264 660L1253 659L1243 656L1233 652L1223 648L1215 643L1208 636L1203 629L1200 621L1200 613L1204 605L1210 598L1218 592L1227 587L1235 583L1241 579L1246 575L1249 571L1252 566L1254 560L1258 554L1262 548L1269 543L1276 540L1285 537L1294 536L1304 535L1314 535L1323 535L1333 536L1343 537L1353 539L1363 542L1371 547L1378 552L1384 558L1387 565L1390 572L1392 578L1394 585L1396 591Z"/><path class="h" d="M1092 1010L1070 1028L1052 1044L1039 1059L1031 1075L1026 1092L1021 1111L1015 1131L1005 1151L990 1171L971 1190L948 1207L921 1223L891 1239L857 1252L820 1264L780 1271L739 1274L698 1269L660 1257L629 1238L606 1213L591 1185L584 1156L581 1129L580 1105L578 1084L572 1065L563 1048L553 1029L542 1010L535 989L534 968L539 947L550 927L566 909L585 892L604 876L625 861L645 845L668 828L693 813L721 800L752 789L785 783L820 782L855 784L888 789L922 795L955 802L989 809L1023 817L1058 828L1091 842L1118 861L1138 884L1147 910L1145 937L1133 964L1114 989Z"/><path class="h" d="M1025 1003L1012 1016L1004 1029L999 1041L996 1054L994 1069L991 1084L985 1100L976 1116L964 1131L948 1145L930 1159L909 1173L885 1185L859 1197L829 1205L797 1210L765 1209L735 1202L708 1189L687 1172L672 1151L663 1130L657 1109L654 1091L649 1074L643 1060L634 1047L624 1033L614 1019L607 1003L604 987L606 970L613 955L623 940L636 926L649 913L663 900L677 887L692 873L709 860L729 848L751 839L776 832L802 829L829 828L855 830L882 832L908 835L935 839L963 843L992 849L1019 858L1043 871L1061 887L1071 907L1073 928L1067 950L1055 970L1040 988Z"/><path class="h" d="M969 996L964 1005L961 1014L960 1023L960 1033L959 1044L957 1055L952 1067L945 1078L936 1088L925 1099L912 1110L896 1120L879 1129L860 1137L838 1142L815 1144L793 1141L773 1133L756 1122L743 1109L734 1095L728 1080L723 1067L718 1056L711 1046L704 1037L695 1028L687 1018L681 1007L677 996L678 984L681 973L687 962L695 952L703 942L712 933L720 923L729 913L740 903L752 894L767 886L783 880L801 876L819 874L838 874L857 874L876 875L895 875L915 876L936 879L957 884L975 891L990 902L999 915L1003 930L1001 946L995 961L986 974L977 986Z"/><path class="h" d="M921 989L920 994L920 1000L921 1005L921 1012L920 1018L918 1025L915 1031L911 1038L905 1044L899 1051L891 1058L882 1064L872 1069L860 1073L847 1075L834 1075L821 1072L811 1066L802 1059L795 1051L790 1043L786 1036L782 1030L777 1024L772 1019L766 1014L761 1008L756 1002L753 996L753 989L754 982L757 976L761 970L765 964L769 958L773 952L777 946L782 940L789 934L796 929L805 925L815 922L826 920L836 919L847 918L858 917L869 916L881 916L894 917L906 918L918 922L928 927L934 935L938 943L938 953L936 962L932 970L928 977L924 983Z"/><path class="h" d="M1628 90L1633 105L1636 122L1640 139L1642 158L1643 179L1641 200L1634 223L1621 244L1601 262L1575 275L1545 283L1512 284L1479 281L1448 274L1420 265L1394 257L1371 250L1347 245L1323 240L1299 234L1276 227L1254 217L1236 204L1222 189L1213 172L1208 155L1205 138L1204 122L1201 106L1199 90L1197 74L1196 57L1197 40L1203 24L1212 8L1225 -7L1240 -21L1257 -35L1274 -49L1291 -63L1311 -79L1333 -95L1358 -109L1388 -121L1420 -127L1453 -127L1485 -119L1512 -106L1534 -87L1551 -66L1561 -44L1569 -24L1574 -6L1580 10L1588 23L1596 36L1606 49L1615 62L1622 75Z"/><path class="h" d="M1592 83L1597 95L1601 108L1605 122L1608 138L1610 155L1607 172L1600 189L1587 204L1569 216L1547 224L1522 227L1497 227L1472 223L1450 219L1429 214L1410 210L1391 207L1371 205L1352 202L1333 197L1315 191L1300 182L1288 171L1279 158L1273 145L1269 132L1266 119L1263 107L1260 95L1257 83L1254 70L1254 57L1256 44L1262 32L1270 20L1280 8L1290 -3L1302 -14L1313 -27L1326 -40L1341 -54L1358 -67L1379 -78L1403 -85L1429 -86L1454 -83L1477 -74L1497 -61L1512 -45L1523 -29L1531 -14L1538 -0L1544 11L1551 22L1559 31L1567 41L1575 50L1582 61L1588 72Z"/><path class="h" d="M1556 76L1560 85L1564 94L1568 105L1571 117L1571 129L1568 141L1561 152L1550 162L1536 168L1519 172L1501 173L1484 173L1467 171L1452 169L1438 167L1424 166L1410 165L1396 164L1382 162L1369 158L1357 153L1347 145L1340 137L1335 128L1331 119L1328 110L1324 101L1321 93L1318 85L1315 76L1314 67L1314 58L1317 49L1321 40L1327 32L1333 23L1339 15L1346 5L1353 -5L1362 -15L1372 -25L1386 -34L1402 -41L1420 -44L1438 -43L1455 -38L1471 -30L1483 -20L1493 -9L1500 2L1507 11L1512 19L1518 26L1525 33L1531 39L1537 46L1543 53L1547 60L1552 68Z"/><path class="h" d="M1518 69L1521 74L1524 80L1527 87L1528 94L1528 101L1525 108L1519 114L1512 118L1502 121L1492 123L1482 123L1472 123L1464 123L1455 122L1447 122L1439 123L1430 123L1422 122L1414 120L1406 117L1400 113L1395 109L1391 103L1388 98L1386 93L1383 89L1381 84L1378 79L1376 74L1375 69L1374 64L1375 58L1377 53L1379 48L1382 43L1385 38L1388 32L1391 26L1395 20L1400 13L1407 7L1416 3L1426 0L1436 -0L1447 2L1457 6L1465 11L1472 17L1477 23L1482 28L1486 32L1490 36L1494 40L1498 44L1502 47L1505 51L1509 55L1512 60L1514 64Z"/><path class="rv" d="M-20 760C180 700 300 800 470 740S700 560 820 600S930 760 1010 860S1080 960 1100 1020"/><path class="tr" d="M120 960C260 860 220 700 380 620S640 520 700 380S900 250 1040 300S1240 420 1330 330S1500 240 1620 300"/><circle class="pin" cx="380" cy="620" r="11"/><circle class="pin2" cx="380" cy="620" r="4.5"/><circle class="pin" cx="700" cy="380" r="11"/><circle class="pin2" cx="700" cy="380" r="4.5"/><circle class="pin" cx="1040" cy="300" r="11"/><circle class="pin2" cx="1040" cy="300" r="4.5"/><circle class="pin" cx="1330" cy="330" r="11"/><circle class="pin2" cx="1330" cy="330" r="4.5"/><path class="pk" d="M317 310L330 287L343 310Z"/><path class="pk" d="M1242 642L1255 619L1268 642Z"/><path class="pk" d="M1412 96L1425 73L1438 96Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-coast" viewBox="0 0 24 24"><path d="M2 9c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 14c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2M2 19c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-woodland" viewBox="0 0 24 24"><path d="M12 3 6 11h3l-4 6h14l-4-6h3ZM12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-hill" viewBox="0 0 24 24"><path d="m2 19 7-12 4 6 2.5-3.5L22 19Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-river" viewBox="0 0 24 24"><path d="M9 2c0 5 6 5 6 10s-6 5-6 10M15 2c0 3 4 4 4 8M5 14c0 4 4 5 4 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-tick" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<main>
+  <header class="top" data-reveal-stagger>
+    <p class="eyebrow">Fernhollow Valley Trails</p>
+    <h1>Find a walk for today.</h1>
+    <p class="lead muted">Nine waymarked routes around the valley. Narrow them by terrain, by length and by who is coming along.</p>
+  </header>
+  <form class="panel glass" data-glass data-reveal data-reveal-delay="120" id="filters" role="search" aria-label="Walks">
+    <div class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m16.5 16.5 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <label class="vh" for="q" id="l-q">Search walks by name or place</label>
+      <input class="input" id="q" name="q" type="search" placeholder="Name or place" autocomplete="off" aria-labelledby="l-q">
+    </div>
+    <fieldset class="chips"><legend>Terrain</legend>
+      <div>
+        <button class="chip" type="button" aria-pressed="false" data-kind="coast"><svg aria-hidden="true"><use href="#i-tick"/></svg>Coast</button>
+        <button class="chip" type="button" aria-pressed="false" data-kind="woodland"><svg aria-hidden="true"><use href="#i-tick"/></svg>Woodland</button>
+        <button class="chip" type="button" aria-pressed="false" data-kind="hill"><svg aria-hidden="true"><use href="#i-tick"/></svg>Hill</button>
+        <button class="chip" type="button" aria-pressed="false" data-kind="river"><svg aria-hidden="true"><use href="#i-tick"/></svg>Riverside</button>
+      </div>
+    </fieldset>
+    <div class="field"><span id="l-km">Length <output id="km-out">up to 18 km</output></span>
+      <tobi-slider id="km" name="km" min="3" max="18" step="1" value="18" aria-labelledby="l-km"></tobi-slider>
+    </div>
+    <label class="toggle"><span>Dogs welcome<small>No livestock or nesting sites</small></span><tobi-switch id="dogs" name="dogs"></tobi-switch></label>
+    <label class="toggle"><span>Step-free<small>No stiles, steps or scrambles</small></span><tobi-switch id="flat" name="flat"></tobi-switch></label>
+    <div class="field"><label for="sort" id="l-sort">Sort by</label>
+      <select class="input" id="sort" name="sort" aria-labelledby="l-sort"><option value="short">Shortest first</option><option value="long">Longest first</option><option value="name">Name, A to Z</option></select>
+    </div>
+    <button class="btn" data-glass data-glass-press type="reset">Clear filters</button>
+  </form>
+  <section class="results" aria-labelledby="res-title">
+    <div class="bar"><h2 id="res-title">Walks</h2><p class="muted" id="count" role="status">Showing all 9 walks</p></div>
+    <ul id="list" data-reveal-stagger="60" data-reveal-delay="180">
+      <li class="walk glass" data-glass data-kind="woodland" data-km="3" data-dogs data-flat>
+        <div class="thumb" aria-hidden="true"><svg><use href="#i-woodland"/></svg></div>
+        <div><h3>Charcoal Burners' Trail</h3><p class="muted">Low Copse · firm gravel under old oak</p></div>
+        <dl class="stats"><div><dt>Length</dt><dd>3 km</dd></div><div><dt>Time</dt><dd>45 min</dd></div><div><dt>Grade</dt><dd>Easy</dd></div></dl>
+        <div class="marks"><span class="mark">Dogs welcome</span><span class="mark">Step-free</span></div>
+      </li>
+      <li class="walk glass" data-glass data-kind="river" data-km="4" data-dogs data-flat>
+        <div class="thumb" aria-hidden="true"><svg><use href="#i-river"/></svg></div>
+        <div><h3>Otter Weir Path</h3><p class="muted">Millbeck · towpath to the old weir and back</p></div>
+        <dl class="stats"><div><dt>Length</dt><dd>4 km</dd></div><div><dt>Time</dt><dd>1 h</dd></div><div><dt>Grade</dt><dd>Easy</dd></div></dl>
+        <div class="marks"><span class="mark">Dogs welcome</span><span class="mark">Step-free</span></div>
+      </li>
+      <li class="walk glass" data-glass data-kind="hill" data-km="5.5" data-flat>
+        <div class="thumb" aria-hidden="true"><svg><use href="#i-hill"/></svg></div>
+        <div><h3>Quarry Tarn Circuit</h3><p class="muted">Stonegarth · level track around the water</p></div>
+        <dl class="stats"><div><dt>Length</dt><dd>5.5 km</dd></div><div><dt>Time</dt><dd>1 h 30</dd></div><div><dt>Grade</dt><dd>Easy</dd></div></dl>
+        <div class="marks"><span class="mark">Step-free</span><span class="mark">Sheep grazing</span></div>
+      </li>
+      <li class="walk glass" data-glass data-kind="woodland" data-km="6" data-dogs>
+        <div class="thumb" aria-hidden="true"><svg><use href="#i-woodland"/></svg></div>
+        <div><h3>Greywether Woods</h3><p class="muted">Thornaby Gate · beech hangers and a ford</p></div>
+        <dl class="stats"><div><dt>Length</dt><dd>6 km</dd></div><div><dt>Time</dt><dd>1 h 40</dd></div><div><dt>Grade</dt><dd>Moderate</dd></div></dl>
+        <div class="marks"><span class="mark">Dogs welcome</span><span class="mark">Two stiles</span></div>
+      </li>
+      <li class="walk glass" data-glass data-kind="coast" data-km="7.5" data-dogs data-flat>
+        <div class="thumb" aria-hidden="true"><svg><use href="#i-coast"/></svg></div>
+        <div><h3>Saltmarsh Loop</h3><p class="muted">Eelwick Quay · boardwalk and sea wall</p></div>
+        <dl class="stats"><div><dt>Length</dt><dd>7.5 km</dd></div><div><dt>Time</dt><dd>2 h</dd></div><div><dt>Grade</dt><dd>Easy</dd></div></dl>
+        <div class="marks"><span class="mark">Dogs welcome</span><span class="mark">Step-free</span></div>
+      </li>
+      <li class="walk glass" data-glass data-kind="hill" data-km="9" data-dogs>
+        <div class="thumb" aria-hidden="true"><svg><use href="#i-hill"/></svg></div>
+        <div><h3>Windle Pike</h3><p class="muted">Stonegarth · steady climb to the cairn</p></div>
+        <dl class="stats"><div><dt>Length</dt><dd>9 km</dd></div><div><dt>Time</dt><dd>3 h</dd></div><div><dt>Grade</dt><dd>Moderate</dd></div></dl>
+        <div class="marks"><span class="mark">Dogs welcome</span><span class="mark">380 m ascent</span></div>
+      </li>
+      <li class="walk glass" data-glass data-kind="coast" data-km="11">
+        <div class="thumb" aria-hidden="true"><svg><use href="#i-coast"/></svg></div>
+        <div><h3>Lantern Head</h3><p class="muted">Eelwick · clifftop path past the tern colony</p></div>
+        <dl class="stats"><div><dt>Length</dt><dd>11 km</dd></div><div><dt>Time</dt><dd>3 h 15</dd></div><div><dt>Grade</dt><dd>Moderate</dd></div></dl>
+        <div class="marks"><span class="mark">Nesting birds, no dogs</span><span class="mark">Cliff steps</span></div>
+      </li>
+      <li class="walk glass" data-glass data-kind="hill" data-km="14" data-dogs>
+        <div class="thumb" aria-hidden="true"><svg><use href="#i-hill"/></svg></div>
+        <div><h3>Hagstone Ridge</h3><p class="muted">Upper Fernhollow · exposed ridge, one scramble</p></div>
+        <dl class="stats"><div><dt>Length</dt><dd>14 km</dd></div><div><dt>Time</dt><dd>4 h 45</dd></div><div><dt>Grade</dt><dd>Hard</dd></div></dl>
+        <div class="marks"><span class="mark">Dogs welcome</span><span class="mark">720 m ascent</span></div>
+      </li>
+      <li class="walk glass" data-glass data-kind="river" data-km="17">
+        <div class="thumb" aria-hidden="true"><svg><use href="#i-river"/></svg></div>
+        <div><h3>Three Becks Round</h3><p class="muted">Millbeck · a full day along three streams</p></div>
+        <dl class="stats"><div><dt>Length</dt><dd>17 km</dd></div><div><dt>Time</dt><dd>5 h</dd></div><div><dt>Grade</dt><dd>Hard</dd></div></dl>
+        <div class="marks"><span class="mark">Cattle in two fields</span><span class="mark">Stepping stones</span></div>
+      </li>
+    </ul>
+    <div class="empty glass" data-glass id="empty" hidden>
+      <h3>No walk matches all of that.</h3>
+      <p class="muted">Try a longer distance or fewer terrain types.</p>
+      <button class="btn" data-glass data-glass-press type="button" id="clear">Clear filters</button>
+    </div>
+  </section>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('filters'), list = document.getElementById('list'), items = [...list.children]
+  const q = document.getElementById('q'), km = document.getElementById('km'), dogs = document.getElementById('dogs'), flat = document.getElementById('flat'), sort = document.getElementById('sort')
+  const chips = [...form.querySelectorAll('.chip')]
+  const name = (li) => li.querySelector('h3').textContent
+  const order = {
+    short: (a, b) => a.dataset.km - b.dataset.km,
+    long: (a, b) => b.dataset.km - a.dataset.km,
+    name: (a, b) => name(a).localeCompare(name(b)),
+  }
+  function apply() {
+    const text = q.value.trim().toLowerCase(), max = Number(km.value)
+    const kinds = chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.dataset.kind)
+    let shown = 0
+    for (const li of items) {
+      const ok = (!text || li.textContent.toLowerCase().includes(text)) && (!kinds.length || kinds.includes(li.dataset.kind)) && Number(li.dataset.km) <= max && (!dogs.checked || 'dogs' in li.dataset) && (!flat.checked || 'flat' in li.dataset)
+      li.hidden = !ok
+      if (ok) shown++
+    }
+    document.getElementById('km-out').textContent = 'up to ' + max + ' km'
+    document.getElementById('count').textContent = shown === items.length ? 'Showing all ' + shown + ' walks' : shown + ' of ' + items.length + ' walks match'
+    document.getElementById('empty').hidden = shown > 0
+  }
+  function resort() {
+    for (const li of [...items].sort(order[sort.value])) list.append(li)
+  }
+  chips.forEach((chip) => chip.addEventListener('click', () => {
+    chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'))
+    apply()
+  }))
+  form.addEventListener('input', apply)
+  form.addEventListener('change', apply)
+  sort.addEventListener('change', resort)
+  form.addEventListener('submit', (e) => e.preventDefault())
+  form.addEventListener('reset', () => {
+    chips.forEach((chip) => chip.setAttribute('aria-pressed', 'false'))
+    // the fields get their default values after this event
+    setTimeout(() => { apply(); resort() })
+  })
+  document.getElementById('clear').addEventListener('click', () => { form.reset(); q.focus() })
+</script>
+</body>
+</html>

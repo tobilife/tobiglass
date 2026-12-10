@@ -1,0 +1,301 @@
+<!-- @meta {"id": "99", "slug": "comments", "title": "Comment thread", "category": "Content", "summary": "A discussion under a post: a composer, threads with replies and votes, and a segmented control that sorts by newest, oldest or top.", "tags": ["comments", "thread", "replies", "composer", "sort", "segmented"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comment thread</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0d2016,#effaf1);--soft:light-dark(rgb(13 32 22/.7),rgb(239 250 241/.74));--tint:light-dark(rgb(255 255 255/.58),rgb(8 26 16/.5));--line:light-dark(rgb(255 255 255/.7),rgb(190 255 210/.15));--accent:light-dark(#156a35,#7be39a);--fill:light-dark(#187a3d,#17743a);--hair:light-dark(rgb(13 32 22/.13),rgb(239 250 241/.15));--edge:light-dark(rgb(13 32 22/.24),rgb(239 250 241/.26));--well:light-dark(rgb(255 255 255/.75),rgb(0 0 0/.28));--bad:light-dark(#b3261e,#ff9a8f);--bg:linear-gradient(165deg,light-dark(#ecf7ee,#07140c),light-dark(#f6f6e2,#10130a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button,input,textarea,select{font-family:inherit}
+  button:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  [hidden]{display:none!important}
+  .num{font-variant-numeric:tabular-nums}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .field{display:grid;gap:6px;font-size:13px;font-weight:600;min-width:0}
+  .field input,.field textarea,.field select{font-size:16px;font-weight:400;color:var(--ink);width:100%;min-width:0;padding:11px 14px;border-radius:14px;border:1px solid var(--edge);background:var(--well)}
+  .field textarea{resize:vertical;min-height:96px;line-height:1.45}
+  .field [aria-invalid=true]{border-color:var(--bad)}
+  .err{color:var(--bad);font-size:13px;font-weight:600}
+  .scene .m1{fill:light-dark(#bfeccb,#0d4a26)}.scene .m2{fill:light-dark(#f3efaa,#4d4a0c)}.scene .m3{fill:light-dark(#b9e6ea,#0c4347)}
+  .scene .u1{fill:light-dark(#8fd9a5,#156a35)}.scene .u2{fill:light-dark(#ffffff,#1c3a27)}.scene .u3{fill:light-dark(#ece58a,#6b6510)}.scene .u4{fill:light-dark(#9ad9de,#136068)}
+  .scene .ol{fill:none;stroke:light-dark(rgb(21 106 53/.4),rgb(123 227 154/.34));stroke-width:2.5;stroke-linejoin:round}
+  .scene .bar{fill:light-dark(rgb(13 32 22/.2),rgb(239 250 241/.24))}
+  .scene .dt{fill:light-dark(#156a35,#7be39a)}
+  main{width:min(760px,calc(100% - 28px));margin:0 auto;padding:40px 0 90px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .head{border-radius:28px;padding:22px 24px;display:grid;gap:14px}
+  h1{font-size:clamp(26px,4.4vw,36px);line-height:1.08;letter-spacing:-.03em;margin-top:6px;text-wrap:balance}
+  .headrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding-top:14px;border-top:1px solid var(--hair)}
+  .headrow strong{margin-right:auto;font-size:15px}
+  tobi-segmented{--segmented-bg:light-dark(rgb(13 32 22/.09),rgb(239 250 241/.12));font-size:14px;font-weight:600;max-width:100%}
+  tobi-segmented button{padding:8px 14px}
+  .composer{border-radius:28px;padding:20px 22px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px}
+  .composer form{display:grid;gap:10px;min-width:0}
+  .send{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-size:13px}
+  .send .btn{margin-left:auto}
+  .av{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:15px;font-weight:700;color:#fff;background:var(--c,#187a3d)}
+  #threads{list-style:none;margin:0;padding:0;display:grid;gap:16px}
+  .thread{border-radius:28px;padding:20px 22px}
+  .c{display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 14px}
+  .c .av{grid-row:1/4}
+  .who{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:13px}
+  .who b{font-size:15px}
+  .badge{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:light-dark(rgb(21 106 53/.13),rgb(123 227 154/.18));color:var(--accent)}
+  .c p{font-size:15.5px;line-height:1.58;text-wrap:pretty;overflow-wrap:anywhere}
+  .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .act{appearance:none;border:0;cursor:pointer;height:34px;padding:0 12px;border-radius:999px;background:light-dark(rgb(13 32 22/.07),rgb(239 250 241/.1));color:var(--ink);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+  .act:hover{background:light-dark(rgb(13 32 22/.12),rgb(239 250 241/.16))}
+  .act svg{width:16px;height:16px}
+  .vote[aria-pressed=true]{background:var(--fill);color:#fff}
+  .replies{list-style:none;margin:16px 0 0 21px;padding:0 0 0 22px;display:grid;gap:16px;border-left:2px solid var(--hair)}
+  .replies:empty{display:none}
+  .replies li,.reply-form{transition:opacity .3s}
+  @starting-style{.replies li,.reply-form{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.replies li,.reply-form{transition:none}}
+  .replies .av{width:34px;height:34px;font-size:12px}
+  .replies .c{grid-template-columns:34px minmax(0,1fr);gap:4px 12px}
+  .reply-form{margin:16px 0 0 21px;padding-left:22px;border-left:2px solid var(--accent);display:grid;gap:10px}
+  .reply-form .send .btn{height:40px;padding:0 18px;font-size:14px}
+  .ghost{appearance:none;border:0;background:none;color:var(--ink);font-size:14px;font-weight:600;height:40px;padding:0 12px;border-radius:999px;cursor:pointer;margin-left:auto}
+  .ghost+.btn{margin-left:0}
+  @media (max-width:520px){.composer{grid-template-columns:minmax(0,1fr)}.composer>.av{display:none}.thread,.composer,.head{padding:18px}.replies,.reply-form{margin-left:6px;padding-left:14px}.c{grid-template-columns:36px minmax(0,1fr);gap:4px 10px}.c>.av{width:36px;height:36px;font-size:13px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="200" rx="420" ry="300"/><ellipse class="m2" cx="1360" cy="380" rx="380" ry="320"/><ellipse class="m3" cx="760" cy="960" rx="600" ry="200"/></g><path class="u1" d="M70 150a40 40 0 0 1 40-40h300a40 40 0 0 1 40 40v130a40 40 0 0 1-40 40H190l-70 60v-60h-10a40 40 0 0 1-40-40z"/><rect class="bar" x="120" y="165" width="240" height="14" rx="7"/><rect class="bar" x="120" y="200" width="280" height="14" rx="7"/><rect class="bar" x="120" y="235" width="170" height="14" rx="7"/><path class="u2" d="M1150 120a36 36 0 0 1 36-36h300a36 36 0 0 1 36 36v110a36 36 0 0 1-36 36h-20v56l-64-56h-216a36 36 0 0 1-36-36z"/><circle class="dt" cx="1262" cy="175" r="13"/><circle class="dt" cx="1336" cy="175" r="13"/><circle class="dt" cx="1410" cy="175" r="13"/><path class="ol" d="M1110 80a36 36 0 0 1 36-36h390"/><path class="u3" d="M1240 560a34 34 0 0 1 34-34h250a34 34 0 0 1 34 34v96a34 34 0 0 1-34 34h-170l-58 50v-50h-22a34 34 0 0 1-34-34z"/><rect class="bar" x="1284" y="576" width="220" height="13" rx="6.5"/><rect class="bar" x="1284" y="608" width="140" height="13" rx="6.5"/><path class="u4" d="M60 640a34 34 0 0 1 34-34h230a34 34 0 0 1 34 34v90a34 34 0 0 1-34 34h-14v48l-56-48H94a34 34 0 0 1-34-34z"/><rect class="bar" x="102" y="654" width="180" height="13" rx="6.5"/><rect class="bar" x="102" y="686" width="210" height="13" rx="6.5"/><path class="ol" d="M30 610a34 34 0 0 1 34-34h280M420 880a30 30 0 0 1 30-30h260a30 30 0 0 1 30 30v70a30 30 0 0 1-30 30H560l-50 44v-44h-60a30 30 0 0 1-30-30zM860 60a30 30 0 0 1 30-30h150a30 30 0 0 1 30 30v60a30 30 0 0 1-30 30h-20v40l-46-40h-84a30 30 0 0 1-30-30z"/><circle class="dt" cx="1120" cy="860" r="9"/><circle class="dt" cx="1160" cy="900" r="6"/><circle class="dt" cx="640" cy="330" r="7"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="head glass" data-glass data-reveal>
+    <div>
+      <p class="eyebrow">Discussion · The Allotment Letter</p>
+      <h1>We moved the compost bays, and the slugs noticed</h1>
+    </div>
+    <div class="headrow">
+      <strong id="total" role="status">9 comments</strong>
+      <tobi-segmented id="sort" value="top" aria-label="Sort comments">
+        <button value="top">Top</button>
+        <button value="newest">Newest</button>
+        <button value="oldest">Oldest</button>
+      </tobi-segmented>
+    </div>
+  </header>
+  <section class="composer glass" data-glass data-reveal data-reveal-delay="80" aria-label="Add a comment">
+    <span class="av" style="--c:#5b4bb8" aria-hidden="true">You</span>
+    <form id="compose" novalidate>
+      <label class="field">Add a comment
+        <textarea id="text" name="text" maxlength="600" rows="3" placeholder="What did you try on your own plot?" aria-describedby="text-help text-err"></textarea>
+      </label>
+      <p class="err" id="text-err" role="alert" hidden>Write something before you post.</p>
+      <div class="send muted">
+        <span id="text-help"><span class="num" id="left">600</span> characters left · Be kind; real people garden here.</span>
+        <button class="btn primary" data-glass data-glass-press type="submit">Post comment</button>
+      </div>
+    </form>
+  </section>
+  <ol id="threads" data-reveal-stagger="80" data-reveal-delay="160" aria-label="Comments">
+    <li class="thread glass" data-glass data-time="2026-12-08T09:14" data-votes="41">
+      <article class="c">
+        <span class="av" style="--c:#b3541e" aria-hidden="true">PL</span>
+        <div class="who"><b>Pia Lindqvist</b><time class="muted" datetime="2026-12-08T09:14">2 days ago</time></div>
+        <p>We did the same last spring and lost every lettuce within a week. Turned out the old bays had been a slug hotel for a decade and we had evicted the lot straight into the salad beds. A ring of sharp grit around the new bays sorted it by June.</p>
+        <div class="acts"><button class="act vote" type="button" aria-pressed="false" aria-label="Upvote Pia Lindqvist's comment, 41 votes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="num">41</span></button><button class="act reply" type="button" aria-expanded="false">Reply<span class="vh"> to Pia Lindqvist</span></button></div>
+      </article>
+      <ol class="replies" aria-label="Replies to Pia Lindqvist"><li>
+        <article class="c">
+          <span class="av" style="--c:#187a3d" aria-hidden="true">TM</span>
+          <div class="who"><b>Tobias Marr</b><span class="badge">Author</span><time class="muted" datetime="2026-12-08T10:02">2 days ago</time></div>
+          <p>Slug hotel is exactly it. Which grit did you use? Ours is the fine stuff from the path and they stroll across it.</p>
+          <div class="acts"><button class="act vote" type="button" aria-pressed="false" aria-label="Upvote Tobias Marr's comment, 12 votes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="num">12</span></button><button class="act reply" type="button" aria-expanded="false">Reply<span class="vh"> to Tobias Marr</span></button></div>
+        </article>
+      </li><li>
+        <article class="c">
+          <span class="av" style="--c:#b3541e" aria-hidden="true">PL</span>
+          <div class="who"><b>Pia Lindqvist</b><time class="muted" datetime="2026-12-08T11:40">2 days ago</time></div>
+          <p>Horticultural grit, the 4 to 6 mm kind. Two bags did four bays, a hand's width all round.</p>
+          <div class="acts"><button class="act vote" type="button" aria-pressed="false" aria-label="Upvote Pia Lindqvist's comment, 9 votes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="num">9</span></button><button class="act reply" type="button" aria-expanded="false">Reply<span class="vh"> to Pia Lindqvist</span></button></div>
+        </article>
+      </li></ol>
+    </li>
+    <li class="thread glass" data-time="2026-12-09T18:30" data-votes="17" data-glass>
+      <article class="c">
+        <span class="av" style="--c:#1d6f8a" aria-hidden="true">SR</span>
+        <div class="who"><b>Sunniva Rask</b><time class="muted" datetime="2026-12-09T18:30">Yesterday</time></div>
+        <p>Gentle disagreement on the pallets. Ours rotted through in three winters and the bays leaned like a bad fence. Reclaimed scaffold boards cost a little more and are still square after seven years.</p>
+        <div class="acts"><button class="act vote" type="button" aria-pressed="false" aria-label="Upvote Sunniva Rask's comment, 17 votes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="num">17</span></button><button class="act reply" type="button" aria-expanded="false">Reply<span class="vh"> to Sunniva Rask</span></button></div>
+      </article>
+      <ol class="replies" aria-label="Replies to Sunniva Rask"><li>
+        <article class="c">
+          <span class="av" style="--c:#7a3d8f" aria-hidden="true">KA</span>
+          <div class="who"><b>Kofi Adjei-Brandt</b><time class="muted" datetime="2026-12-09T20:05">Yesterday</time></div>
+          <p>Seconded. Stand the corner posts on a brick each and they last even longer.</p>
+          <div class="acts"><button class="act vote" type="button" aria-pressed="false" aria-label="Upvote Kofi Adjei-Brandt's comment, 6 votes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="num">6</span></button><button class="act reply" type="button" aria-expanded="false">Reply<span class="vh"> to Kofi Adjei-Brandt</span></button></div>
+        </article>
+      </li></ol>
+    </li>
+    <li class="thread glass" data-glass data-time="2026-12-10T07:48" data-votes="8">
+      <article class="c">
+        <span class="av" style="--c:#8a6a12" aria-hidden="true">AB</span>
+        <div class="who"><b>Ana Belmonte</b><time class="muted" datetime="2026-12-10T07:48">3 hours ago</time></div>
+        <p>Thank you for the drawing with the measurements. I have been pacing out our corner with a tape for a fortnight and now I can simply copy yours. Does the middle bay really need a lid?</p>
+        <div class="acts"><button class="act vote" type="button" aria-pressed="false" aria-label="Upvote Ana Belmonte's comment, 8 votes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="num">8</span></button><button class="act reply" type="button" aria-expanded="false">Reply<span class="vh"> to Ana Belmonte</span></button></div>
+      </article>
+      <ol class="replies" aria-label="Replies to Ana Belmonte"><li>
+        <article class="c">
+          <span class="av" style="--c:#187a3d" aria-hidden="true">TM</span>
+          <div class="who"><b>Tobias Marr</b><span class="badge">Author</span><time class="muted" datetime="2026-12-10T08:20">2 hours ago</time></div>
+          <p>Only if you get our kind of rain. An old carpet offcut does the same job and costs nothing.</p>
+          <div class="acts"><button class="act vote" type="button" aria-pressed="false" aria-label="Upvote Tobias Marr's comment, 4 votes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="num">4</span></button><button class="act reply" type="button" aria-expanded="false">Reply<span class="vh"> to Tobias Marr</span></button></div>
+        </article>
+      </li></ol>
+    </li>
+    <li class="thread glass" data-glass data-time="2026-12-07T15:22" data-votes="23">
+      <article class="c">
+        <span class="av" style="--c:#a23a5a" aria-hidden="true">DO</span>
+        <div class="who"><b>Dev Okonkwo-Hale</b><time class="muted" datetime="2026-12-07T15:22">3 days ago</time></div>
+        <p>The line about turning the heap "when you would rather not" is going on the shed door. Three bays, one fork, no excuses.</p>
+        <div class="acts"><button class="act vote" type="button" aria-pressed="false" aria-label="Upvote Dev Okonkwo-Hale's comment, 23 votes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="num">23</span></button><button class="act reply" type="button" aria-expanded="false">Reply<span class="vh"> to Dev Okonkwo-Hale</span></button></div>
+      </article>
+      <ol class="replies" aria-label="Replies to Dev Okonkwo-Hale"></ol>
+    </li>
+  </ol>
+</main>
+<template id="tpl-comment">
+  <article class="c">
+    <span class="av" style="--c:#5b4bb8" aria-hidden="true">You</span>
+    <div class="who"><b>You</b><time class="muted">Just now</time></div>
+    <p></p>
+    <div class="acts"><button class="act vote" type="button" aria-pressed="false" aria-label="Upvote your comment, 0 votes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="num">0</span></button></div>
+  </article>
+</template>
+<template id="tpl-reply">
+  <form class="reply-form" novalidate>
+    <label class="field"><span class="reply-label">Your reply</span>
+      <textarea name="text" maxlength="600" rows="2"></textarea>
+    </label>
+    <div class="send"><button class="ghost" type="button" data-cancel>Cancel</button><button class="btn primary" data-glass data-glass-press type="submit">Post reply</button></div>
+  </form>
+</template>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const threads = document.getElementById('threads'), sort = document.getElementById('sort'), total = document.getElementById('total')
+  const compose = document.getElementById('compose'), text = document.getElementById('text'), error = document.getElementById('text-err'), left = document.getElementById('left')
+  let count = 9
+  // 새 글은 템플릿을 복제해서 textContent 로만 채운다
+  function comment(body) {
+    const node = document.getElementById('tpl-comment').content.firstElementChild.cloneNode(true)
+    node.querySelector('p').textContent = body
+    node.querySelector('time').dateTime = new Date().toISOString()
+    return node
+  }
+  function counted() {
+    count++
+    total.textContent = count + ' comments'
+  }
+  // 정렬: 맨 위 글만 다시 줄 세운다. 답글은 항상 쓴 순서다
+  function order() {
+    const by = { top: (a, b) => b.dataset.votes - a.dataset.votes, newest: (a, b) => b.dataset.time.localeCompare(a.dataset.time), oldest: (a, b) => a.dataset.time.localeCompare(b.dataset.time) }[sort.value]
+    threads.append(...[...threads.children].sort(by))
+  }
+  sort.addEventListener('change', () => {
+    order()
+    TobiGlass.toast('Sorted by ' + sort.value)
+  })
+  order()
+  text.addEventListener('input', () => {
+    left.textContent = 600 - text.value.length
+    if (text.value.trim()) { error.hidden = true; text.removeAttribute('aria-invalid') }
+  })
+  compose.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const body = text.value.trim()
+    if (!body) {
+      error.hidden = false
+      text.setAttribute('aria-invalid', 'true')
+      text.focus()
+      return
+    }
+    const item = document.createElement('li')
+    item.className = 'thread glass'
+    item.setAttribute('data-glass', '')
+    item.dataset.time = new Date().toISOString()
+    item.dataset.votes = 0
+    item.append(comment(body))
+    threads.prepend(item)
+    compose.reset()
+    left.textContent = 600
+    counted()
+    TobiGlass.toast('Comment posted', { description: 'Demo only: it lives in this page until you reload.', type: 'success' })
+  })
+  // 추천과 답글은 목록 하나에서 위임으로 받는다
+  threads.addEventListener('click', (event) => {
+    const vote = event.target.closest('.vote'), reply = event.target.closest('.reply'), cancel = event.target.closest('[data-cancel]')
+    if (vote) {
+      const pressed = vote.getAttribute('aria-pressed') !== 'true', number = vote.querySelector('span')
+      const votes = Number(number.textContent) + (pressed ? 1 : -1)
+      vote.setAttribute('aria-pressed', String(pressed))
+      number.textContent = votes
+      vote.setAttribute('aria-label', vote.getAttribute('aria-label').replace(/\d+ votes?$/, votes + (votes === 1 ? ' vote' : ' votes')))
+      const thread = vote.closest('.thread')
+      if (vote.closest('.c') === thread.firstElementChild) thread.dataset.votes = votes
+    }
+    if (reply) {
+      const thread = reply.closest('.thread'), was = reply.getAttribute('aria-expanded') === 'true'
+      closeForm()
+      if (was) return
+      const form = document.getElementById('tpl-reply').content.firstElementChild.cloneNode(true)
+      form.querySelector('.reply-label').textContent = 'Reply to ' + reply.closest('.c').querySelector('b').textContent
+      thread.append(form)
+      reply.setAttribute('aria-expanded', 'true')
+      form.querySelector('textarea').focus()
+    }
+    if (cancel) closeForm(true)
+  })
+  function closeForm(refocus) {
+    const form = threads.querySelector('.reply-form'), opener = threads.querySelector('.reply[aria-expanded=true]')
+    if (form) form.remove()
+    if (opener) {
+      opener.setAttribute('aria-expanded', 'false')
+      if (refocus) opener.focus()
+    }
+  }
+  threads.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && event.target.closest('.reply-form')) closeForm(true)
+  })
+  threads.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const area = event.target.querySelector('textarea'), body = area.value.trim()
+    if (!body) {
+      area.setAttribute('aria-invalid', 'true')
+      area.focus()
+      return
+    }
+    const item = document.createElement('li')
+    item.append(comment(body))
+    event.target.closest('.thread').querySelector('.replies').append(item)
+    closeForm()
+    counted()
+    item.querySelector('.vote').focus()
+    TobiGlass.toast('Reply posted', { type: 'success' })
+  })
+</script>
+</body>
+</html>

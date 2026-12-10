@@ -1,0 +1,202 @@
+<!-- @meta {"id": "102", "slug": "menu", "title": "Restaurant menu", "category": "Commerce", "summary": "A restaurant menu in sections with prices, dietary tags shown as icon plus text, a jump bar and a switch that keeps only vegetarian dishes.", "tags": ["menu", "restaurant", "food", "prices", "dietary", "switch"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restaurant menu</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1c200c,#f8f6e6);--soft:light-dark(rgb(28 32 12/.72),rgb(248 246 230/.76));--tint:light-dark(rgb(255 254 246/.62),rgb(22 24 10/.52));--line:light-dark(rgb(255 255 255/.72),rgb(240 240 190/.16));--accent:light-dark(#536110,#d2e07c);--fill:light-dark(#5b6a14,#566512);--hair:light-dark(rgb(28 32 12/.14),rgb(248 246 230/.16));--bg:linear-gradient(170deg,light-dark(#f8f4e4,#12130a),light-dark(#f1ead2,#1a1109))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button,input,textarea,select{font-family:inherit}
+  button:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  [hidden]{display:none!important}
+  .num{font-variant-numeric:tabular-nums}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .scene .m1{fill:light-dark(#dfe6a2,#3d4a0c)}.scene .m2{fill:light-dark(#ffc9b2,#6e2412)}.scene .m3{fill:light-dark(#f6e0a0,#5a4208)}
+  .scene .cloth{fill:light-dark(rgb(196 72 44/.2),rgb(214 92 60/.2))}
+  .scene .plate{fill:light-dark(#fffdf4,#2b2c1c);stroke:light-dark(rgb(28 32 12/.22),rgb(248 246 230/.24));stroke-width:2}
+  .scene .rim{fill:none;stroke:light-dark(rgb(83 97 16/.4),rgb(210 224 124/.34));stroke-width:2}
+  .scene .tom{fill:light-dark(#e2644a,#a8381f)}.scene .olv{fill:light-dark(#8e9d3a,#5d6b1c)}.scene .lem{fill:light-dark(#f2cf5a,#a8860f)}
+  .scene .stem{fill:none;stroke:light-dark(#6c7c22,#93a53a);stroke-width:5;stroke-linecap:round}
+  .scene .leaf{fill:light-dark(#9fb04a,#6c7c22)}
+  .scene .steel{fill:none;stroke:light-dark(rgb(28 32 12/.34),rgb(248 246 230/.36));stroke-width:7;stroke-linecap:round}
+  main{width:min(1060px,calc(100% - 28px));margin:0 auto;padding:36px 0 90px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .hero{border-radius:32px;padding:clamp(22px,4vw,38px);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end}
+  h1{font:700 clamp(40px,7vw,72px)/.96 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.03em;margin:10px 0 12px}
+  .lede{font-size:clamp(16px,1.8vw,18.5px);max-width:50ch;text-wrap:pretty}
+  .hours{margin:0;display:grid;gap:6px;font-size:14.5px}
+  .hours div{display:flex;gap:14px;justify-content:space-between}
+  .hours dt{color:var(--soft)}.hours dd{margin:0;font-weight:600;white-space:nowrap}
+  .jump{position:sticky;top:12px;z-index:3;border-radius:24px;padding:8px 8px 8px 10px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;--glass-blur:10}
+  .jump ul{list-style:none;margin:0;padding:0;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;flex:1 1 220px;min-width:0}
+  .jump a{display:block;padding:9px 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;white-space:nowrap}
+  .jump a:hover{background:light-dark(rgb(28 32 12/.07),rgb(248 246 230/.1))}
+  .veg{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600;padding:4px 8px;cursor:pointer}
+  tobi-switch{--switch-on:var(--fill);flex:none}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  .sec{border-radius:30px;padding:24px 26px 12px;scroll-margin-top:84px}
+  .sec.wide{grid-column:1/-1}
+  .sec h2{font:700 28px/1.1 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.015em}
+  .sec>p{font-size:13.5px;margin-top:4px}
+  .sec ul{list-style:none;margin:12px 0 0;padding:0}
+  .sec.wide ul{columns:2;column-gap:40px}
+  .dish{padding:14px 0;border-top:1px solid var(--hair);break-inside:avoid}
+  .row{display:flex;align-items:baseline;gap:10px}
+  .row h3{font-size:16.5px;letter-spacing:-.01em;line-height:1.3}
+  .row i{flex:1;min-width:12px;border-bottom:2px dotted var(--hair);translate:0 -4px}
+  .price{font-weight:700;font-size:16px;white-space:nowrap}
+  .dish p{font-size:14.5px;margin-top:3px;max-width:46ch;text-wrap:pretty}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .tag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px 3px 7px;border-radius:999px;background:light-dark(rgb(83 97 16/.13),rgb(210 224 124/.16));color:light-dark(#3f4a08,#dbe88e)}
+  .tag svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .tag.warn{background:light-dark(rgb(178 62 28/.13),rgb(255 150 110/.17));color:light-dark(#8f2c10,#ffb59c)}
+  .dish,.none{transition:opacity .3s}
+  @starting-style{.dish,.none{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.dish,.none{transition:none}}
+  .none{padding:14px 0 12px;font-size:14.5px;border-top:1px solid var(--hair)}
+  .foot{border-radius:26px;padding:18px 24px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;font-size:13.5px}
+  .foot p{flex:1 1 300px}
+  .key{display:flex;flex-wrap:wrap;gap:6px}
+  @media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:minmax(0,1fr)}.sec.wide ul{columns:1}main{padding-top:16px}.hours{max-width:300px}}
+  @media (max-width:480px){.sec{padding:20px 20px 8px;scroll-margin-top:136px}.jump{border-radius:22px}.veg{width:100%;justify-content:space-between;padding:6px 8px 4px;border-top:1px solid var(--hair)}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14zM5 19l8-8"/></symbol>
+  <symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 15c0-4 3-6 7-6 0 4-3 6-7 6z"/></symbol>
+  <symbol id="i-grain" viewBox="0 0 24 24"><path d="M12 21V9M12 9c-2-1-3-3-3-5 2 0 3 1 3 3 0-2 1-3 3-3 0 2-1 4-3 5zM12 14c-2-1-4-1-5-3M12 14c2-1 4-1 5-3M4 4l16 16"/></symbol>
+  <symbol id="i-nut" viewBox="0 0 24 24"><path d="M12 4c5 0 7 4 7 8s-3 8-7 8-7-4-7-8 2-8 7-8zM12 4v16M8.5 9c1 2 1 4 0 6"/></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21c4 0 6-3 6-6 0-4-3-5-3-9-3 1-5 4-5 7-1-1-1.5-2-1.5-3C7 11.5 6 13 6 15c0 3 2 6 6 6z"/></symbol>
+</defs></svg>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-gingham" width="80" height="80" patternUnits="userSpaceOnUse"><rect class="cloth" width="40" height="80"/><rect class="cloth" width="80" height="40"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="220" rx="420" ry="300"/><ellipse class="m2" cx="1380" cy="420" rx="380" ry="300"/><ellipse class="m3" cx="800" cy="960" rx="600" ry="200"/></g><path d="M-40 700L1640 520v520H-40z" fill="url(#scene-gingham)"/><circle class="plate" cx="1330" cy="250" r="210"/><circle class="rim" cx="1330" cy="250" r="150"/><circle class="rim" cx="1330" cy="250" r="140"/><circle class="tom" cx="1290" cy="220" r="46"/><circle class="tom" cx="1378" cy="286" r="34"/><circle class="olv" cx="1380" cy="196" r="20"/><circle class="olv" cx="1300" cy="312" r="16"/><path class="leaf" d="M1318 268c20-26 50-30 70-22-10 26-40 36-70 22z"/><circle class="plate" cx="170" cy="800" r="170"/><circle class="rim" cx="170" cy="800" r="120"/><circle class="lem" cx="170" cy="800" r="70"/><path class="rim" d="M170 730v140M100 800h140M120 750l100 100M220 750L120 850"/><path class="steel" d="M420 560v260M392 560v70a28 28 0 0 0 56 0v-70M480 560c30 30 30 110 0 130v130"/><path class="stem" d="M700 90c60 40 140 50 220 30"/><path class="leaf" d="M730 106c-6-30 10-52 34-58 6 28-8 50-34 58zM790 130c2-30 24-48 48-48 0 28-20 46-48 48zM858 132c10-28 36-40 58-34-8 26-30 40-58 34zM760 122c-20 22-18 48-2 66 20-18 22-44 2-66zM830 138c-14 26-6 50 14 64 14-22 10-48-14-64z"/><circle class="tom" cx="1060" cy="640" r="30"/><circle class="olv" cx="1130" cy="600" r="16"/><circle class="tom" cx="560" cy="930" r="22"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="hero glass" data-glass data-reveal>
+    <div>
+      <p class="eyebrow">Winter menu · from 1 December</p>
+      <h1>Fennel &amp; Ash</h1>
+      <p class="lede muted">A wood-fired kitchen on Tanner's Row. Vegetables from the Calder allotments, fish off the morning boat, bread from our own oven.</p>
+    </div>
+    <dl class="hours">
+      <div><dt>Tuesday to Friday</dt><dd>17:30 – 22:00</dd></div>
+      <div><dt>Saturday</dt><dd>12:00 – 22:30</dd></div>
+      <div><dt>Sunday</dt><dd>12:00 – 16:00</dd></div>
+    </dl>
+  </header>
+  <nav class="jump glass" data-glass aria-label="Menu sections">
+    <ul>
+      <li><a href="#small">Small plates</a></li>
+      <li><a href="#fire">From the fire</a></li>
+      <li><a href="#sides">Sides</a></li>
+      <li><a href="#sweet">Sweet</a></li>
+      <li><a href="#drinks">Drinks</a></li>
+    </ul>
+    <label class="veg">Vegetarian only<tobi-switch id="veg"></tobi-switch></label>
+  </nav>
+  <p class="vh" id="status" role="status"></p>
+  <div class="grid" data-reveal-stagger="80" data-reveal-delay="140">
+    <section class="sec glass" data-glass id="small" aria-labelledby="h-small">
+      <h2 id="h-small">Small plates</h2>
+      <p class="muted">To share, or not</p>
+      <ul>
+        <li class="dish" data-veg><div class="row"><h3>Charred leeks, hazelnut crumb</h3><i></i><span class="price num">9</span></div><p class="muted">Blackened in the embers, peeled at the table, brown butter.</p><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Vegetarian</span><span class="tag warn"><svg aria-hidden="true"><use href="#i-nut"/></svg>Contains nuts</span></div></li>
+        <li class="dish" data-veg><div class="row"><h3>Whipped white beans, burnt lemon</h3><i></i><span class="price num">8</span></div><p class="muted">With warm flatbread and our own chilli oil.</p><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-sprout"/></svg>Vegan</span><span class="tag warn"><svg aria-hidden="true"><use href="#i-flame"/></svg>Spicy</span></div></li>
+        <li class="dish"><div class="row"><h3>Smoked mackerel, pickled beetroot</h3><i></i><span class="price num">11</span></div><p class="muted">Horseradish cream, rye crisps.</p></li>
+        <li class="dish" data-veg><div class="row"><h3>Fennel, blood orange, olives</h3><i></i><span class="price num">8</span></div><p class="muted">Shaved raw, dressed sharp.</p><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-sprout"/></svg>Vegan</span><span class="tag"><svg aria-hidden="true"><use href="#i-grain"/></svg>Gluten-free</span></div></li>
+      </ul>
+    </section>
+    <section class="sec glass" data-glass id="fire" aria-labelledby="h-fire">
+      <h2 id="h-fire">From the fire</h2>
+      <p class="muted">Cooked over oak and apple wood</p>
+      <ul>
+        <li class="dish"><div class="row"><h3>Whole plaice, seaweed butter</h3><i></i><span class="price num">24</span></div><p class="muted">On the bone, with capers and a wedge of lemon.</p><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-grain"/></svg>Gluten-free</span></div></li>
+        <li class="dish" data-veg><div class="row"><h3>Hearth-roast celeriac, miso glaze</h3><i></i><span class="price num">18</span></div><p class="muted">Four hours in the ashes, carved like a joint, pickled walnut.</p><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-sprout"/></svg>Vegan</span><span class="tag warn"><svg aria-hidden="true"><use href="#i-nut"/></svg>Contains nuts</span></div></li>
+        <li class="dish"><div class="row"><h3>Lamb shoulder for two</h3><i></i><span class="price num">46</span></div><p class="muted">Slow overnight, anchovy and rosemary, flatbreads to wrap.</p></li>
+        <li class="dish" data-veg><div class="row"><h3>Squash, sage and ricotta pie</h3><i></i><span class="price num">17</span></div><p class="muted">Baked in the bread oven, bitter leaves on the side.</p><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Vegetarian</span></div></li>
+      </ul>
+    </section>
+    <section class="sec glass" data-glass id="sides" aria-labelledby="h-sides">
+      <h2 id="h-sides">Sides</h2>
+      <p class="muted">All vegetarian</p>
+      <ul>
+        <li class="dish" data-veg><div class="row"><h3>Ash-baked potatoes, sour cream</h3><i></i><span class="price num">6</span></div><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Vegetarian</span><span class="tag"><svg aria-hidden="true"><use href="#i-grain"/></svg>Gluten-free</span></div></li>
+        <li class="dish" data-veg><div class="row"><h3>Winter greens, garlic, chilli</h3><i></i><span class="price num">6</span></div><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-sprout"/></svg>Vegan</span><span class="tag warn"><svg aria-hidden="true"><use href="#i-flame"/></svg>Spicy</span></div></li>
+        <li class="dish" data-veg><div class="row"><h3>Oven bread, cultured butter</h3><i></i><span class="price num">5</span></div><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Vegetarian</span></div></li>
+      </ul>
+    </section>
+    <section class="sec glass" data-glass id="sweet" aria-labelledby="h-sweet">
+      <h2 id="h-sweet">Sweet</h2>
+      <p class="muted">Made each afternoon</p>
+      <ul>
+        <li class="dish" data-veg><div class="row"><h3>Burnt honey custard tart</h3><i></i><span class="price num">8</span></div><p class="muted">Served just warm, with crème fraîche.</p><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Vegetarian</span></div></li>
+        <li class="dish" data-veg><div class="row"><h3>Baked quince, almond cream</h3><i></i><span class="price num">8</span></div><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-sprout"/></svg>Vegan</span><span class="tag"><svg aria-hidden="true"><use href="#i-grain"/></svg>Gluten-free</span><span class="tag warn"><svg aria-hidden="true"><use href="#i-nut"/></svg>Contains nuts</span></div></li>
+        <li class="dish" data-veg><div class="row"><h3>Three cheeses, oat biscuits</h3><i></i><span class="price num">12</span></div><p class="muted">From Wren Hill dairy, with quince paste.</p><div class="tags"><span class="tag"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Vegetarian</span></div></li>
+      </ul>
+    </section>
+    <section class="sec wide glass" data-glass id="drinks" aria-labelledby="h-drinks">
+      <h2 id="h-drinks">Drinks</h2>
+      <p class="muted">The full cellar list is on the blackboard</p>
+      <ul>
+        <li class="dish" data-veg><div class="row"><h3>House white, Calder Valley</h3><i></i><span class="price num">7 / 27</span></div><p class="muted">Glass or bottle. Dry, a little salt.</p></li>
+        <li class="dish" data-veg><div class="row"><h3>House red, Tanner's blend</h3><i></i><span class="price num">7 / 27</span></div><p class="muted">Glass or bottle. Light enough for fish.</p></li>
+        <li class="dish" data-veg><div class="row"><h3>Smoked apple spritz</h3><i></i><span class="price num">9</span></div><p class="muted">Apple brandy, verjus, soda.</p></li>
+        <li class="dish" data-veg><div class="row"><h3>Fennel seed soda</h3><i></i><span class="price num">4</span></div><p class="muted">Made here, no alcohol.</p></li>
+        <li class="dish" data-veg><div class="row"><h3>Harrow Bay pale ale</h3><i></i><span class="price num">6</span></div><p class="muted">330 ml bottle.</p></li>
+        <li class="dish" data-veg><div class="row"><h3>Pot of mint from the garden</h3><i></i><span class="price num">3</span></div><p class="muted">Hot water, nothing else.</p></li>
+      </ul>
+    </section>
+  </div>
+  <footer class="foot glass" data-glass data-reveal>
+    <p class="muted">Prices in crowns, service not included. Tell us about allergies before you order: our kitchen handles nuts, gluten, fish and dairy every day.</p>
+    <div class="key" aria-label="Key to dietary tags">
+      <span class="tag"><svg aria-hidden="true"><use href="#i-leaf"/></svg>Vegetarian</span><span class="tag"><svg aria-hidden="true"><use href="#i-sprout"/></svg>Vegan</span><span class="tag"><svg aria-hidden="true"><use href="#i-grain"/></svg>Gluten-free</span><span class="tag warn"><svg aria-hidden="true"><use href="#i-nut"/></svg>Contains nuts</span><span class="tag warn"><svg aria-hidden="true"><use href="#i-flame"/></svg>Spicy</span>
+    </div>
+  </footer>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  // 채식만 보기: 나머지 요리를 숨기고, 비는 구획에는 한 줄을 남긴다
+  const veg = document.getElementById('veg'), note = document.getElementById('status')
+  veg.addEventListener('change', () => {
+    let shown = 0
+    for (const list of document.querySelectorAll('.sec ul')) {
+      let here = 0
+      for (const dish of list.querySelectorAll('.dish')) {
+        dish.hidden = veg.checked && !dish.hasAttribute('data-veg')
+        if (!dish.hidden) here++
+      }
+      shown += here
+      let none = list.querySelector('.none')
+      if (!here && !none) {
+        none = document.createElement('li')
+        none.className = 'none muted'
+        none.textContent = 'Nothing vegetarian in this section.'
+        list.append(none)
+      } else if (here && none) none.remove()
+    }
+    note.textContent = veg.checked ? 'Showing ' + shown + ' vegetarian dishes and drinks' : 'Showing the whole menu'
+    TobiGlass.toast(note.textContent)
+  })
+</script>
+</body>
+</html>

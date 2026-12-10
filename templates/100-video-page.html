@@ -1,0 +1,183 @@
+<!-- @meta {"id": "100", "slug": "video-page", "title": "Video watch page", "category": "Content", "summary": "A watch page without media: an SVG poster, a play and pause toggle, a scrubber driven by a simulated clock and a chapter list that follows it.", "tags": ["video", "player", "slider", "chapters", "scrubber", "watch"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video watch page</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#260a12,#fff1f0);--soft:light-dark(rgb(38 10 18/.7),rgb(255 241 240/.74));--tint:light-dark(rgb(255 252 250/.58),rgb(30 8 14/.5));--line:light-dark(rgb(255 255 255/.7),rgb(255 200 200/.15));--accent:light-dark(#a3122f,#ff8f9c);--fill:light-dark(#b01535,#a81534);--hair:light-dark(rgb(38 10 18/.13),rgb(255 241 240/.15));--bg:linear-gradient(160deg,light-dark(#f8eeee,#12060a),light-dark(#f3ece1,#0c0a10))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button,input,textarea,select{font-family:inherit}
+  button:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  [hidden]{display:none!important}
+  .num{font-variant-numeric:tabular-nums}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .scene .m1{fill:light-dark(#ffc2c4,#6e0f24)}.scene .m2{fill:light-dark(#ffe1b0,#5e3a08)}.scene .m3{fill:light-dark(#d9cdf5,#2a1a5c)}
+  .scene .beam{fill:light-dark(rgb(255 205 120/.5),rgb(255 196 110/.16))}
+  .scene .strip{fill:light-dark(#d7a3ad,#000000)}.scene .hole{fill:light-dark(#fff6f4,#3a141d)}
+  .scene .f1{fill:light-dark(#f4a0a8,#8a1830)}.scene .f2{fill:light-dark(#ffd598,#8a5a10)}.scene .f3{fill:light-dark(#c9b8f0,#3d2a80)}
+  .scene .reel{fill:none;stroke:light-dark(rgb(163 18 47/.34),rgb(255 143 156/.3));stroke-width:2.5}
+  .scene .hub{fill:light-dark(#b01535,#ff8f9c)}
+  main{width:min(1180px,calc(100% - 28px));margin:0 auto;padding:28px 0 90px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+  .col{display:grid;gap:16px;min-width:0}
+  .player{border-radius:30px;padding:12px 12px 14px}
+  .screen{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/9;background:#1a0a10;cursor:pointer}
+  .screen svg.poster{display:block;width:100%;height:100%}
+  .screen .sunpath{transition:transform .9s linear}
+  .glyph{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;background:rgb(20 6 10/.6);display:grid;place-items:center;color:#fff;transition:opacity .2s}
+  .glyph svg{width:34px;height:34px;fill:currentColor;margin-left:5px}
+  .screen[data-state=playing] .glyph{opacity:0}
+  .cap{position:absolute;left:14px;bottom:12px;max-width:calc(100% - 28px);font-size:13px;font-weight:600;color:#fff;padding:6px 12px;border-radius:999px;background:rgb(20 6 10/.62);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  tobi-slider{display:block;--slider-width:100%;--slider-fill:var(--accent);--slider-rail:light-dark(rgb(38 10 18/.18),rgb(255 241 240/.2));--slider-ring:var(--accent);margin:12px 8px 0}
+  .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 6px 0}
+  .ctl .btn{height:44px;padding:0 14px;font-size:14px}
+  .ctl .play{min-width:112px}
+  .ctl .play svg{width:16px;height:16px;fill:currentColor}
+  .time{margin-left:auto;font-size:14px;font-weight:600;white-space:nowrap;padding-right:6px}
+  .about{border-radius:30px;padding:24px 26px;display:grid;gap:14px}
+  h1{font-size:clamp(24px,3.4vw,34px);line-height:1.1;letter-spacing:-.03em;margin-top:6px;text-wrap:balance}
+  .by{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-block:14px;border-block:1px solid var(--hair)}
+  .by svg.av{width:46px;height:46px;border-radius:50%;flex:none}
+  .by div{flex:1 1 180px;min-width:0}
+  .by b{display:block}
+  .by span{font-size:13px}
+  .by .btn{height:40px;padding:0 18px;font-size:14px}
+  .btn[aria-pressed=true]{--glass-tint:var(--tint);color:var(--ink)}
+  .about p.desc{font-size:15.5px;line-height:1.6;max-width:66ch;text-wrap:pretty}
+  .chapters{border-radius:30px;padding:16px 10px 10px;position:sticky;top:20px}
+  .chapters h2{font-size:17px;letter-spacing:-.01em;padding:2px 12px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .chapters h2 span{font-size:13px;font-weight:500;color:var(--soft)}
+  .chapters ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .ch{appearance:none;border:0;background:none;color:var(--ink);width:100%;text-align:left;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr);gap:2px 10px;padding:10px 12px;border-radius:16px;font-size:14.5px}
+  .ch{transition:background-color .18s,box-shadow .18s}
+  .ch:hover{background:light-dark(rgb(38 10 18/.06),rgb(255 241 240/.08))}
+  .ch .t{grid-row:1/3;font-weight:700;color:var(--accent);padding-top:1px}
+  .ch b{font-weight:600}
+  .ch small{font-size:12.5px;color:var(--soft)}
+  .ch[aria-current=true]{background:light-dark(rgb(163 18 47/.11),rgb(255 143 156/.16));box-shadow:inset 3px 0 0 var(--accent)}
+  .ch[aria-current=true] b{font-weight:700}
+  .demo{font-size:12.5px;padding:10px 12px 4px}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding-top:14px}.chapters{position:static}.about{padding:20px}}
+  @media (max-width:480px){.player{padding:8px 8px 12px;border-radius:26px}.time{width:100%;margin:0;padding:2px 6px 0}.ctl .play{flex:1}.glyph{width:60px;height:60px}.glyph svg{width:24px;height:24px;margin-left:3px}}
+  @media (prefers-reduced-motion:reduce){.screen .sunpath,.glyph,.ch{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="430" ry="300"/><ellipse class="m2" cx="1340" cy="260" rx="380" ry="280"/><ellipse class="m3" cx="900" cy="980" rx="620" ry="210"/></g><path class="beam" d="M1500 90L200 560v380z"/><path class="beam" d="M1500 90L640 1000h520z"/><circle class="reel" cx="1500" cy="90" r="150"/><circle class="reel" cx="1500" cy="90" r="110"/><circle class="hub" cx="1500" cy="90" r="26"/><circle class="reel" cx="1500" cy="20" r="26"/><circle class="reel" cx="1439" cy="125" r="26"/><circle class="reel" cx="1561" cy="125" r="26"/><g transform="rotate(-14 800 760)"><rect class="strip" x="-200" y="640" width="2000" height="240"/><g class="hole"><rect x="-150" y="656" width="34" height="22" rx="5"/><rect x="-60" y="656" width="34" height="22" rx="5"/><rect x="30" y="656" width="34" height="22" rx="5"/><rect x="120" y="656" width="34" height="22" rx="5"/><rect x="210" y="656" width="34" height="22" rx="5"/><rect x="300" y="656" width="34" height="22" rx="5"/><rect x="390" y="656" width="34" height="22" rx="5"/><rect x="480" y="656" width="34" height="22" rx="5"/><rect x="570" y="656" width="34" height="22" rx="5"/><rect x="660" y="656" width="34" height="22" rx="5"/><rect x="750" y="656" width="34" height="22" rx="5"/><rect x="840" y="656" width="34" height="22" rx="5"/><rect x="930" y="656" width="34" height="22" rx="5"/><rect x="1020" y="656" width="34" height="22" rx="5"/><rect x="1110" y="656" width="34" height="22" rx="5"/><rect x="1200" y="656" width="34" height="22" rx="5"/><rect x="1290" y="656" width="34" height="22" rx="5"/><rect x="1380" y="656" width="34" height="22" rx="5"/><rect x="1470" y="656" width="34" height="22" rx="5"/><rect x="1560" y="656" width="34" height="22" rx="5"/><rect x="1650" y="656" width="34" height="22" rx="5"/><rect x="-150" y="842" width="34" height="22" rx="5"/><rect x="-60" y="842" width="34" height="22" rx="5"/><rect x="30" y="842" width="34" height="22" rx="5"/><rect x="120" y="842" width="34" height="22" rx="5"/><rect x="210" y="842" width="34" height="22" rx="5"/><rect x="300" y="842" width="34" height="22" rx="5"/><rect x="390" y="842" width="34" height="22" rx="5"/><rect x="480" y="842" width="34" height="22" rx="5"/><rect x="570" y="842" width="34" height="22" rx="5"/><rect x="660" y="842" width="34" height="22" rx="5"/><rect x="750" y="842" width="34" height="22" rx="5"/><rect x="840" y="842" width="34" height="22" rx="5"/><rect x="930" y="842" width="34" height="22" rx="5"/><rect x="1020" y="842" width="34" height="22" rx="5"/><rect x="1110" y="842" width="34" height="22" rx="5"/><rect x="1200" y="842" width="34" height="22" rx="5"/><rect x="1290" y="842" width="34" height="22" rx="5"/><rect x="1380" y="842" width="34" height="22" rx="5"/><rect x="1470" y="842" width="34" height="22" rx="5"/><rect x="1560" y="842" width="34" height="22" rx="5"/><rect x="1650" y="842" width="34" height="22" rx="5"/></g><rect class="f1" x="-170" y="692" width="250" height="136" rx="8"/><rect class="f2" x="100" y="692" width="250" height="136" rx="8"/><rect class="f3" x="370" y="692" width="250" height="136" rx="8"/><rect class="f1" x="640" y="692" width="250" height="136" rx="8"/><rect class="f2" x="910" y="692" width="250" height="136" rx="8"/><rect class="f3" x="1180" y="692" width="250" height="136" rx="8"/><rect class="f1" x="1450" y="692" width="250" height="136" rx="8"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="col">
+    <section class="player glass" data-glass data-reveal aria-label="Video player">
+      <div class="screen" id="screen" data-state="paused">
+        <svg class="poster" viewBox="0 0 800 450" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Poster: a brass tide clock on a harbour wall, the sea behind it at dusk."><rect width="800" height="450" fill="#2a0f1c"/><rect width="800" height="250" fill="#5a1a2c"/><rect y="150" width="800" height="100" fill="#8f2a35"/><g class="sunpath" id="sun"><circle cx="150" cy="236" r="58" fill="#ffb86b"/></g><rect y="250" width="800" height="200" fill="#1c1630"/><path d="M0 286q50-16 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0v20H0z" fill="#2a2148"/><path d="M0 336q50-16 100 0t100 0 100 0 100 0 100 0 100 0 100 0 100 0v20H0z" fill="#342a5a"/><path d="M0 392h800v58H0z" fill="#140b14"/><path d="M0 392h800" stroke="#4a2a34" stroke-width="4"/><g transform="translate(596 226)"><rect x="-14" y="120" width="28" height="60" fill="#3a1a22"/><circle r="128" fill="#c98a3a"/><circle r="112" fill="#fff4e2"/><g stroke="#2a0f1c" stroke-width="5" stroke-linecap="round"><path d="M0-100v18M0 100V82M-100 0h18M100 0H82M-71-71l12 12M71-71L59-59M-71 71l12-12M71 71L59 59"/></g><text y="-52" text-anchor="middle" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="17" fill="#2a0f1c">HIGH</text><text y="66" text-anchor="middle" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="17" fill="#2a0f1c">LOW</text><g id="hand"><path d="M0 14L-7 0 0-84 7 0z" fill="#b01535"/></g><circle r="10" fill="#2a0f1c"/></g></svg>
+        <span class="glyph" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M6 3.5v17l14-8.5z"/></svg></span>
+        <span class="cap" id="cap">1 · Why a clock for the sea</span>
+      </div>
+      <tobi-slider id="seek" min="0" max="768" step="1" value="0" aria-label="Seek"></tobi-slider>
+      <div class="ctl">
+        <button class="btn primary play" data-glass data-glass-press type="button" id="play" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path id="play-icon" d="M6 3.5v17l14-8.5z"/></svg><span>Play</span></button>
+        <button class="btn" data-glass data-glass-press type="button" id="back" aria-label="Back 10 seconds"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12a8 8 0 1 0 2.6-5.9M4 4v4.5h4.5"/></svg>10</button>
+        <button class="btn" data-glass data-glass-press type="button" id="fwd" aria-label="Forward 10 seconds">10<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v4.5h-4.5"/></svg></button>
+        <span class="time num"><span id="now">0:00</span> <span class="muted">/ 12:48</span></span>
+      </div>
+    </section>
+    <section class="about glass" data-glass data-reveal data-reveal-delay="120" aria-labelledby="title">
+      <div>
+        <p class="eyebrow">Workshop Notes · Episode 31</p>
+        <h1 id="title">How a tide clock works, and why it is always a little wrong</h1>
+      </div>
+      <div class="by">
+        <svg class="av" viewBox="0 0 46 46" aria-hidden="true" focusable="false"><rect width="46" height="46" fill="#b01535"/><circle cx="36" cy="10" r="16" fill="#ffb86b"/><text x="23" y="29" text-anchor="middle" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="17" fill="#fff">IF</text></svg>
+        <div><b>Idris Fenn</b><span class="muted">Clockmaker, Harrow Bay · 38,200 subscribers</span></div>
+        <button class="btn primary" data-glass data-glass-press type="button" id="sub" aria-pressed="false">Subscribe</button>
+      </div>
+      <p class="desc muted">A tide clock has one hand and no interest in the sun. Idris takes a 1970s brass one apart on the bench, shows the single extra gear that turns twelve hours into twelve hours and twenty-five minutes, and explains why yours drifts by a quarter of an hour every month.</p>
+      <p class="desc muted"><span class="num" data-count>21,480</span> views · Published <time datetime="2026-11-21">21 November 2026</time> · Captions in English</p>
+    </section>
+  </div>
+  <aside class="chapters glass" data-glass aria-labelledby="ch-title">
+    <h2 id="ch-title">Chapters <span>6 · 12:48</span></h2>
+    <ol id="chapters" data-reveal-stagger="60">
+      <li><button class="ch" type="button" data-at="0"><span class="t num">0:00</span><b>Why a clock for the sea</b><small>The lunar day is 24 h 50 min</small></button></li>
+      <li><button class="ch" type="button" data-at="94"><span class="t num">1:34</span><b>Opening the case</b><small>Four screws and a stuck bezel</small></button></li>
+      <li><button class="ch" type="button" data-at="231"><span class="t num">3:51</span><b>The one extra gear</b><small>57 teeth instead of 55</small></button></li>
+      <li><button class="ch" type="button" data-at="402"><span class="t num">6:42</span><b>Setting it at high water</b><small>Use a full or new moon</small></button></li>
+      <li><button class="ch" type="button" data-at="548"><span class="t num">9:08</span><b>Why it drifts</b><small>Springs, neaps and the shape of your bay</small></button></li>
+      <li><button class="ch" type="button" data-at="689"><span class="t num">11:29</span><b>Back on the wall</b><small>A month later, checked against the tables</small></button></li>
+    </ol>
+    <p class="demo muted">Demo: no media is loaded. A one-second timer moves the scrubber.</p>
+  </aside>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const seek = document.getElementById('seek'), play = document.getElementById('play'), screen = document.getElementById('screen')
+  const now = document.getElementById('now'), cap = document.getElementById('cap'), sun = document.getElementById('sun'), hand = document.getElementById('hand')
+  const chapters = [...document.querySelectorAll('.ch')], starts = chapters.map((c) => Number(c.dataset.at))
+  const END = 768, PLAY = 'M6 3.5v17l14-8.5z', PAUSE = 'M6 4h4.5v16H6zM13.5 4H18v16h-4.5z'
+  const clock = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+  let timer = 0, chapter = -1
+  // 화면에 보이는 것은 모두 현재 시각 하나에서 나온다
+  function paint() {
+    const at = seek.value
+    now.textContent = clock(at)
+    seek.setAttribute('aria-valuetext', clock(at) + ' of ' + clock(END))
+    sun.style.transform = 'translate(' + (at / END) * 130 + 'px,' + (at / END) * 70 + 'px)'
+    hand.setAttribute('transform', 'rotate(' + (at / END) * 360 + ')')
+    const index = starts.findLastIndex((start) => start <= at)
+    if (index === chapter) return
+    chapter = index
+    chapters.forEach((c, i) => (i === index ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current')))
+    cap.textContent = index + 1 + ' · ' + chapters[index].querySelector('b').textContent
+  }
+  function setPlaying(playing) {
+    clearInterval(timer)
+    if (playing && seek.value >= END) seek.value = 0
+    play.setAttribute('aria-pressed', String(playing))
+    play.querySelector('span').textContent = playing ? 'Pause' : 'Play'
+    document.getElementById('play-icon').setAttribute('d', playing ? PAUSE : PLAY)
+    screen.dataset.state = playing ? 'playing' : 'paused'
+    if (playing) timer = setInterval(() => {
+      seek.value = Math.min(END, seek.value + 1)
+      paint()
+      if (seek.value >= END) setPlaying(false)
+    }, 1000)
+    paint()
+  }
+  const toggle = () => setPlaying(play.getAttribute('aria-pressed') !== 'true')
+  const jump = (to) => { seek.value = Math.min(END, Math.max(0, to)); paint() }
+  play.addEventListener('click', toggle)
+  screen.addEventListener('click', toggle) // 포스터는 마우스용 지름길, 키보드는 버튼을 쓴다
+  seek.addEventListener('input', paint)
+  document.getElementById('back').addEventListener('click', () => jump(seek.value - 10))
+  document.getElementById('fwd').addEventListener('click', () => jump(seek.value + 10))
+  for (const c of chapters) c.addEventListener('click', () => jump(Number(c.dataset.at)))
+  const sub = document.getElementById('sub')
+  sub.addEventListener('click', () => {
+    const pressed = sub.getAttribute('aria-pressed') !== 'true'
+    sub.setAttribute('aria-pressed', String(pressed))
+    sub.textContent = pressed ? 'Subscribed' : 'Subscribe'
+    if (pressed) TobiGlass.toast('Subscribed to Idris Fenn', { type: 'success' })
+  })
+  customElements.whenDefined('tobi-slider').then(paint)
+</script>
+</body>
+</html>
