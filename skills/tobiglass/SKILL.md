@@ -7,6 +7,8 @@ description: Add liquid glass UI (refracting cards, buttons, switches, sliders, 
 
 Liquid glass drawn by the browser compositor. Zero runtime dependencies, any framework.
 
+Designing a whole new page or landing page in this style (not adding glass to an existing design)? Use the `tobiglass-design` skill instead: it deals a theme, draws the page shape and lints the result.
+
 ## Load it
 
 Script tag (everything, about 17 kB gzip, global `TobiGlass`):

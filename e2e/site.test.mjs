@@ -288,6 +288,35 @@ describe('gallery and API', () => {
   })
 })
 
+describe('design themes', () => {
+  it('lists every theme with its picture, filters by genre and copies a prompt', async () => {
+    const { page, errors, close } = await open('themes/', { permissions: ['clipboard-read', 'clipboard-write'] })
+    const index = JSON.parse(readFileSync(SITE + 'api/v1/themes.json', 'utf8'))
+    assert.ok(index.count >= 1 && index.count === index.themes.length)
+    await page.waitForSelector('article.theme')
+    assert.equal(await page.locator('article.theme').count(), index.count)
+    // 그림이 실제로 그려졌는지
+    await page.waitForFunction(() => [...document.images].slice(0, 2).every((i) => i.complete && i.naturalWidth > 0))
+    const genre = index.themes[0].genre
+    await page.getByRole('button', { name: genre, exact: true }).click()
+    assert.equal(await page.locator('article.theme').count(), index.themes.filter((t) => t.genre === genre).length)
+    await page.locator('article.theme .btn', { hasText: 'Copy prompt' }).first().click()
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /tobiglass-design skill with the [a-z-]+ theme/)
+    assert.deepEqual(errors, [])
+    await close()
+  })
+
+  it('the example page built with the skill draws glass and runs its timer', async () => {
+    const { page, errors, close } = await open('themes/tidal/')
+    await page.waitForSelector('[data-tobiglass]')
+    await page.click('#start')
+    await page.waitForFunction(() => /Breathe in/.test(document.getElementById('cue').textContent))
+    assert.deepEqual(errors, [])
+    assert.deepEqual(await findDeadControls(page), [])
+    await close()
+  })
+})
+
 describe('icons', () => {
   it('lists every icon, searches, restyles and copies', async () => {
     const { page, errors, close } = await open('icons/', { permissions: ['clipboard-read', 'clipboard-write'] })

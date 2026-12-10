@@ -13,7 +13,7 @@ if (stale.length) throw new Error(`thumbnails out of date for ${stale.map((t) =>
 const version = JSON.parse(readFileSync(ROOT + 'package.json', 'utf8')).version
 
 rmSync(out, { recursive: true, force: true })
-for (const dir of ['', 'templates', 'icons', 'api/v1/t', 'api/v1/icons']) mkdirSync(out + dir, { recursive: true })
+for (const dir of ['', 'templates', 'icons', 'themes', 'api/v1/t', 'api/v1/icons']) mkdirSync(out + dir, { recursive: true })
 writeFileSync(out + '.nojekyll', '')
 cpSync(ROOT + 'dist/tobiglass.global.js', out + 'tobiglass.global.js')
 cpSync(ROOT + 'dist/tobiglass-icons.global.js', out + 'tobiglass-icons.global.js')
@@ -31,6 +31,18 @@ for (const icon of icons.icons) {
     `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon.body}</svg>\n`,
   )
 }
+// 디자인 스킬: 테마 그림과 목록, 그리고 스킬로 만든 예제 페이지 (예제는 저장소 dist 가 없으면 사이트 번들을 쓴다)
+const DESIGN = ROOT + 'skills/tobiglass-design/'
+const themeIndex = JSON.parse(readFileSync(DESIGN + 'references/themes/index.json', 'utf8')).themes
+writeFileSync(out + 'themes/index.html', readFileSync(ROOT + 'site/themes.html', 'utf8'))
+for (const t of themeIndex) cpSync(DESIGN + `references/themes/${t.slug}.webp`, out + `themes/${t.slug}.webp`)
+writeFileSync(
+  out + 'api/v1/themes.json',
+  JSON.stringify({ count: themeIndex.length, themes: themeIndex.map(({ name, slug, genre, scheme, material, keywords }) => ({ name, slug, genre, scheme, material, keywords, picture: `${SITE}/themes/${slug}.webp`, source: `https://github.com/tobilife/tobiglass/blob/main/skills/tobiglass-design/references/themes/${slug}.md` })) }),
+)
+cpSync(DESIGN + 'examples/tidal', out + 'themes/tidal', { recursive: true })
+// 사이트에서는 예제가 사이트 루트의 번들을 바로 쓴다
+writeFileSync(out + 'themes/tidal/index.html', readFileSync(DESIGN + 'examples/tidal/index.html', 'utf8').replace('`../../../../dist/${name}`', () => '`../../${name}`'))
 cpSync(THUMBS, out + 'thumbs', { recursive: true, filter: (src) => !src.endsWith('manifest.json') })
 
 const demo = readFileSync(ROOT + 'demo/index.html', 'utf8')
@@ -73,6 +85,7 @@ Load: <script src="${SITE}/tobiglass.global.js"></script> (global TobiGlass), or
 - Motion: data-reveal (up|down|left|right|scale|fade, data-reveal-delay ms), data-reveal-stagger="ms" on a parent, data-tilt="degrees", data-count on an element whose text holds a number, data-toast="text" for a toast on click. Reduced motion is respected automatically.
 - Script: TobiGlass.attachGlass(el, options), .attachPress(el), .glassOf(el)?.refresh() after changing a --glass-* property, .toast(title, options).
 - Icons: every Lucide icon (${icons.icons.length}) in the tobiglass style. import { ArrowRight, iconSvg, registerIcons } from 'tobiglass/icons' (tree-shaken), or <script src="${SITE}/tobiglass-icons.global.js"></script> then <tobi-icon name="arrow-right" variant="duo" size="20" label="…" tile>. List: ${SITE}/api/v1/icons.json, one file each: ${SITE}/api/v1/icons/<name>.svg. Browse: ${SITE}/icons/
+- Designing a new page in this style: the tobiglass-design skill (npx skills add tobilife/tobiglass --skill tobiglass-design) deals a theme, draws the page shape and lints the page in a browser: https://github.com/tobilife/tobiglass/tree/main/skills/tobiglass-design. Themes: ${SITE}/api/v1/themes.json, browse: ${SITE}/themes/
 - Elements: <tobi-switch>, <tobi-slider>, <tobi-segmented>, <tobi-checkbox>, <tobi-dialog>, <tobi-toaster>. Form-associated, keyboard and screen reader behaviour built in.
 - Rules: keep glass elements as siblings (glass inside glass only bends its parent's contents); do not re-implement the glass; keep native elements native.
 
@@ -85,4 +98,4 @@ ${templates.map((t) => `- [${t.title}](${SITE}/api/v1/t/${t.id}.html): ${t.summa
 - [Gallery](${SITE}/templates/)
 `,
 )
-console.log(`site: ${templates.length} templates, ${icons.icons.length} icons → _site/`)
+console.log(`site: ${templates.length} templates, ${icons.icons.length} icons, ${themeIndex.length} themes → _site/`)

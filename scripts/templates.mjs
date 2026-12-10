@@ -53,6 +53,8 @@ export function loadTemplates() {
     if (!/data-reveal/.test(html)) fail('no entrance motion: add data-reveal or data-reveal-stagger')
     if (!/scroll-behavior:\s*smooth/.test(html)) fail('add html{scroll-behavior:smooth} (with a prefers-reduced-motion rule)')
     if (/<img(?![^>]*\salt=)/i.test(html)) fail('<img> without alt')
+    // `font: 600 15px/1 inherit` 은 잘못된 단축 속성이라 통째로 버려지고 브라우저 기본 글꼴이 된다
+    if (/font\s*:[^;}]*\d(px|rem|em|%)[^;}]*\sinherit\s*[;}]/i.test(html)) fail('invalid font shorthand: a size with inherit is dropped; use font:inherit then font-weight/font-size')
     templates.push({ ...meta, file, html })
   }
   if (problems.length) throw new Error('Template rules broken:\n  ' + problems.join('\n  '))

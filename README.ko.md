@@ -266,6 +266,21 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 - [`api/v1/catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json): 카탈로그. 항목마다 코드(`api/v1/t/NN.html`)와 프롬프트(`api/v1/t/NN.prompt.txt`) 주소가 있습니다.
 - [`skills/tobiglass/SKILL.md`](skills/tobiglass/SKILL.md): 스킬을 지원하는 에이전트용. 무엇을 언제 쓰고 무엇을 하면 안 되는지.
 
+### 새 페이지 디자인: `tobiglass-design`
+
+[`skills/tobiglass-design/`](skills/tobiglass-design/SKILL.md)은 [hallmark](https://github.com/Nutlope/hallmark)를 본뜬 디자인 스킬입니다. 에이전트가 이 스타일로 새 페이지를 만들되, 매번 같은 페이지로 수렴하지 않게 합니다.
+
+```sh
+npx skills add tobilife/tobiglass --skill tobiglass-design
+```
+
+- **테마**는 레이아웃이 아니라 재료입니다: `light-dark()` 토큰, 장면(유리가 굴절시킬 선명한 디테일의 인라인 SVG), 유리 설정, 글꼴, 컨트롤, 모션, 말투. `theme.mjs deal`이 프롬프트에 맞고 최근 빌드와 다른 테마 셋을 내놓습니다. 테마마다 라이트·다크 미리보기 그림이 있습니다.
+- **구조**: `theme.mjs draw`가 페이지 구조, 히어로, 내비, 푸터, 유리를 둘 곳, 뺄 섹션 둘을 뽑습니다.
+- **바닥 규칙**: 모든 페이지가 지키는 열네 가지(토큰만 사용, 두 테마, 장면 위의 유리, 실제로 반응하는 컨트롤, 가로 스크롤 없음, 사실은 지어내지 않음). `lint.mjs <page> --render`가 소스와 Chromium(여덟 가지 폭, 두 테마, 반응 없는 컨트롤 포함)에서 검사합니다.
+- **게이트**: 고치거나 스탬프에 면제 사유를 적는 Reflex 검사(아이브로 라벨, 아이콘 카드 셋, 지어낸 수치, 온통 유리)와 넘기기 전에 답하는 Finish 검사.
+
+[`examples/tidal`](skills/tobiglass-design/examples/tidal/index.html)은 이 스킬로 만든 페이지입니다. lint를 통과하며 단위 테스트에 들어 있습니다.
+
 ## 접근성
 
 - `prefers-reduced-motion`: 스프링이 돌지 않고 상태가 즉시 바뀝니다.

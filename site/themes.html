@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tobiGlass design themes</title>
+<meta name="description" content="The themes of the tobiglass-design skill: each a material with a scene for the glass to bend, in light and dark.">
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#111113,#f4f4f5);--soft:light-dark(#5c5c66,#a1a1aa);--tint:light-dark(#fff,#131316);--line:light-dark(#e6e6ea,#232327);--accent:light-dark(#0a66ff,#4da3ff);--bg:light-dark(#fafafa,#0a0a0b);--chip:light-dark(#f0f0f3,#1c1c20)}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{overflow-x:clip}
+  body{margin:0;min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg)}
+  header,main,footer{width:min(1180px,calc(100% - 32px));margin:0 auto}
+  header{padding:40px 0 24px;display:grid;gap:16px}
+  h1{margin:0;font-size:clamp(30px,5vw,48px);letter-spacing:-.03em;line-height:1.05}
+  p{margin:0}
+  .muted{color:var(--soft)}
+  a{color:var(--accent);font-weight:600}
+  .bar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .links{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+  .icon-btn{appearance:none;border:1px solid var(--line);background:var(--tint);color:var(--ink);width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center;padding:0;font-size:19px;line-height:1}
+  pre{margin:0;padding:12px 14px;border-radius:12px;background:var(--tint);border:1px solid var(--line);overflow-x:auto;font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .filters{display:flex;flex-wrap:wrap;gap:8px}
+  .filters button{appearance:none;font:500 14px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--soft);background:var(--tint);border:1px solid var(--line);height:34px;padding:0 14px;border-radius:999px;cursor:pointer}
+  .filters button[aria-pressed=true]{color:var(--bg);background:var(--ink);border-color:var(--ink)}
+  main{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));padding-bottom:40px}
+  .theme{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--tint);display:grid}
+  .theme img{width:100%;height:auto;aspect-ratio:15/4;display:block;background:var(--chip)}
+  .theme .body{padding:16px 18px 18px;display:grid;gap:10px}
+  .theme h2{margin:0;font-size:20px;letter-spacing:-.01em;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+  .theme h2 small{font-size:13px;font-weight:500;color:var(--soft)}
+  .tags{display:flex;flex-wrap:wrap;gap:6px}
+  .tags span{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--chip);color:var(--soft)}
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .btn{appearance:none;font:600 13px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);height:34px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+  .btn:active{scale:.97}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [hidden]{display:none!important}
+  footer{margin-bottom:40px;color:var(--soft);font-size:13px}
+  #note{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s ease;pointer-events:none}
+  #note.on{opacity:1}
+  @media (prefers-reduced-motion:reduce){#note{transition:none}}
+</style>
+<script>
+  // 저장된 테마를 먼저 적용해 깜빡임을 막는다
+  try { const t = localStorage.getItem('tobiglass-theme'); if (t) document.documentElement.dataset.theme = t } catch {}
+</script>
+</head>
+<body>
+<header>
+  <div class="bar"><div class="links"><a href="../">← tobiGlass</a><a href="../templates/">Templates</a><a href="../icons/">Icons</a><a href="tidal/">Example page</a></div><button class="icon-btn" id="theme" type="button" aria-label="Switch theme">◐</button></div>
+  <h1>Design themes</h1>
+  <p class="muted">The <a href="https://github.com/tobilife/tobiglass/tree/main/skills/tobiglass-design">tobiglass-design</a> skill deals one of these for each new page: a material, not a layout. Each sets the colours, type, glass and the scene behind it. Pictures show light on the left, dark on the right.</p>
+  <pre>npx skills add tobilife/tobiglass --skill tobiglass-design</pre>
+  <div class="filters" id="filters" role="group" aria-label="Filter by genre"></div>
+</header>
+<main id="list" aria-live="polite"></main>
+<footer>Themes are plain Markdown in <a href="https://github.com/tobilife/tobiglass/tree/main/skills/tobiglass-design/references/themes">references/themes</a>; <code>theme.mjs validate</code> checks a new one.</footer>
+<div id="note" role="status"></div>
+<script>
+  const SOURCE = 'https://github.com/tobilife/tobiglass/blob/main/skills/tobiglass-design/references/themes/'
+  const list = document.getElementById('list')
+  const filters = document.getElementById('filters')
+  const note = document.getElementById('note')
+  let themes = []
+  let genre = 'all'
+  let timer = 0
+
+  const say = (text) => {
+    note.textContent = text
+    note.classList.add('on')
+    clearTimeout(timer)
+    timer = setTimeout(() => note.classList.remove('on'), 1600)
+  }
+  const el = (tag, props = {}, ...kids) => {
+    const node = Object.assign(document.createElement(tag), props)
+    node.append(...kids)
+    return node
+  }
+
+  function render() {
+    list.replaceChildren(
+      ...themes
+        .filter((t) => genre === 'all' || t.genre === genre)
+        .map((t) => {
+          const copy = el('button', { className: 'btn', type: 'button', textContent: 'Copy prompt' })
+          copy.addEventListener('click', async () => {
+            const text = `Use the tobiglass-design skill with the ${t.slug} theme to build `
+            try { await navigator.clipboard.writeText(text); say('Prompt copied') } catch { say(text) }
+          })
+          return el('article', { className: 'theme' },
+            el('img', { src: `${t.slug}.webp`, alt: `${t.name} theme in light and dark`, loading: 'lazy', width: 1200, height: 320 }),
+            el('div', { className: 'body' },
+              el('h2', {}, t.name, el('small', { textContent: `${t.genre} · ${t.scheme} first` })),
+              el('p', { className: 'muted', textContent: t.material }),
+              el('div', { className: 'tags' }, ...t.keywords.slice(0, 8).map((k) => el('span', { textContent: k }))),
+              el('div', { className: 'actions' }, copy, el('a', { className: 'btn', href: SOURCE + t.slug + '.md', textContent: 'Read the theme' })),
+            ),
+          )
+        }),
+    )
+  }
+
+  function buildFilters() {
+    const genres = ['all', ...new Set(themes.map((t) => t.genre))]
+    filters.replaceChildren(
+      ...genres.map((g) => {
+        const b = el('button', { type: 'button', textContent: g === 'all' ? `All ${themes.length}` : g })
+        b.setAttribute('aria-pressed', String(g === genre))
+        b.addEventListener('click', () => {
+          genre = g
+          filters.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+          render()
+        })
+        return b
+      }),
+    )
+  }
+
+  fetch('../api/v1/themes.json')
+    .then((r) => r.json())
+    .then((data) => {
+      themes = data.themes
+      buildFilters()
+      render()
+    })
+    .catch(() => list.replaceChildren(el('p', { className: 'muted', textContent: 'Could not load the themes.' })))
+
+  document.getElementById('theme').addEventListener('click', () => {
+    const root = document.documentElement
+    const dark = (root.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'
+    root.dataset.theme = dark ? 'light' : 'dark'
+    try { localStorage.setItem('tobiglass-theme', root.dataset.theme) } catch {}
+  })
+</script>
+</body>
+</html>

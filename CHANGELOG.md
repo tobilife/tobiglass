@@ -2,6 +2,7 @@
 
 ## 0.2.0
 
+- Design skill `tobiglass-design` (in the spirit of hallmark): dealt themes with a scene for the glass to bend and light and dark pictures, a drawn page shape, fourteen floor rules, Reflex and Finish gates, `scaffold`, and `lint.mjs --render`, which checks a page from source and in Chromium. Install with `npx skills add tobilife/tobiglass --skill tobiglass-design`.
 - Icons: every Lucide icon (2,181) in `tobiglass/icons`, tree-shaken named exports with `icon()`, `iconSvg()` and `registerIcons()`, a `<tobi-icon>` element with a duo glow and glass tiles, a script-tag bundle with all of them, an icons page on the site and one SVG file per icon under `api/v1/icons/`.
 - Fix: headless Chrome without `navigator.userAgentData` (an insecure context) was not recognised as Chromium and got the frosted fallback.
 - Tailwind CSS: `@import "tobiglass/tailwind.css"` (v4) or the `tobiglass/tailwind` plugin (v3, or `@plugin` in v4) adds `tobi-glass`, `tobi-press` and `glass-*` utilities for every option, with theme colours and opacity for the tint. The base styles moved into `@layer base`, so utilities such as `bg-*` and `shadow-*` win over them. Class changes on the glass or an ancestor (`dark` on `<html>`) re-read the options. `--glass-*` numbers also accept percentages (`140%` = 1.4).
@@ -20,7 +21,7 @@
 - The home page stage is dark and plain: a faint grid, an outlined wordmark and one sphere.
 - The gallery loads previews as they scroll into view, fetches code and prompts on demand and shows 24 templates at a time; template ids may have up to four digits.
 - `scripts/check-template.mjs` checks single templates and takes screenshots; `docs/templates-authoring.md` lists the rules.
-- Fix: buttons in templates 01-08 used an invalid `font` shorthand and fell back to the browser font.
+- Fix: buttons in templates 01-56 and on the site used an invalid `font` shorthand (`600 15px/1 inherit`) and fell back to the browser font; the template check now rejects it.
 - For agents: `llms.txt`, a static catalog under `api/v1/`, and a skill in `skills/tobiglass/`.
 - The site has light and dark themes with a switch that remembers the choice.
 - Fixed: `observeGlass()` threw when called on the server.

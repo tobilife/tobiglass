@@ -290,6 +290,21 @@ A template is `templates/NN-slug.html`, starting with one line of metadata:
 - [`api/v1/catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json) is the catalog; each entry links its code (`api/v1/t/NN.html`) and its prompt (`api/v1/t/NN.prompt.txt`).
 - [`skills/tobiglass/SKILL.md`](skills/tobiglass/SKILL.md) is a skill for agents that support them: when to use which piece, and what not to do.
 
+### Design new pages: `tobiglass-design`
+
+[`skills/tobiglass-design/`](skills/tobiglass-design/SKILL.md) is a design skill in the spirit of [hallmark](https://github.com/Nutlope/hallmark): it lets an agent build a new page in this style without converging on the same page every time.
+
+```sh
+npx skills add tobilife/tobiglass --skill tobiglass-design
+```
+
+- **Themes** are materials, not layouts: tokens in `light-dark()`, a scene (an inline SVG with sharp detail for the glass to bend), glass settings, type, controls, motion and voice. `theme.mjs deal` offers three that fit the prompt and differ from the last builds; each has a light and dark picture.
+- **Shape**: `theme.mjs draw` deals the page shape, hero, nav, footer, where glass goes and two sections to leave out.
+- **Floor**: fourteen rules every page keeps (tokens only, both themes, glass over a scene, real controls that respond, no sideways scroll, facts are given, not made). `lint.mjs <page> --render` checks them from source and in Chromium at eight widths and both themes, including controls that do nothing.
+- **Gates**: Reflex checks (eyebrows, three icon cards, invented figures, glass everywhere) to fix or waive in the stamp, and Finish checks to answer before handing back.
+
+[`examples/tidal`](skills/tobiglass-design/examples/tidal/index.html) is a page built with it; it passes the lint and is in the unit tests.
+
 ## Accessibility
 
 - `prefers-reduced-motion`: springs do not run; state changes are instant.
