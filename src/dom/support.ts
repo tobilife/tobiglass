@@ -30,7 +30,8 @@ function detect(): boolean {
   const brands = (navigator as Navigator & { userAgentData?: UADataLike }).userAgentData?.brands
   if (brands?.length) return brands.some((b) => b.brand === 'Chromium')
   // iOS의 Chrome(CriOS)은 WebKit이므로 "Chrome/" 토큰이 없다
-  return /\b(Chrome|Chromium)\//.test(navigator.userAgent)
+  // 헤드리스는 "HeadlessChrome/" 이다 (비보안 문맥에는 userAgentData 가 없다)
+  return /(?:\b|Headless)(Chrome|Chromium)\//.test(navigator.userAgent)
 }
 
 export function supportsBackdropFilter(): boolean {

@@ -218,14 +218,14 @@ export function acquireFilter(root: GlassRoot, spec: FilterSpec): FilterLease {
 // ── 기본 스타일 ────────────────────────────────────────────────────────────────
 
 const CSS_TEXT = `
-:where([data-tobiglass]){
+@layer base{[data-tobiglass]{
   background-color:var(--glass-tint,rgb(255 255 255/.1));
   background-image:var(--tobiglass-specular,none);
   background-size:100% 100%;
   background-repeat:no-repeat;
   background-origin:border-box;
   box-shadow:var(--glass-shadow,0 1px 2px rgb(0 0 0/.1),0 12px 32px -10px rgb(0 0 0/.3));
-}
+}}
 @media (prefers-reduced-transparency:reduce){
   [data-tobiglass]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--glass-solid,Canvas)!important;color:var(--glass-solid-text,CanvasText)}
 }
@@ -237,7 +237,10 @@ const CSS_TEXT = `
 const styled = new WeakSet<GlassRoot>()
 let sheet: CSSStyleSheet | null | undefined
 
-/** 루트에 기본 스타일을 한 번 넣는다. 전부 `:where()`라 사용자 CSS가 항상 이긴다. */
+/**
+ * 루트에 기본 스타일을 한 번 넣는다. `@layer base` 안이라 레이어 없는 사용자 CSS와
+ * Tailwind 의 utilities 레이어(bg-*, shadow-*)가 항상 이긴다. 선택자는 preflight 의 `button` 보다 강하다.
+ */
 export function ensureStyles(root: GlassRoot): void {
   if (styled.has(root)) return
   styled.add(root)

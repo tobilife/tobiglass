@@ -1,0 +1,348 @@
+<!-- @meta {"id":"161","slug":"mail-compose","title":"Mail compose","category":"App","summary":"A compose window with recipient chips, a formatting bar, simulated attachments, autosaved drafts and send with an undo window.","tags":["mail","compose","chips","editor","attachments","undo","draft"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mail compose</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0c1a1a,#fff);--soft:light-dark(rgb(12 26 26/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(8 22 22/.52));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#0f766e,#0d8a80);--hi:light-dark(#0b5f59,#7fe3d8);--bad:light-dark(#b42318,#ffb4a8);--rule:light-dark(rgb(12 26 26/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#fff4ee,#1a0f0c),light-dark(#eaf7f5,#061514))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:20px 0 56px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .bar{min-height:60px;border-radius:30px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  select.inp{padding-right:8px}
+  select.inp option{color:#111;background:#fff}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card > header{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+  .card h2{font-size:20px;letter-spacing:-.02em}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative;min-width:0}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);overflow-wrap:anywhere}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px;overflow-wrap:anywhere}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.card{padding:18px 16px;border-radius:28px}.tiles{gap:10px}.tile{padding:14px 12px;border-radius:22px}.tile strong{font-size:21px}.tile strong small{font-size:12px}.tile h2,.tile h3{font-size:11px;letter-spacing:.03em}.tile p{font-size:12px}}
+  .scene .m1{fill:light-dark(#ffc7b3,#7a2c18)}.scene .m2{fill:light-dark(#a9e8e0,#0b4d4b)}.scene .m3{fill:light-dark(#ffe9a8,#5a4506)}
+  .scene .env{fill:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.06));stroke:light-dark(rgb(15 100 92/.4),rgb(150 230 220/.32));stroke-width:2}.scene .env.b{fill:light-dark(#ffd6c8,#6a2616)}
+  .scene .envl{fill:none;stroke:light-dark(rgb(15 100 92/.4),rgb(150 230 220/.32));stroke-width:2;stroke-linejoin:round}
+  .scene .pl{fill:light-dark(#fff,#0e3d3b);stroke:light-dark(#0f766e,#5fd4c8);stroke-width:2.5;stroke-linejoin:round}
+  .scene .fly{fill:none;stroke:light-dark(rgb(15 100 92/.45),rgb(150 230 220/.35));stroke-width:2;stroke-dasharray:3 12;stroke-linecap:round}
+  .scene .pm{fill:none;stroke:light-dark(rgb(194 65 12/.4),rgb(255 170 140/.35));stroke-width:2.5}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,372px);gap:16px;align-items:start}
+  .compose{padding:22px 24px}
+  .compose h1{font-size:24px;letter-spacing:-.03em}
+  .from{font-size:13.5px;overflow-wrap:anywhere}
+  .row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--rule)}
+  .lab{flex:none;width:58px;padding-top:6px;font-size:13.5px;color:var(--soft);font-weight:600}
+  .chips{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .chips input,.plain{flex:1 1 110px;min-width:0;appearance:none;border:0;background:none;font:inherit;color:var(--ink);height:34px;padding:0 4px;border-radius:8px}
+  .chips input::placeholder,.plain::placeholder{color:var(--soft)}
+  .plain{font-weight:600}
+  .chip{display:inline-flex;align-items:center;gap:4px;max-width:100%;min-width:0;height:32px;padding:0 4px 0 12px;border-radius:999px;background:var(--well);border:1px solid var(--rule);font-size:13.5px;font-weight:550;transition:opacity .25s}
+  @starting-style{.chip{opacity:0}}
+  .chip > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip small{color:var(--soft);font-size:12px;white-space:nowrap}
+  .chip button{appearance:none;border:0;background:none;color:var(--soft);width:24px;height:24px;border-radius:50%;display:grid;place-items:center;cursor:pointer;flex:none}
+  .chip button:hover{background:rgb(120 120 128/.25);color:var(--ink)}
+  .chip .ico{width:13px;height:13px}
+  .err{color:var(--bad);font-size:13.5px;font-weight:600;padding-top:8px}
+  .sug{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);font-size:13px}
+  .sug button{appearance:none;border:1px dashed var(--soft);background:none;color:var(--ink);font:inherit;font-size:13px;font-weight:550;height:30px;padding:0 11px;border-radius:999px;cursor:pointer}
+  .sug button:hover{background:var(--well)}
+  .fmt{display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:10px 0 8px}
+  .fb{appearance:none;border:0;background:none;color:var(--ink);height:36px;min-width:36px;padding:0 9px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer}
+  .fb:hover{background:rgb(120 120 128/.18)}
+  .fb[aria-pressed=true]{background:color-mix(in srgb,var(--hi) 20%,transparent);color:var(--hi)}
+  .fb .ico{width:18px;height:18px}
+  .fmt .sep{width:1px;height:20px;background:var(--rule);margin:0 4px}
+  #body{min-height:210px;max-height:46vh;overflow:auto;padding:14px 16px;border-radius:18px;background:var(--well);border:1px solid var(--rule);font-size:15.5px;line-height:1.6;overflow-wrap:anywhere;transition:border-color .18s}
+  #body:hover{border-color:var(--soft)}
+  #body ul{margin:8px 0;padding-left:22px}
+  #body blockquote{margin:8px 0;padding-left:12px;border-left:3px solid var(--hi);color:var(--soft)}
+  #body:empty::before{content:"Write your message";color:var(--soft)}
+  #files{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  #size{font-size:13px;margin-top:8px}
+  .compose footer{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
+  .count{margin-left:auto;font-size:13px}
+  .side{display:grid;gap:16px;min-width:0}
+  .side .tiles{gap:12px}.side .tile{padding:14px}.side .tile strong{font-size:26px;white-space:nowrap}
+  #out{list-style:none;margin:10px 0 0;padding:0}
+  #out li{display:grid;gap:1px;padding:12px 0;border-top:1px solid var(--rule);transition:opacity .3s}
+  @starting-style{#out li{opacity:0}}
+  #out b{font-weight:650;overflow-wrap:anywhere}
+  #out .to{font-size:13px;overflow-wrap:anywhere}
+  #out .st{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-size:13px;font-weight:600;color:var(--hi)}
+  #out .st .ico{width:15px;height:15px}
+  #out .st.wait{color:var(--soft)}
+  #out .link{padding:4px 8px;font-size:13px}
+  kbd{font:inherit;font-size:12px;font-weight:600;padding:1px 7px;border-radius:7px;background:rgb(120 120 128/.2)}
+  .hint{font-size:13px;margin-top:10px}
+  @media (prefers-reduced-motion:reduce){.chip,#out li,#body{transition:none}}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.compose{padding:18px 16px}.lab{width:50px}.compose footer .btn{padding:0 16px}.count{margin-left:0;width:100%}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="200" rx="440" ry="300"/><ellipse class="m2" cx="1320" cy="760" rx="480" ry="320"/><ellipse class="m3" cx="1300" cy="100" rx="300" ry="180"/></g><path class="fly" d="M-20 860C260 660 420 800 640 600S980 330 1250 270"/><path class="fly" d="M330 60C560 210 720 60 930 150S1320 430 1640 320"/><path class="fly" d="M130 730C100 500 240 420 250 250"/><g transform="translate(250 250) rotate(-12) scale(1)"><rect class="env " x="-120" y="-78" width="240" height="156" rx="14"/><path class="envl" d="M-120 -64L0 22L120 -64M-120 70L-36 -4M120 70L36 -4"/></g><g transform="translate(1330 720) rotate(10) scale(1.15)"><rect class="env b" x="-120" y="-78" width="240" height="156" rx="14"/><path class="envl" d="M-120 -64L0 22L120 -64M-120 70L-36 -4M120 70L36 -4"/></g><g transform="translate(830 900) rotate(-5) scale(0.8)"><rect class="env " x="-120" y="-78" width="240" height="156" rx="14"/><path class="envl" d="M-120 -64L0 22L120 -64M-120 70L-36 -4M120 70L36 -4"/></g><g transform="translate(1440 160) rotate(16) scale(0.7)"><rect class="env b" x="-120" y="-78" width="240" height="156" rx="14"/><path class="envl" d="M-120 -64L0 22L120 -64M-120 70L-36 -4M120 70L36 -4"/></g><g transform="translate(90 520) rotate(22) scale(0.6)"><rect class="env b" x="-120" y="-78" width="240" height="156" rx="14"/><path class="envl" d="M-120 -64L0 22L120 -64M-120 70L-36 -4M120 70L36 -4"/></g><g transform="translate(1250 270) rotate(-8) scale(1.1)"><path class="pl" d="M-70 -6L80 -60L24 70L4 22z"/><path class="envl" d="M4 22L80 -60"/></g><g transform="translate(640 600) rotate(-30) scale(0.7)"><path class="pl" d="M-70 -6L80 -60L24 70L4 22z"/><path class="envl" d="M4 22L80 -60"/></g><g transform="translate(130 730) rotate(-70) scale(0.7)"><path class="pl" d="M-70 -6L80 -60L24 70L4 22z"/><path class="envl" d="M4 22L80 -60"/></g><g transform="translate(930 150) rotate(10) scale(0.6)"><path class="pl" d="M-70 -6L80 -60L24 70L4 22z"/><path class="envl" d="M4 22L80 -60"/></g><circle class="pm" cx="560" cy="170" r="58"/><circle class="pm" cx="560" cy="170" r="44"/><path class="pm" d="M630 150q15 -12 30 0t30 0t30 0t30 0M630 170q15 -12 30 0t30 0t30 0t30 0M630 190q15 -12 30 0t30 0t30 0t30 0"/><circle class="pm" cx="1090" cy="560" r="46"/><circle class="pm" cx="1090" cy="560" r="33"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 6.5h17v11h-17zM3.5 7l8.5 6.5L20.5 7"/></svg>Kestrel Mail</a>
+    <span class="when muted" id="status" role="status">Draft saved at 09:41</span>
+    <button class="btn" data-glass data-glass-press type="button" id="save"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4.500h11l3 3v12H5zM8 4.500v5h7v-5M8 19.500v-6h8v6"/></svg>Save draft</button>
+  </header>
+  <div class="cols">
+    <main class="card glass compose" data-glass data-reveal data-reveal-delay="80" aria-labelledby="c-h">
+      <header><h1 id="c-h">New message</h1><span class="from muted">From <b>mira@kestrel.example</b></span></header>
+      <form id="form" novalidate>
+        <div class="row"><span class="lab" id="to-l">To</span><div class="chips" id="to"><input id="to-in" aria-labelledby="to-l" aria-describedby="err" autocomplete="off" inputmode="email" placeholder="Add people"></div><button class="link" type="button" id="cc-btn" aria-expanded="false" aria-controls="cc-row">Cc</button></div>
+        <div class="row" id="cc-row" hidden><span class="lab" id="cc-l">Cc</span><div class="chips" id="cc"><input id="cc-in" aria-labelledby="cc-l" aria-describedby="err" autocomplete="off" inputmode="email" placeholder="Add people in copy"></div></div>
+        <div class="sug" id="sug"><span class="muted">Suggested</span></div>
+        <div class="row"><label class="lab" for="subject" id="sub-l">Subject</label><input class="plain" id="subject" aria-labelledby="sub-l" autocomplete="off" placeholder="What is it about?" value="Re: Revised quote for the Harbour Street fit-out"></div>
+        <p class="err" id="err" role="alert" hidden></p>
+        <div class="fmt" role="toolbar" aria-label="Formatting">
+          <button class="fb" type="button" data-cmd="bold" aria-pressed="false" aria-label="Bold"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/></svg></button>
+          <button class="fb" type="button" data-cmd="italic" aria-pressed="false" aria-label="Italic"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 5h7M7 19h7M14 5l-4 14"/></svg></button>
+          <button class="fb" type="button" data-cmd="insertUnorderedList" aria-pressed="false" aria-label="Bulleted list"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg></button>
+          <button class="fb" type="button" data-cmd="quote" aria-pressed="false" aria-label="Quote"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 6v12M9 8h10M9 12h10M9 16h6"/></svg></button>
+          <span class="sep" aria-hidden="true"></span>
+          <button class="fb" type="button" id="attach"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12.5l6.5-6.5a3 3 0 0 1 4.2 4.2l-8 8a5 5 0 0 1-7-7l7.5-7.5"/></svg>Attach</button>
+        </div>
+        <div id="body" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Message"><div>Hi Tomas,</div><div><br></div><div>Thanks for the revised quote. Two things before we sign:</div><ul><li>Delivery on the 14th works, as long as the joinery arrives <b>before</b> the electricians start.</li><li>Could you split the lighting into its own line? Our landlord pays for that part.</li></ul><div>If both are fine I will send the signed terms this afternoon.</div><div><br></div><div>Best,</div><div>Mira</div></div>
+        <ul id="files" aria-label="Attachments"></ul>
+        <p class="muted" id="size" hidden></p>
+        <footer>
+          <button class="btn primary" data-glass data-glass-press type="submit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12l16-8-6 16-3-6.5z"/></svg>Send</button>
+          <button class="btn" data-glass data-glass-press type="button" id="discard">Discard</button>
+          <span class="muted count" id="count"></span>
+        </footer>
+        <p class="hint muted"><kbd>Enter</kbd> or <kbd>,</kbd> adds a recipient · <kbd>Ctrl</kbd> <kbd>Enter</kbd> sends</p>
+      </form>
+    </main>
+    <div class="side">
+      <div class="tiles" data-reveal-stagger="80" data-reveal-delay="140">
+        <section class="tile glass" data-glass data-tilt="5"><h2>Undo</h2><strong><span data-count>8</span><small> s</small></strong><p class="muted">after Send</p></section>
+        <section class="tile glass" data-glass data-tilt="5"><h2>Limit</h2><strong><span data-count>25</span><small> MB</small></strong><p class="muted">per message</p></section>
+        <section class="tile glass" data-glass data-tilt="5"><h2>Saves</h2><strong><span data-count>3</span><small> s</small></strong><p class="muted">after typing</p></section>
+      </div>
+      <section class="card glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="out-h">
+        <header><h2 id="out-h">Outbox</h2><span class="muted" id="out-n"></span></header>
+        <ul id="out" aria-live="polite"></ul>
+        <p class="hint muted">A demo: nothing is sent and nothing leaves this page.</p>
+      </section>
+    </div>
+  </div>
+</div>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  // Text always goes in as text. The html key is only for the constant icon strings below.
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const copyText = (text, what) => { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); TobiGlass.toast.success('Copied ' + what, { description: 'It is on your clipboard. Nothing left this page.' }) }
+  const X = svgIcon('M6 6l12 12M18 6L6 18'), TICK = svgIcon('M5 12.500l4.500 4.500L19 7.500')
+  const UNDO_MS = 8000, LIMIT = 25
+  const body = $('#body'), subject = $('#subject'), status = $('#status'), err = $('#err')
+  const clock = (d = new Date()) => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+  let dirty = false, saveTimer = 0, files = []
+  const touched = () => {
+    dirty = true
+    status.textContent = 'Unsaved changes'
+    clearTimeout(saveTimer)
+    saveTimer = setTimeout(save, 3000)
+    paintCount()
+  }
+  const save = () => { clearTimeout(saveTimer); dirty = false; status.textContent = 'Draft saved at ' + clock() }
+  const fail = (text, focus) => { err.textContent = text; err.hidden = false; if (focus) focus.focus() }
+
+  // A recipient field: chips before a text input
+  const field = (box, input) => {
+    let list = []
+    const paint = () => {
+      $$('.chip', box).forEach((n) => n.remove())
+      for (const addr of list) {
+        const rm = el('button', { type: 'button', 'aria-label': 'Remove ' + addr, html: X })
+        rm.addEventListener('click', () => { list = list.filter((a) => a !== addr); paint(); touched(); input.focus() })
+        box.insertBefore(el('span', { class: 'chip' }, el('span', { text: addr }), rm), input)
+      }
+      paintSuggestions()
+    }
+    const add = (raw) => {
+      const addr = raw.trim().replace(/[,;]+$/, '').toLowerCase()
+      if (!addr) return true
+      if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(addr)) { fail('“' + addr + '” is not an email address. Use the form name@example.com.', input); return false }
+      if (list.includes(addr)) { fail(addr + ' is already on the list.', input); return false }
+      list.push(addr); input.value = ''; err.hidden = true
+      paint(); touched()
+      return true
+    }
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) return
+      if (['Enter', ',', ';', ' '].includes(event.key)) { event.preventDefault(); add(input.value) }
+      else if (event.key === 'Backspace' && input.value === '' && list.length) { list.pop(); paint(); touched() }
+    })
+    input.addEventListener('blur', () => { if (input.value.trim()) add(input.value) })
+    input.addEventListener('paste', (event) => {
+      const parts = event.clipboardData.getData('text/plain').split(/[\s,;]+/).filter(Boolean)
+      if (parts.length < 2) return
+      event.preventDefault()
+      parts.every(add)
+    })
+    box.addEventListener('click', (event) => { if (event.target === box) input.focus() })
+    return { add, get: () => list.slice(), set: (next) => { list = next.slice(); input.value = ''; paint() }, flush: () => add(input.value) }
+  }
+  const PEOPLE = [['Tomas Ruiz', 'tomas@fernhollow.example'], ['Ines Okafor', 'ines@fernhollow.example'], ['Jun Halvorsen', 'jun@kestrel.example'], ['Accounts', 'accounts@kestrel.example']]
+  const paintSuggestions = () => {
+    const taken = to.get().concat(cc.get())
+    $$('button', $('#sug')).forEach((b) => { b.hidden = taken.includes(b.dataset.addr) })
+    $('#sug').hidden = PEOPLE.every(([, addr]) => taken.includes(addr))
+  }
+  for (const [name, addr] of PEOPLE) {
+    const b = el('button', { type: 'button', 'data-addr': addr, 'aria-label': 'Add ' + name + ', ' + addr, text: '+ ' + name })
+    b.addEventListener('click', () => to.add(addr))
+    $('#sug').append(b)
+  }
+  const to = field($('#to'), $('#to-in')), cc = field($('#cc'), $('#cc-in'))
+  $('#cc-btn').addEventListener('click', () => {
+    const open = $('#cc-row').hidden
+    $('#cc-row').hidden = !open
+    $('#cc-btn').setAttribute('aria-expanded', String(open))
+    if (open) $('#cc-in').focus()
+  })
+
+  // Formatting acts on the selection in the message
+  const fmt = $$('.fb[data-cmd]')
+  const isQuote = () => /blockquote/i.test(document.queryCommandValue('formatBlock'))
+  const syncFmt = () => { for (const b of fmt) b.setAttribute('aria-pressed', String(b.dataset.cmd === 'quote' ? isQuote() : document.queryCommandState(b.dataset.cmd))) }
+  for (const b of fmt) b.addEventListener('click', () => {
+    body.focus()
+    if (b.dataset.cmd === 'quote') document.execCommand('formatBlock', false, isQuote() ? 'div' : 'blockquote')
+    else document.execCommand(b.dataset.cmd)
+    syncFmt(); touched()
+  })
+  document.addEventListener('selectionchange', () => { if (document.activeElement === body) syncFmt() })
+  // Pasted and dropped content goes in as plain text
+  body.addEventListener('paste', (event) => { event.preventDefault(); document.execCommand('insertText', false, event.clipboardData.getData('text/plain')) })
+  body.addEventListener('drop', (event) => { event.preventDefault(); body.focus(); document.execCommand('insertText', false, event.dataTransfer.getData('text/plain')) })
+  body.addEventListener('input', touched)
+  subject.addEventListener('input', touched)
+  const words = () => (body.innerText.trim().match(/\S+/g) || []).length
+  const paintCount = () => { const n = words(); $('#count').textContent = n + (n === 1 ? ' word' : ' words') }
+
+  // Attachments are simulated: the next file from a fixed list
+  const POOL = [['Harbour-Street-quote-v3.pdf', 1.8], ['floor-plan-level-2.png', 4.6], ['site-photos.zip', 14.2], ['signed-terms.pdf', 0.9], ['walkthrough.mp4', 9.5]]
+  const total = () => files.reduce((sum, f) => sum + f[1], 0)
+  const paintFiles = () => {
+    $('#files').replaceChildren(...files.map((file) => {
+      const rm = el('button', { type: 'button', 'aria-label': 'Remove ' + file[0], html: X })
+      rm.addEventListener('click', () => { files = files.filter((f) => f !== file); paintFiles(); touched() })
+      return el('li', { class: 'chip' }, el('span', { text: file[0] }), el('small', { text: file[1].toFixed(1) + ' MB' }), rm)
+    }))
+    $('#size').hidden = !files.length
+    $('#size').textContent = files.length + (files.length === 1 ? ' file · ' : ' files · ') + total().toFixed(1) + ' MB of ' + LIMIT + ' MB'
+  }
+  $('#attach').addEventListener('click', () => {
+    const next = POOL.find((file) => !files.includes(file))
+    if (!next) return TobiGlass.toast('Every sample file is attached', { description: 'A real page would open the file picker here.' })
+    if (total() + next[1] > LIMIT) return TobiGlass.toast.warning(next[0] + ' is too large', { description: 'It would take the message over the ' + LIMIT + ' MB limit.' })
+    files.push(next); paintFiles(); touched()
+  })
+
+  const isEmpty = () => !to.get().length && !cc.get().length && !subject.value.trim() && !words() && !files.length
+  // The message nodes are moved, never re-parsed as HTML
+  const take = () => { const kept = document.createDocumentFragment(); kept.append(...body.childNodes); const snap = { to: to.get(), cc: cc.get(), subject: subject.value, kept, files }; to.set([]); cc.set([]); subject.value = ''; files = []; paintFiles(); paintCount(); err.hidden = true; return snap }
+  const put = (snap) => { to.set(snap.to); cc.set(snap.cc); if (snap.cc.length) { $('#cc-row').hidden = false; $('#cc-btn').setAttribute('aria-expanded', 'true') } subject.value = snap.subject; body.replaceChildren(snap.kept); files = snap.files; paintFiles(); paintCount(); touched() }
+  const restore = (snap) => {
+    if (!isEmpty()) { TobiGlass.toast.warning('Finish or discard the message you are writing first'); return false }
+    put(snap); return true
+  }
+
+  let sent = [{ subject: 'Site visit notes for Thursday', to: 'ines@fernhollow.example', at: '08:15' }, { subject: 'Invoice 2041 is paid', to: 'accounts@kestrel.example', at: 'Yesterday' }]
+  const paintOut = () => {
+    $('#out').replaceChildren(...sent.map((m) => {
+      const st = el('span', { class: 'st' + (m.at ? '' : ' wait') })
+      if (m.at) st.append(el('span', { html: TICK }), 'Sent ' + m.at)
+      else {
+        const undo = el('button', { class: 'link', type: 'button', text: 'Undo' })
+        undo.addEventListener('click', m.undo)
+        st.append('Sending in a few seconds', undo)
+      }
+      return el('li', {}, el('b', { text: m.subject || '(no subject)' }), el('span', { class: 'to muted', text: 'To ' + m.to }), st)
+    }))
+    $('#out-n').textContent = sent.filter((m) => m.at).length + ' sent'
+  }
+  $('#form').addEventListener('submit', (event) => {
+    event.preventDefault()
+    if (!to.flush() || !cc.flush()) return
+    if (!to.get().length) return fail('Add at least one recipient before sending.', $('#to-in'))
+    if (!subject.value.trim() && !words()) return fail('Write a subject or a message before sending.', subject)
+    clearTimeout(saveTimer)
+    const snap = take()
+    const all = snap.to.concat(snap.cc)
+    const item = { subject: snap.subject.trim(), to: all[0] + (all.length > 1 ? ' and ' + (all.length - 1) + ' more' : ''), at: '' }
+    const timer = setTimeout(() => { item.at = clock(); paintOut() }, UNDO_MS)
+    item.undo = () => {
+      if (item.at || !sent.includes(item) || !restore(snap)) return
+      clearTimeout(timer)
+      sent = sent.filter((m) => m !== item)
+      paintOut()
+      TobiGlass.toast('Sending undone', { description: 'The message is back in the editor.' })
+    }
+    sent.unshift(item)
+    paintOut()
+    status.textContent = 'Nothing to save'
+    dirty = false
+    TobiGlass.toast.success('Message on its way', { description: 'You have ' + UNDO_MS / 1000 + ' seconds to take it back.', duration: UNDO_MS, action: { label: 'Undo', onClick: item.undo } })
+  })
+  document.addEventListener('keydown', (event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && event.target.closest('#form')) { event.preventDefault(); $('#form').requestSubmit() } })
+  $('#save').addEventListener('click', () => { save(); TobiGlass.toast('Draft saved', { description: 'Kept in this tab only, until you reload.' }) })
+  $('#discard').addEventListener('click', () => {
+    if (isEmpty()) return TobiGlass.toast('There is nothing to discard')
+    clearTimeout(saveTimer)
+    const snap = take()
+    status.textContent = 'Draft discarded'
+    TobiGlass.toast('Draft discarded', { action: { label: 'Undo', onClick: () => restore(snap) } })
+  })
+  to.set(['tomas@fernhollow.example'])
+  paintFiles(); paintCount(); paintOut()
+</script>
+</body>
+</html>

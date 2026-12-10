@@ -12,7 +12,7 @@ import { findDeadControls } from './lib/dead.mjs'
 
 const SITE = fileURLToPath(new URL('../_site/', import.meta.url))
 // file:// 에서는 헤드리스 Chromium이 새로 고침 뒤 localStorage를 가끔 잃는다. 배포처럼 HTTP로 띄운다
-const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', txt: 'text/plain; charset=utf-8' }
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', txt: 'text/plain; charset=utf-8', svg: 'image/svg+xml', webp: 'image/webp' }
 let origin = ''
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[/\\]+/, '')
@@ -285,5 +285,60 @@ describe('gallery and API', () => {
       assert.ok(readFileSync(SITE + `api/v1/t/${t.id}.prompt.txt`, 'utf8').includes(t.title))
       assert.ok(llms.includes(`api/v1/t/${t.id}.html`))
     }
+  })
+})
+
+describe('icons', () => {
+  it('lists every icon, searches, restyles and copies', async () => {
+    const { page, errors, close } = await open('icons/', { permissions: ['clipboard-read', 'clipboard-write'] })
+    const api = JSON.parse(readFileSync(SITE + 'api/v1/icons.json', 'utf8'))
+    assert.ok(api.count > 2000)
+    await page.waitForFunction(() => document.querySelectorAll('.cell').length > 2000)
+    assert.equal(await page.textContent('#total'), api.count.toLocaleString('en'))
+    // 처음엔 한 쪽만 그린다
+    assert.equal(await page.locator('.cell:not([hidden])').count(), 240)
+    assert.equal(await page.locator('.cell:not([hidden]) svg').count(), 240)
+
+    await page.fill('#q', 'arrow right')
+    await page.waitForFunction(() => document.querySelector('#count').textContent.includes('icon'))
+    const names = await page.$$eval('.cell:not([hidden]) span', (s) => s.map((e) => e.textContent))
+    assert.ok(names.includes('arrow-right'))
+    assert.ok(names.length < 120)
+    // 검색어(tags)로도 찾는다
+    await page.fill('#q', 'next page')
+    assert.ok((await page.$$eval('.cell:not([hidden]) span', (s) => s.map((e) => e.textContent))).includes('arrow-right'))
+
+    await page.click('#variant button[value=duo]')
+    assert.match(await page.innerHTML('.cell:not([hidden]) svg'), /^<g opacity="\.22"/)
+
+    await page.click('.cell:not([hidden]) >> nth=0')
+    await page.waitForFunction(() => document.getElementById('detail').open)
+    assert.equal(await page.locator('#detail-stage tobi-icon').count(), 3)
+    await page.waitForFunction(() => document.querySelector('#detail-stage tobi-icon[tile]')?.hasAttribute('data-tobiglass'))
+    await page.click('[data-copy=element]')
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^<tobi-icon name="[a-z0-9-]+" variant="duo"><\/tobi-icon>$/)
+    await page.click('[data-copy=svg]')
+    assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^<svg [^>]*viewBox="0 0 24 24"/)
+    await page.keyboard.press('Escape')
+    await page.waitForFunction(() => !document.getElementById('detail').open)
+    // 닫으면 미리보기 유리도 없앤다
+    assert.equal(await page.locator('#detail-stage tobi-icon').count(), 0)
+    assert.equal(await overflow(page), 0)
+    assert.deepEqual(errors, [])
+    await close()
+  })
+
+  it('every icon has a file, and llms.txt points to them', () => {
+    const api = JSON.parse(readFileSync(SITE + 'api/v1/icons.json', 'utf8'))
+    for (const icon of api.icons) assert.match(readFileSync(SITE + `api/v1/icons/${icon.name}.svg`, 'utf8'), /^<svg [^>]+>(<[a-z]+ [^>]+\/>)+<\/svg>\n$/)
+    assert.ok(readFileSync(SITE + 'llms.txt', 'utf8').includes('api/v1/icons.json'))
+  })
+
+  it('fits a phone', async () => {
+    const { page, errors, close } = await open('icons/', { viewport: { width: 375, height: 740 } })
+    await page.waitForFunction(() => document.querySelectorAll('.cell').length > 2000)
+    assert.equal(await overflow(page), 0)
+    assert.deepEqual(errors, [])
+    await close()
   })
 })

@@ -24,6 +24,8 @@ Liquid glass for any framework. The browser's compositor bends whatever is behin
 - [Browser support](#browser-support)
 - [Install](#install)
 - [Glass on any element](#glass-on-any-element)
+- [Tailwind CSS](#tailwind-css)
+- [Icons](#icons)
 - [Controls](#controls)
 - [Motion](#motion)
 - [React](#react)
@@ -115,9 +117,80 @@ Every glass element with a filter costs the GPU one extra render pass each frame
 
 - Glass more than one viewport away from the screen drops its filter (tint, shadow and `data-tobiglass` stay) and takes it back before it scrolls in, so a long page costs what its visible part costs.
 - Maps for large surfaces are encoded off the main thread; the surface shows blur and colour first and refracts a moment later. `handle.ready` resolves when it does.
+- At most 1.5 viewports of glass area filter at once (smallest surfaces first: buttons and chips are cheap, many and where the bend shows most). The rest keep tint and shadow and get `data-tobiglass-idle="budget"`. If frames run late the limit drops; when they recover it returns. `setGlassBudget(viewports, { adaptive })` changes it, `glassBudget()` reads it.
 - Glass attached together (page load, inserted markup, controls upgrading) is measured in one pass and written in one pass, so the page lays out once instead of once per element.
 
 Keep the number of glass surfaces on one screen modest (a few dozen, not hundreds), and do not show many live pages at once: the template gallery uses pictures and opens one live preview at a time for this reason.
+
+## Tailwind CSS
+
+tobiglass is built to sit next to Tailwind. Its base styles live in `@layer base`, so every utility (`bg-*`, `shadow-*`, `rounded-*`, `border-*`) wins over them, and the glass reads its shape from whatever `rounded-*` gives it.
+
+Tailwind v4:
+
+```css
+@import "tailwindcss";
+@import "tobiglass/tailwind.css";
+/* or, the same utilities as a plugin: @plugin "tobiglass/tailwind"; */
+```
+
+Tailwind v3 (`tailwind.config.js`):
+
+```js
+import tobiglass from 'tobiglass/tailwind'
+export default { content: ['./src/**/*.{html,js,tsx}'], plugins: [tobiglass] }
+```
+
+Then load the library once (`import 'tobiglass/auto'` or the `<script>` tag) and use classes:
+
+```html
+<nav class="tobi-glass glass-depth-32 glass-tint-white/10 rounded-full px-6 py-3 shadow-lg">…</nav>
+<button class="tobi-glass tobi-press glass-ior-[1.6] rounded-2xl px-5 py-2.5 dark:glass-tint-black/20">Save</button>
+```
+
+| Class | Sets |
+| --- | --- |
+| `tobi-glass`, `tobi-press` | Same as `data-glass`, `data-glass-press` |
+| `glass-depth-32`, `glass-bevel-16`, `glass-ior-1.5`, `glass-blur-2`, `glass-dispersion-0.25`, `glass-light-315` | The matching `--glass-*` number; any value with brackets: `glass-ior-[1.6]` |
+| `glass-saturate-140`, `glass-brightness-103`, `glass-specular-60` | Percent, as in Tailwind's `saturate-150` |
+| `glass-tint-white/10`, `glass-tint-sky-500/20`, `glass-solid-zinc-900` | Colours from your theme, with opacity |
+| `glass-profile-{convex,circle,lip}`, `glass-{auto,refract,frost,off}` | Profile and mode |
+
+Changing classes is followed: adding `glass-frost` to an element, or `dark` to `<html>` with `dark:glass-off` on the glass, re-reads the options. Tint and shadow are plain CSS, so `hover:` and other state variants work on them directly; a state variant on a map option (`hover:glass-depth-40`) is not seen until the next `refresh()`. Do not put `backdrop-blur-*` or `backdrop-*` on glass: the library owns `backdrop-filter`. Use `glass-blur-*`.
+
+## Icons
+
+Every [Lucide](https://lucide.dev) icon (2,181, ISC License), drawn the tobiglass way: a lighter 1.75 line, an optional **duo** glow (a soft, wide layer of the same line behind it, like light inside glass), and **tiles** that sit on real glass. [Browse and copy them.](https://tobilife.github.io/tobiglass/icons/)
+
+From the package, only what you import is bundled:
+
+```ts
+import { ArrowRight, Check, icon, iconSvg, registerIcons } from 'tobiglass/icons'
+
+button.append(icon(ArrowRight, { size: 20 }))             // an <svg> element
+const html = iconSvg(Check, { variant: 'duo', label: 'Done' }) // a string, for server rendering
+registerIcons({ ArrowRight, Check })                       // makes <tobi-icon name="check"> work
+```
+
+From a script tag, all of them (about 120 kB gzip):
+
+```html
+<script src="https://tobilife.github.io/tobiglass/tobiglass-icons.global.js"></script>
+<tobi-icon name="sparkles"></tobi-icon>
+<tobi-icon name="bell" variant="duo" size="20" label="Notifications"></tobi-icon>
+<tobi-icon name="sun" tile data-glass-press></tobi-icon>
+```
+
+| `<tobi-icon>` attribute | Does |
+| --- | --- |
+| `name` | Lucide name in kebab-case; old Lucide names still work |
+| `size` | px or any CSS length; default `1em`, so it follows the text |
+| `stroke`, `absolute` | Line width (default 1.75); `absolute` keeps it the same on screen at any size |
+| `variant="duo"` | Adds the glow layer |
+| `label` | Gives it `role="img"` and a name; without it the icon is hidden from screen readers |
+| `tile` | A rounded tile twice the icon's size, with `data-glass` (glass if `tobiglass/auto` or the main script is loaded) |
+
+Colour is `currentColor`. Every icon is also a file: `api/v1/icons/<name>.svg`, with the list in `api/v1/icons.json`.
 
 ## Controls
 

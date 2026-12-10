@@ -9,7 +9,7 @@ Liquid glass drawn by the browser compositor. Zero runtime dependencies, any fra
 
 ## Load it
 
-Script tag (everything, about 14 kB gzip, global `TobiGlass`):
+Script tag (everything, about 17 kB gzip, global `TobiGlass`):
 
 ```html
 <script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
@@ -22,6 +22,8 @@ If the project has the package installed instead: `import 'tobiglass/auto'` and 
 | Need | Use |
 | --- | --- |
 | A glass card, bar, button, input | Add `data-glass` to the native element. Add `data-glass-press` to buttons and links. |
+| The project uses Tailwind | Add `@import "tobiglass/tailwind.css"` (v4) or the `tobiglass/tailwind` plugin (v3), then `class="tobi-glass glass-depth-32 glass-tint-white/10 rounded-2xl"` and `tobi-press` on buttons. Style with ordinary utilities; never `backdrop-*` on glass. |
+| An icon | `<tobi-icon name="arrow-right">` (Lucide names; load `tobiglass-icons.global.js` or `registerIcons()` from `tobiglass/icons`). `variant="duo"`, `size`, `label` when it carries meaning, `tile` for a glass tile. Do not hand-draw icons or pull another icon set. |
 | On/off | `<tobi-switch name checked>` |
 | Tick, with a mixed state | `<tobi-checkbox name checked indeterminate>` |
 | A number in a range | `<tobi-slider min max step value name>` |
@@ -33,7 +35,7 @@ If the project has the package installed instead: `import 'tobiglass/auto'` and 
 | React | `import { Glass, useGlass } from 'tobiglass/react'` |
 | A whole page | A template: fetch `https://tobilife.github.io/tobiglass/api/v1/catalog.json`, then the entry's `code` URL |
 
-Tune with CSS custom properties on the element: `--glass-bevel`, `--glass-depth`, `--glass-ior`, `--glass-profile`, `--glass-dispersion`, `--glass-blur`, `--glass-tint`, `--glass-shadow`. After changing one at runtime call `TobiGlass.glassOf(el)?.refresh()`.
+Tune with CSS custom properties on the element: `--glass-bevel`, `--glass-depth`, `--glass-ior`, `--glass-profile`, `--glass-dispersion`, `--glass-blur`, `--glass-tint`, `--glass-shadow`. After changing one at runtime call `TobiGlass.glassOf(el)?.refresh()`. Many glass surfaces on one screen cost GPU time: the library filters at most 1.5 viewports of glass area at once (`TobiGlass.setGlassBudget()`), so prefer a few large surfaces and glass buttons over hundreds of glass tiles.
 
 ## Rules
 

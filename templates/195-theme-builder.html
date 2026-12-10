@@ -1,0 +1,242 @@
+<!-- @meta {"id":"195","slug":"theme-builder","title":"Theme builder","category":"Forms","summary":"A form that builds a small theme: accent swatches, radius and density sliders and a font pairing, with a live preview card and a copyable token block.","tags":["theme","design-tokens","swatches","slider","live-preview","copy","radiogroup"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Theme builder</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d1a16,#fff);--soft:light-dark(rgb(29 26 22/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.62),rgb(20 18 15/.58));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#5a36c4,#c0aaff);--solid:#6741d9;--rule:light-dark(rgb(29 26 22/.13),rgb(255 255 255/.14));--hover:light-dark(rgb(29 26 22/.06),rgb(255 255 255/.09));--field:light-dark(rgb(255 255 255/.78),rgb(0 0 0/.32));--bg:linear-gradient(165deg,light-dark(#f6f1ea,#17130f),light-dark(#e9eef5,#0b0f16))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,select{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(34px,6.2vw,60px);line-height:1;letter-spacing:-.04em;margin-top:10px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,18px);max-width:54ch;margin-top:14px}
+  .link{appearance:none;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--accent);font-weight:600;font-size:14.5px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  .foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  @media (prefers-reduced-motion:reduce){.link{transition:none}}
+  .scene .m1{fill:light-dark(#ffd9bd,#5a2a10)}.scene .m2{fill:light-dark(#dcd3ff,#2e1f6e)}.scene .m3{fill:light-dark(#cdeede,#0f4434)}
+  .scene .chip{stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.2));stroke-width:2}
+  .scene .c1{fill:light-dark(rgb(240 128 72/.5),rgb(160 70 24/.7))}.scene .c2{fill:light-dark(rgb(240 188 70/.55),rgb(140 100 14/.7))}.scene .c3{fill:light-dark(rgb(120 184 110/.5),rgb(48 110 44/.7))}.scene .c4{fill:light-dark(rgb(80 170 190/.48),rgb(20 100 120/.7))}.scene .c5{fill:light-dark(rgb(124 110 230/.42),rgb(70 54 170/.72))}.scene .c6{fill:light-dark(rgb(226 110 150/.46),rgb(150 44 84/.7))}
+  .scene .chipw{fill:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.12))}
+  .scene .ringl{fill:none;stroke:light-dark(rgb(29 26 22/.2),rgb(255 255 255/.2));stroke-width:1.5}
+
+  .btn.primary{color:var(--on-solid,#fff)}
+  main{width:min(1060px,calc(100% - 32px));margin:0 auto;padding:44px 0 90px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 20px;align-items:start}
+  .intro{grid-column:1/-1;margin-bottom:14px}
+  .card{border-radius:30px;padding:26px 28px 28px}
+  .col{display:grid;gap:14px;min-width:0}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  .g{padding:18px 0;border-top:1px solid var(--rule)}
+  .g:first-child{padding-top:0;border-top:0}
+  .gl{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .gl legend,.gl .t{padding:0;font-weight:650;font-size:16px}
+  .gl output,.gl .v{font-weight:600;font-size:14px;color:var(--accent);font-variant-numeric:tabular-nums;transition:color .25s}
+  .sw{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+  .sw button{appearance:none;border:0;padding:0;aspect-ratio:1;min-width:0;border-radius:14px;background:var(--c);cursor:pointer;display:grid;place-items:center;color:var(--on);box-shadow:inset 0 0 0 1px rgb(255 255 255/.3);transition:box-shadow .2s,border-radius .2s}
+  .sw button:hover{box-shadow:inset 0 0 0 1px rgb(255 255 255/.3),0 0 0 3px var(--hover)}
+  .sw button[aria-checked=true]{border-radius:50%;box-shadow:inset 0 0 0 1px rgb(255 255 255/.3),0 0 0 2px var(--field),0 0 0 4px var(--c)}
+  .sw .ic{width:18px;height:18px;stroke-width:2.6;opacity:0;transition:opacity .2s}
+  .sw [aria-checked=true] .ic{opacity:1}
+  tobi-slider{display:block;width:100%;--slider-width:100%;--slider-fill:var(--solid);--slider-rail:rgb(128 128 128/.3)}
+  .ends{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:var(--soft)}
+  tobi-segmented{--segmented-bg:rgb(128 128 128/.18);display:flex;max-width:100%}
+  tobi-segmented button{flex:1;min-width:0;padding:9px 4px}
+  .pairs{margin-top:10px;font-size:13.5px;color:var(--soft)}
+  .foot{padding-top:18px;border-top:1px solid var(--rule)}
+  /* the preview reads only the theme tokens */
+  .pv{position:relative;border-radius:30px;padding:18px}
+  .pv::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%)}
+  .pv>small{display:block;padding:2px 8px 12px;font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+  .mock{--u:10px;--r:12px;--a:#6741d9;--on:#fff;--at:var(--accent);--fh:inherit;--fb:inherit;position:relative;z-index:1;border-radius:calc(var(--r) + 6px);padding:calc(var(--u)*2);background:light-dark(#fff,#191c22);color:light-dark(#1c1e22,#f2f3f5);box-shadow:0 0 0 1px var(--rule),0 16px 34px -18px rgb(0 0 0/.4);font-family:var(--fb);display:grid;gap:calc(var(--u)*1.4);transition:padding .25s,gap .25s,border-radius .25s}
+  .mock .hd{display:flex;align-items:center;gap:var(--u);flex-wrap:wrap}
+  .mock .av{width:40px;height:40px;flex:none;border-radius:var(--r);background:var(--a);color:var(--on);display:grid;place-items:center;font-weight:700;transition:background-color .25s,color .25s,border-radius .25s}
+  .mock .who{flex:1;min-width:0;line-height:1.3}
+  .mock .who b{display:block}.mock .who span{font-size:13px;opacity:.7}
+  .mock .bd{font-size:12.5px;font-weight:700;padding:calc(var(--u)*.4) calc(var(--u)*.9);border-radius:calc(var(--r)*.6);color:var(--at);background:color-mix(in srgb,var(--a) 14%,transparent);transition:color .25s,background-color .25s,border-radius .25s,padding .25s}
+  .mock h3{font-family:var(--fh);font-size:23px;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+  .mock p{font-size:14.5px;opacity:.78}
+  .mock a{color:var(--at);font-weight:600;text-underline-offset:3px;transition:color .25s}
+  .mock .bar{height:8px;border-radius:calc(var(--r)*.4);background:color-mix(in srgb,var(--a) 16%,transparent);overflow:hidden;transition:border-radius .25s}
+  .mock .bar i{display:block;width:64%;height:100%;border-radius:inherit;background:var(--a);transition:background-color .25s}
+  .mock .ac{display:flex;gap:var(--u);flex-wrap:wrap;transition:gap .25s}
+  .mock button{appearance:none;border:0;font-family:var(--fb);font-weight:650;font-size:14.5px;padding:calc(var(--u)*1.05) calc(var(--u)*1.8);border-radius:var(--r);cursor:pointer;background:var(--a);color:var(--on);transition:background-color .25s,color .25s,border-radius .25s,padding .25s,box-shadow .2s}
+  .mock button.ghost{background:none;color:inherit;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,currentColor 24%,transparent)}
+  .mock button:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 28%,transparent)}
+  .mock button:focus-visible,.mock a:focus-visible{outline-color:var(--at)}
+  .cr{position:relative;z-index:1;padding:12px 8px 0;font-size:13.5px;color:var(--soft)}
+  .cr b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .tok{border-radius:26px;padding:18px 20px 20px}
+  .tok .th{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+  .tok h2{font-size:16px}
+  .tok .btn{height:36px;padding:0 14px;font-size:13.5px}
+  .tok .btn .ic{width:16px;height:16px}
+  pre{margin:0;padding:14px 16px;border-radius:16px;background:light-dark(rgb(29 26 22/.06),rgb(0 0 0/.34));box-shadow:inset 0 0 0 1px var(--rule);font:13px/1.65 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2}
+  pre .k{color:var(--accent);transition:color .25s}
+  pre.flash{animation:flash .5s ease-out}
+  @keyframes flash{from{box-shadow:inset 0 0 0 2px var(--accent)}}
+  @media (prefers-reduced-motion:reduce){pre.flash{animation:none}.gl output,.gl .v,.sw button,.sw .ic,.mock,.mock .av,.mock .bd,.mock a,.mock .bar,.mock .bar i,.mock .ac,.mock button,pre .k{transition:none}}
+  @media (max-width:860px){main{grid-template-columns:1fr}}
+  @media (max-width:560px){.card{padding:22px 18px 24px}main{padding-top:30px}.sw{grid-template-columns:repeat(4,1fr);gap:10px}.sw button{aspect-ratio:auto;height:46px}.pv{padding:12px}.tok{padding:16px 14px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="1300" cy="300" rx="420" ry="300"/><ellipse class="m3" cx="820" cy="960" rx="600" ry="190"/></g><g transform="rotate(-46 250 1010)"><rect class="chip c1" x="155" y="390" width="190" height="620" rx="26"/><rect class="chipw" x="169" y="404" width="162" height="124" rx="12"/></g><g transform="rotate(-29 250 1010)"><rect class="chip c2" x="155" y="390" width="190" height="620" rx="26"/><rect class="chipw" x="169" y="404" width="162" height="124" rx="12"/></g><g transform="rotate(-12 250 1010)"><rect class="chip c3" x="155" y="390" width="190" height="620" rx="26"/><rect class="chipw" x="169" y="404" width="162" height="124" rx="12"/></g><g transform="rotate(5 250 1010)"><rect class="chip c4" x="155" y="390" width="190" height="620" rx="26"/><rect class="chipw" x="169" y="404" width="162" height="124" rx="12"/></g><g transform="rotate(22 250 1010)"><rect class="chip c5" x="155" y="390" width="190" height="620" rx="26"/><rect class="chipw" x="169" y="404" width="162" height="124" rx="12"/></g><g transform="rotate(39 250 1010)"><rect class="chip c6" x="155" y="390" width="190" height="620" rx="26"/><rect class="chipw" x="169" y="404" width="162" height="124" rx="12"/></g><g transform="rotate(56 250 1010)"><rect class="chip c1" x="155" y="390" width="190" height="620" rx="26"/><rect class="chipw" x="169" y="404" width="162" height="124" rx="12"/></g><g transform="rotate(150 1500 -40)"><rect class="chip c1" x="1425" y="-510" width="150" height="470" rx="26"/><rect class="chipw" x="1439" y="-496" width="122" height="94" rx="12"/></g><g transform="rotate(165 1500 -40)"><rect class="chip c2" x="1425" y="-510" width="150" height="470" rx="26"/><rect class="chipw" x="1439" y="-496" width="122" height="94" rx="12"/></g><g transform="rotate(180 1500 -40)"><rect class="chip c3" x="1425" y="-510" width="150" height="470" rx="26"/><rect class="chipw" x="1439" y="-496" width="122" height="94" rx="12"/></g><g transform="rotate(195 1500 -40)"><rect class="chip c4" x="1425" y="-510" width="150" height="470" rx="26"/><rect class="chipw" x="1439" y="-496" width="122" height="94" rx="12"/></g><g transform="rotate(210 1500 -40)"><rect class="chip c5" x="1425" y="-510" width="150" height="470" rx="26"/><rect class="chipw" x="1439" y="-496" width="122" height="94" rx="12"/></g><g transform="rotate(225 1500 -40)"><rect class="chip c6" x="1425" y="-510" width="150" height="470" rx="26"/><rect class="chipw" x="1439" y="-496" width="122" height="94" rx="12"/></g><path class="chip c1" d="M1190 390A250 250 0 0 1 1299.6 415.3L1263.6 489A168 168 0 0 0 1190 472z"/><path class="chip c2" d="M1315 423.5A250 250 0 0 1 1397.3 500.2L1329.3 546.1A168 168 0 0 0 1274 494.5z"/><path class="chip c3" d="M1406.5 515A250 250 0 0 1 1439.4 622.6L1357.6 628.3A168 168 0 0 0 1335.5 556z"/><path class="chip c4" d="M1440 640A250 250 0 0 1 1414.7 749.6L1341 713.6A168 168 0 0 0 1358 640z"/><path class="chip c5" d="M1406.5 765A250 250 0 0 1 1329.8 847.3L1283.9 779.3A168 168 0 0 0 1335.5 724z"/><path class="chip c6" d="M1315 856.5A250 250 0 0 1 1207.4 889.4L1201.7 807.6A168 168 0 0 0 1274 785.5z"/><path class="chip c1" d="M1190 890A250 250 0 0 1 1080.4 864.7L1116.4 791A168 168 0 0 0 1190 808z"/><path class="chip c2" d="M1065 856.5A250 250 0 0 1 982.7 779.8L1050.7 733.9A168 168 0 0 0 1106 785.5z"/><path class="chip c3" d="M973.5 765A250 250 0 0 1 940.6 657.4L1022.4 651.7A168 168 0 0 0 1044.5 724z"/><path class="chip c4" d="M940 640A250 250 0 0 1 965.3 530.4L1039 566.4A168 168 0 0 0 1022 640z"/><path class="chip c5" d="M973.5 515A250 250 0 0 1 1050.2 432.7L1096.1 500.7A168 168 0 0 0 1044.5 556z"/><path class="chip c6" d="M1065 423.5A250 250 0 0 1 1172.6 390.6L1178.3 472.4A168 168 0 0 0 1106 494.5z"/><circle class="ringl" cx="1190" cy="640" r="300"/><circle class="ringl" cx="1190" cy="640" r="120"/><circle class="chip c1" cx="690.9" cy="951.1" r="14.8"/><circle class="chip c2" cx="932.1" cy="789.7" r="16.5"/><circle class="chip c3" cx="726.3" cy="775.4" r="22.1"/><circle class="chip c4" cx="889.4" cy="771" r="13.5"/><circle class="chip c5" cx="602.7" cy="827.3" r="18.6"/><circle class="chip c6" cx="729.4" cy="848.9" r="13.5"/><circle class="chip c1" cx="815.3" cy="847.4" r="13.7"/><circle class="chip c2" cx="683.2" cy="724.9" r="12.6"/><circle class="chip c3" cx="940.1" cy="808.8" r="25"/><circle class="chip c4" cx="640.6" cy="797.4" r="18.2"/><circle class="chip c5" cx="948.8" cy="770.5" r="12.3"/><circle class="chip c6" cx="821.8" cy="824.6" r="19.2"/><circle class="chip c1" cx="829.4" cy="820.3" r="11.5"/><circle class="chip c2" cx="617" cy="716.4" r="19.3"/><circle class="chip c3" cx="860" cy="790.1" r="25"/><circle class="chip c4" cx="976.1" cy="832.1" r="10.2"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <div class="intro">
+    <p class="eyebrow" data-reveal>Pocketbook · workspace appearance</p>
+    <h1 data-reveal data-reveal-delay="60">Build your theme in four choices</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">Pick an accent, set the corners and the breathing room, choose a type pairing. The card on the right redraws as you go, and the tokens are ready to paste.</p>
+  </div>
+
+  <section class="card glass" data-glass data-reveal data-reveal-delay="160" aria-label="Theme settings">
+    <form id="form">
+      <fieldset class="g">
+        <div class="gl"><legend id="acc-l">Accent colour</legend><span class="v" id="acc-v">Violet</span></div>
+        <div class="sw" id="sw" role="radiogroup" aria-labelledby="acc-l"></div>
+      </fieldset>
+      <div class="g">
+        <div class="gl"><span class="t" id="rad-l">Corner radius</span><output id="rad-v" for="rad">12px</output></div>
+        <tobi-slider id="rad" name="radius" min="0" max="24" step="2" value="12" aria-labelledby="rad-l"></tobi-slider>
+        <div class="ends" aria-hidden="true"><span>Square</span><span>Soft</span></div>
+      </div>
+      <div class="g">
+        <div class="gl"><span class="t" id="den-l">Density</span><output id="den-v" for="den">Regular · 10px unit</output></div>
+        <tobi-slider id="den" name="density" min="0" max="4" step="1" value="2" aria-labelledby="den-l"></tobi-slider>
+        <div class="ends" aria-hidden="true"><span>Compact</span><span>Roomy</span></div>
+      </div>
+      <div class="g">
+        <div class="gl"><span class="t" id="font-l">Font pairing</span></div>
+        <tobi-segmented id="font" name="font" value="clean" aria-labelledby="font-l"><button value="clean">Clean</button><button value="editorial">Editorial</button><button value="technical">Technical</button></tobi-segmented>
+        <p class="pairs" id="font-d"></p>
+      </div>
+      <div class="foot"><button class="btn primary" data-glass data-glass-press type="submit">Save theme</button><button class="link" type="button" id="shuffle">Surprise me</button><button class="link" type="button" id="reset">Reset</button></div>
+      <p class="vh" id="live" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <div class="col">
+    <section class="pv glass" data-glass data-tilt="4" data-reveal data-reveal-delay="220" aria-label="Live preview">
+      <small>Live preview</small>
+      <div class="mock" id="mock">
+        <div class="hd"><span class="av" aria-hidden="true">PB</span><span class="who"><b>Pocketbook weekly</b><span>Sent on Fridays</span></span><span class="bd">New</span></div>
+        <h3>Your reading streak is at nine weeks</h3>
+        <p>Three more chapters finish the shelf you started in March. <a href="#shelf" data-toast="Opens your March shelf">See the shelf</a></p>
+        <div class="bar" role="img" aria-label="Shelf progress: 64 percent"><i></i></div>
+        <div class="ac"><button type="button" id="follow" aria-pressed="false">Follow shelf</button><button type="button" class="ghost" data-toast="Snoozes the digest for a week">Not now</button></div>
+      </div>
+      <p class="cr" id="cr"></p>
+    </section>
+    <section class="tok glass" data-glass data-reveal data-reveal-delay="280" aria-labelledby="tok-h">
+      <div class="th"><h2 id="tok-h">Tokens</h2><button class="btn" data-glass data-glass-press type="button" id="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.500"/><path d="M5 15V6.500A1.500 1.500 0 016.500 5H15"/></svg>Copy tokens</button></div>
+      <pre id="tokens" tabindex="0" aria-label="Theme tokens as CSS"></pre>
+    </section>
+  </div>
+</main>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  // name, the solid accent, and the lighter accent used for text on dark surfaces
+  const ACCENTS = [['Tangerine', '#c8500a', '#ffb27d'], ['Amber', '#e8a100', '#ffd366'], ['Rose', '#c2255c', '#ff9dbd'], ['Violet', '#6741d9', '#c0aaff'], ['Cobalt', '#1c5fd4', '#9cc0ff'], ['Teal', '#0b7a75', '#7fe0d6'], ['Moss', '#4c7a1e', '#b5e07a'], ['Graphite', '#3c4350', '#c9d0db']]
+  const DENSITY = [['Compact', 6], ['Snug', 8], ['Regular', 10], ['Relaxed', 12], ['Roomy', 14]]
+  const SANS = 'ui-sans-serif, system-ui, sans-serif', SERIF = 'ui-serif, Georgia, "Times New Roman", serif', MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace'
+  const FONTS = { clean: ['Sans headings, sans text: neutral and compact.', SANS, SANS], editorial: ['Serif headings over sans text: bookish.', SERIF, SANS], technical: ['Monospace headings over sans text: precise.', MONO, SANS] }
+  const DEFAULTS = { accent: 3, radius: 12, density: 2, font: 'clean' }
+  const $ = (id) => document.getElementById(id)
+  const sw = $('sw'), rad = $('rad'), den = $('den'), font = $('font'), mock = $('mock'), tokens = $('tokens')
+  let accent = DEFAULTS.accent
+
+  // WCAG contrast between two hex colours
+  const lum = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4)); return .2126 * r + .7152 * g + .0722 * b }
+  const contrast = (a, b) => { const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x); return (hi + .05) / (lo + .05) }
+  const onColour = (hex) => (contrast(hex, '#ffffff') >= contrast(hex, '#14161a') ? '#ffffff' : '#14161a')
+
+  sw.replaceChildren(...ACCENTS.map(([name, solid], i) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', name); b.dataset.i = i
+    b.style.setProperty('--c', solid); b.style.setProperty('--on', onColour(solid))
+    b.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>'
+    return b
+  }))
+
+  function apply(say) {
+    const [name, solid, light] = ACCENTS[accent], on = onColour(solid), r = Number(rad.value), [dName, unit] = DENSITY[Number(den.value)], [fNote, fh, fb] = FONTS[font.value] ?? FONTS.clean
+    const text = `color-mix(in srgb, ${solid} 84%, black)`
+    // radio group: one tab stop, on the checked swatch
+    ;[...sw.children].forEach((b, i) => { b.setAttribute('aria-checked', String(i === accent)); b.tabIndex = i === accent ? 0 : -1 })
+    $('acc-v').textContent = name
+    $('rad-v').textContent = r + 'px'
+    $('den-v').textContent = `${dName} · ${unit}px unit`
+    $('font-d').textContent = fNote
+    // the preview
+    const set = (k, v) => mock.style.setProperty(k, v)
+    set('--a', solid); set('--on', on); set('--at', `light-dark(${text},${light})`); set('--r', r + 'px'); set('--u', unit + 'px'); set('--fh', fh); set('--fb', fb)
+    // the page chrome follows the accent too
+    document.documentElement.style.setProperty('--accent', `light-dark(${text},${light})`)
+    document.documentElement.style.setProperty('--solid', solid)
+    document.documentElement.style.setProperty('--on-solid', on)
+    const ratio = contrast(solid, on)
+    $('cr').innerHTML = `Button text is <b>${on === '#ffffff' ? 'white' : 'near-black'}</b> on ${name.toLowerCase()}: contrast <b>${ratio.toFixed(1)}:1</b>, ${ratio >= 4.5 ? 'passes AA' : 'large text only'}.`
+    const rows = [['accent', solid], ['accent-text', `light-dark(${text}, ${light})`], ['on-accent', on], ['radius', r + 'px'], ['radius-sm', Math.round(r * .6) + 'px'], ['space', unit + 'px'], ['font-heading', fh], ['font-body', fb]]
+    tokens.innerHTML = ':root {\n' + rows.map(([k, v]) => `  <span class="k">--${k}</span>: ${v.replace(/"/g, '&quot;')};`).join('\n') + '\n}'
+    if (say) $('live').textContent = say
+  }
+  const pick = (i, focus) => { accent = (i + ACCENTS.length) % ACCENTS.length; apply(`Accent: ${ACCENTS[accent][0]}.`); if (focus) sw.children[accent].focus() }
+  sw.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(+b.dataset.i) })
+  sw.addEventListener('keydown', (e) => {
+    const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (step) { e.preventDefault(); pick(accent + step, true) }
+    else if (e.key === 'Home') { e.preventDefault(); pick(0, true) }
+    else if (e.key === 'End') { e.preventDefault(); pick(ACCENTS.length - 1, true) }
+  })
+  for (const el of [rad, den, font]) { el.addEventListener('input', () => apply()); el.addEventListener('change', () => apply()) }
+
+  function load(t, say) { accent = t.accent; rad.value = t.radius; den.value = t.density; font.value = t.font; apply(say) }
+  $('reset').addEventListener('click', () => load(DEFAULTS, 'Theme reset to the defaults.'))
+  $('shuffle').addEventListener('click', () => {
+    const any = (n) => Math.floor(Math.random() * n)
+    let next = any(ACCENTS.length); if (next === accent) next = (next + 1) % ACCENTS.length
+    load({ accent: next, radius: any(13) * 2, density: any(5), font: Object.keys(FONTS)[any(3)] }, `Shuffled: ${ACCENTS[next][0]}.`)
+  })
+  $('follow').addEventListener('click', (e) => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.textContent = on ? 'Following' : 'Follow shelf' })
+  $('copy').addEventListener('click', async () => {
+    tokens.classList.remove('flash'); void tokens.offsetWidth; tokens.classList.add('flash')
+    try {
+      await navigator.clipboard.writeText(tokens.textContent)
+      TobiGlass.toast('Tokens copied', { type: 'success', description: 'Paste them into your stylesheet.' })
+    } catch {
+      // no clipboard permission: select the block so Ctrl+C works
+      const range = document.createRange(); range.selectNodeContents(tokens)
+      getSelection().removeAllRanges(); getSelection().addRange(range)
+      TobiGlass.toast('Tokens selected', { description: 'Press Ctrl+C or ⌘C to copy them.' })
+    }
+  })
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    TobiGlass.toast('Theme saved', { type: 'success', description: `${ACCENTS[accent][0]}, ${rad.value}px corners, ${DENSITY[Number(den.value)][0].toLowerCase()} spacing. Nothing was sent anywhere.` })
+  })
+  apply()
+</script>
+</body>
+</html>

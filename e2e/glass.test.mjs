@@ -843,4 +843,42 @@ describe('budget', () => {
     assert.deepEqual(state.modes, ['refract'])
     assert.equal(state.at10, 14)
   })
+
+  it('an open modal dialog gets the budget first', async () => {
+    await open(FIXTURE)
+    const state = await page.evaluate(async () => {
+      // 작은 유리들이 예산을 다 쓴 뒤에 큰 모달이 열린다
+      TobiGlass.setGlassBudget(0.3, { adaptive: false })
+      const made = []
+      for (let i = 0; i < 12; i++) {
+        const el = document.createElement('button')
+        el.style.cssText = `position:absolute;left:${(i % 4) * 120}px;top:${Math.floor(i / 4) * 100}px;width:110px;height:90px;border-radius:20px`
+        document.body.appendChild(el)
+        made.push(TobiGlass.attachGlass(el))
+      }
+      const dialog = document.body.appendChild(document.createElement('tobi-dialog'))
+      dialog.setAttribute('label', 'Check')
+      dialog.innerHTML = '<p style="height:200px">Hello</p>'
+      await Promise.all(made.map((h) => h.ready))
+      await new Promise((r) => setTimeout(r, 100))
+      dialog.open = true
+      await new Promise((r) => setTimeout(r, 400))
+      const panel = dialog.shadowRoot.querySelector('dialog')
+      const result = {
+        dialog: panel.style.backdropFilter !== '',
+        idle: panel.getAttribute('data-tobiglass-idle'),
+        others: made.filter((h) => h.element.getAttribute('data-tobiglass-idle') === 'budget').length,
+      }
+      dialog.open = false
+      await new Promise((r) => setTimeout(r, 500))
+      result.after = made.filter((h) => h.element.style.backdropFilter !== '').length
+      TobiGlass.setGlassBudget(1.5, { adaptive: true })
+      return result
+    })
+    assert.equal(state.dialog, true, 'the modal must refract')
+    assert.equal(state.idle, null)
+    assert.ok(state.others > 0, 'page glass gives way')
+    // 닫으면 페이지 유리가 예산을 되찾는다 (0.3배 = 81120 px²: 110x90 단추 일고여덟 개, 픽스처의 컨트롤 손잡이도 몫을 쓴다)
+    assert.ok(state.after >= 7 && state.after > 12 - state.others, JSON.stringify(state))
+  })
 })

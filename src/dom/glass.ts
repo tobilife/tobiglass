@@ -89,7 +89,8 @@ function readCss(style: CSSStyleDeclaration): Partial<GlassOptions> {
   for (const key of NUMERIC) {
     const raw = style.getPropertyValue(`--glass-${key}`).trim()
     if (!raw) continue
-    const value = parseFloat(raw)
+    // Tailwind 식 백분율(140%)도 받는다: 1.4
+    const value = parseFloat(raw) / (raw.endsWith('%') ? 100 : 1)
     if (Number.isFinite(value)) (out as Record<string, number>)[key] = value
   }
   const profile = style.getPropertyValue('--glass-profile').trim() as Profile
@@ -147,6 +148,8 @@ class Glass implements GlassHandle {
   /** 마지막으로 잰 면적 (CSS px²)과 그때 화면 가까이였는지. 예산을 나눌 때 쓴다. */
   area = 0
   nearNow = false
+  /** 모달 대화상자·팝오버(top layer) 안: 예산을 먼저 받는다 (페이지를 덮고 있으니 가장 잘 보인다) */
+  top = false
   /** 예산 안에 들었는지. 들지 못하면 틴트만 남고 필터는 걸지 않는다. */
   granted = true
   /** 아직 인코딩 중인 맵 수. */
@@ -248,6 +251,7 @@ class Glass implements GlassHandle {
     // GPU는 보이는 부분만 처리한다: 화면보다 큰 면도 화면 하나만큼만 센다
     this.area = o.mode === 'off' ? 0 : Math.min(width * height, typeof innerWidth === 'number' ? innerWidth * innerHeight : Infinity)
     this.nearNow = near
+    this.top = near && inTopLayer(element)
     return { width, height, o, radii, root, near }
   }
 
@@ -267,6 +271,12 @@ class Glass implements GlassHandle {
     const shapeKey = `${width}x${height}:${shape.radii.map((r) => round(r, 1)).join(',')}`
     const opticsKey = `${round(o.bevel)}:${round(o.depth)}:${round(o.ior, 3)}:${o.profile}`
     const key = [refract ? 'r' : 'f', shapeKey, opticsKey, o.blur, o.saturate, o.brightness, o.dispersion, o.specular, o.light, o.fallbackBlur].join('|')
+    // 쉬는 이유(멀다/예산)가 바뀌어도 필터는 같다: 표시는 키와 상관없이 맞춘다
+    const idle = near ? null : m.near ? 'budget' : 'far'
+    if (element.getAttribute('data-tobiglass-idle') !== idle) {
+      if (idle) element.setAttribute('data-tobiglass-idle', idle)
+      else element.removeAttribute('data-tobiglass-idle')
+    }
     const fullKey = (near ? 'n|' : 'x|') + key
     if (fullKey === this.key && root === this.root) return
     this.key = fullKey
@@ -280,8 +290,6 @@ class Glass implements GlassHandle {
     ensureStyles(root)
 
     const s = element.style
-    if (near) element.removeAttribute('data-tobiglass-idle')
-    else element.setAttribute('data-tobiglass-idle', m.near ? 'budget' : 'far')
     if (!near) {
       // 틴트·그림자·속성은 그대로 두고 비싼 것만 뗀다: 다가오면 다시 붙는다
       this.lease?.release()
@@ -389,11 +397,13 @@ let adaptive = true
 
 function allocate(skip?: Set<Glass>): void {
   const limit = budget * (typeof innerWidth === 'number' ? innerWidth * innerHeight : 1e12)
-  const near = [...live].filter((g) => g.nearNow && g.area > 0).sort((a, b) => a.area - b.area)
+  // top layer(모달·팝오버) 먼저, 그다음 작은 것부터
+  const near = [...live].filter((g) => g.nearNow && g.area > 0).sort((a, b) => Number(b.top) - Number(a.top) || a.area - b.area)
   let used = 0
   const changed: Glass[] = []
   for (const glass of near) {
-    const fits = used + glass.area <= limit
+    // 모달·팝오버는 예산을 넘어도 건다: 화면의 주인공이고, 면적은 화면 하나로 막혀 있다
+    const fits = glass.top || used + glass.area <= limit
     if (fits) used += glass.area
     if (fits !== glass.granted) {
       glass.granted = fits
@@ -488,12 +498,46 @@ export function batchGlass(run: () => void): void {
   }
 }
 
+/**
+ * 이 노드들 안(자기 자신 포함)의 유리를 다시 읽는다. 조상의 클래스가 바뀌어
+ * `--glass-*` 값이 달라졌을 수 있을 때 쓴다 (예: `<html class="dark">`).
+ */
+export function refreshGlassWithin(nodes: Iterable<Node>): void {
+  const roots = [...nodes]
+  if (!roots.length) return
+  for (const glass of live) if (roots.some((node) => node.contains(glass.element))) glass.refresh()
+}
+
 const instances = new WeakMap<HTMLElement, Glass>()
 let resize: ResizeObserver | null | undefined
 let seen: IntersectionObserver | null | undefined
 
 /** 위아래·좌우로 한 화면만큼 넓힌 영역. 그 안에 들어오기 전에 굴절을 준비한다. */
 const MARGIN = '100%'
+
+let topSelector: string | null | undefined
+/** 열린 모달 대화상자나 팝오버 안인지 (섀도 트리와 슬롯을 거슬러 올라간다). */
+function inTopLayer(element: HTMLElement): boolean {
+  if (topSelector === undefined) {
+    topSelector = null
+    for (const candidate of [':modal, :popover-open', ':modal', 'dialog[open]']) {
+      try {
+        element.matches(candidate)
+        topSelector = candidate
+        break
+      } catch {
+        // 이 엔진은 이 선택자를 모른다: 더 단순한 것으로
+      }
+    }
+  }
+  if (!topSelector) return false
+  let node: Element | null = element
+  while (node) {
+    if (node.matches(topSelector)) return true
+    node = node.assignedSlot ?? node.parentElement ?? ((node.getRootNode() as ShadowRoot).host || null)
+  }
+  return false
+}
 
 function isNear(element: HTMLElement): boolean {
   if (typeof innerHeight !== 'number') return true

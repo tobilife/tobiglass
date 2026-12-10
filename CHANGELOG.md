@@ -2,12 +2,16 @@
 
 ## 0.2.0
 
+- Icons: every Lucide icon (2,181) in `tobiglass/icons`, tree-shaken named exports with `icon()`, `iconSvg()` and `registerIcons()`, a `<tobi-icon>` element with a duo glow and glass tiles, a script-tag bundle with all of them, an icons page on the site and one SVG file per icon under `api/v1/icons/`.
+- Fix: headless Chrome without `navigator.userAgentData` (an insecure context) was not recognised as Chromium and got the frosted fallback.
+- Tailwind CSS: `@import "tobiglass/tailwind.css"` (v4) or the `tobiglass/tailwind` plugin (v3, or `@plugin` in v4) adds `tobi-glass`, `tobi-press` and `glass-*` utilities for every option, with theme colours and opacity for the tint. The base styles moved into `@layer base`, so utilities such as `bg-*` and `shadow-*` win over them. Class changes on the glass or an ancestor (`dark` on `<html>`) re-read the options. `--glass-*` numbers also accept percentages (`140%` = 1.4).
+- A screen-area budget (1.5 viewports by default, smallest surfaces first) caps how much glass filters at once, and lowers itself when frames run late: `setGlassBudget()`, `glassBudget()`. Glass in an open modal dialog or popover is served first and always refracts; `data-tobiglass-idle` always names the current reason.
 - Rendering cost is bounded: glass more than one viewport away drops its filter and takes it back before it scrolls in; glass attached together is measured and written in one pass (no layout per element); large maps are encoded off the main thread, with the new `handle.ready` resolving when refraction is on.
 - The gallery shows pictures of the templates and opens one live preview at a time. It used to run a live page per card: 146 live glass surfaces on one screen, which could exhaust the GPU on a large display. Compositor time per scrolling frame dropped from 29 ms to 4 ms in headless Chromium at 1600x1000, device pixel ratio 2. `npm run thumbs` renders the pictures; the site build refuses stale ones.
 - The template tests press buttons with a real pointer and fail if the screen goes dark while pressing or after.
 
 - New controls: `<tobi-checkbox>` (with a mixed state), `<tobi-dialog>` (on the native dialog) and `<tobi-toaster>` with `toast()`.
-- Templates: 104 self-contained pages in nine categories (marketing, auth, forms, app, navigation, feedback, commerce, content, data) with light and dark themes, a gallery with **Copy code** and **Copy prompt**, and a build that rejects a template breaking the rules.
+- Templates: 200 self-contained pages in nine categories (marketing, auth, forms, app, navigation, feedback, commerce, content, data) with light and dark themes, a gallery with **Copy code** and **Copy prompt**, and a build that rejects a template breaking the rules.
 - Motion attributes: `data-reveal`, `data-reveal-stagger`, `data-tilt` and `data-count`, plus `observeMotion()`. Nothing is hidden or moved with `prefers-reduced-motion` or without the script; a container that holds glass is moved but never faded.
 - `data-toast="text"` shows a toast on click and stops a `#` link that leads nowhere.
 - Every template now has entrance and hover motion, and every button and link does something: the template tests press each one and fail on a control that does nothing.

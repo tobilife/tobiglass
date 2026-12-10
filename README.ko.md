@@ -100,9 +100,80 @@ attachPress(button) // 젤 같은 누름: 부풀고, 끌면 따라오고, 놓으
 
 - 화면에서 한 화면 이상 떨어진 유리는 필터를 내려놓고(틴트, 그림자, `data-tobiglass`는 유지) 다가오기 전에 다시 겁니다. 긴 페이지도 보이는 부분만큼만 듭니다.
 - 큰 면의 맵은 메인 스레드 밖에서 인코딩됩니다. 처음에는 흐림과 색만 보이고 곧 굴절이 더해집니다. `handle.ready`가 그때 풀립니다.
+- 한 화면에서 필터를 쓰는 유리 면적은 최대 1.5화면입니다(작은 것부터: 버튼·칩은 싸고 많고 굴절이 가장 잘 보입니다). 나머지는 틴트와 그림자만 남기고 `data-tobiglass-idle="budget"`을 받습니다. 프레임이 늦으면 상한이 내려가고, 회복하면 돌아옵니다. `setGlassBudget(viewports, { adaptive })`로 바꾸고 `glassBudget()`으로 읽습니다.
 - 함께 붙는 유리(페이지 로드, 삽입된 마크업, 컨트롤 업그레이드)는 한 번에 읽고 한 번에 써서, 요소마다가 아니라 한 번만 레이아웃을 계산합니다.
 
 한 화면의 유리 수는 적당히(수백 개가 아니라 수십 개) 두고, 살아 있는 페이지를 여러 개 동시에 띄우지 마세요. 템플릿 갤러리가 그림을 보여 주고 살아 있는 미리보기는 하나만 여는 이유입니다.
+
+## Tailwind CSS
+
+tobiglass는 Tailwind와 함께 쓰도록 설계했습니다. 기본 스타일은 `@layer base` 안에 있어서 모든 유틸리티(`bg-*`, `shadow-*`, `rounded-*`, `border-*`)가 이기고, 유리는 `rounded-*`가 준 모양을 그대로 따라갑니다.
+
+Tailwind v4:
+
+```css
+@import "tailwindcss";
+@import "tobiglass/tailwind.css";
+/* 또는 같은 유틸리티를 플러그인으로: @plugin "tobiglass/tailwind"; */
+```
+
+Tailwind v3 (`tailwind.config.js`):
+
+```js
+import tobiglass from 'tobiglass/tailwind'
+export default { content: ['./src/**/*.{html,js,tsx}'], plugins: [tobiglass] }
+```
+
+라이브러리를 한 번 불러오고(`import 'tobiglass/auto'` 또는 `<script>` 태그) 클래스를 씁니다.
+
+```html
+<nav class="tobi-glass glass-depth-32 glass-tint-white/10 rounded-full px-6 py-3 shadow-lg">…</nav>
+<button class="tobi-glass tobi-press glass-ior-[1.6] rounded-2xl px-5 py-2.5 dark:glass-tint-black/20">저장</button>
+```
+
+| 클래스 | 정하는 것 |
+| --- | --- |
+| `tobi-glass`, `tobi-press` | `data-glass`, `data-glass-press`와 같음 |
+| `glass-depth-32`, `glass-bevel-16`, `glass-ior-1.5`, `glass-blur-2`, `glass-dispersion-0.25`, `glass-light-315` | 해당 `--glass-*` 숫자. 대괄호로 아무 값: `glass-ior-[1.6]` |
+| `glass-saturate-140`, `glass-brightness-103`, `glass-specular-60` | Tailwind의 `saturate-150`처럼 퍼센트 |
+| `glass-tint-white/10`, `glass-tint-sky-500/20`, `glass-solid-zinc-900` | 테마 색과 투명도 |
+| `glass-profile-{convex,circle,lip}`, `glass-{auto,refract,frost,off}` | 단면과 모드 |
+
+클래스 변경을 따라갑니다. 요소에 `glass-frost`를 붙이거나, 유리에 `dark:glass-off`가 있을 때 `<html>`에 `dark`를 붙이면 옵션을 다시 읽습니다. 틴트와 그림자는 순수 CSS라 `hover:` 같은 상태 변형이 바로 먹습니다. 맵 옵션에 붙인 상태 변형(`hover:glass-depth-40`)은 다음 `refresh()` 전까지 반영되지 않습니다. 유리에 `backdrop-blur-*` 같은 `backdrop-*`는 쓰지 마세요. `backdrop-filter`는 라이브러리가 씁니다. 대신 `glass-blur-*`를 쓰세요.
+
+## 아이콘
+
+[Lucide](https://lucide.dev) 아이콘 전부(2,181개, ISC 라이선스)를 tobiglass 방식으로 그립니다. 조금 가는 1.75 선, 선택형 **duo** 번짐(같은 선을 넓고 옅게 한 겹 더 깔아 유리 속 빛처럼 보이게), 진짜 유리 위에 얹는 **타일**. [둘러보고 복사하기](https://tobilife.github.io/tobiglass/icons/)
+
+패키지에서는 import 한 것만 번들에 들어갑니다.
+
+```ts
+import { ArrowRight, Check, icon, iconSvg, registerIcons } from 'tobiglass/icons'
+
+button.append(icon(ArrowRight, { size: 20 }))             // <svg> 요소
+const html = iconSvg(Check, { variant: 'duo', label: 'Done' }) // 문자열 (서버 렌더링용)
+registerIcons({ ArrowRight, Check })                       // <tobi-icon name="check"> 가 동작
+```
+
+스크립트 태그로는 전부(약 120 kB gzip):
+
+```html
+<script src="https://tobilife.github.io/tobiglass/tobiglass-icons.global.js"></script>
+<tobi-icon name="sparkles"></tobi-icon>
+<tobi-icon name="bell" variant="duo" size="20" label="알림"></tobi-icon>
+<tobi-icon name="sun" tile data-glass-press></tobi-icon>
+```
+
+| `<tobi-icon>` 속성 | 하는 일 |
+| --- | --- |
+| `name` | kebab-case Lucide 이름. 옛 이름도 됩니다 |
+| `size` | px 또는 CSS 길이. 기본 `1em`이라 글자 크기를 따릅니다 |
+| `stroke`, `absolute` | 선 굵기(기본 1.75). `absolute`면 크기와 상관없이 화면상 굵기가 같습니다 |
+| `variant="duo"` | 번짐 층을 더합니다 |
+| `label` | `role="img"`와 이름을 줍니다. 없으면 스크린 리더에서 숨깁니다 |
+| `tile` | 아이콘 두 배 크기의 둥근 타일과 `data-glass` (`tobiglass/auto`나 메인 스크립트가 있으면 유리) |
+
+색은 `currentColor`입니다. 아이콘마다 파일도 있습니다: `api/v1/icons/<name>.svg`, 목록은 `api/v1/icons.json`.
 
 ## 컨트롤
 

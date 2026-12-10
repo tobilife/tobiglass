@@ -1,0 +1,298 @@
+<!-- @meta {"id":"186","slug":"treemap","title":"Treemap","category":"Data","summary":"An SVG treemap of a budget by department: press a tile to drill into its lines, step back with the breadcrumb, and read the same level as a table.","tags":["treemap","chart","svg","drill-down","breadcrumb","budget","table","accessible"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Treemap</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1a0c,#fbf3e8);--soft:light-dark(rgb(42 26 12/.75),rgb(251 243 232/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(32 20 8/.46));--panel:light-dark(rgb(255 253 249/.82),rgb(28 18 9/.78));--line:light-dark(rgb(255 255 255/.78),rgb(255 225 190/.16));--rule:light-dark(rgb(42 26 12/.14),rgb(251 243 232/.15));--accent:light-dark(#9a4416,#ffb07a);--primary:#9a4416;--bg:linear-gradient(155deg,light-dark(#f7ecdc,#1b1207),light-dark(#edf0d6,#11150a));--c1:light-dark(#b4501c,#ff9d66);--c2:light-dark(#5f7414,#c3d868);--c3:light-dark(#1c6f8c,#77cdea);--c4:light-dark(#8a3d8f,#e5a1ea);--c5:light-dark(#8a6a00,#f0cf5a);--c6:light-dark(#2c7a4c,#84dba6)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 86%,transparent)}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+  .top>div:first-child{flex:1 1 420px;min-width:0}
+  .top p.muted{font-size:16.5px;max-width:58ch}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-content:start}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel h2{font-size:18px;letter-spacing:-.01em}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;min-width:0}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .fact{position:relative;border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;align-content:start;--glass-tint:var(--panel);--glass-blur:12;transition:box-shadow .25s}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .fact>span{font-size:13.5px}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  /* the pointer highlight sits on an overlay, so the glass tint stays */
+  .fact::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .fact:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:10px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  details .tablewrap{margin-top:10px}
+  .plot{position:relative;min-width:0;border-radius:12px;touch-action:pan-y}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot:focus-visible{outline-offset:6px}
+  .plot text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.title{font-weight:600}
+  .plot text.strong{fill:var(--ink);font-weight:650}
+  .plot .grid{stroke:var(--rule);stroke-width:1;fill:none}
+  .plot .zero{stroke:light-dark(rgb(20 20 30/.5),rgb(245 245 255/.5));stroke-width:1;fill:none}
+  .readout{font-size:14px;min-height:3em}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:14px}
+  .legend li{display:inline-flex;align-items:center;gap:7px}
+  .legend svg{width:26px;height:14px;flex:none}
+  .sw{--switch-on:var(--primary);display:inline-flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+  @media (max-width:680px){.facts{grid-template-columns:minmax(0,1fr);gap:14px}.btn{padding:0 18px}.readout{min-height:4.5em}}
+  @media (prefers-reduced-motion:reduce){.btn,.fact,.fact::after,tbody tr,summary{transition:none}}
+  .scene .m1{fill:light-dark(#f6c9a4,#6e2f0c)}.scene .m2{fill:light-dark(#dbe3a0,#3b4a0c)}.scene .m3{fill:light-dark(#f4dfae,#5a430a)}
+  .scene .s1{fill:light-dark(#f8d7bb,#5a2a0e)}.scene .s2{fill:light-dark(#e6ebbd,#343f10)}.scene .s3{fill:light-dark(#f8e8c4,#4a3a0e)}
+  .scene .ed{stroke:light-dark(rgb(255 255 255/.95),rgb(255 225 190/.2));stroke-width:2}
+  .scene .ln{fill:none;stroke:light-dark(rgb(42 26 12/.2),rgb(251 243 232/.18));stroke-width:1.5;stroke-dasharray:2 10;stroke-linecap:round}
+  .crumbs ol{display:flex;flex-wrap:wrap;align-items:center;gap:6px;list-style:none;margin:0;padding:0;font-weight:600}
+  .crumbs li{display:inline-flex;align-items:center;gap:6px}
+  .crumbs li+li::before{content:"";width:7px;height:7px;border-right:2px solid var(--soft);border-top:2px solid var(--soft);rotate:45deg;margin-right:6px}
+  .crumbs button,.open{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:5px 8px;margin:-5px -8px;border-radius:8px;text-decoration:underline;text-underline-offset:3px;transition:background-color .2s}
+  .crumbs li+li button,.crumbs li+li span{margin-left:0}
+  .crumbs button:hover,.open:hover{background-color:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .crumbs [aria-current]{padding:5px 0}
+  .plot svg{height:430px}
+  .tile{cursor:pointer}
+  .tile:focus-visible{outline:none}
+  .tile.in{animation:tin .4s both}
+  .tile rect{fill-opacity:.3;stroke-width:1.5;transition:fill-opacity .2s}
+  .tile:hover rect,.tile.sel rect{fill-opacity:.48}
+  .tile:focus-visible rect,.tile.sel rect{stroke:var(--ink);stroke-width:3}
+  .plot .tile text{fill:var(--ink);font-size:13px;pointer-events:none}
+  .plot .tile text.nm{font-weight:700;font-size:14px}
+  .plot .tile text.sm{fill:var(--soft)}
+  @keyframes tin{from{opacity:0}}
+  td .swatch,th .swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+  tbody th{white-space:normal;min-width:118px}
+  @media (max-width:640px){.plot svg{height:400px}th,td{padding:10px 6px}}
+  @media (prefers-reduced-motion:reduce){.tile.in{animation:none}.tile rect,.crumbs button,.open{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1250" cy="280" rx="460" ry="320"/><ellipse class="m2" cx="380" cy="800" rx="520" ry="280"/><ellipse class="m3" cx="300" cy="140" rx="340" ry="220"/></g><rect class="s1 ed" x="980" y="60" width="330" height="250" rx="26"/><rect class="s2 ed" x="1330" y="60" width="210" height="120" rx="26"/><rect class="s3 ed" x="1330" y="200" width="210" height="110" rx="26"/><rect class="s3 ed" x="980" y="330" width="160" height="190" rx="26"/><rect class="s2 ed" x="1160" y="330" width="380" height="190" rx="26"/><rect class="s2 ed" x="60" y="640" width="250" height="300" rx="26"/><rect class="s1 ed" x="330" y="640" width="190" height="140" rx="26"/><rect class="s3 ed" x="330" y="800" width="190" height="140" rx="26"/><rect class="s1 ed" x="540" y="740" width="300" height="200" rx="26"/><rect class="s2 ed" x="540" y="640" width="140" height="80" rx="26"/><rect class="s3 ed" x="700" y="640" width="140" height="80" rx="26"/><rect class="s3 ed" x="70" y="90" width="120" height="120" rx="26"/><rect class="s1 ed" x="210" y="90" width="70" height="120" rx="26"/><path class="ln" d="M940 20h640v540H940zM20 600h860v380H20z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Tidewater Co-op · FY2027 plan</p>
+      <h1>Where next year's budget goes</h1>
+      <p class="muted">Six departments, twenty-two lines. Each tile is sized by its share of the plan; open a department to see what is inside it.</p>
+    </div>
+    <div class="acts">
+      <a class="btn" data-glass data-glass-press href="#data">See the table</a>
+      <button class="btn primary" data-glass data-glass-press type="button" data-toast="Downloads budget-fy2027.csv" data-toast-description="22 rows: department, line and planned amount.">Export CSV</button>
+    </div>
+  </header>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="chart-title">
+    <div class="bar">
+      <h2 id="chart-title">Planned spend by department</h2>
+      <nav class="crumbs" aria-label="Breadcrumb"><ol id="crumbs"></ol></nav>
+    </div>
+    <div class="plot" id="plot">
+      <svg id="chart" role="group" aria-label="Treemap of the budget. Tab to a tile and press Enter to open it; Escape goes back."></svg>
+    </div>
+    <p class="readout muted" id="readout" aria-live="polite">Press a department to open it. Tab reaches every tile; Enter opens one and Escape steps back.</p>
+    <div class="tablewrap" id="data" tabindex="0" role="region" aria-label="Budget at this level, data table">
+      <table>
+        <caption class="sr" id="cap">Budget by department</caption>
+        <thead><tr><th scope="col" id="col">Department</th><th scope="col">Planned</th><th scope="col">Share</th><th scope="col">vs FY2026</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="src muted">Source: Tidewater Co-op finance, plan approved 24 November 2026, US dollars. Change is against the FY2026 budget. Sample data.</p>
+  </section>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Total plan</span><b id="f-total"></b><span class="muted">across six departments</span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Largest department</span><b id="f-top"></b><span class="muted" id="f-topsub"></span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Largest single line</span><b id="f-line"></b><span class="muted" id="f-linesub"></span></div>
+  </div>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const say = (text) => { byId('readout').textContent = text }
+  // 금액은 천 달러 단위, [이름, 금액, 전년 대비 %]
+  const DEPTS = [
+    { name: 'Engineering', color: 'var(--c1)', lines: [['Product squads', 1980, 9], ['Platform', 1640, 14], ['Data', 720, 22], ['QA and tooling', 480, -4]] },
+    { name: 'Sales', color: 'var(--c2)', lines: [['Field sales', 1420, 6], ['Inside sales', 860, 11], ['Partnerships', 520, 18], ['Sales operations', 350, 0]] },
+    { name: 'Marketing', color: 'var(--c3)', lines: [['Paid media', 880, -8], ['Events', 540, 12], ['Content', 460, 5], ['Brand', 360, -2]] },
+    { name: 'Operations', color: 'var(--c4)', lines: [['Facilities', 720, 3], ['IT', 560, 7], ['Procurement', 280, 0], ['Travel', 200, -15]] },
+    { name: 'Customer care', color: 'var(--c5)', lines: [['Support desk', 760, 10], ['Customer success', 420, 16], ['Training', 200, 4]] },
+    { name: 'People', color: 'var(--c6)', lines: [['Recruiting', 430, -12], ['Learning', 260, 8], ['Benefits admin', 250, 2]] },
+  ]
+  for (const d of DEPTS) {
+    d.v = d.lines.reduce((s, l) => s + l[1], 0)
+    const before = d.lines.reduce((s, l) => s + l[1] / (1 + l[2] / 100), 0)
+    d.delta = Math.round((d.v / before - 1) * 100)
+  }
+  const TOTAL = DEPTS.reduce((s, d) => s + d.v, 0)
+  const usd = (k) => k >= 1000 ? '$' + (k / 1000).toFixed(2) + 'M' : '$' + k + 'k'
+  const pct = (v, of) => (v / of * 100).toFixed(1) + '%'
+  const delta = (n) => (n > 0 ? 'up ' + n + '%' : n < 0 ? 'down ' + -n + '%' : 'flat')
+  const svg = byId('chart'), plot = byId('plot')
+  let open = null, sel = null
+  // 정사각형에 가깝게 나누는 트리맵
+  function squarify(items, x, y, w, h) {
+    const sum = items.reduce((s, i) => s + i.v, 0), out = []
+    let rest = items.map((i) => ({ i, a: i.v / sum * w * h }))
+    while (rest.length) {
+      const side = Math.min(w, h)
+      const worst = (r) => { const s = r.reduce((t, q) => t + q.a, 0); return Math.max(side * side * r[0].a / (s * s), s * s / (side * side * r[r.length - 1].a)) }
+      let k = 1
+      while (k < rest.length && worst(rest.slice(0, k + 1)) <= worst(rest.slice(0, k))) k++
+      const row = rest.slice(0, k), thick = row.reduce((t, q) => t + q.a, 0) / side
+      let off = 0
+      for (const q of row) {
+        const len = q.a / thick
+        out.push(w >= h ? { i: q.i, x, y: y + off, w: thick, h: len } : { i: q.i, x: x + off, y, w: len, h: thick })
+        off += len
+      }
+      if (w >= h) { x += thick; w -= thick } else { y += thick; h -= thick }
+      rest = rest.slice(k)
+    }
+    return out
+  }
+  const items = () => open
+    ? open.lines.map((l, n) => ({ name: l[0], v: l[1], delta: l[2], color: open.color, shade: .42 - n * .07 })).sort((p, q) => q.v - p.v)
+    : DEPTS.map((d) => ({ name: d.name, v: d.v, delta: d.delta, color: d.color, dept: d })).sort((p, q) => q.v - p.v)
+  const describe = (it) => it.name + ': ' + usd(it.v) + ', ' + (open ? pct(it.v, open.v) + ' of ' + open.name + ' and ' + pct(it.v, TOTAL) + ' of the whole plan' : pct(it.v, TOTAL) + ' of the ' + usd(TOTAL) + ' plan') + ', ' + delta(it.delta) + ' on FY2026.'
+  function go(dept, focusName) {
+    open = dept
+    sel = null
+    render()
+    say(dept ? dept.name + ' opened: ' + dept.lines.length + ' lines, ' + usd(dept.v) + ' in all.' : 'Showing all six departments, ' + usd(TOTAL) + ' in all.')
+    if (focusName !== undefined) (svg.querySelector('[data-name="' + focusName + '"]') || svg.querySelector('.tile'))?.focus()
+  }
+  function act(it) {
+    if (it.dept) return go(it.dept, '')
+    sel = sel === it.name ? null : it.name
+    for (const t of svg.querySelectorAll('.tile')) { t.classList.toggle('sel', t.dataset.name === sel); t.setAttribute('aria-pressed', String(t.dataset.name === sel)) }
+    say(sel ? describe(it) : it.name + ' released. ' + open.name + ' holds ' + open.lines.length + ' lines.')
+  }
+  function draw(fresh) {
+    const W = Math.max(260, plot.clientWidth), H = svg.clientHeight || 430, list = items()
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.replaceChildren(...squarify(list, 0, 0, W, H).map((r) => {
+      const it = r.i, g = el('g', { class: 'tile' + (fresh === true ? ' in' : '') + (sel === it.name ? ' sel' : ''), tabindex: 0, role: 'button', 'data-name': it.name, 'aria-label': describe(it) + (it.dept ? ' Press Enter to open.' : '') })
+      if (!it.dept) g.setAttribute('aria-pressed', String(sel === it.name))
+      const box = el('rect', { x: r.x + 2, y: r.y + 2, width: Math.max(1, r.w - 4), height: Math.max(1, r.h - 4), rx: 10 })
+      box.style.fill = box.style.stroke = it.color
+      if (it.shade) box.style.fillOpacity = it.shade
+      g.append(box)
+      // 들어갈 자리가 있을 때만 글자를 쓴다. 나머지는 표에 있다
+      const room = r.w - 24, fits = (s, px) => s.length * px < room
+      if (r.h > 34 && fits(it.name, 8.2)) g.append(el('text', { class: 'nm', x: r.x + 13, y: r.y + 26 }, it.name))
+      if (r.h > 56 && fits(usd(it.v), 7.6)) g.append(el('text', { x: r.x + 13, y: r.y + 46 }, usd(it.v)))
+      if (r.h > 78 && fits('00.0% share', 7)) g.append(el('text', { class: 'sm', x: r.x + 13, y: r.y + 65 }, pct(it.v, open ? open.v : TOTAL) + (open ? ' of dept' : ' share')))
+      g.addEventListener('click', () => act(it))
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); act(it) }
+        else if (e.key === 'Escape' && open) go(null, open.name)
+      })
+      g.addEventListener('mouseenter', () => say(describe(it) + (it.dept ? ' Click to open.' : '')))
+      g.addEventListener('focus', () => say(describe(it) + (it.dept ? ' Press Enter to open.' : '')))
+      return g
+    }))
+  }
+  function render() {
+    const root = tag('button', '', 'All departments')
+    root.type = 'button'
+    root.addEventListener('click', () => go(null, open ? open.name : undefined))
+    const first = tag('li')
+    first.append(root)
+    const crumbs = [first]
+    if (open) {
+      const here = tag('li'), name = tag('span', '', open.name)
+      name.setAttribute('aria-current', 'page')
+      here.append(name)
+      crumbs.push(here)
+    }
+    byId('crumbs').replaceChildren(...crumbs)
+    byId('chart-title').textContent = open ? open.name + ', line by line' : 'Planned spend by department'
+    byId('col').textContent = open ? 'Line' : 'Department'
+    byId('cap').textContent = open ? 'Budget lines in ' + open.name : 'Budget by department'
+    byId('rows').replaceChildren(...items().map((it) => {
+      const row = tag('tr'), head = tag('th'), sw = tag('span', 'swatch')
+      head.scope = 'row'
+      sw.style.background = it.color
+      if (it.dept) {
+        const b = tag('button', 'open', it.name)
+        b.type = 'button'
+        b.setAttribute('aria-label', 'Open ' + it.name)
+        b.addEventListener('click', () => go(it.dept))
+        head.append(sw, b)
+      } else head.append(sw, it.name)
+      row.append(head, tag('td', '', usd(it.v)), tag('td', '', pct(it.v, open ? open.v : TOTAL)), tag('td', '', (it.delta > 0 ? '+' : it.delta < 0 ? '−' : '') + Math.abs(it.delta) + '%'))
+      return row
+    }))
+    draw(true)
+  }
+  const biggest = [...DEPTS].sort((p, q) => q.v - p.v)[0]
+  const line = DEPTS.flatMap((d) => d.lines.map((l) => ({ d, l }))).sort((p, q) => q.l[1] - p.l[1])[0]
+  fig('f-total', usd(TOTAL))
+  fig('f-top', pct(biggest.v, TOTAL))
+  byId('f-topsub').textContent = biggest.name + ', ' + usd(biggest.v)
+  fig('f-line', usd(line.l[1]))
+  byId('f-linesub').textContent = line.l[0] + ', in ' + line.d.name
+  new ResizeObserver(() => draw()).observe(plot)
+  render()
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 import { LOCAL_SCRIPT, loadTemplates, prompt, ROOT, SITE, standalone } from './templates.mjs'
+import { iconCatalog } from './icons.mjs'
 import { staleThumbs, THUMBS } from './thumbs.mjs'
 
 const out = ROOT + '_site/'
@@ -12,9 +13,24 @@ if (stale.length) throw new Error(`thumbnails out of date for ${stale.map((t) =>
 const version = JSON.parse(readFileSync(ROOT + 'package.json', 'utf8')).version
 
 rmSync(out, { recursive: true, force: true })
-for (const dir of ['', 'templates', 'api/v1/t']) mkdirSync(out + dir, { recursive: true })
+for (const dir of ['', 'templates', 'icons', 'api/v1/t', 'api/v1/icons']) mkdirSync(out + dir, { recursive: true })
 writeFileSync(out + '.nojekyll', '')
 cpSync(ROOT + 'dist/tobiglass.global.js', out + 'tobiglass.global.js')
+cpSync(ROOT + 'dist/tobiglass-icons.global.js', out + 'tobiglass-icons.global.js')
+
+// 아이콘: 페이지, 검색용 목록, 아이콘마다 SVG 파일 (에이전트가 이름으로 바로 가져가게)
+const icons = iconCatalog()
+writeFileSync(out + 'icons/index.html', readFileSync(ROOT + 'site/icons.html', 'utf8'))
+writeFileSync(
+  out + 'api/v1/icons.json',
+  JSON.stringify({ lucide: icons.version, count: icons.icons.length, aliases: icons.aliases, icons: icons.icons.map(({ name, id, tags }) => ({ name, id, tags })) }),
+)
+for (const icon of icons.icons) {
+  writeFileSync(
+    out + `api/v1/icons/${icon.name}.svg`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">${icon.body}</svg>\n`,
+  )
+}
 cpSync(THUMBS, out + 'thumbs', { recursive: true, filter: (src) => !src.endsWith('manifest.json') })
 
 const demo = readFileSync(ROOT + 'demo/index.html', 'utf8')
@@ -52,8 +68,11 @@ Load: <script src="${SITE}/tobiglass.global.js"></script> (global TobiGlass), or
 
 ## Use
 - Any element: add data-glass (and data-glass-press for a gel press). Options are CSS custom properties: --glass-bevel, --glass-depth, --glass-ior, --glass-profile (convex|circle|lip), --glass-dispersion, --glass-blur, --glass-saturate, --glass-brightness, --glass-specular, --glass-light, --glass-tint, --glass-shadow.
+- Tailwind: @import "tobiglass/tailwind.css" (v4) or plugins: [tobiglass from 'tobiglass/tailwind'] (v3), then class="tobi-glass glass-depth-32 glass-tint-white/10" and tobi-press. Base styles are in @layer base, so bg-*/shadow-* utilities win. Do not use backdrop-* utilities on glass.
+- Cost: at most 1.5 viewports of glass area filter at once (setGlassBudget(viewports)); keep glass surfaces to a few dozen per screen.
 - Motion: data-reveal (up|down|left|right|scale|fade, data-reveal-delay ms), data-reveal-stagger="ms" on a parent, data-tilt="degrees", data-count on an element whose text holds a number, data-toast="text" for a toast on click. Reduced motion is respected automatically.
 - Script: TobiGlass.attachGlass(el, options), .attachPress(el), .glassOf(el)?.refresh() after changing a --glass-* property, .toast(title, options).
+- Icons: every Lucide icon (${icons.icons.length}) in the tobiglass style. import { ArrowRight, iconSvg, registerIcons } from 'tobiglass/icons' (tree-shaken), or <script src="${SITE}/tobiglass-icons.global.js"></script> then <tobi-icon name="arrow-right" variant="duo" size="20" label="…" tile>. List: ${SITE}/api/v1/icons.json, one file each: ${SITE}/api/v1/icons/<name>.svg. Browse: ${SITE}/icons/
 - Elements: <tobi-switch>, <tobi-slider>, <tobi-segmented>, <tobi-checkbox>, <tobi-dialog>, <tobi-toaster>. Form-associated, keyboard and screen reader behaviour built in.
 - Rules: keep glass elements as siblings (glass inside glass only bends its parent's contents); do not re-implement the glass; keep native elements native.
 
@@ -66,4 +85,4 @@ ${templates.map((t) => `- [${t.title}](${SITE}/api/v1/t/${t.id}.html): ${t.summa
 - [Gallery](${SITE}/templates/)
 `,
 )
-console.log(`site: ${templates.length} templates → _site/`)
+console.log(`site: ${templates.length} templates, ${icons.icons.length} icons → _site/`)

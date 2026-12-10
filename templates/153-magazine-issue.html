@@ -1,0 +1,250 @@
+<!-- @meta {"id": "153", "slug": "magazine-issue", "title": "Magazine issue", "category": "Content", "summary": "An issue landing page: a cover story, a numbered contents list that scrolls to story teasers you can save, and an editor's letter.", "tags": ["magazine", "issue", "contents", "editorial", "cover-story", "teasers"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Magazine issue</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#141a33,#f3efe6);--soft:light-dark(rgb(20 26 51/.7),rgb(243 239 230/.74));--tint:light-dark(rgb(255 252 244/.5),rgb(18 24 52/.46));--line:light-dark(rgb(255 255 255/.7),rgb(214 222 255/.16));--accent:light-dark(#c2331a,#ff8a6b);--fill:light-dark(#c9381d,#c9401f);--hair:light-dark(rgb(20 26 51/.14),rgb(243 239 230/.15));--paper:light-dark(rgb(255 253 247/.93),rgb(15 19 40/.9));--bg:linear-gradient(165deg,light-dark(#f7f1e3,#0b0f24),light-dark(#e7ecf4,#070916))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc3ad,#7a2413)}.scene .m2{fill:light-dark(#bcd0f7,#1b2f7c)}.scene .m3{fill:light-dark(#fbe6a6,#4b3a10)}
+  .scene .col{stroke:light-dark(rgb(20 26 51/.1),rgb(214 222 255/.08));stroke-width:1.5}
+  .scene .crop{fill:none;stroke:light-dark(rgb(20 26 51/.5),rgb(243 239 230/.45));stroke-width:2}
+  .scene .moon{fill:light-dark(#fff8e4,#20295c);stroke:light-dark(rgb(20 26 51/.3),rgb(214 222 255/.3));stroke-width:2}
+  .scene .half{fill:light-dark(rgb(194 51 26/.5),rgb(255 138 107/.42))}
+  .scene .band{fill:light-dark(#1d2a63,#2a3a8c)}.scene .band2{fill:light-dark(#d9482b,#a8361c)}
+  .scene .c1{fill:light-dark(#2bb3c9,#157b8d)}.scene .c2{fill:light-dark(#e04f8e,#96285a)}.scene .c3{fill:light-dark(#f5c634,#a37d0c)}.scene .c4{fill:light-dark(#1d2a63,#c9d2ff)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button,input{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .serif{font-family:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .wrap{width:min(1080px,calc(100% - 28px));margin:0 auto}
+  .top{position:sticky;top:12px;z-index:5;margin-top:12px;min-height:56px;border-radius:999px;padding:8px 8px 8px 22px;display:flex;align-items:center;gap:20px;--glass-blur:10}
+  .brand{font:700 19px/1 ui-serif,Georgia,serif;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap}
+  .issue-no{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-right:auto;white-space:nowrap}
+  .top a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s}
+  .top a.link:hover{opacity:1}
+  .top .btn{height:40px;padding:0 16px;font-size:14px;white-space:nowrap}
+  .saved{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .cover{margin-top:26px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:22px;align-items:stretch}
+  .plate{border-radius:30px;overflow:hidden;position:relative;min-height:340px;background:#141a33;box-shadow:0 30px 70px -40px rgb(0 0 0/.6)}
+  .plate svg{position:absolute;inset:0;width:100%;height:100%}
+  .plate .tag{position:absolute;left:16px;top:16px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#fff8e4;background:rgb(20 26 51/.6);padding:6px 12px;border-radius:999px}
+  .lead-card{border-radius:30px;padding:clamp(22px,3.6vw,40px);display:flex;flex-direction:column;gap:14px;position:relative}
+  .lead-card::after,.stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  h1{font:700 clamp(34px,5.2vw,62px)/1 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.03em;text-wrap:balance}
+  .dek{font-size:clamp(16px,1.7vw,19px);line-height:1.5;text-wrap:pretty}
+  .by{font-size:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+  .stats{margin-top:22px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .stat{border-radius:22px;padding:16px 20px;position:relative}
+  .stat strong{display:block;font:700 30px/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em}
+  .stat span{font-size:13.5px}
+  section{scroll-margin-top:88px}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:8px 20px;flex-wrap:wrap;margin:72px 0 18px}
+  h2{font:700 clamp(26px,3.6vw,38px)/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em}
+  .toc{border-radius:28px;padding:10px;list-style:none;margin:0;display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;counter-reset:n}
+  .toc a{counter-increment:n;display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:baseline;padding:12px 14px;border-radius:18px;color:var(--ink);text-decoration:none;transition:background-color .2s}
+  .toc a::before{content:counter(n,decimal-leading-zero);font:700 15px/1 ui-serif,Georgia,serif;color:var(--accent);font-variant-numeric:tabular-nums}
+  .toc a:hover{background:light-dark(rgb(20 26 51/.07),rgb(243 239 230/.09))}
+  .toc b{font:700 17px/1.25 ui-serif,Georgia,serif;display:block}
+  .toc small{font-size:13px;color:var(--soft)}
+  .toc .pg{font-size:13px;font-variant-numeric:tabular-nums;color:var(--soft);white-space:nowrap}
+  .stories{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .story{border-radius:26px;padding:18px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;scroll-margin-top:88px;transition:box-shadow .3s}
+  .story.hit{--glass-shadow:inset 0 0 0 2px var(--accent),0 18px 50px -18px rgb(0 0 0/.35)}
+  .story svg.thumb{width:104px;height:132px;border-radius:14px;display:block}
+  .story h3{font:700 20px/1.2 ui-serif,Georgia,serif;letter-spacing:-.01em;margin:5px 0 6px;text-wrap:balance}
+  .story p{font-size:14.5px}
+  .story .meta{font-size:13px;margin-top:8px}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .mini{appearance:none;cursor:pointer;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--hair);background:none;color:var(--ink);font:600 13.5px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:inline-flex;align-items:center;gap:6px;text-decoration:none;transition:background-color .2s,color .2s,border-color .2s}
+  .mini:hover{background:light-dark(rgb(20 26 51/.07),rgb(243 239 230/.1))}
+  .mini[aria-pressed=true]{background:var(--ink);color:light-dark(#fff,#0b0f24);border-color:transparent}
+  .mini svg{width:12px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+  .mini[aria-pressed=true] svg{fill:currentColor}
+  .letter{border-radius:30px;padding:clamp(24px,5vw,56px);background:var(--paper);box-shadow:inset 0 1px 0 light-dark(rgb(255 255 255/.9),rgb(214 222 255/.08)),0 30px 70px -40px rgb(0 0 0/.5);display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:clamp(20px,4vw,48px)}
+  .letter aside{font-size:14px;display:grid;gap:10px;align-content:start}
+  .letter aside h2{font-size:clamp(26px,3.2vw,34px)}
+  .prose{font:clamp(17px,1.8vw,19px)/1.7 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;display:grid;gap:1.05em}
+  .prose p{max-width:62ch;text-wrap:pretty}
+  .drop::first-letter{float:left;font-size:3.5em;line-height:.82;font-weight:700;padding:.08em .1em 0 0;color:var(--accent)}
+  .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s ease}
+  .more.open{grid-template-rows:1fr}
+  .more>div{overflow:hidden;min-height:0;display:grid;gap:1.05em}
+  .sign{width:150px;height:48px;color:var(--accent);display:block}
+  .sub{margin:72px 0 90px;border-radius:30px;padding:clamp(22px,4vw,36px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 30px;align-items:center}
+  .sub form{display:flex;gap:10px;flex-wrap:wrap}
+  .sub input{flex:1 1 180px;min-width:0;height:46px;border-radius:999px;border:1px solid var(--hair);background:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.3));color:var(--ink);padding:0 18px;font-size:15px}
+  .sub input[aria-invalid=true]{border-color:var(--accent)}
+  .msg{flex-basis:100%;font-size:13.5px;min-height:20px;font-weight:600}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  @media (max-width:820px){.top a.link,.issue-no{display:none}.brand{margin-right:auto}.cover,.stories,.toc,.letter,.sub{grid-template-columns:minmax(0,1fr)}.plate{min-height:260px}}
+  @media (max-width:460px){.stats{grid-template-columns:1fr}.stat{display:flex;align-items:baseline;gap:10px}.story{grid-template-columns:76px minmax(0,1fr)}.story svg.thumb{width:76px;height:98px}.toc a{grid-template-columns:30px minmax(0,1fr)}.toc .pg{display:none}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.more,.story,.mini,.toc a,.top a.link{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-half" width="22" height="22" patternUnits="userSpaceOnUse" patternTransform="rotate(30)"><circle class="half" cx="11" cy="11" r="5"/></pattern><clipPath id="scene-clip"><circle cx="1290" cy="300" r="250"/></clipPath></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="220" rx="400" ry="300"/><ellipse class="m2" cx="1340" cy="420" rx="420" ry="340"/><ellipse class="m3" cx="760" cy="960" rx="560" ry="190"/></g><path class="col" d="M200 0v1000M400 0v1000M600 0v1000M800 0v1000M1000 0v1000M1200 0v1000M1400 0v1000"/><circle class="moon" cx="1290" cy="300" r="250"/><rect x="1040" y="300" width="500" height="260" fill="url(#scene-half)" clip-path="url(#scene-clip)"/><path class="band" d="M-40 760 420 300l70 70L30 830z"/><path class="band2" d="M-40 900 470 390l40 40L0 940z"/><path class="crop" d="M60 90h70M95 55v70M1470 90h70M1505 55v70M60 910h70M95 875v70M1470 910h70M1505 875v70"/><circle class="crop" cx="800" cy="930" r="22"/><path class="crop" d="M764 930h72M800 894v72"/><rect class="c1" x="1000" y="900" width="56" height="56"/><rect class="c2" x="1062" y="900" width="56" height="56"/><rect class="c3" x="1124" y="900" width="56" height="56"/><rect class="c4" x="1186" y="900" width="56" height="56"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+<header class="top glass" data-glass>
+  <a class="brand" href="#top">Tidewater</a>
+  <span class="issue-no muted">Issue 28 · Winter</span>
+  <a class="link" href="#contents">Contents</a>
+  <a class="link" href="#stories">Stories</a>
+  <a class="link" href="#letter">Editor's letter</a>
+  <span class="saved" id="saved" role="status">0 saved</span>
+  <a class="btn primary" data-glass data-glass-press href="#subscribe">Subscribe</a>
+</header>
+<main>
+  <section class="cover" aria-labelledby="cover-h">
+    <div class="plate" data-reveal="scale">
+      <svg viewBox="0 0 600 440" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Cover illustration: a bakery window glowing on a dark street under a large moon."><rect width="600" height="440" fill="#141a33"/><circle cx="455" cy="96" r="58" fill="#fff3cf"/><circle cx="480" cy="80" r="50" fill="#141a33"/><g fill="#fff3cf"><circle cx="80" cy="60" r="2"/><circle cx="190" cy="110" r="1.5"/><circle cx="300" cy="46" r="2"/><circle cx="560" cy="200" r="1.5"/><circle cx="130" cy="170" r="1.5"/></g><path d="M0 230h150v-70h90v70h60V130h130v100h170v210H0z" fill="#232c5c"/><g fill="#141a33"><rect x="168" y="180" width="18" height="24"/><rect x="204" y="180" width="18" height="24"/><rect x="330" y="160" width="20" height="28"/><rect x="380" y="160" width="20" height="28"/></g><rect x="60" y="270" width="250" height="120" rx="6" fill="#ffb347"/><path d="M60 270h250v20H60z" fill="#d9482b"/><path d="M185 290v100M60 340h250" stroke="#141a33" stroke-width="5"/><path d="M40 390 60 300v90zM330 390l-20-90v90z" fill="#ffb347" opacity=".25"/><path d="M20 440 60 390h250l70 50z" fill="#ffb347" opacity=".3"/><g fill="#8a4a1c"><ellipse cx="105" cy="322" rx="24" ry="10"/><ellipse cx="250" cy="322" rx="24" ry="10"/><ellipse cx="120" cy="372" rx="28" ry="11"/><ellipse cx="245" cy="372" rx="28" ry="11"/></g><rect x="360" y="290" width="70" height="150" fill="#1a2148"/><circle cx="418" cy="366" r="4" fill="#ffb347"/><path d="M0 438h600" stroke="#3a4688" stroke-width="4"/><path d="M500 440V300" stroke="#3a4688" stroke-width="6"/><circle cx="500" cy="292" r="14" fill="#fff3cf"/></svg>
+      <span class="tag">Cover story</span>
+    </div>
+    <div class="lead-card glass" data-glass data-tilt="4" data-reveal data-reveal-delay="90">
+      <p class="kicker">The night shift</p>
+      <h1 id="cover-h">Who keeps a town running after the last bus</h1>
+      <p class="dek muted">Bakers, lock keepers, a radio host with eleven listeners. We spent a winter awake with the people who hand the morning over finished.</p>
+      <p class="by"><b>Words by Odile Marchetti</b> <span class="muted">· Drawings by Ravi Stenholm · 28 minute read</span></p>
+      <div class="row">
+        <a class="btn primary" data-glass data-glass-press href="#s1">Go to the story</a>
+        <a class="btn" data-glass data-glass-press href="#contents">In this issue</a>
+      </div>
+    </div>
+  </section>
+  <div class="stats" data-reveal-stagger="80">
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>148</strong><span class="muted">pages, no adverts</span></div>
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>6</strong><span class="muted">long stories</span></div>
+    <div class="stat glass" data-glass><strong data-count>31</strong><span class="muted">writers and artists</span></div>
+  </div>
+
+  <section id="contents" aria-labelledby="contents-h">
+    <div class="head" data-reveal><h2 id="contents-h">In this issue</h2><p class="muted">Pick a title to jump to its teaser.</p></div>
+    <ol class="toc glass" data-glass data-reveal>
+      <li><a href="#s1"><span><b>Who keeps a town running after the last bus</b><small>Odile Marchetti</small></span><span class="pg">p. 12</span></a></li>
+      <li><a href="#s2"><span><b>The lock keeper's almanac</b><small>Bram Okonkwo-Hale</small></span><span class="pg">p. 40</span></a></li>
+      <li><a href="#s3"><span><b>Eleven listeners</b><small>Sunniva Aldaine</small></span><span class="pg">p. 58</span></a></li>
+      <li><a href="#s4"><span><b>A field guide to streetlight colour</b><small>Teodor Ruscu</small></span><span class="pg">p. 76</span></a></li>
+      <li><a href="#s5"><span><b>What the night ferry carries</b><small>Maren Ifeoluwa</small></span><span class="pg">p. 94</span></a></li>
+      <li><a href="#s6"><span><b>Sleep, a short correction</b><small>Dr Callum Vreeland</small></span><span class="pg">p. 120</span></a></li>
+    </ol>
+  </section>
+
+  <section id="stories" aria-labelledby="stories-h">
+    <div class="head" data-reveal><h2 id="stories-h">The stories</h2><p class="muted">Save the ones you want on your reading list.</p></div>
+    <div class="stories" data-reveal-stagger="70">
+      <article class="story glass" data-glass id="s1">
+        <svg class="thumb" viewBox="0 0 104 132" aria-hidden="true"><rect width="104" height="132" fill="#141a33"/><circle cx="74" cy="30" r="14" fill="#fff3cf"/><rect x="14" y="62" width="76" height="50" rx="3" fill="#ffb347"/><path d="M52 62v50M14 86h76" stroke="#141a33" stroke-width="3"/><rect x="14" y="62" width="76" height="8" fill="#d9482b"/></svg>
+        <div><p class="kicker">Cover story</p><h3>Who keeps a town running after the last bus</h3><p class="muted">One winter, six workplaces, and the quiet handover at five in the morning.</p><p class="meta muted">Odile Marchetti · 28 min</p>
+          <div class="acts"><a class="mini" href="#read-1" data-toast="Opens “Who keeps a town running after the last bus”" data-toast-description="Subscribers read the full story.">Read</a><button class="mini save" type="button" aria-pressed="false"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1.5h9v11L6 9.5l-4.5 3z"/></svg><span>Save</span><span class="vh"> the cover story</span></button></div></div>
+      </article>
+      <article class="story glass" data-glass id="s2">
+        <svg class="thumb" viewBox="0 0 104 132" aria-hidden="true"><rect width="104" height="132" fill="#1f6f7a"/><path d="M0 84h104v48H0z" fill="#12454d"/><path d="M34 40h36v60H34z" fill="#f7f1e3"/><path d="M28 40l24-18 24 18z" fill="#d9482b"/><path d="M0 96c14-8 26 8 40 0s26 8 40 0 16 4 24 0" fill="none" stroke="#bfe6ec" stroke-width="3"/><rect x="46" y="56" width="12" height="16" fill="#12454d"/></svg>
+        <div><p class="kicker">Profile</p><h3>The lock keeper's almanac</h3><p class="muted">Forty years of water levels, kept in pencil, and what they say about this one.</p><p class="meta muted">Bram Okonkwo-Hale · 17 min</p>
+          <div class="acts"><a class="mini" href="#read-2" data-toast="Opens “The lock keeper's almanac”" data-toast-description="Subscribers read the full story.">Read</a><button class="mini save" type="button" aria-pressed="false"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1.5h9v11L6 9.5l-4.5 3z"/></svg><span>Save</span><span class="vh"> The lock keeper's almanac</span></button></div></div>
+      </article>
+      <article class="story glass" data-glass id="s3">
+        <svg class="thumb" viewBox="0 0 104 132" aria-hidden="true"><rect width="104" height="132" fill="#d9482b"/><rect x="22" y="58" width="60" height="46" rx="8" fill="#141a33"/><circle cx="42" cy="81" r="11" fill="#f7f1e3"/><path d="M62 72h12M62 81h12M62 90h12" stroke="#f7f1e3" stroke-width="3"/><path d="M30 58 66 22" stroke="#141a33" stroke-width="4"/><g fill="none" stroke="#fff3cf" stroke-width="3"><path d="M74 20a14 14 0 0 1 12 12M72 8a26 26 0 0 1 26 26"/></g></svg>
+        <div><p class="kicker">Reportage</p><h3>Eleven listeners</h3><p class="muted">A two-to-four radio show, the people who ring in, and why nobody wants it to grow.</p><p class="meta muted">Sunniva Aldaine · 21 min</p>
+          <div class="acts"><a class="mini" href="#read-3" data-toast="Opens “Eleven listeners”" data-toast-description="Subscribers read the full story.">Read</a><button class="mini save" type="button" aria-pressed="false"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1.5h9v11L6 9.5l-4.5 3z"/></svg><span>Save</span><span class="vh"> Eleven listeners</span></button></div></div>
+      </article>
+      <article class="story glass" data-glass id="s4">
+        <svg class="thumb" viewBox="0 0 104 132" aria-hidden="true"><rect width="104" height="132" fill="#232c5c"/><path d="M52 132V40M52 40h22" stroke="#f7f1e3" stroke-width="4" fill="none"/><path d="M74 44 40 132h72z" fill="#f5c634" opacity=".55"/><circle cx="76" cy="42" r="7" fill="#f5c634"/><path d="M20 132V70M20 70h14" stroke="#f7f1e3" stroke-width="3" fill="none"/><circle cx="35" cy="71" r="5" fill="#ff8a6b"/></svg>
+        <div><p class="kicker">Field guide</p><h3>A field guide to streetlight colour</h3><p class="muted">Sodium amber, cool white, and the one green lamp on Pell Row that no one admits to.</p><p class="meta muted">Teodor Ruscu · 9 min</p>
+          <div class="acts"><a class="mini" href="#read-4" data-toast="Opens “A field guide to streetlight colour”" data-toast-description="Subscribers read the full story.">Read</a><button class="mini save" type="button" aria-pressed="false"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1.5h9v11L6 9.5l-4.5 3z"/></svg><span>Save</span><span class="vh"> A field guide to streetlight colour</span></button></div></div>
+      </article>
+      <article class="story glass" data-glass id="s5">
+        <svg class="thumb" viewBox="0 0 104 132" aria-hidden="true"><rect width="104" height="132" fill="#f5c634"/><path d="M0 92h104v40H0z" fill="#1d2a63"/><path d="M14 92h76l-10 16H24z" fill="#f7f1e3"/><rect x="34" y="70" width="34" height="22" fill="#d9482b"/><rect x="48" y="52" width="8" height="18" fill="#141a33"/><path d="M0 116c14-6 26 6 40 0s26 6 40 0 16 3 24 0" fill="none" stroke="#bcd0f7" stroke-width="3"/></svg>
+        <div><p class="kicker">Photo story</p><h3>What the night ferry carries</h3><p class="muted">Bread, post, one cello and a goat called Minister, across nine crossings.</p><p class="meta muted">Maren Ifeoluwa · 14 min</p>
+          <div class="acts"><a class="mini" href="#read-5" data-toast="Opens “What the night ferry carries”" data-toast-description="Subscribers read the full story.">Read</a><button class="mini save" type="button" aria-pressed="false"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1.5h9v11L6 9.5l-4.5 3z"/></svg><span>Save</span><span class="vh"> What the night ferry carries</span></button></div></div>
+      </article>
+      <article class="story glass" data-glass id="s6">
+        <svg class="thumb" viewBox="0 0 104 132" aria-hidden="true"><rect width="104" height="132" fill="#f7f1e3"/><path d="M12 96h80v10H12z" fill="#1d2a63"/><path d="M18 96V74h68v22" fill="#bcd0f7"/><rect x="22" y="66" width="24" height="12" rx="6" fill="#fff"/><path d="M60 46h14l-14 16h14M80 26h10l-10 12h10" fill="none" stroke="#d9482b" stroke-width="3" stroke-linejoin="round"/></svg>
+        <div><p class="kicker">Essay</p><h3>Sleep, a short correction</h3><p class="muted">Three things shift workers are told about rest that the evidence does not support.</p><p class="meta muted">Dr Callum Vreeland · 11 min</p>
+          <div class="acts"><a class="mini" href="#read-6" data-toast="Opens “Sleep, a short correction”" data-toast-description="Subscribers read the full story.">Read</a><button class="mini save" type="button" aria-pressed="false"><svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1.5 1.5h9v11L6 9.5l-4.5 3z"/></svg><span>Save</span><span class="vh"> Sleep, a short correction</span></button></div></div>
+      </article>
+    </div>
+  </section>
+
+  <section id="letter" aria-labelledby="letter-h" style="margin-top:72px">
+    <div class="letter" data-reveal>
+      <aside>
+        <p class="kicker">Editor's letter</p>
+        <h2 id="letter-h">Leave the porch light on</h2>
+        <p class="muted">Hanneke Brouwer-Sato has edited Tidewater since issue 9. She writes this page last, usually after midnight.</p>
+      </aside>
+      <div class="prose">
+        <p class="drop">We planned this issue in June, when the evenings went on forever and the night seemed like a rumour. By the time the first drafts came in, the office lamps were on at four and the idea had stopped being a theme and become the weather.</p>
+        <p>What struck every writer we sent out was how orderly the small hours are. Nobody is improvising at three in the morning. The baker has a list. The lock keeper has a book. The radio host has a kettle and a rule about not playing the same record twice in a week.</p>
+        <div class="more" id="more"><div inert>
+          <p>We tend to describe night work as a sacrifice, and sometimes it is. But the people in these pages mostly described it as a kind of custody. Somebody has to hold the town while it is not looking, and hand it back in one piece.</p>
+          <p>So this issue has no adverts, as usual, and one request: if you are up late reading it, leave a light on for whoever is coming home after you.</p>
+          <svg class="sign" viewBox="0 0 150 48" role="img" aria-label="Signed, Hanneke"><path d="M6 34c8-20 14-26 16-14s-6 20 2 12 8-22 12-12-2 14 4 8 6-10 10-6-2 10 4 6 8-12 12-6-4 10 4 6c10-6 14-18 20-10s-6 14 6 8 20-12 44-14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        </div></div>
+        <div><button class="mini" id="more-btn" type="button" aria-expanded="false" aria-controls="more">Read the whole letter</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sub glass" data-glass data-reveal id="subscribe" aria-labelledby="sub-h">
+    <div><h2 id="sub-h">Four issues a year, by post</h2><p class="muted" style="margin-top:8px">Leave an address and we will send the first chapter of the cover story tonight.</p></div>
+    <form id="sub-form" novalidate>
+      <input id="email" type="email" aria-label="Email address" autocomplete="email" placeholder="you@example.com" aria-describedby="sub-msg">
+      <button class="btn primary" data-glass data-glass-press type="submit">Send it</button>
+      <p class="msg" id="sub-msg" role="status"></p>
+    </form>
+  </section>
+</main>
+</div>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  // 저장: 누름 상태와 위쪽 막대의 개수를 함께 바꾼다
+  const saved = document.getElementById('saved'), saves = [...document.querySelectorAll('.save')]
+  for (const button of saves) button.addEventListener('click', () => {
+    const on = button.getAttribute('aria-pressed') !== 'true'
+    button.setAttribute('aria-pressed', on)
+    button.querySelector('span').textContent = on ? 'Saved' : 'Save'
+    saved.textContent = saves.filter((b) => b.getAttribute('aria-pressed') === 'true').length + ' saved'
+  })
+  // 차례에서 고른 글을 잠깐 강조한다
+  for (const link of document.querySelectorAll('.toc a, .row a[href="#s1"]')) link.addEventListener('click', () => {
+    const story = document.getElementById(link.hash.slice(1))
+    story.classList.add('hit')
+    setTimeout(() => story.classList.remove('hit'), 1600)
+  })
+  // 편집자 글 펼치기
+  const more = document.getElementById('more'), moreBtn = document.getElementById('more-btn')
+  moreBtn.addEventListener('click', () => {
+    const open = more.classList.toggle('open')
+    more.firstElementChild.inert = !open
+    moreBtn.setAttribute('aria-expanded', open)
+    moreBtn.textContent = open ? 'Show less' : 'Read the whole letter'
+  })
+  // 구독: 아무 데도 보내지 않고 결과만 보여 준다
+  const form = document.getElementById('sub-form'), email = document.getElementById('email'), msg = document.getElementById('sub-msg')
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const ok = /^\S+@\S+\.\S+$/.test(email.value.trim())
+    email.setAttribute('aria-invalid', !ok)
+    msg.textContent = ok ? 'Sent. The first chapter is on its way to ' + email.value.trim() + '.' : 'Enter an email address, like you@example.com.'
+    if (ok) { TobiGlass.toast('You are on the list', { type: 'success', description: 'Issue 28 ships in the second week of December.' }); form.reset() } else email.focus()
+  })
+</script>
+</body>
+</html>
