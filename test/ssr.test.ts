@@ -1,0 +1,38 @@
+// @vitest-environment node
+import { createElement } from 'react'
+import { renderToString } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+
+describe('server rendering (no DOM)', () => {
+  it('every entry point imports without touching the DOM', async () => {
+    expect(typeof document).toBe('undefined')
+    const core = await import('../src/index')
+    await import('../src/auto')
+    const elements = await import('../src/elements/index')
+    await import('../src/global')
+    expect(typeof elements.TobiSwitch).toBe('function')
+    expect(core.supportsRefraction()).toBe(false)
+    expect(core.supportsBackdropFilter()).toBe(false)
+    expect(core.prefersReducedMotion()).toBe(false)
+  })
+
+  it('attachGlass and attachPress are inert', async () => {
+    const { attachGlass, attachPress, observeGlass } = await import('../src/index')
+    const handle = attachGlass({} as HTMLElement)
+    expect(handle.mode).toBe('off')
+    expect(() => {
+      handle.update({ depth: 3 })
+      handle.refresh()
+      handle.destroy()
+      attachPress({} as HTMLElement).destroy()
+      observeGlass(undefined as unknown as Document)()
+    }).not.toThrow()
+  })
+
+  it('<Glass> renders its element and passes props through', async () => {
+    const { Glass } = await import('../src/react/index')
+    const html = renderToString(createElement(Glass, { as: 'button', press: true, glass: { depth: 30 }, className: 'btn', type: 'button' }, 'Save'))
+    expect(html).toBe('<button class="btn" type="button">Save</button>')
+    expect(renderToString(createElement(Glass, null, 'x'))).toBe('<div>x</div>')
+  })
+})

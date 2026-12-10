@@ -1,0 +1,466 @@
+import assert from 'node:assert/strict'
+import { after, before, beforeEach, describe, it } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { chromium } from 'playwright'
+
+import { crop, decodePng, diffRatio } from './lib/png.mjs'
+
+const url = (path) => pathToFileURL(fileURLToPath(new URL(path, import.meta.url))).href
+const FIXTURE = url('./fixtures/basic.html')
+const DEMO = url('../demo/index.html')
+
+let browser
+let context
+let page
+const errors = []
+
+before(async () => {
+  browser = await chromium.launch()
+})
+after(async () => {
+  await browser?.close()
+})
+
+async function open(target = FIXTURE, options = {}) {
+  await context?.close()
+  context = await browser.newContext({ viewport: { width: 520, height: 520 }, ...options })
+  page = await context.newPage()
+  errors.length = 0
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await page.goto(target)
+}
+
+const settle = () => page.waitForTimeout(700)
+// 전체 화면을 찍어 잘라 낸다: 헤드리스 Chromium의 clip 캡처는 DPR > 1에서 참조 backdrop 필터를 빠뜨린다
+const shot = async (clip) => {
+  const dpr = await page.evaluate(() => devicePixelRatio)
+  return crop(decodePng(await page.screenshot()), clip.x * dpr, clip.y * dpr, clip.width * dpr, clip.height * dpr)
+}
+const formData = () => page.evaluate(() => new URLSearchParams(new FormData(document.getElementById('controls'))).toString())
+
+// #g 는 (40,40) 240×120, bevel 24
+const RIM = { x: 40, y: 80, width: 24, height: 40 }
+const CENTRE = { x: 120, y: 80, width: 80, height: 40 }
+
+describe('refraction', () => {
+  beforeEach(() => open())
+
+  it('bends the backdrop at the rim and leaves the centre untouched', async () => {
+    const [rimBefore, centreBefore] = [await shot(RIM), await shot(CENTRE)]
+    const mode = await page.evaluate(() => TobiGlass.attachGlass(document.getElementById('g')).mode)
+    assert.equal(mode, 'refract')
+    await page.waitForTimeout(150)
+    assert.ok(diffRatio(rimBefore, await shot(RIM)) > 0.25, 'rim pixels should move')
+    assert.equal(diffRatio(centreBefore, await shot(CENTRE)), 0, 'centre should be identical')
+    assert.deepEqual(errors, [])
+  })
+
+  it('bends at device pixel ratio 2 as well', async () => {
+    await open(FIXTURE, { deviceScaleFactor: 2 })
+    const before = await shot(RIM)
+    const centre = await shot(CENTRE)
+    await page.evaluate(() => TobiGlass.attachGlass(document.getElementById('g')))
+    await page.waitForTimeout(150)
+    assert.ok(diffRatio(before, await shot(RIM)) > 0.25)
+    assert.equal(diffRatio(centre, await shot(CENTRE)), 0)
+  })
+
+  it('bends more with more depth', async () => {
+    const before = await shot(RIM)
+    await page.evaluate(() => TobiGlass.attachGlass(document.getElementById('g'), { depth: 6 }))
+    await page.waitForTimeout(150)
+    const shallow = diffRatio(before, await shot(RIM))
+    await page.evaluate(() => TobiGlass.glassOf(document.getElementById('g')).update({ depth: 80 }))
+    await page.waitForTimeout(150)
+    const deep = diffRatio(before, await shot(RIM))
+    assert.ok(deep > shallow, `deep ${deep} should exceed shallow ${shallow}`)
+  })
+
+  it('destroy puts the element back exactly as it was', async () => {
+    const before = await shot({ x: 20, y: 20, width: 280, height: 160 })
+    const state = await page.evaluate(async () => {
+      const g = document.getElementById('g')
+      g.style.backdropFilter = 'blur(0px)'
+      const handle = TobiGlass.attachGlass(g)
+      await new Promise((r) => requestAnimationFrame(r))
+      handle.destroy()
+      return { attr: g.hasAttribute('data-tobiglass'), filter: g.style.backdropFilter, handle: TobiGlass.glassOf(g) === undefined, mode: handle.mode }
+    })
+    assert.deepEqual(state, { attr: false, filter: 'blur(0px)', handle: true, mode: 'off' })
+    await page.waitForTimeout(100)
+    assert.equal(diffRatio(before, await shot({ x: 20, y: 20, width: 280, height: 160 })), 0)
+  })
+
+  it('follows a resize with a filter of the new size', async () => {
+    const sizes = await page.evaluate(async () => {
+      const g = document.getElementById('g')
+      TobiGlass.attachGlass(g)
+      const read = () => {
+        const id = /#([\w-]+)/.exec(g.style.backdropFilter)[1]
+        const f = document.getElementById(id)
+        return [f.getAttribute('width'), f.getAttribute('height')]
+      }
+      const first = read()
+      g.style.width = '300px'
+      await new Promise((r) => setTimeout(r, 120))
+      return [first, read()]
+    })
+    assert.deepEqual(sizes, [['240', '120'], ['300', '120']])
+  })
+
+  it('shares one filter between glass of the same shape and frees unused ones', async () => {
+    const counts = await page.evaluate(async () => {
+      const host = document.getElementById('host')
+      const made = []
+      for (let i = 0; i < 40; i++) {
+        const el = document.createElement('div')
+        el.style.cssText = 'position:absolute;left:300px;top:0;width:60px;height:40px;border-radius:12px'
+        host.appendChild(el)
+        TobiGlass.attachGlass(el)
+        made.push(el)
+      }
+      const shared = document.querySelectorAll('svg[data-tobiglass-defs] filter').length
+      // 서로 다른 크기 40개를 만들었다 지운다: 쉬는 필터는 상한을 넘지 않는다
+      made.forEach((el, i) => (el.style.width = 60 + i + 'px'))
+      await new Promise((r) => setTimeout(r, 150))
+      const distinct = document.querySelectorAll('svg[data-tobiglass-defs] filter').length
+      made.forEach((el) => TobiGlass.glassOf(el).destroy())
+      return { shared, distinct, left: document.querySelectorAll('svg[data-tobiglass-defs] filter').length }
+    })
+    assert.equal(counts.shared, 1)
+    assert.ok(counts.distinct >= 40)
+    assert.ok(counts.left <= 24, `idle filters ${counts.left}`)
+  })
+
+  it('falls back to frost where the engine cannot bend, and reads --glass-* from CSS', async () => {
+    const result = await page.evaluate(() => {
+      TobiGlass.setRefractionSupport(false)
+      const g = document.getElementById('g')
+      g.style.setProperty('--glass-blur', '3')
+      const handle = TobiGlass.attachGlass(g)
+      return { mode: handle.mode, attr: g.getAttribute('data-tobiglass'), filter: g.style.backdropFilter }
+    })
+    assert.equal(result.mode, 'frost')
+    assert.equal(result.attr, 'frost')
+    assert.equal(result.filter, 'blur(10px) saturate(1) brightness(1)')
+  })
+
+  it('keeps its filter inside a shadow root', async () => {
+    const found = await page.evaluate(() => {
+      const root = document.getElementById('host').attachShadow({ mode: 'open' })
+      root.innerHTML = '<div style="width:80px;height:40px;border-radius:20px"></div>'
+      const el = root.firstElementChild
+      const handle = TobiGlass.attachGlass(el)
+      const id = /#([\w-]+)/.exec(el.style.backdropFilter)[1]
+      return { mode: handle.mode, inShadow: !!root.getElementById(id), inDocument: !!document.getElementById(id) }
+    })
+    assert.deepEqual(found, { mode: 'refract', inShadow: true, inDocument: false })
+  })
+
+  it('attaches and detaches by attribute', async () => {
+    const steps = await page.evaluate(async () => {
+      const tick = () => new Promise((r) => setTimeout(r, 30))
+      const el = document.createElement('button')
+      el.style.cssText = 'position:absolute;left:300px;top:60px;width:90px;height:40px;border-radius:20px'
+      el.setAttribute('data-glass', '')
+      document.body.appendChild(el)
+      await tick()
+      const added = el.getAttribute('data-tobiglass')
+      el.setAttribute('data-glass', 'frost')
+      await tick()
+      const frost = el.getAttribute('data-tobiglass')
+      el.removeAttribute('data-glass')
+      await tick()
+      const removed = el.hasAttribute('data-tobiglass')
+      el.setAttribute('data-glass', '')
+      await tick()
+      el.remove()
+      await tick()
+      return { added, frost, removed, afterRemove: TobiGlass.glassOf(el) === undefined }
+    })
+    assert.deepEqual(steps, { added: 'refract', frost: 'frost', removed: false, afterRemove: true })
+  })
+
+  it('ignores invalid options instead of throwing', async () => {
+    const mode = await page.evaluate(() => {
+      const g = document.getElementById('g')
+      g.style.setProperty('--glass-profile', 'banana')
+      g.style.setProperty('--glass-ior', 'abc')
+      return TobiGlass.attachGlass(g, { bevel: -50, depth: Number.NaN, ior: 99, dispersion: 7, mode: 'nope' }).mode
+    })
+    assert.equal(mode, 'refract')
+    assert.deepEqual(errors, [])
+  })
+})
+
+describe('press', () => {
+  it('swells while pressed and returns to rest', async () => {
+    await open()
+    await page.evaluate(() => TobiGlass.attachPress(document.getElementById('reset')))
+    const box = await page.locator('#reset').boundingBox()
+    await page.mouse.move(box.x + 5, box.y + 5)
+    await page.mouse.down()
+    await page.waitForTimeout(400)
+    const pressed = await page.evaluate(() => parseFloat(document.getElementById('reset').style.scale))
+    assert.ok(pressed > 1.04, `pressed scale ${pressed}`)
+    await page.mouse.up()
+    await page.mouse.move(400, 10)
+    await page.waitForTimeout(1500)
+    assert.equal(await page.evaluate(() => document.getElementById('reset').style.scale), '')
+  })
+
+  it('stays still under prefers-reduced-motion', async () => {
+    await open(FIXTURE, { reducedMotion: 'reduce' })
+    await page.evaluate(() => TobiGlass.attachPress(document.getElementById('reset')))
+    const box = await page.locator('#reset').boundingBox()
+    await page.mouse.move(box.x + 5, box.y + 5)
+    await page.mouse.down()
+    await page.waitForTimeout(200)
+    assert.equal(await page.evaluate(() => document.getElementById('reset').style.scale), '')
+    await page.mouse.up()
+  })
+})
+
+describe('<tobi-switch>', () => {
+  beforeEach(() => open())
+
+  it('is a switch for assistive tech and toggles from the keyboard', async () => {
+    const sw = page.locator('#sw')
+    assert.equal(await sw.getAttribute('role'), 'switch')
+    assert.equal(await sw.getAttribute('aria-checked'), 'false')
+    assert.equal(await sw.getAttribute('tabindex'), '0')
+    await page.evaluate(() => {
+      window.events = []
+      for (const type of ['input', 'change']) document.getElementById('sw').addEventListener(type, () => window.events.push(type))
+    })
+    await sw.focus()
+    await page.keyboard.press('Space')
+    assert.equal(await sw.getAttribute('aria-checked'), 'true')
+    assert.match(await formData(), /wifi=on/)
+    await page.keyboard.press('Enter')
+    assert.equal(await sw.getAttribute('aria-checked'), 'false')
+    assert.doesNotMatch(await formData(), /wifi=/)
+    assert.deepEqual(await page.evaluate(() => window.events), ['input', 'change', 'input', 'change'])
+  })
+
+  it('toggles on click, through its label, and moves its thumb', async () => {
+    const left = () => page.evaluate(() => document.getElementById('sw').shadowRoot.querySelector('.thumb').getBoundingClientRect().left)
+    const start = await left()
+    await page.locator('#sw').click()
+    await settle()
+    assert.equal(await page.locator('#sw').getAttribute('aria-checked'), 'true')
+    assert.ok((await left()) > start + 10)
+    await page.locator('#label').click({ position: { x: 4, y: 8 } })
+    assert.equal(await page.locator('#sw').getAttribute('aria-checked'), 'false')
+  })
+
+  it('can be dragged, and a short drag back does not toggle', async () => {
+    const box = await page.locator('#sw').boundingBox()
+    const y = box.y + box.height / 2
+    await page.mouse.move(box.x + 12, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width - 6, y, { steps: 6 })
+    await page.mouse.up()
+    assert.equal(await page.locator('#sw').getAttribute('aria-checked'), 'true')
+    // 끌다가 제자리로 돌아오면 그대로다
+    await page.mouse.move(box.x + box.width - 10, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width - 30, y, { steps: 3 })
+    await page.mouse.move(box.x + box.width - 10, y, { steps: 3 })
+    await page.mouse.up()
+    assert.equal(await page.locator('#sw').getAttribute('aria-checked'), 'true')
+  })
+
+  it('does nothing while disabled and leaves the tab order', async () => {
+    const off = page.locator('#off')
+    assert.equal(await off.getAttribute('aria-disabled'), 'true')
+    assert.equal(await off.getAttribute('tabindex'), null)
+    await off.click({ force: true })
+    assert.equal(await off.getAttribute('aria-checked'), 'false')
+  })
+
+  it('goes back to its first state on form reset', async () => {
+    await page.locator('#sw').click()
+    assert.match(await formData(), /wifi=on/)
+    await page.locator('#reset').click()
+    assert.equal(await page.locator('#sw').getAttribute('aria-checked'), 'false')
+    assert.doesNotMatch(await formData(), /wifi=/)
+  })
+
+  it('settles as an opaque knob: glass only while it moves', async () => {
+    await page.locator('#sw').click()
+    // 움직이는 동안에는 부풀었다가 (> 0), 멈추면 정확히 0으로 돌아온다
+    await page.waitForFunction(() => Number(document.getElementById('sw').style.getPropertyValue('--_a')) > 0.3)
+    const read = (name) => page.evaluate((n) => document.getElementById('sw').style.getPropertyValue(n), name)
+    await page.waitForFunction(() => document.getElementById('sw').style.getPropertyValue('--_p') === '1.0000', null, { timeout: 4000 })
+    await page.waitForTimeout(300)
+    assert.equal(await read('--_a'), '0.0000')
+    assert.equal(await read('--_p'), '1.0000')
+  })
+})
+
+describe('<tobi-slider>', () => {
+  beforeEach(() => open())
+
+  it('exposes its range and steps from the keyboard', async () => {
+    const sl = page.locator('#sl')
+    assert.equal(await sl.getAttribute('role'), 'slider')
+    assert.deepEqual([await sl.getAttribute('aria-valuemin'), await sl.getAttribute('aria-valuemax'), await sl.getAttribute('aria-valuenow')], ['0', '10', '4'])
+    await sl.focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowUp')
+    assert.equal(await sl.getAttribute('aria-valuenow'), '6')
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('PageDown')
+    assert.equal(await sl.getAttribute('aria-valuenow'), '4')
+    await page.keyboard.press('End')
+    assert.equal(await sl.getAttribute('aria-valuenow'), '10')
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await sl.getAttribute('aria-valuenow'), '10')
+    await page.keyboard.press('Home')
+    assert.equal(await sl.getAttribute('aria-valuenow'), '0')
+    assert.match(await formData(), /vol=0/)
+  })
+
+  it('has no floating point tails on fractional steps', async () => {
+    await page.locator('#fine').focus()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await page.evaluate(() => document.getElementById('fine').value), 0.3)
+    assert.match(await formData(), /fine=0\.3(&|$)/)
+  })
+
+  it('follows a drag, sends input while moving and change once', async () => {
+    await page.evaluate(() => {
+      window.events = []
+      for (const type of ['input', 'change']) document.getElementById('sl').addEventListener(type, () => window.events.push(type))
+    })
+    const box = await page.locator('#sl').boundingBox()
+    const y = box.y + box.height / 2
+    await page.mouse.move(box.x + 2, y)
+    await page.mouse.down()
+    await page.mouse.move(box.x + box.width - 1, y, { steps: 8 })
+    await page.mouse.up()
+    assert.equal(await page.evaluate(() => document.getElementById('sl').value), 10)
+    const events = await page.evaluate(() => window.events)
+    assert.equal(events.filter((e) => e === 'change').length, 1)
+    assert.ok(events.filter((e) => e === 'input').length >= 2)
+    assert.equal(events.at(-1), 'change')
+  })
+
+  it('clamps and snaps values set from script, and survives bad attributes', async () => {
+    const values = await page.evaluate(() => {
+      const sl = document.getElementById('sl')
+      const out = []
+      sl.value = 99
+      out.push(sl.value)
+      sl.value = -5
+      out.push(sl.value)
+      sl.value = 3.4
+      out.push(sl.value)
+      sl.value = Number.NaN
+      out.push(sl.value)
+      sl.setAttribute('step', '0')
+      sl.setAttribute('max', '-3')
+      sl.value = 5
+      out.push(sl.value)
+      return out
+    })
+    assert.deepEqual(values, [10, 0, 3, 0, 0])
+    assert.deepEqual(errors, [])
+  })
+
+  it('goes back to its value attribute on form reset', async () => {
+    await page.locator('#sl').focus()
+    await page.keyboard.press('End')
+    await page.locator('#reset').click()
+    assert.equal(await page.evaluate(() => document.getElementById('sl').value), 4)
+  })
+})
+
+describe('<tobi-segmented>', () => {
+  beforeEach(() => open())
+  const state = () =>
+    page.evaluate(() => [...document.querySelectorAll('#seg > button')].map((b) => `${b.value}:${b.getAttribute('aria-checked')}:${b.tabIndex}`))
+
+  it('is a radio group with a single tab stop', async () => {
+    assert.equal(await page.locator('#seg').getAttribute('role'), 'radiogroup')
+    assert.deepEqual(await state(), ['a:false:-1', 'b:true:0', 'c:false:-1', 'd:false:-1'])
+    assert.match(await formData(), /view=b/)
+  })
+
+  it('arrows move the selection, skip disabled items and wrap', async () => {
+    await page.evaluate(() => {
+      window.changes = 0
+      document.getElementById('seg').addEventListener('change', () => window.changes++)
+    })
+    await page.locator('#seg > button[value=b]').focus()
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await page.evaluate(() => document.getElementById('seg').value), 'd')
+    assert.equal(await page.evaluate(() => document.activeElement.value), 'd')
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await page.evaluate(() => document.getElementById('seg').value), 'a')
+    await page.keyboard.press('End')
+    assert.equal(await page.evaluate(() => document.getElementById('seg').value), 'd')
+    assert.equal(await page.evaluate(() => window.changes), 3)
+    assert.match(await formData(), /view=d/)
+  })
+
+  it('a click selects, a click on a disabled item or the same item does not', async () => {
+    await page.evaluate(() => {
+      window.changes = 0
+      document.getElementById('seg').addEventListener('change', () => window.changes++)
+    })
+    await page.locator('#seg > button[value=a]').click()
+    await page.locator('#seg > button[value=a]').click()
+    await page.locator('#seg > button[value=c]').click({ force: true })
+    assert.equal(await page.evaluate(() => document.getElementById('seg').value), 'a')
+    assert.equal(await page.evaluate(() => window.changes), 1)
+  })
+
+  it('the lens lands on the selected item', async () => {
+    await page.locator('#seg > button[value=d]').click()
+    await settle()
+    const off = await page.evaluate(() => {
+      const seg = document.getElementById('seg')
+      const lens = seg.shadowRoot.querySelector('.lens').getBoundingClientRect()
+      const item = seg.querySelector('[value=d]').getBoundingClientRect()
+      return [Math.abs(lens.left - item.left), Math.abs(lens.width - item.width)]
+    })
+    assert.ok(off[0] < 1 && off[1] < 1, `lens off by ${off}`)
+  })
+
+  it('follows items added later', async () => {
+    await page.evaluate(() => {
+      const seg = document.getElementById('seg')
+      const b = document.createElement('button')
+      b.value = 'e'
+      b.textContent = 'Epsilon'
+      seg.appendChild(b)
+      seg.value = 'e'
+    })
+    await settle()
+    assert.equal((await state()).at(-1), 'e:true:0')
+  })
+})
+
+describe('demo page', () => {
+  it('loads without errors and every glass is drawn', async () => {
+    await open(DEMO, { viewport: { width: 1100, height: 900 } })
+    await settle()
+    const modes = await page.evaluate(() => [...document.querySelectorAll('[data-glass]')].map((e) => e.getAttribute('data-tobiglass')))
+    assert.ok(modes.length >= 8)
+    assert.ok(modes.every((m) => m === 'refract' || m === 'frost'), modes.join())
+    assert.deepEqual(errors, [])
+  })
+
+  it('has no horizontal overflow on a phone', async () => {
+    await open(DEMO, { viewport: { width: 375, height: 800 } })
+    await settle()
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+    assert.ok(overflow <= 0, `overflows by ${overflow}px`)
+    assert.deepEqual(errors, [])
+  })
+})
