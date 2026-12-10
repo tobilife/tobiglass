@@ -1,0 +1,253 @@
+<!-- @meta {"id":"230","slug":"bookmarks","title":"Bookmarks","category":"App","summary":"A bookmarks manager with folders, tag filters, search, select-all and a bulk bar to move or delete many links at once, with undo.","tags":["bookmarks","links","folders","tags","bulk actions","search"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bookmarks</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#151b2b,#fff);--soft:light-dark(rgb(21 27 43/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(14 18 30/.55));--line:light-dark(rgb(255 255 255/.58),rgb(255 255 255/.16));--accent:light-dark(#c2410c,#cf4a12);--hi:light-dark(#a3360a,#ffae80);--slate:light-dark(#475a86,#a9bbe6);--rule:light-dark(rgb(21 27 43/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.08));--bg:linear-gradient(155deg,light-dark(#eef1f8,#0b0f1c),light-dark(#fff1e8,#1b0d06))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c9d5f5,#1c2b5e)}.scene .m2{fill:light-dark(#ffcfb0,#6a2a0c)}.scene .m3{fill:light-dark(#e2dcff,#2c2060)}
+  .scene .f1{fill:light-dark(#b8c6ea,#19244a)}.scene .f2{fill:light-dark(#d3dcf3,#202d58)}.scene .f3{fill:light-dark(#e9eefa,#283866)}
+  .scene .fe{fill:none;stroke:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.14));stroke-width:3}
+  .scene .bm{fill:light-dark(#f59a62,#b4470f)}.scene .bm2{fill:light-dark(#ffc29a,#7d300a)}
+  .scene .pn{fill:light-dark(#475a86,#a9bbe6)}.scene .ps{stroke:light-dark(#475a86,#a9bbe6);stroke-width:4;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:20px 0 64px;display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:18px;align-items:start}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:44px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  select.inp{padding-right:8px}
+  select.inp option{color:#111;background:#fff}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  /* side */
+  .side{position:sticky;top:20px;border-radius:30px;padding:18px 14px;display:grid;gap:16px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:750;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;padding:0 6px}
+  .brand .ico{color:var(--accent)}
+  .side > *{min-width:0}
+  .side h2{font-size:12.5px;font-weight:650;color:var(--soft);padding:0 8px 4px}
+  .folders{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .folder{appearance:none;border:0;background:none;font:inherit;font-weight:550;color:var(--ink);width:100%;display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:14px;cursor:pointer;text-align:left;white-space:nowrap}
+  .folder:hover{background:rgb(120 120 128/.12)}
+  .folder[aria-current=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--hi);font-weight:650}
+  .folder .ico{width:18px;height:18px;color:var(--slate)}
+  .folder[aria-current=true] .ico{color:var(--hi)}
+  .folder span{margin-right:auto;overflow:hidden;text-overflow:ellipsis}
+  .folder b{font-size:12.5px;font-weight:650;color:var(--soft);font-variant-numeric:tabular-nums;transition:color .2s}
+  .folder.bump b{animation:bump .6s}
+  @keyframes bump{from{color:var(--accent)}}
+  .tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 4px}
+  .tag{appearance:none;border:0;font:inherit;font-size:12.5px;font-weight:600;color:var(--soft);background:var(--well);box-shadow:inset 0 0 0 1px var(--rule);padding:4px 10px;border-radius:999px;cursor:pointer}
+  .tag:hover{color:var(--ink)}
+  .tag[aria-pressed=true]{color:#fff;background:var(--slate);box-shadow:none}
+  .check{margin:0 4px;padding:14px;border-radius:20px;background:var(--well);box-shadow:inset 0 0 0 1px var(--rule);position:relative}
+  /* main */
+  main{display:grid;gap:14px;min-width:0}
+  .top{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:2px 4px}
+  .top h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.035em;line-height:1.05}
+  .top p{font-size:14.5px;margin-top:4px}
+  .top .btn{height:42px;padding:0 18px;font-size:14px}
+  .tools{border-radius:26px;padding:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .search{position:relative;flex:1 1 220px;min-width:0}
+  .search .ico{position:absolute;left:13px;top:12px;color:var(--soft);pointer-events:none}
+  .search .inp{padding-left:42px}
+  .all{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;padding:0 6px;cursor:pointer;white-space:nowrap}
+  tobi-checkbox{--checkbox-on:var(--accent)}
+  .bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;padding:8px 6px 2px;border-top:1px solid var(--rule);font-size:14px}
+  .bulk b{margin-right:auto;font-variant-numeric:tabular-nums}
+  .bulk select{width:auto;height:40px;flex:0 1 180px}
+  .bulk .btn{height:40px;padding:0 15px;font-size:14px}
+  .bulk .btn:disabled{opacity:.45;cursor:default}
+  .list{border-radius:30px;padding:8px;list-style:none;margin:0}
+  .bm{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:12px 14px;border-radius:20px;transition:background-color .2s,opacity .3s,translate .3s}
+  .bm + .bm{background-image:linear-gradient(var(--rule),var(--rule));background-size:calc(100% - 28px) 1px;background-position:14px 0;background-repeat:no-repeat}
+  .bm:hover{background-color:rgb(120 120 128/.08)}
+  .bm.sel{background-color:color-mix(in srgb,var(--accent) 11%,transparent)}
+  .bm.out{opacity:0;translate:14px 0}
+  @starting-style{.bm{opacity:0}}
+  .fav{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:750;font-size:15px;color:#fff;background:var(--c)}
+  .bm a{color:var(--ink);text-decoration:none;font-weight:600;border-radius:6px;overflow-wrap:anywhere;line-height:1.3}
+  .bm a:hover{color:var(--hi);text-decoration:underline;text-underline-offset:3px}
+  .bm .dom{grid-column:3;font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
+  .bm .dom i{font-style:normal;font-size:12px;font-weight:600;color:var(--slate);background:color-mix(in srgb,var(--slate) 13%,transparent);padding:1px 8px;border-radius:999px}
+  .bm .when{grid-row:1/3;grid-column:4;font-size:12.5px;color:var(--soft);text-align:right;white-space:nowrap}
+  .bm tobi-checkbox,.bm .fav{grid-row:1/3}
+  .none{padding:36px 20px;text-align:center}
+  .stat{border-radius:26px;padding:16px;display:grid;gap:2px;position:relative}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .stat:hover::after{opacity:1}
+  .stat strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.1;color:var(--hi)}
+  .stat p{font-size:13px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.bm,.folder b,.stat::after{transition:none}.folder.bump b{animation:none}}
+  @media (max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static}.folders{display:flex;overflow-x:auto;gap:4px;padding-bottom:4px}.folders li{flex:none}.side .stat{display:none}}
+  @media (max-width:560px){.bm{grid-template-columns:auto auto minmax(0,1fr);padding:12px 8px;gap:2px 10px}.bm .when{grid-row:3;grid-column:3;text-align:left}.bm tobi-checkbox,.bm .fav{grid-row:1/4}.fav{width:34px;height:34px}.bulk select{flex:1 1 110px}.bulk b{width:100%}.bulk label{flex:1 1 110px;display:flex}.list{padding:4px;border-radius:26px}.top .btn{width:100%}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="300" rx="460" ry="340"/><ellipse class="m2" cx="1340" cy="800" rx="460" ry="260"/><ellipse class="m3" cx="1300" cy="140" rx="400" ry="200"/></g><g transform="rotate(-8 1100 520)"><path class="f1" d="M760 260h220l40 50h420a24 24 0 0 1 24 24v440a24 24 0 0 1-24 24H760a24 24 0 0 1-24-24V284a24 24 0 0 1 24-24z"/><path class="fe" d="M736 340h728"/><path class="f2" d="M800 360h200l40 50h400a24 24 0 0 1 24 24v400a24 24 0 0 1-24 24H800a24 24 0 0 1-24-24V384a24 24 0 0 1 24-24z"/><path class="fe" d="M776 440h688"/><path class="f3" d="M840 470h180l40 50h380a24 24 0 0 1 24 24v340a24 24 0 0 1-24 24H840a24 24 0 0 1-24-24V494a24 24 0 0 1 24-24z"/></g><path class="bm" d="M1240 0h70v260l-35-36-35 36z"/><path class="bm2" d="M1330 0h44v170l-22-24-22 24z"/><path class="bm" d="M140 560h60v300l-30-32-30 32z"/><path class="bm2" d="M220 600h40v200l-20-22-20 22z"/><g transform="rotate(6 360 300)"><rect class="f2" x="200" y="160" width="320" height="230" rx="22"/><path class="fe" d="M240 230h200M240 270h240M240 310h160"/></g><path class="ps" d="M360 150v40"/><circle class="pn" cx="360" cy="140" r="16"/><path class="ps" d="M1060 230v40"/><circle class="pn" cx="1060" cy="220" r="14"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <aside class="side glass" data-glass data-reveal="right" aria-label="Folders and tags">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></svg>Stash</a>
+    <nav aria-labelledby="f-h"><h2 id="f-h">Folders</h2><ul class="folders" id="folders"></ul></nav>
+    <div><h2 id="t-h">Tags</h2><div class="tags" id="tags" role="group" aria-labelledby="t-h"></div></div>
+    <div class="stat check" data-tilt="5"><strong data-count>100%</strong><p class="muted">of links still open. Checked this morning.</p></div>
+  </aside>
+
+  <main aria-labelledby="h">
+    <div class="top" data-reveal>
+      <div><h1 id="h">All bookmarks</h1><p class="muted" id="sub"></p></div>
+      <button class="btn primary" data-glass data-glass-press type="button" id="new" data-toast="Opens the save-a-link sheet" data-toast-description="Paste an address and Stash fills in the title.">Save a link</button>
+    </div>
+    <section class="tools glass" data-glass data-reveal data-reveal-delay="60" aria-label="Search and bulk actions">
+      <label class="search"><span class="sr">Search bookmarks</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><input class="inp" id="q" type="search" autocomplete="off" placeholder="Search titles, sites and tags"></label>
+      <label class="all"><tobi-checkbox id="all"></tobi-checkbox><span>Select all</span></label>
+      <div class="bulk" id="bulk">
+        <b id="sel-n">None selected</b>
+        <label><span class="sr">Move selected to</span><select class="inp" id="dest"></select></label>
+        <button class="btn primary" data-glass data-glass-press type="button" id="move" disabled>Move</button>
+        <button class="btn" data-glass data-glass-press type="button" id="del" disabled>Delete</button>
+      </div>
+    </section>
+    <ul class="list glass" data-glass data-reveal data-reveal-delay="120" id="list" aria-labelledby="h"></ul>
+    <p class="none glass muted" data-glass id="none" hidden></p>
+    <p class="sr" id="status" role="status"></p>
+  </main>
+</div>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else if (k === 'style') n.style.cssText = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const icon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const FOLDERS = [['all', 'All bookmarks', 'M4 6h16M4 12h16M4 18h16'], ['read', 'Reading', 'M4 5.5h6a2 2 0 0 1 2 2V19a2 2 0 0 0-2-2H4zM20 5.5h-6a2 2 0 0 0-2 2V19a2 2 0 0 1 2-2h6z'], ['cook', 'Recipes', 'M4 11h16a8 8 0 0 1-16 0zM9 4v4M15 4v4'], ['design', 'Design refs', 'M12 3.5a8.5 8.5 0 1 0 0 17c1.5 0 2-1 1.5-2-1-1.5 0-3 1.5-3H18a2.5 2.5 0 0 0 2.5-2.5A8.5 8.5 0 0 0 12 3.5z'], ['travel', 'Travel', 'M3 13l18-7-7 18-3-8z'], ['work', 'Work tools', 'M4 8h16v11H4zM9 8V5h6v3'], ['inbox', 'Unsorted', 'M4 13l2.5-7.5h11L20 13v6H4zM4 13h5l1 2h4l1-2h5']]
+  const FNAME = Object.fromEntries(FOLDERS.map(([k, n]) => [k, n]))
+  const HUE = ['#c2410c', '#475a86', '#0f766e', '#7c3aed', '#b45309', '#be185d', '#2563eb']
+  let seq = 0
+  const B = (title, dom, f, tags, when) => ({ id: ++seq, title, dom, f, tags, when, c: HUE[seq % HUE.length] })
+  let items = [
+    B('A field guide to colour contrast', 'contrastlab.example', 'design', ['design', 'accessibility'], 'Today'),
+    B('Night trains of central Europe', 'slowrail.example', 'travel', ['trains', 'planning'], 'Yesterday'),
+    B('Sourdough schedule for busy weeks', 'loafandleaven.example', 'cook', ['baking'], 'Yesterday'),
+    B('The quiet power of default settings', 'fieldnotes.example', 'read', ['design', 'essays'], '7 Dec'),
+    B('An invoice template clients actually pay', 'ledgerly.example', 'work', ['freelance'], '6 Dec'),
+    B('Ten weeknight curries', 'spiceroute.example', 'cook', ['dinner'], '5 Dec'),
+    B('Grid systems in practice', 'gridworks.example', 'design', ['design', 'typography'], '3 Dec'),
+    B('Packing for a week with one bag', 'carryless.example', 'travel', ['packing', 'planning'], '2 Dec'),
+    B('How to run a calm stand-up', 'teamtempo.example', 'work', ['meetings'], '29 Nov'),
+    B('Repotting without the mess', 'greenthumb.example', 'inbox', ['plants'], '27 Nov'),
+    B('Variable fonts, explained slowly', 'typecase.example', 'design', ['typography'], '24 Nov'),
+    B('Notes on writing short emails', 'plainletters.example', 'read', ['writing', 'essays'], '20 Nov'),
+    B('Lisbon on foot: three walks', 'walkingcities.example', 'travel', ['walks', 'planning'], '18 Nov'),
+    B('Keyboard shortcuts worth learning', 'keyspace.example', 'work', ['productivity'], '15 Nov'),
+    B('Miso, five ways', 'umamihouse.example', 'cook', ['dinner'], '11 Nov'),
+    B('On keeping a commonplace book', 'marginalia.example', 'read', ['writing'], '8 Nov'),
+    B('Accessible forms checklist', 'formcraft.example', 'inbox', ['accessibility'], '4 Nov'),
+    B('Island ferry timetables', 'harbourlines.example', 'inbox', ['planning'], '1 Nov')
+  ]
+  let folder = 'all', query = ''
+  const tagsOn = new Set(), selected = new Set()
+  const say = (t) => { $('#status').textContent = t }
+  const visible = () => items.filter((b) => (folder === 'all' || b.f === folder) && [...tagsOn].every((t) => b.tags.includes(t)) && (!query || (b.title + ' ' + b.dom + ' ' + b.tags.join(' ')).toLowerCase().includes(query)))
+
+  // Folders
+  const fBtns = {}
+  FOLDERS.forEach(([k, name, d]) => {
+    const b = el('button', { class: 'folder', type: 'button', 'aria-current': k === folder ? 'true' : 'false', html: icon(d) }, el('span', { text: name }), el('b'))
+    b.addEventListener('click', () => { folder = k; selected.clear(); paint(); say(name + ': ' + visible().length + ' bookmarks') })
+    fBtns[k] = b
+    $('#folders').append(el('li', {}, b))
+  })
+  $('#dest').replaceChildren(el('option', { value: '', text: 'Move to…' }), ...FOLDERS.slice(1).map(([k, n]) => el('option', { value: k, text: n })))
+
+  const paintTags = () => {
+    const all = [...new Set(items.flatMap((b) => b.tags))].sort()
+    for (const t of [...tagsOn]) if (!all.includes(t)) tagsOn.delete(t)
+    $('#tags').replaceChildren(...all.map((t) => {
+      const b = el('button', { class: 'tag', type: 'button', 'aria-pressed': tagsOn.has(t) ? 'true' : 'false', text: '#' + t })
+      b.addEventListener('click', () => { if (tagsOn.has(t)) tagsOn.delete(t); else tagsOn.add(t); selected.clear(); paint(); [...$('#tags').children].find((x) => x.textContent === '#' + t)?.focus() })
+      return b
+    }))
+  }
+
+  const rows = new Map()
+  const rowFor = (b) => {
+    if (rows.has(b.id)) return rows.get(b.id)
+    const box = el('tobi-checkbox', { 'aria-label': 'Select ' + b.title })
+    const link = el('a', { href: '#' + b.dom, text: b.title, 'data-toast': 'Opens ' + b.dom + ' in a new tab' })
+    const dom = el('p', { class: 'dom' }, el('span', { text: b.dom }), ...b.tags.map((t) => el('i', { text: '#' + t })))
+    const li = el('li', { class: 'bm' }, box, el('span', { class: 'fav', style: '--c:' + b.c, text: b.dom[0].toUpperCase(), 'aria-hidden': 'true' }), link, el('span', { class: 'when' }), dom)
+    box.addEventListener('change', () => { if (box.checked) selected.add(b.id); else selected.delete(b.id); paintSel() })
+    const r = { li, box, when: li.querySelector('.when') }
+    rows.set(b.id, r)
+    return r
+  }
+
+  const paintSel = () => {
+    const vis = visible(), n = vis.filter((b) => selected.has(b.id)).length
+    for (const b of vis) { const r = rowFor(b); r.box.checked = selected.has(b.id); r.li.classList.toggle('sel', selected.has(b.id)) }
+    const all = $('#all')
+    all.checked = n > 0 && n === vis.length
+    all.indeterminate = n > 0 && n < vis.length
+    $('#sel-n').textContent = n ? n + ' selected' : 'None selected'
+    $('#move').disabled = !n || !$('#dest').value
+    $('#del').disabled = !n
+  }
+
+  const paint = () => {
+    const vis = visible()
+    $('#list').replaceChildren(...vis.map((b) => { const r = rowFor(b); r.when.textContent = (folder === 'all' ? FNAME[b.f] + ' · ' : '') + b.when; return r.li }))
+    $('#list').hidden = !vis.length
+    $('#none').hidden = vis.length > 0
+    $('#none').textContent = items.length ? 'No bookmarks match. Try another folder, fewer tags or a shorter search.' : 'Nothing saved yet.'
+    FOLDERS.forEach(([k]) => { fBtns[k].setAttribute('aria-current', k === folder); fBtns[k].querySelector('b').textContent = k === 'all' ? items.length : items.filter((b) => b.f === k).length })
+    $('#h').textContent = FNAME[folder]
+    $('#sub').textContent = vis.length + (vis.length === 1 ? ' bookmark' : ' bookmarks') + (tagsOn.size ? ' tagged ' + [...tagsOn].map((t) => '#' + t).join(' and ') : '') + (query ? ' matching “' + query + '”' : '')
+    paintTags(); paintSel()
+  }
+  const bump = (keys) => keys.forEach((k) => { const b = fBtns[k]; b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump') })
+  const leave = (ids, done) => {
+    const calm = matchMedia('(prefers-reduced-motion:reduce)').matches
+    ids.forEach((id) => rows.get(id)?.li.classList.add('out'))
+    setTimeout(() => { ids.forEach((id) => rows.get(id)?.li.classList.remove('out')); done() }, calm ? 0 : 280)
+  }
+
+  $('#q').addEventListener('input', () => { query = $('#q').value.trim().toLowerCase(); selected.clear(); paint() })
+  $('#all').addEventListener('change', () => { const vis = visible(); if ($('#all').checked) vis.forEach((b) => selected.add(b.id)); else vis.forEach((b) => selected.delete(b.id)); paintSel() })
+  $('#dest').addEventListener('change', paintSel)
+  $('#move').addEventListener('click', () => {
+    const to = $('#dest').value, moving = items.filter((b) => selected.has(b.id) && b.f !== to), from = moving.map((b) => b.f)
+    const n = items.filter((b) => selected.has(b.id)).length
+    const apply = () => { moving.forEach((b) => { b.f = to }); selected.clear(); $('#dest').value = ''; paint(); bump([to, ...new Set(from)]) }
+    if (folder !== 'all' && folder !== to) leave(moving.map((b) => b.id), apply); else apply()
+    TobiGlass.toast.success(n + (n === 1 ? ' bookmark' : ' bookmarks') + ' moved to ' + FNAME[to], { action: { label: 'Undo', onClick: () => { moving.forEach((b, i) => { b.f = from[i] }); paint(); bump([to, ...new Set(from)]) } } })
+    say(n + ' moved to ' + FNAME[to])
+  })
+  $('#del').addEventListener('click', () => {
+    const gone = items.filter((b) => selected.has(b.id))
+    leave(gone.map((b) => b.id), () => { items = items.filter((b) => !gone.includes(b)); selected.clear(); paint() })
+    TobiGlass.toast(gone.length + (gone.length === 1 ? ' bookmark' : ' bookmarks') + ' deleted', { action: { label: 'Undo', onClick: () => { gone.forEach((b) => { if (!items.includes(b)) items.push(b) }); items.sort((a, b) => a.id - b.id); paint() } } })
+    say(gone.length + ' deleted')
+  })
+  document.addEventListener('keydown', (e) => { if (e.key === '/' && document.activeElement === document.body) { e.preventDefault(); $('#q').focus() } })
+  paint()
+</script>
+</body>
+</html>

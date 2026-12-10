@@ -1,0 +1,302 @@
+<!-- @meta {"id":"211","slug":"fab-menu","title":"Floating action menu","category":"Navigation","summary":"A garden journal app screen whose floating action button fans out four labelled actions over a scrim; each one logs, adds or switches tabs for real.","tags":["fab","speed-dial","mobile","menu","tab-bar","app"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Floating action menu</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#142112,#fff);--soft:light-dark(rgb(20 33 18/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.58),rgb(12 26 10/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#2f7a24,#9be08a);--solid:#2f7a24;--peach:light-dark(#b8501f,#ffb48a);--rule:light-dark(rgb(20 33 18/.1),rgb(255 255 255/.12));--hover:light-dark(rgb(20 33 18/.06),rgb(255 255 255/.09));--bg:linear-gradient(170deg,light-dark(#eef7e6,#0a1608),light-dark(#fff1e6,#1a0e06))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#cdeebd,#1b4814)}.scene .m2{fill:light-dark(#ffd6bf,#5e2610)}.scene .m3{fill:light-dark(#eef0bc,#3e420a)}
+  .scene .lf{stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.16));stroke-width:3}
+  .scene .l1{fill:light-dark(rgb(120 190 90/.42),rgb(40 110 30/.55))}.scene .l2{fill:light-dark(rgb(170 210 120/.42),rgb(80 120 20/.5))}.scene .l3{fill:light-dark(rgb(255 170 130/.38),rgb(150 60 25/.5))}
+  .scene .vein{fill:none;stroke:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.2));stroke-width:3;stroke-linecap:round}
+  .scene .stem{fill:none;stroke:light-dark(rgb(47 122 36/.35),rgb(155 224 138/.25));stroke-width:6;stroke-linecap:round}
+  .scene .seed{fill:light-dark(rgb(184 80 31/.45),rgb(255 180 138/.45))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  [hidden]{display:none!important}
+
+  .app{width:min(780px,calc(100% - 28px));margin:0 auto;padding:22px 0 calc(150px + env(safe-area-inset-bottom))}
+  .head{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px;transition:opacity .2s}
+  .logo:hover{opacity:.75}
+  .logo svg{width:30px;height:30px}
+  .me{appearance:none;border:0;width:42px;height:42px;border-radius:50%;font-weight:700;font-size:14px;color:#fff;background:linear-gradient(140deg,#2f7a24,#b8501f);cursor:pointer;transition:box-shadow .2s}
+  .me:hover{box-shadow:0 0 0 3px var(--hover)}
+  .day{font-weight:600;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,52px);line-height:1.02;letter-spacing:-.035em;margin:6px 0 22px;text-wrap:balance}
+  .panel:focus-visible{outline:none}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}
+  .col{display:grid;gap:14px}
+  .card{border-radius:26px;padding:20px 22px}
+  .card h2{font-size:17px;letter-spacing:-.01em;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .card h2 small{font-size:13px;font-weight:600;color:var(--soft)}
+  .frost{position:relative;color:#fff;--glass-tint:light-dark(rgb(30 70 140/.78),rgb(30 70 140/.6))}
+  .frost::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .frost .t{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;opacity:.9}
+  .frost strong{display:block;font-size:44px;letter-spacing:-.04em;line-height:1.05;margin:6px 0 4px;font-variant-numeric:tabular-nums}
+  .frost p{font-size:14.5px;opacity:.92}
+  .frost .btn{margin-top:14px;height:40px;font-size:14px;padding:0 16px;color:#fff;--glass-tint:rgb(255 255 255/.18)}
+  .frost .btn[aria-pressed=true]{color:#173a10;--glass-tint:rgb(255 255 255/.9)}
+  .frost .btn:focus-visible{outline-color:#fff}
+  .tasks{list-style:none;margin:10px 0 0;padding:0}
+  .tasks label{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--rule);cursor:pointer}
+  .tasks li:first-child label{border-top:0}
+  .tasks span{display:grid;line-height:1.3;transition:opacity .2s}
+  .tasks small{color:var(--soft);font-size:13px}
+  .tasks label:has(tobi-checkbox[checked]) span,.tasks label.done span{opacity:.5}
+  tobi-checkbox{--checkbox-on:var(--solid);flex:none}
+  .meter{height:8px;border-radius:99px;background:var(--rule);margin-top:12px;overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:inherit;background:var(--accent);transition:width .3s ease-out}
+  .beds{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+  .bed{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center}
+  .bed .pct{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:var(--c)}
+  .bed b{display:block;font-size:15px;line-height:1.25}
+  .bed small{color:var(--soft);font-size:13px}
+  .bed .lnk{appearance:none;border:0;background:var(--hover);color:var(--ink);font-weight:600;font-size:13px;padding:7px 11px;border-radius:99px;cursor:pointer;transition:background-color .2s}
+  .bed .lnk:hover{background:var(--rule)}
+  .big{display:flex;align-items:baseline;gap:8px}
+  .big strong{font-size:40px;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .feed{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .entry{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;border-radius:22px;padding:14px 16px}
+  .entry i{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--c)}
+  .entry b{display:block;font-size:15px;line-height:1.3}
+  .entry small{color:var(--soft);font-size:13px}
+  .entry time{font-size:12.5px;color:var(--soft);white-space:nowrap}
+  .entry.new{animation:fresh 1.6s ease-out}
+  @keyframes fresh{0%{box-shadow:var(--glass-shadow),0 0 0 3px var(--accent)}100%{box-shadow:var(--glass-shadow),0 0 0 0 transparent}}
+  .plants{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .plant{appearance:none;border:0;color:var(--ink);text-align:left;cursor:pointer;border-radius:22px;padding:16px;display:grid;gap:2px;align-content:start}
+  .plant b{font-size:15px}
+  .plant small{font-size:13px;color:var(--soft)}
+  .plant .st{margin-top:8px;font-size:12.5px;font-weight:700;color:var(--c)}
+
+  .tabs{position:fixed;z-index:10;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));translate:-50% 0;height:64px;padding:6px;border-radius:999px;display:flex;gap:2px}
+  .tab{appearance:none;border:0;background:none;color:var(--soft);min-width:84px;padding:0 14px;border-radius:999px;cursor:pointer;display:grid;place-items:center;align-content:center;gap:2px;font-size:12px;font-weight:650;transition:background-color .2s,color .2s}
+  .tab:hover{color:var(--ink)}
+  .tab[aria-selected=true]{color:var(--accent);background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.12))}
+  .tab .ic{width:22px;height:22px}
+
+  .scrim{position:fixed;inset:0;z-index:20;background:light-dark(rgb(240 247 232/.62),rgb(4 10 3/.6));opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
+  .scrim.on{opacity:1;visibility:visible;transition:opacity .25s}
+  .fabwrap{position:fixed;z-index:21;right:max(16px,50vw - 390px + 4px);bottom:calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:flex-end;gap:14px}
+  .acts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+  .acts li{display:flex;align-items:center;gap:12px;transform-origin:calc(100% - 26px) 100%;transform:translate(0,calc(var(--i) * 60px + 60px)) scale(.3);visibility:hidden;transition:transform .32s cubic-bezier(.3,1.4,.5,1) calc((3 - var(--i)) * 40ms),visibility 0s .32s}
+  .acts li span{font-weight:650;font-size:14.5px;padding:8px 14px;border-radius:99px;background:light-dark(#fff,#1d2a1a);box-shadow:0 6px 18px -8px rgb(0 0 0/.4);opacity:0;transition:opacity .2s}
+  .open .acts li{transform:none;visibility:visible;transition:transform .36s cubic-bezier(.3,1.4,.5,1) calc(var(--i) * 45ms),visibility 0s}
+  .open .acts li span{opacity:1;transition:opacity .25s calc(var(--i) * 45ms + 120ms)}
+  .mini{width:52px;height:52px;padding:0;color:#fff;--glass-tint:color-mix(in srgb,var(--c) 84%,transparent)}
+  .mini .ic{width:22px;height:22px}
+  .fab{width:64px;height:64px;padding:0;color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 88%,transparent);--glass-bevel:16;--glass-depth:30}
+  .fab .ic{width:28px;height:28px;stroke-width:2.2;transition:rotate .3s cubic-bezier(.3,1.4,.5,1)}
+  .fab[aria-expanded=true] .ic{rotate:135deg}
+  @media (max-width:700px){.grid{grid-template-columns:1fr}.plants{grid-template-columns:1fr 1fr}.tab{min-width:72px;padding:0 10px}.app{padding-top:16px}}
+  @media (prefers-reduced-motion:reduce){.logo,.me,.tasks span,.meter i,.bed .lnk,.tab,.scrim,.scrim.on,.acts li,.open .acts li,.acts li span,.open .acts li span,.fab .ic{transition:none}.entry.new{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="300" rx="480" ry="340"/><ellipse class="m2" cx="1300" cy="260" rx="420" ry="300"/><ellipse class="m3" cx="900" cy="900" rx="600" ry="200"/></g><g transform="translate(120 820) rotate(-28)"><path class="lf l1" d="M0 -260C130 -130 130 130 0 260C-130 130 -130 -130 0 -260Z"/><path class="vein" d="M0 -250V300M0 -147.3L80.6 -183.3M0 -147.3L-80.6 -183.3M0 -60.7L80.6 -96.7M0 -60.7L-80.6 -96.7M0 26L80.6 -10M0 26L-80.6 -10M0 112.7L80.6 76.7M0 112.7L-80.6 76.7M0 199.3L80.6 163.3M0 199.3L-80.6 163.3"/></g><g transform="translate(380 960) rotate(12)"><path class="lf l2" d="M0 -230C120 -115 120 115 0 230C-120 115 -120 -115 0 -230Z"/><path class="vein" d="M0 -220V270M0 -127.3L74.4 -163.3M0 -127.3L-74.4 -163.3M0 -50.7L74.4 -86.7M0 -50.7L-74.4 -86.7M0 26L74.4 -10M0 26L-74.4 -10M0 102.7L74.4 66.7M0 102.7L-74.4 66.7M0 179.3L74.4 143.3M0 179.3L-74.4 143.3"/></g><g transform="translate(1480 160) rotate(36)"><path class="lf l1" d="M0 -260C140 -130 140 130 0 260C-140 130 -140 -130 0 -260Z"/><path class="vein" d="M0 -250V300M0 -147.3L86.8 -183.3M0 -147.3L-86.8 -183.3M0 -60.7L86.8 -96.7M0 -60.7L-86.8 -96.7M0 26L86.8 -10M0 26L-86.8 -10M0 112.7L86.8 76.7M0 112.7L-86.8 76.7M0 199.3L86.8 163.3M0 199.3L-86.8 163.3"/></g><g transform="translate(1260 900) rotate(-40)"><path class="lf l3" d="M0 -240C120 -120 120 120 0 240C-120 120 -120 -120 0 -240Z"/><path class="vein" d="M0 -230V280M0 -134L74.4 -170M0 -134L-74.4 -170M0 -54L74.4 -90M0 -54L-74.4 -90M0 26L74.4 -10M0 26L-74.4 -10M0 106L74.4 70M0 106L-74.4 70M0 186L74.4 150M0 186L-74.4 150"/></g><g transform="translate(1540 720) rotate(-10)"><path class="lf l2" d="M0 -210C110 -105 110 105 0 210C-110 105 -110 -105 0 -210Z"/><path class="vein" d="M0 -200V250M0 -114L68.2 -150M0 -114L-68.2 -150M0 -44L68.2 -80M0 -44L-68.2 -80M0 26L68.2 -10M0 26L-68.2 -10M0 96L68.2 60M0 96L-68.2 60M0 166L68.2 130M0 166L-68.2 130"/></g><g transform="translate(60 160) rotate(50)"><path class="lf l3" d="M0 -190C100 -95 100 95 0 190C-100 95 -100 -95 0 -190Z"/><path class="vein" d="M0 -180V230M0 -100.7L62 -136.7M0 -100.7L-62 -136.7M0 -37.3L62 -73.3M0 -37.3L-62 -73.3M0 26L62 -10M0 26L-62 -10M0 89.3L62 53.3M0 89.3L-62 53.3M0 152.7L62 116.7M0 152.7L-62 116.7"/></g><g transform="translate(760 -40) rotate(80)"><path class="lf l2" d="M0 -180C90 -90 90 90 0 180C-90 90 -90 -90 0 -180Z"/><path class="vein" d="M0 -170V220M0 -94L55.8 -130M0 -94L-55.8 -130M0 -34L55.8 -70M0 -34L-55.8 -70M0 26L55.8 -10M0 26L-55.8 -10M0 86L55.8 50M0 86L-55.8 50M0 146L55.8 110M0 146L-55.8 110"/></g><g transform="translate(1000 1040) rotate(60)"><path class="lf l1" d="M0 -190C100 -95 100 95 0 190C-100 95 -100 -95 0 -190Z"/><path class="vein" d="M0 -180V230M0 -100.7L62 -136.7M0 -100.7L-62 -136.7M0 -37.3L62 -73.3M0 -37.3L-62 -73.3M0 26L62 -10M0 26L-62 -10M0 89.3L62 53.3M0 89.3L-62 53.3M0 152.7L62 116.7M0 152.7L-62 116.7"/></g><path class="stem" d="M-40 640C240 560 380 700 560 1040M1640 420C1420 460 1300 640 1220 1040"/><circle class="seed" cx="0" cy="394" r="4.6"/><circle class="seed" cx="601" cy="598" r="6.9"/><circle class="seed" cx="225" cy="36" r="3.2"/><circle class="seed" cx="1286" cy="150" r="6.3"/><circle class="seed" cx="788" cy="103" r="4"/><circle class="seed" cx="942" cy="13" r="3.1"/><circle class="seed" cx="240" cy="200" r="4.5"/><circle class="seed" cx="96" cy="766" r="7.7"/><circle class="seed" cx="861" cy="580" r="4.7"/><circle class="seed" cx="1538" cy="247" r="3.6"/><circle class="seed" cx="1169" cy="286" r="7.7"/><circle class="seed" cx="227" cy="208" r="8.9"/><circle class="seed" cx="1436" cy="269" r="8.8"/><circle class="seed" cx="153" cy="741" r="8.7"/><circle class="seed" cx="268" cy="260" r="8.7"/><circle class="seed" cx="348" cy="894" r="6.9"/><circle class="seed" cx="1309" cy="309" r="4.8"/><circle class="seed" cx="693" cy="713" r="7.9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="app">
+  <header class="head">
+    <a class="logo" href="#top"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="15" fill="#2f7a24"/><path d="M15 23V13M15 15c0-4 3-6 7-6 0 4-3 6-7 6zM15 18c0-3-2-5-6-5 0 3 2 5 6 5z" fill="#fff"/></svg>Sprout</a>
+    <button class="me" type="button" aria-label="Account: Rosa Lindqvist" data-toast="Opens your account" data-toast-description="Garden size, units and reminders.">RL</button>
+  </header>
+
+  <section class="panel" id="p-today" role="tabpanel" aria-labelledby="t-today" tabindex="-1">
+    <p class="day" data-reveal>Thursday · allotment 14B</p>
+    <h1 data-reveal data-reveal-delay="60">Cover the chard before dark.</h1>
+    <div class="grid">
+      <div class="col" data-reveal-stagger="80">
+        <div class="card frost glass" data-glass data-tilt="5">
+          <p class="t"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M4 6l16 12M20 6L4 18M9 3l3 3 3-3M9 21l3-3 3 3"/></svg>Frost tonight</p>
+          <strong><span data-count>−2</span> °C</strong>
+          <p>Lowest at 5 am. Fleece the chard and bring the lemon tree in.</p>
+          <button class="btn" id="cover" type="button" data-glass data-glass-press aria-pressed="false">Mark as covered</button>
+        </div>
+        <div class="card glass" data-glass>
+          <h2>Due today <small id="due-n" role="status">1 of 4 done</small></h2>
+          <div class="meter" aria-hidden="true"><i id="due-bar" style="width:25%"></i></div>
+          <ul class="tasks" id="tasks">
+            <li><label><tobi-checkbox checked></tobi-checkbox><span><b>Water the seedlings</b><small>Greenhouse, left bench</small></span></label></li>
+            <li><label><tobi-checkbox></tobi-checkbox><span><b>Harvest the kale</b><small>Bed 2 · outer leaves only</small></span></label></li>
+            <li><label><tobi-checkbox></tobi-checkbox><span><b>Turn the compost</b><small>Last turned 12 days ago</small></span></label></li>
+            <li><label><tobi-checkbox></tobi-checkbox><span><b>Sow broad beans</b><small>Bed 4 · 'Aquadulce'</small></span></label></li>
+          </ul>
+        </div>
+      </div>
+      <div class="col" data-reveal-stagger="80" data-reveal-delay="120">
+        <div class="card glass" data-glass>
+          <h2>Soil moisture</h2>
+          <div class="big"><strong data-count>64%</strong><span class="muted">average across beds</span></div>
+          <ul class="beds">
+            <li class="bed"><span class="pct" style="--c:#2f7a24">78</span><span><b>Bed 1 · Brassicas</b><small>Moist, no need to water</small></span><button class="lnk" type="button" data-toast="Opens the history for bed 1">History</button></li>
+            <li class="bed"><span class="pct" style="--c:#7a8a1c">61</span><span><b>Bed 2 · Leaves</b><small>Fine for two days</small></span><button class="lnk" type="button" data-toast="Opens the history for bed 2">History</button></li>
+            <li class="bed"><span class="pct" style="--c:#b8501f">38</span><span><b>Bed 3 · Roots</b><small>Water tomorrow morning</small></span><button class="lnk" type="button" data-toast="Opens the history for bed 3">History</button></li>
+          </ul>
+        </div>
+        <div class="card glass" data-glass>
+          <h2>Harvest this month</h2>
+          <div class="big"><strong data-count>6.8 kg</strong><span class="muted">kale, leeks and chard</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="p-journal" role="tabpanel" aria-labelledby="t-journal" tabindex="-1" hidden>
+    <p class="day">Your notes, newest first</p>
+    <h1>Journal</h1>
+    <ol class="feed" id="feed">
+      <li class="entry glass" data-glass><i style="--c:#2f7a24" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/></svg></i><span><b>Watered the seedlings</b><small>Greenhouse · 2 cans</small></span><time>08:10</time></li>
+      <li class="entry glass" data-glass><i style="--c:#b8501f" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12a7 7 0 0014 0zM12 12V5M9 7l3-3 3 3"/></svg></i><span><b>Harvested leeks</b><small>Bed 3 · 1.2 kg</small></span><time>Yesterday</time></li>
+      <li class="entry glass" data-glass><i style="--c:#5d6f8f" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></i><span><b>Slugs on the lettuce again</b><small>Try copper tape on bed 2</small></span><time>Mon</time></li>
+    </ol>
+  </section>
+
+  <section class="panel" id="p-plants" role="tabpanel" aria-labelledby="t-plants" tabindex="-1" hidden>
+    <p class="day">Growing now</p>
+    <h1>Plants</h1>
+    <div class="plants" id="plants">
+      <button class="plant glass" type="button" data-glass data-glass-press style="--c:var(--accent)" data-toast="Opens Kale ‘Nero’" data-toast-description="Sown in July, picking since October."><b>Kale ‘Nero’</b><small>Bed 2</small><span class="st">Ready to pick</span></button>
+      <button class="plant glass" type="button" data-glass data-glass-press style="--c:var(--peach)" data-toast="Opens Rainbow chard" data-toast-description="Needs fleece below 0 °C."><b>Rainbow chard</b><small>Bed 2</small><span class="st">Cover tonight</span></button>
+      <button class="plant glass" type="button" data-glass data-glass-press style="--c:var(--accent)" data-toast="Opens Leek ‘Musselburgh’"><b>Leek ‘Musselburgh’</b><small>Bed 3</small><span class="st">Ready to pick</span></button>
+      <button class="plant glass" type="button" data-glass data-glass-press style="--c:var(--soft)" data-toast="Opens Garlic ‘Solent Wight’"><b>Garlic</b><small>Bed 4</small><span class="st">Growing · June</span></button>
+      <button class="plant glass" type="button" data-glass data-glass-press style="--c:var(--peach)" data-toast="Opens Meyer lemon" data-toast-description="Bring indoors below 5 °C."><b>Meyer lemon</b><small>Pot by the shed</small><span class="st">Bring inside</span></button>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs glass" data-glass role="tablist" aria-label="Sections">
+  <button class="tab" type="button" role="tab" id="t-today" aria-controls="p-today" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg>Today</button>
+  <button class="tab" type="button" role="tab" id="t-journal" aria-controls="p-journal" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a1 1 0 011 1v17l-3-2H6a2 2 0 01-2-2V5a2 2 0 012-2zM8 8h7M8 12h5"/></svg>Journal</button>
+  <button class="tab" type="button" role="tab" id="t-plants" aria-controls="p-plants" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 13c0-4 3-7 8-7 0 4-3 7-8 7zM12 16c0-3-2-6-7-6 0 3 2 6 7 6z"/></svg>Plants</button>
+</nav>
+
+<div class="scrim" id="scrim" aria-hidden="true"></div>
+<div class="fabwrap" id="fabwrap">
+  <ul class="acts" id="acts" aria-label="Quick add" inert>
+    <li style="--i:3"><span aria-hidden="true">Log watering</span><button class="btn mini" type="button" data-glass data-glass-press data-act="water" aria-label="Log watering" style="--c:#1f7ab8"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/></svg></button></li>
+    <li style="--i:2"><span aria-hidden="true">Add a harvest</span><button class="btn mini" type="button" data-glass data-glass-press data-act="harvest" aria-label="Add a harvest" style="--c:#b8501f"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 0014 0zM12 12V5M9 7l3-3 3 3"/></svg></button></li>
+    <li style="--i:1"><span aria-hidden="true">Voice note</span><button class="btn mini" type="button" data-glass data-glass-press data-act="voice" aria-label="Voice note" style="--c:#6a4fb3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button></li>
+    <li style="--i:0"><span aria-hidden="true">New plant</span><button class="btn mini" type="button" data-glass data-glass-press data-act="plant" aria-label="New plant" style="--c:#2f7a24"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11M12 13c0-4 3-7 8-7 0 4-3 7-8 7zM12 16c0-3-2-6-7-6 0 3 2 6 7 6z"/></svg></button></li>
+  </ul>
+  <button class="btn fab" id="fab" type="button" data-glass data-glass-press aria-label="Quick add" aria-expanded="false" aria-controls="acts"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+</div>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  // tabs
+  const tabs = [...document.querySelectorAll('[role=tab]')]
+  function select(tab, focus) {
+    for (const t of tabs) {
+      const on = t === tab
+      t.setAttribute('aria-selected', String(on))
+      t.tabIndex = on ? 0 : -1
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on
+    }
+    if (focus) tab.focus()
+    scrollTo({ top: 0 })
+  }
+  for (const t of tabs) t.addEventListener('click', () => select(t))
+  document.querySelector('.tabs').addEventListener('keydown', (e) => {
+    const i = tabs.indexOf(document.activeElement)
+    const to = { ArrowRight: tabs[(i + 1) % 3], ArrowLeft: tabs[(i + 2) % 3], Home: tabs[0], End: tabs[2] }[e.key]
+    if (to) { e.preventDefault(); select(to, true) }
+  })
+
+  // the floating menu
+  const fab = document.getElementById('fab'), wrap = document.getElementById('fabwrap'), acts = document.getElementById('acts'), scrim = document.getElementById('scrim')
+  const minis = [...acts.querySelectorAll('button')]
+  function setOpen(open, focusFab) {
+    wrap.classList.toggle('open', open)
+    scrim.classList.toggle('on', open)
+    fab.setAttribute('aria-expanded', String(open))
+    acts.inert = !open
+    if (open) minis.at(-1).focus()
+    else if (focusFab) fab.focus()
+  }
+  fab.addEventListener('click', () => setOpen(fab.getAttribute('aria-expanded') !== 'true'))
+  scrim.addEventListener('click', () => setOpen(false))
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); return setOpen(false, true) }
+    const i = minis.indexOf(document.activeElement)
+    if (i < 0 && document.activeElement !== fab) return
+    const at = i < 0 ? minis.length : i
+    if (e.key === 'ArrowUp') { e.preventDefault(); minis[Math.max(0, at - 1)].focus() }
+    if (e.key === 'ArrowDown') { e.preventDefault(); (minis[at + 1] ?? fab).focus() }
+  })
+  wrap.addEventListener('focusout', (e) => { if (e.relatedTarget && !wrap.contains(e.relatedTarget)) setOpen(false) })
+
+  const now = () => new Date().toTimeString().slice(0, 5)
+  function addEntry(c, icon, title, sub) {
+    const li = document.createElement('li')
+    li.className = 'entry glass new'
+    li.dataset.glass = ''
+    li.innerHTML = `<i style="--c:${c}" aria-hidden="true">${icon}</i><span><b></b><small></small></span><time></time>`
+    li.querySelector('b').textContent = title
+    li.querySelector('small').textContent = sub
+    li.querySelector('time').textContent = now()
+    document.getElementById('feed').prepend(li)
+    select(tabs[1])
+  }
+  const svg = (b) => b.querySelector('svg').outerHTML
+  acts.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]')
+    if (!b) return
+    setOpen(false, true)
+    const act = b.dataset.act
+    if (act === 'water') { addEntry('#1f7ab8', svg(b), 'Watered bed 3', 'Roots · 1 can'); TobiGlass.toast('Watering logged', { type: 'success', description: 'Bed 3 moves to “moist”.' }) }
+    if (act === 'harvest') { addEntry('#b8501f', svg(b), 'Harvested kale', 'Bed 2 · 340 g'); TobiGlass.toast('Harvest added', { type: 'success', description: '340 g of kale from bed 2.' }) }
+    if (act === 'voice') TobiGlass.toast('Starts a voice note', { description: 'Up to two minutes; it is transcribed into the journal.' })
+    if (act === 'plant') {
+      const p = document.createElement('button')
+      p.className = 'plant glass'
+      p.type = 'button'
+      p.dataset.glass = ''
+      p.dataset.glassPress = ''
+      p.style.setProperty('--c', 'var(--accent)')
+      p.innerHTML = '<b>Broad bean ‘Aquadulce’</b><small>Bed 4</small><span class="st">Sown today</span>'
+      p.dataset.toast = 'Opens Broad bean ‘Aquadulce’'
+      document.getElementById('plants').prepend(p)
+      select(tabs[2])
+      TobiGlass.toast('Plant added', { type: 'success', description: 'Broad bean ‘Aquadulce’ in bed 4.' })
+    }
+  })
+
+  // today
+  const cover = document.getElementById('cover')
+  cover.addEventListener('click', () => {
+    const on = cover.getAttribute('aria-pressed') !== 'true'
+    cover.setAttribute('aria-pressed', String(on))
+    cover.textContent = on ? 'Covered for tonight' : 'Mark as covered'
+    if (on) TobiGlass.toast('Marked as covered', { type: 'success', description: 'No frost reminder at 6 pm.' })
+  })
+  const boxes = [...document.querySelectorAll('#tasks tobi-checkbox')]
+  document.getElementById('tasks').addEventListener('change', () => {
+    const n = boxes.filter((b) => b.checked).length
+    for (const b of boxes) b.closest('label').classList.toggle('done', b.checked)
+    document.getElementById('due-n').textContent = `${n} of 4 done`
+    document.getElementById('due-bar').style.width = n * 25 + '%'
+  })
+  boxes[0].closest('label').classList.add('done')
+</script>
+</body>
+</html>

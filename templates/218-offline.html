@@ -1,0 +1,321 @@
+<!-- @meta {"id": "218", "slug": "offline", "title": "Offline and reconnecting", "category": "Feedback", "summary": "An offline banner with retry now and exponential backoff, a queue of changes saved on the device, and the back-online sync that clears it.", "tags": ["offline", "reconnect", "retry", "backoff", "sync", "queue"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline and reconnecting</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#14231f,#fff);--soft:light-dark(rgb(20 35 31/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.58),rgb(10 22 22/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#11695a,#7fe0c8);--solid:#14796a;--off:#4f5b6e;--warn:light-dark(#8a4b06,#ffc685);--rule:light-dark(rgb(20 35 31/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(20 35 31/.06),rgb(255 255 255/.08));--field:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.28));--bg:linear-gradient(175deg,light-dark(#e9f1ee,#0a1418),light-dark(#f4efe4,#141310))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe3d6,#0f4a44)}.scene .m2{fill:light-dark(#d5dcec,#1d2a4d)}.scene .m3{fill:light-dark(#f4dcb8,#4a3412)}
+  .scene .h1{fill:light-dark(rgb(150 196 178/.55),rgb(14 60 54/.75))}.scene .h2{fill:light-dark(rgb(118 170 152/.5),rgb(10 44 40/.85))}.scene .h3{fill:light-dark(rgb(90 140 124/.42),rgb(6 30 28/.9))}
+  .scene .pole{fill:light-dark(rgb(70 66 60/.55),rgb(190 210 205/.3))}
+  .scene .wire{fill:none;stroke:light-dark(rgb(40 50 48/.45),rgb(220 240 235/.32));stroke-width:2.5}
+  .scene .cut{fill:none;stroke:light-dark(#c4651a,#f0a050);stroke-width:3;stroke-dasharray:10 8}
+  .scene .bird{fill:none;stroke:light-dark(rgb(20 35 31/.5),rgb(255 255 255/.45));stroke-width:3;stroke-linecap:round}
+  .scene .sun{fill:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.07));stroke:light-dark(#fff,rgb(255 255 255/.2));stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .net{position:sticky;top:12px;z-index:3;width:min(1040px,calc(100% - 24px));margin:12px auto 0;border-radius:24px;padding:14px 14px 14px 16px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:6px 14px;align-items:center;--glass-tint:color-mix(in srgb,var(--off) 16%,light-dark(rgb(255 255 255/.74),rgb(10 22 22/.66)));transition:--glass-tint .3s}
+  .net.ok{--glass-tint:color-mix(in srgb,var(--solid) 16%,light-dark(rgb(255 255 255/.74),rgb(10 22 22/.66)))}
+  .net .tile{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--off);transition:background-color .3s}
+  .net.ok .tile{background:var(--solid)}
+  .net .tile .ic{width:22px;height:22px}
+  .net.busy .tile .ic{animation:spin 1s linear infinite}
+  @keyframes spin{to{rotate:1turn}}
+  .net h2{font-size:16px;letter-spacing:-.01em}
+  .net .sub{font-size:14px;color:var(--soft)}
+  .net .sub b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .net .go{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+  .net .btn{height:40px;padding:0 16px;font-size:14px}
+  .wait{grid-column:2/-1;height:4px;border-radius:9px;background:var(--rule);overflow:hidden}
+  .wait i{display:block;height:100%;background:var(--off);transform-origin:left;transition:transform .25s linear,background-color .3s}
+  .net.ok .wait i{background:var(--solid)}
+
+  main{width:min(1040px,calc(100% - 24px));margin:0 auto;padding:34px 0 80px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+  .intro{grid-column:1/-1;padding:4px 6px 4px}
+  h1{font-size:clamp(32px,5.4vw,54px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .intro p{margin-top:10px;color:var(--soft);font-size:16px}
+  .intro p b{color:var(--ink);font-weight:600}
+  .card{border-radius:28px;padding:24px 26px}
+  .card>h2{font-size:19px;letter-spacing:-.015em}
+  .card>h2+p{font-size:14px;color:var(--soft);margin-top:2px}
+  .checks{list-style:none;margin:14px 0 0;padding:0}
+  .checks li{border-top:1px solid var(--rule)}
+  .checks label{display:flex;gap:14px;align-items:center;padding:12px 6px;border-radius:12px;cursor:pointer;transition:background-color .2s}
+  .checks label:hover{background-color:var(--hover)}
+  .checks small{display:block;color:var(--soft);font-size:13px}
+  tobi-checkbox{--checkbox-on:var(--solid);flex:none}
+  .add{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .add input{flex:1 1 200px;min-width:0;height:46px;border:0;border-radius:14px;padding:0 14px;color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s}
+  .add input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .notes{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:6px;font-size:14px}
+  .notes li{display:flex;gap:8px;align-items:flex-start;color:var(--soft)}
+  .notes .ic{width:16px;height:16px;margin-top:3px;color:var(--accent)}
+
+  .side{display:grid;gap:18px}
+  .q{position:relative}
+  .q::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%)}
+  .qhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .qhead b{font-size:40px;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .queue{list-style:none;margin:14px 0 0;padding:0}
+  .queue li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--rule);font-size:14px;transition:opacity .3s,background-color .3s}
+  .queue li .k{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;background:var(--hover);color:var(--accent)}
+  .queue li .k .ic{width:16px;height:16px}
+  .queue li small{display:block;color:var(--soft);font-size:12.5px}
+  .queue li.sent{opacity:.45}
+  .queue li.sent .k{background:var(--solid);color:#fff}
+  .x{appearance:none;border:0;background:none;color:var(--soft);font-size:13px;font-weight:600;padding:6px 10px;border-radius:999px;cursor:pointer;transition:background-color .2s,color .2s}
+  .x:hover{background-color:var(--hover);color:var(--ink)}
+  .empty{margin-top:14px;padding:16px;border-radius:16px;background:var(--hover);font-size:14px;color:var(--soft);display:flex;gap:10px;align-items:center}
+  .empty .ic{color:var(--accent)}
+  .log{list-style:none;margin:12px 0 0;padding:0;font-size:13.5px;font-variant-numeric:tabular-nums}
+  .log li{display:flex;gap:10px;align-items:center;padding:6px 0}
+  .log i{width:8px;height:8px;border-radius:50%;flex:none;background:#c4651a}
+  .log li.good i{background:#1c9a6c}
+  .log time{color:var(--soft);min-width:66px}
+  .demo{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid var(--rule);font-weight:500;cursor:pointer}
+  tobi-switch{--switch-on:var(--solid)}
+  @media (prefers-reduced-motion:reduce){.net.busy .tile .ic{animation:none}.net,.net .tile,.wait i,.checks label,.add input,.queue li,.x{transition:none}}
+  @media (max-width:820px){main{grid-template-columns:1fr}}
+  @media (max-width:560px){.net{grid-template-columns:40px minmax(0,1fr);padding:12px}.net .tile{width:40px;height:40px}.net .go{grid-column:1/-1;justify-content:flex-start}.wait{grid-column:1/-1}.card{padding:20px 18px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="300" rx="480" ry="300"/><ellipse class="m2" cx="1320" cy="200" rx="460" ry="280"/><ellipse class="m3" cx="900" cy="720" rx="560" ry="220"/></g><circle class="sun" cx="1220" cy="230" r="96"/><path class="h1" d="M0 640C220 560 420 600 640 650S1100 560 1300 600 1520 640 1600 620V1000H0Z"/><path class="wire" d="M120 352Q300 420 480 372M120 382Q300 450 480 402"/><path class="wire" d="M480 372Q660 440 840 392M480 402Q600 450 700 470"/><path class="cut" d="M700 470Q730 500 726 560"/><path class="wire" d="M840 392Q1020 460 1200 412M840 422Q1020 490 1200 442"/><path class="wire" d="M1200 412Q1380 480 1560 432M1200 442Q1380 510 1560 462"/><g class="pole"><rect x="114" y="340" width="12" height="330"/><rect x="84" y="346" width="72" height="8" rx="3"/><rect x="92" y="376" width="56" height="7" rx="3"/><rect x="474" y="360" width="12" height="320"/><rect x="444" y="366" width="72" height="8" rx="3"/><rect x="452" y="396" width="56" height="7" rx="3"/><rect x="834" y="380" width="12" height="300"/><rect x="804" y="386" width="72" height="8" rx="3"/><rect x="812" y="416" width="56" height="7" rx="3"/><rect x="1194" y="400" width="12" height="260"/><rect x="1164" y="406" width="72" height="8" rx="3"/><rect x="1172" y="436" width="56" height="7" rx="3"/><rect x="1554" y="420" width="12" height="240"/><rect x="1524" y="426" width="72" height="8" rx="3"/></g><path class="h2" d="M0 760C260 700 520 760 800 740S1300 680 1600 730V1000H0Z"/><path class="h3" d="M0 880C300 830 600 900 900 870S1400 820 1600 860V1000H0Z"/><path class="bird" d="M300 200q14-12 28 0q14-12 28 0M380 160q10-9 20 0q10-9 20 0M980 140q12-10 24 0q12-10 24 0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<!-- the banner is a status region: its heading and line change as the connection does -->
+<section class="net glass" data-glass id="net" aria-labelledby="net-h">
+  <span class="tile" aria-hidden="true"><svg class="ic" id="net-ic" viewBox="0 0 24 24"></svg></span>
+  <div role="status" aria-atomic="true"><h2 id="net-h">You are offline</h2><p class="sub" id="net-sub">Changes are kept on this device.</p></div>
+  <div class="go"><button class="btn primary" data-glass data-glass-press type="button" id="retry">Retry now</button></div>
+  <div class="wait" aria-hidden="true"><i id="wait"></i></div>
+</section>
+
+<main>
+  <div class="intro" data-reveal>
+    <h1>Flat 4B handover</h1>
+    <p>Calder Wharf, third floor · <b data-count>142 m²</b> · inspected by Imani Rourke</p>
+  </div>
+
+  <section class="card glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="chk-h">
+    <h2 id="chk-h">Checklist</h2>
+    <p>Ticks and notes save to this device first, so you can keep working in the basement.</p>
+    <ul class="checks" id="checks">
+      <li><label><tobi-checkbox checked data-item="Smoke alarm tested"></tobi-checkbox><span>Smoke alarm tested<small>Kitchen and hallway</small></span></label></li>
+      <li><label><tobi-checkbox data-item="Windows open and lock"></tobi-checkbox><span>Windows open and lock<small>Living room, two bedrooms</small></span></label></li>
+      <li><label><tobi-checkbox checked data-item="Extractor fan runs"></tobi-checkbox><span>Extractor fan runs<small>Bathroom, timer set to 10 min</small></span></label></li>
+      <li><label><tobi-checkbox data-item="Meter readings photographed"></tobi-checkbox><span>Meter readings photographed<small>Electric and water, in the riser cupboard</small></span></label></li>
+      <li><label><tobi-checkbox data-item="Keys handed over"></tobi-checkbox><span>Keys handed over<small>Three sets and two fobs</small></span></label></li>
+    </ul>
+    <form class="add" id="add">
+      <label class="vh" for="note" id="note-l">New note</label>
+      <input id="note" aria-labelledby="note-l" placeholder="Add a note, e.g. scuff on the hall skirting" autocomplete="off">
+      <button class="btn" data-glass data-glass-press type="submit">Add note</button>
+    </form>
+    <ul class="notes" id="notes">
+      <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5zM15 20v-4h4"/></svg>Hairline crack above the main bedroom door, about 30 cm.</li>
+    </ul>
+  </section>
+
+  <div class="side">
+    <section class="card q glass" data-glass data-tilt="4" data-reveal data-reveal-delay="140" aria-labelledby="q-h">
+      <div class="qhead"><h2 id="q-h">Waiting to sync</h2><b id="q-n">3</b></div>
+      <ul class="queue" id="queue"></ul>
+      <p class="empty" id="q-empty" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Everything is synced. New changes go straight to the server.</p>
+    </section>
+    <section class="card glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="log-h">
+      <h2 id="log-h">Connection attempts</h2>
+      <p>We wait longer after each failed try, up to 30 seconds.</p>
+      <ol class="log" id="log" reversed></ol>
+      <label class="demo"><span>Network available (demo)</span><tobi-switch id="netsw"></tobi-switch></label>
+    </section>
+  </div>
+</main>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const net = $('net'), queue = $('queue'), retry = $('retry'), still = matchMedia('(prefers-reduced-motion: reduce)')
+  const ICONS = {
+    off: '<path d="M3 3l18 18M8.5 8.6A5 5 0 007 18h10.5M20.6 16.3A4 4 0 0017 10.1a6 6 0 00-7.6-4.3"/>',
+    busy: '<path d="M20 12a8 8 0 11-2.3-5.6M20 4v4h-4"/>',
+    ok: '<path d="M7 18a5 5 0 01-.6-10A6 6 0 0117.6 10 4 4 0 0117 18zM9 13l2 2 4-4"/>',
+  }
+  const KIND = { tick: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', note: '<path d="M5 4h14v12l-4 4H5zM15 20v-4h4"/>', photo: '<rect x="3" y="6" width="18" height="13" rx="3"/><circle cx="12" cy="12.5" r="3.5"/><path d="M9 6l1.5-2h3L15 6"/>' }
+  const STEPS = [2, 4, 8, 16, 30]
+  let online = false, attempt = 3, due = Date.now() + 8000, wait = 8000, state = 'offline', id = 0
+  const short = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+  function banner(kind, head, sub) {
+    net.classList.toggle('ok', kind === 'ok')
+    net.classList.toggle('busy', kind === 'busy')
+    $('net-ic').innerHTML = ICONS[kind]
+    $('net-h').textContent = head
+    if (sub !== undefined) $('net-sub').innerHTML = sub
+  }
+  function count() {
+    const n = queue.querySelectorAll('li:not(.sent)').length
+    $('q-n').textContent = n
+    $('q-empty').hidden = queue.children.length > 0
+    return n
+  }
+  function enqueue(kind, text, detail, key) {
+    if (online && state === 'online') { $('net-sub').textContent = `Saved to the server at ${short()}.`; return }
+    const li = document.createElement('li')
+    li.dataset.key = key ?? 'q' + ++id
+    li.innerHTML = `<span class="k" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">${KIND[kind]}</svg></span><span><span class="t"></span><small></small></span><button class="x" type="button">Discard</button>`
+    li.querySelector('.t').textContent = text
+    li.querySelector('small').textContent = detail
+    li.querySelector('.x').setAttribute('aria-label', 'Discard change: ' + text)
+    queue.prepend(li)
+    count()
+  }
+  function log(text, good, ago = 0) {
+    const li = document.createElement('li')
+    if (good) li.className = 'good'
+    li.innerHTML = '<i aria-hidden="true"></i><time></time><span></span>'
+    li.querySelector('time').textContent = new Date(Date.now() - ago * 1000).toLocaleTimeString('en-GB')
+    li.querySelector('span').textContent = text
+    $('log').prepend(li)
+    while ($('log').children.length > 5) $('log').lastElementChild.remove()
+  }
+
+  function attemptNow() {
+    if (state !== 'offline') return
+    state = 'checking'
+    retry.disabled = true
+    banner('busy', 'Reconnecting…', 'Checking the connection.')
+    setTimeout(() => {
+      attempt++
+      if (online) return reconnect()
+      wait = STEPS[Math.min(attempt - 1, STEPS.length - 1)] * 1000
+      due = Date.now() + wait
+      state = 'offline'
+      retry.disabled = false
+      log(`Attempt ${attempt} failed · next in ${wait / 1000} s`)
+      banner('off', 'Still offline')
+    }, still.matches ? 300 : 1100)
+  }
+
+  // back online: send the queue oldest first, one at a time
+  function reconnect() {
+    state = 'syncing'
+    log(`Attempt ${attempt} connected`, true)
+    const items = [...queue.querySelectorAll('li:not(.sent)')].reverse(), total = items.length
+    let done = 0
+    const step = () => {
+      if (done === total) {
+        state = 'online'
+        retry.disabled = false
+        retry.textContent = 'Go offline'
+        banner('ok', 'Back online', total ? `${total} ${total === 1 ? 'change' : 'changes'} synced at ${short()}.` : `Connected at ${short()}. Nothing was waiting.`)
+        $('wait').style.transform = 'scaleX(1)'
+        setTimeout(() => { queue.replaceChildren(); count() }, still.matches ? 0 : 900)
+        return
+      }
+      items[done].classList.add('sent')
+      items[done].querySelector('.x').hidden = true
+      done++
+      count()
+      banner('ok', 'Back online', `Syncing <b>${done} of ${total}</b> changes…`)
+      $('wait').style.transform = `scaleX(${done / total})`
+      setTimeout(step, still.matches ? 120 : 520)
+    }
+    banner('ok', 'Back online', total ? `Syncing <b>0 of ${total}</b> changes…` : 'Connected.')
+    setTimeout(step, 300)
+  }
+
+  function goOffline(why) {
+    online = false
+    $('netsw').checked = false
+    attempt = 0
+    wait = 2000
+    due = Date.now() + wait
+    state = 'offline'
+    retry.textContent = 'Retry now'
+    log(why)
+    banner('off', 'You are offline')
+  }
+
+  setInterval(() => {
+    if (state !== 'offline') return
+    const s = Math.max(0, Math.ceil((due - Date.now()) / 1000))
+    $('net-sub').innerHTML = `Changes are kept on this device. Trying again in <b>${s} s</b>.`
+    $('wait').style.transform = `scaleX(${1 - Math.max(0, due - Date.now()) / wait})`
+    if (Date.now() >= due) attemptNow()
+  }, 250)
+
+  retry.addEventListener('click', () => {
+    if (state === 'online') return goOffline('Connection dropped')
+    attemptNow()
+  })
+  $('netsw').addEventListener('change', (e) => {
+    online = e.target.checked
+    if (online && state === 'offline') attemptNow()
+    else if (!online && state === 'online') goOffline('Connection dropped')
+    else TobiGlass.toast(online ? 'Network is back' : 'Network turned off', { description: online ? 'The next attempt will connect.' : 'The next attempt will fail.' })
+  })
+  // the real browser connection drives the demo too
+  addEventListener('offline', () => { if (state === 'online') goOffline('This device lost its connection') })
+
+  queue.addEventListener('click', (e) => {
+    const li = e.target.closest('.x')?.closest('li')
+    if (!li) return
+    const next = li.nextElementSibling?.querySelector('.x') ?? li.previousElementSibling?.querySelector('.x')
+    const key = li.dataset.key
+    li.remove()
+    count()
+    // discarding a tick puts the box back the way it was on the server
+    const box = document.querySelector(`tobi-checkbox[data-item="${key}"]`)
+    if (box) box.checked = !box.checked
+    ;(next ?? $('q-h')).focus?.()
+    TobiGlass.toast('Change discarded', { description: 'It will not be sent.' })
+  })
+  $('checks').addEventListener('change', (e) => {
+    const box = e.target.closest('tobi-checkbox'), item = box.dataset.item
+    const same = queue.querySelector(`li[data-key="${item}"]:not(.sent)`)
+    // ticking and unticking before a sync cancel each other out
+    if (same) { same.remove(); count(); return }
+    enqueue('tick', (box.checked ? 'Ticked: ' : 'Unticked: ') + item, 'Saved on this device at ' + short(), item)
+  })
+  $('add').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const v = $('note').value.trim()
+    if (!v) { $('note').focus(); return TobiGlass.toast('Write the note first', { type: 'warning' }) }
+    const li = $('notes').firstElementChild.cloneNode(true)
+    li.lastChild.textContent = v
+    $('notes').prepend(li)
+    $('note').value = ''
+    enqueue('note', 'Note added', v.length > 48 ? v.slice(0, 46) + '…' : v)
+  })
+
+  $('q-h').tabIndex = -1
+  enqueue('photo', 'Photo attached: bathroom extractor', '2.1 MB · saved at 13:52')
+  enqueue('note', 'Note added', 'Hairline crack above the main bedroom door')
+  enqueue('tick', 'Ticked: Smoke alarm tested', 'Saved on this device at 13:41', 'Smoke alarm tested')
+  log('Attempt 1 failed · next in 2 s', false, 7); log('Attempt 2 failed · next in 4 s', false, 5); log('Attempt 3 failed · next in 8 s', false, 1)
+  banner('off', 'You are offline')
+</script>
+</body>
+</html>

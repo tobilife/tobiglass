@@ -1,0 +1,268 @@
+<!-- @meta {"id":"212","slug":"scroll-spy","title":"Scroll spy guide","category":"Navigation","summary":"A long island travel guide with a sticky segmented switcher that follows the section in view, jumps on click and shows reading progress.","tags":["scroll-spy","sticky","segmented","long-page","anchors","progress"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scroll spy guide</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0c1c2e,#fff);--soft:light-dark(rgb(12 28 46/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.58),rgb(6 20 40/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#0f5f9e,#8cc8ff);--solid:#0f5f9e;--coral:light-dark(#c2452d,#ffa08a);--rule:light-dark(rgb(12 28 46/.1),rgb(255 255 255/.12));--hover:light-dark(rgb(12 28 46/.06),rgb(255 255 255/.09));--bg:linear-gradient(180deg,light-dark(#fdf0e4,#0b0f2a),light-dark(#e4f1fb,#031428))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth;scroll-padding-top:96px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c4e2fb,#0c2f63)}.scene .m2{fill:light-dark(#ffcdb9,#6b2216)}.scene .m3{fill:light-dark(#fff0c8,#4a3208)}
+  .scene .sun{fill:light-dark(#ffc69e,#b8452a)}
+  .scene .cut{fill:light-dark(#fdf0e4,#0b0f2a)}
+  .scene .cliff{stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14));stroke-width:3}
+  .scene .c1{fill:light-dark(rgb(150 120 170/.38),rgb(40 30 80/.9))}.scene .c2{fill:light-dark(rgb(120 150 180/.4),rgb(20 40 80/.9))}
+  .scene .wave{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.16));stroke-width:3}
+  .scene .w1{fill:light-dark(rgb(140 200 240/.45),rgb(10 70 130/.6))}.scene .w2{fill:light-dark(rgb(90 170 225/.4),rgb(8 50 110/.6))}.scene .w3{fill:light-dark(rgb(200 230 250/.55),rgb(14 90 150/.5))}
+  .scene .gull{fill:none;stroke:light-dark(rgb(12 28 46/.45),rgb(255 255 255/.55));stroke-width:3;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,section:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .hero{width:min(980px,calc(100% - 32px));margin:0 auto;padding:12vh 0 8vh}
+  .kicker{font-weight:600;color:var(--coral)}
+  h1{font:600 clamp(52px,11vw,128px)/.92 ui-serif,Georgia,"Times New Roman",serif;letter-spacing:-.035em;margin:12px 0 22px}
+  .lead{font-size:clamp(17px,2.2vw,21px);max-width:44ch}
+  .facts{display:flex;flex-wrap:wrap;gap:12px 36px;margin:28px 0 30px}
+  .facts div{display:grid}
+  .facts strong{font:600 34px/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em}
+  .facts span{font-size:14px;color:var(--soft)}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+
+  .spy{position:sticky;top:12px;z-index:5;width:min(980px,calc(100% - 24px));margin:0 auto;border-radius:999px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:14px;overflow:hidden}
+  .spy b{font:600 17px/1 ui-serif,Georgia,serif;white-space:nowrap;margin-right:auto}
+  .rail{position:relative;overflow-x:auto;scrollbar-width:none;min-width:0;flex:0 1 auto;border-radius:999px}
+  .rail::-webkit-scrollbar{display:none}
+  tobi-segmented{--segmented-bg:light-dark(rgb(12 28 46/.07),rgb(255 255 255/.08));display:flex;width:max-content}
+  tobi-segmented button{font-size:14px;font-weight:650;padding:9px 15px;white-space:nowrap;color:var(--ink)}
+  .prog{position:absolute;left:24px;right:24px;bottom:0;height:3px;border-radius:3px;background:var(--coral);transform-origin:left;transform:scaleX(0)}
+
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:30px 0 120px}
+  .sec{padding:70px 0 10px;border-radius:10px}
+  .sec>h2{font:600 clamp(32px,5vw,52px)/1.05 ui-serif,Georgia,serif;letter-spacing:-.02em;margin-bottom:12px}
+  .sec>p.intro{font-size:17px;max-width:60ch;margin-bottom:24px}
+  .card{border-radius:26px;padding:22px 24px}
+  .months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:14px}
+  .months i{display:block;border-radius:8px 8px 4px 4px;background:var(--c,var(--rule));height:var(--h)}
+  .mlab{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:6px;font-size:12px;color:var(--soft);text-align:center}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px;font-size:13.5px;color:var(--soft)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .legend i{width:10px;height:10px;border-radius:3px;background:var(--c)}
+  .two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+  .dir{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+  .pill{appearance:none;border:0;cursor:pointer;height:36px;padding:0 14px;border-radius:99px;font-size:14px;font-weight:650;color:var(--ink);background:var(--hover);transition:background-color .2s,color .2s}
+  .pill:hover{background:var(--rule)}
+  .pill[aria-pressed=true]{background:var(--solid);color:#fff}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th{font-size:13px;color:var(--soft);font-weight:600;text-align:left;padding:8px 6px}
+  td{padding:11px 6px;border-top:1px solid var(--rule)}
+  td:last-child,th:last-child{text-align:right}
+  tbody{transition:opacity .2s}
+  .note{font-size:14px}
+  .note strong{display:block;font:600 40px/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em;margin:4px 0}
+  .note .btn{margin-top:16px;height:42px;font-size:14px}
+  .stays{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .stay{position:relative;border-radius:26px;padding:20px 22px;display:grid;gap:4px;align-content:start}
+  .stay::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .stay .art{height:88px;border-radius:16px;margin-bottom:10px;background:linear-gradient(160deg,var(--a),var(--b))}
+  .stay h3{font-size:18px;letter-spacing:-.01em}
+  .stay .p{font-weight:700;margin-top:6px}
+  .stay .btn{margin-top:12px;height:38px;font-size:14px;padding:0 16px;justify-self:start;position:relative;z-index:1}
+  .stay .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--coral) 80%,transparent)}
+  .eats{list-style:none;margin:0;padding:0}
+  .eats li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:16px 0;border-top:1px solid var(--rule)}
+  .eats li:first-child{border-top:0}
+  .eats b{font-size:16.5px}
+  .eats .tag{font-size:13px;font-weight:650;color:var(--coral);text-align:right}
+  .eats p{grid-column:1/-1;font-size:14.5px;color:var(--soft)}
+  .walks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .walk{border-radius:24px;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:start}
+  .walk h3{font-size:17px}
+  .walk .km{font:600 30px/1 ui-serif,Georgia,serif;text-align:right}
+  .walk p{font-size:14px;color:var(--soft)}
+  .walk .lvl{font-size:13px;font-weight:650}
+  .walk a{grid-column:1/-1;margin-top:8px;color:var(--accent);font-weight:650;font-size:14px;text-underline-offset:3px;justify-self:start;border-radius:6px;transition:opacity .2s}
+  .walk a:hover{opacity:.75}
+  .end{margin-top:60px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-radius:26px;padding:20px 24px}
+  .end p{font:600 22px/1.2 ui-serif,Georgia,serif}
+  @media (max-width:820px){.two,.stays,.walks{grid-template-columns:1fr}}
+  @media (max-width:640px){.spy{padding:6px;border-radius:26px}.spy b{display:none}.rail{flex:1}.sec{padding-top:54px}.months{height:110px;gap:3px}.mlab{gap:3px;font-size:10.5px}tobi-segmented button{padding:9px 12px;font-size:13.5px}}
+  @media (prefers-reduced-motion:reduce){.pill,tbody,.walk a{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><clipPath id="scene-sunclip"><circle cx="1150" cy="430" r="210"/></clipPath></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="260" rx="520" ry="300"/><ellipse class="m2" cx="1200" cy="380" rx="420" ry="300"/><ellipse class="m3" cx="760" cy="960" rx="640" ry="200"/></g><circle class="sun" cx="1150" cy="430" r="210"/><g clip-path="url(#scene-sunclip)"><rect class="cut" x="900" y="470" width="500" height="4"/><rect class="cut" x="900" y="496" width="500" height="6"/><rect class="cut" x="900" y="522" width="500" height="8"/><rect class="cut" x="900" y="548" width="500" height="10"/><rect class="cut" x="900" y="574" width="500" height="12"/><rect class="cut" x="900" y="600" width="500" height="14"/><rect class="cut" x="900" y="626" width="500" height="16"/></g><path class="cliff c1" d="M-20 560L120 470L260 500L380 420L470 470L540 640H-20Z"/><path class="cliff c2" d="M1640 640V560L1520 520L1430 560L1340 640Z"/><path class="wave w1" d="M-40 600q55 -14 110 0t110 0q55 -14 110 0t110 0q55 -14 110 0t110 0q55 -14 110 0t110 0q55 -14 110 0t110 0q55 -14 110 0t110 0q55 -14 110 0t110 0q55 -14 110 0t110 0V1100H-40Z"/><path class="wave w2" d="M-40 670q62.5 -18 125 0t125 0q62.5 -18 125 0t125 0q62.5 -18 125 0t125 0q62.5 -18 125 0t125 0q62.5 -18 125 0t125 0q62.5 -18 125 0t125 0q62.5 -18 125 0t125 0V1100H-40Z"/><path class="wave w3" d="M-40 740q70 -22 140 0t140 0q70 -22 140 0t140 0q70 -22 140 0t140 0q70 -22 140 0t140 0q70 -22 140 0t140 0q70 -22 140 0t140 0q70 -22 140 0t140 0V1100H-40Z"/><path class="wave w1" d="M-40 810q77.5 -26 155 0t155 0q77.5 -26 155 0t155 0q77.5 -26 155 0t155 0q77.5 -26 155 0t155 0q77.5 -26 155 0t155 0q77.5 -26 155 0t155 0V1100H-40Z"/><path class="wave w2" d="M-40 880q85 -30 170 0t170 0q85 -30 170 0t170 0q85 -30 170 0t170 0q85 -30 170 0t170 0q85 -30 170 0t170 0q85 -30 170 0t170 0V1100H-40Z"/><path class="wave w3" d="M-40 950q92.5 -34 185 0t185 0q92.5 -34 185 0t185 0q92.5 -34 185 0t185 0q92.5 -34 185 0t185 0q92.5 -34 185 0t185 0V1100H-40Z"/><path class="gull" d="M1080 80q14 -14 28 0q14 -14 28 0"/><path class="gull" d="M1200 124q14 -14 28 0q14 -14 28 0"/><path class="gull" d="M1320 80q14 -14 28 0q14 -14 28 0"/><path class="gull" d="M1440 124q14 -14 28 0q14 -14 28 0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="hero">
+  <p class="kicker" data-reveal>A field guide · updated December</p>
+  <h1 data-reveal data-reveal-delay="60">Isle of Varra</h1>
+  <p class="lead muted" data-reveal data-reveal-delay="120">A low green island at the end of a two-hour ferry, with white beaches on the west side, cliffs on the north and one road that goes all the way round.</p>
+  <div class="facts" data-reveal-stagger="80" data-reveal-delay="180">
+    <div><strong data-count>42 km</strong><span>of coast path</span></div>
+    <div><strong data-count>2 h 10</strong><span>ferry from Kilbrannan</span></div>
+    <div><strong data-count>380</strong><span>people live here all year</span></div>
+  </div>
+  <div class="row" data-reveal data-reveal-delay="240"><a class="btn primary" href="#ferry" data-glass data-glass-press>Plan the crossing</a><a class="btn" href="#walks" data-glass data-glass-press>Jump to the walks</a></div>
+</header>
+
+<nav class="spy glass" data-glass aria-label="Guide sections">
+  <b>Varra</b>
+  <div class="rail" id="rail">
+    <tobi-segmented id="seg" value="overview" aria-label="Go to section"><button value="overview">Overview</button><button value="ferry">Ferry</button><button value="stay">Stay</button><button value="eat">Eat</button><button value="walks">Walks</button></tobi-segmented>
+  </div>
+  <span class="prog" id="prog" aria-hidden="true"></span>
+</nav>
+
+<main>
+  <section class="sec" id="overview" tabindex="-1" aria-labelledby="h-overview">
+    <h2 id="h-overview" data-reveal>Overview</h2>
+    <p class="intro muted" data-reveal>Varra is small enough to cross on a bicycle before lunch and big enough that you will not see the same beach twice in a week. Most visitors come between May and September; the island is quietest, and the light is best, in the shoulder months.</p>
+    <div class="card glass" data-glass data-reveal>
+      <h3>When to go</h3>
+      <div class="months" aria-hidden="true"><i style="--h:18%"></i><i style="--h:22%"></i><i style="--h:34%"></i><i style="--h:58%;--c:var(--accent)"></i><i style="--h:76%;--c:var(--accent)"></i><i style="--h:92%;--c:var(--coral)"></i><i style="--h:100%;--c:var(--coral)"></i><i style="--h:96%;--c:var(--coral)"></i><i style="--h:70%;--c:var(--accent)"></i><i style="--h:44%"></i><i style="--h:24%"></i><i style="--h:16%"></i></div>
+      <div class="mlab" aria-hidden="true"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+      <p class="legend"><span><i style="--c:var(--accent)"></i>Shoulder: April, May, September</span><span><i style="--c:var(--coral)"></i>Busy: June to August</span></p>
+      <p class="muted" style="margin-top:10px;font-size:14px">Visitors per month, relative to July. The ferry runs a winter timetable from November to March.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="ferry" tabindex="-1" aria-labelledby="h-ferry">
+    <h2 id="h-ferry" data-reveal>Getting there</h2>
+    <p class="intro muted" data-reveal>One ferry a day in winter, three in summer. Cars must be booked; foot passengers and bicycles can turn up.</p>
+    <div class="two">
+      <div class="card glass" data-glass data-reveal>
+        <div class="dir" role="group" aria-label="Direction"><button class="pill" type="button" aria-pressed="true" data-dir="out">Kilbrannan to Varra</button><button class="pill" type="button" aria-pressed="false" data-dir="back">Varra to Kilbrannan</button></div>
+        <table><caption class="muted" style="text-align:left;font-size:13.5px;padding-bottom:4px" id="tcap">Summer timetable, outbound</caption><thead><tr><th scope="col">Departs</th><th scope="col">Arrives</th><th scope="col">Runs</th></tr></thead><tbody id="times"></tbody></table>
+      </div>
+      <div class="card note glass" data-glass data-reveal data-reveal-delay="80">
+        <span class="muted">Return, car and two adults</span>
+        <strong>£<span data-count>96</span></strong>
+        <p class="muted">Foot passengers £14 each way. Bicycles travel free.</p>
+        <a class="btn primary" href="#book" data-glass data-glass-press data-toast="Opens ferry booking" data-toast-description="Run by the island’s ferry company.">Book a crossing</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="stay" tabindex="-1" aria-labelledby="h-stay">
+    <h2 id="h-stay" data-reveal>Where to stay</h2>
+    <p class="intro muted" data-reveal>Book early for July. Saved places are kept on this page for your trip list: <b id="saved">none saved yet</b>.</p>
+    <div class="stays" data-reveal-stagger="80">
+      <article class="stay glass" data-glass data-tilt="5"><div class="art" style="--a:#7cc0ec;--b:#f6b49a" aria-hidden="true"></div><h3>The Harbour Rooms</h3><p class="muted">Six rooms above the pier café. Ferry noise at 7 am.</p><p class="p">from £88 a night</p><button class="btn" type="button" data-glass data-glass-press aria-pressed="false">Save</button></article>
+      <article class="stay glass" data-glass data-tilt="5"><div class="art" style="--a:#9ad1b4;--b:#7cc0ec" aria-hidden="true"></div><h3>Sgeir bothy</h3><p class="muted">Off-grid stone cottage on the north cliffs. Sleeps four.</p><p class="p">from £60 a night</p><button class="btn" type="button" data-glass data-glass-press aria-pressed="false">Save</button></article>
+      <article class="stay glass" data-glass data-tilt="5"><div class="art" style="--a:#f6b49a;--b:#f3dc8e" aria-hidden="true"></div><h3>Traigh campsite</h3><p class="muted">Machair pitches behind the long west beach. Showers, no shop.</p><p class="p">from £12 a pitch</p><button class="btn" type="button" data-glass data-glass-press aria-pressed="false">Save</button></article>
+    </div>
+  </section>
+
+  <section class="sec" id="eat" tabindex="-1" aria-labelledby="h-eat">
+    <h2 id="h-eat" data-reveal>Eat and drink</h2>
+    <p class="intro muted" data-reveal>Opening hours shrink in winter. Phone ahead outside the season.</p>
+    <div class="card glass" data-glass data-reveal>
+      <ul class="eats">
+        <li><b>Pier café</b><span class="tag">All day</span><p>Crab rolls, soup and the only espresso machine on the island.</p></li>
+        <li><b>The Lookout</b><span class="tag">Evenings</span><p>Twelve tables, a set menu of whatever the boats brought in.</p></li>
+        <li><b>Machair bakery</b><span class="tag">Until sold out</span><p>Oat bread and cardamom buns from a shed by the school.</p></li>
+        <li><b>Varra Stores</b><span class="tag">Shop</span><p>Groceries, fuel, midge spray and the post office counter.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="sec" id="walks" tabindex="-1" aria-labelledby="h-walks">
+    <h2 id="h-walks" data-reveal>Walks</h2>
+    <p class="intro muted" data-reveal>Paths are waymarked with blue posts. Take water; there is none on the north side.</p>
+    <div class="walks" data-reveal-stagger="80">
+      <article class="walk glass" data-glass><h3>West beaches loop</h3><span class="km">9 km</span><p>Three beaches and the machair, flat all the way.</p><span class="lvl" style="color:var(--accent)">Easy · 2½ h</span><a href="#map-west" data-toast="Shows the west beaches loop on the map">Show on the map</a></article>
+      <article class="walk glass" data-glass><h3>North cliffs</h3><span class="km">14 km</span><p>Puffins until August, a sea arch and a steep climb back.</p><span class="lvl" style="color:var(--coral)">Hard · 5 h</span><a href="#map-north" data-toast="Shows the north cliffs walk on the map">Show on the map</a></article>
+      <article class="walk glass" data-glass><h3>Hill of Dun</h3><span class="km">6 km</span><p>The highest point, 212 m, with a view of four islands.</p><span class="lvl">Moderate · 2 h</span><a href="#map-dun" data-toast="Shows the Hill of Dun walk on the map">Show on the map</a></article>
+      <article class="walk glass" data-glass><h3>Round the island</h3><span class="km">42 km</span><p>The whole coast path, best done over two days with a night at the bothy.</p><span class="lvl" style="color:var(--coral)">Hard · 2 days</span><a href="#map-round" data-toast="Shows the round-the-island route on the map">Show on the map</a></article>
+    </div>
+    <div class="end glass" data-glass data-reveal><p>That is the whole island.</p><a class="btn" href="#top" data-glass data-glass-press>Back to the top</a></div>
+  </section>
+</main>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const seg = document.getElementById('seg'), rail = document.getElementById('rail'), prog = document.getElementById('prog')
+  const ids = [...seg.querySelectorAll('button')].map((b) => b.value)
+  const secs = ids.map((id) => document.getElementById(id))
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  let jumping = 0, frame = 0
+
+  // keep the chosen segment visible inside the rail on narrow screens
+  function reveal(value) {
+    const b = seg.querySelector(`button[value="${value}"]`)
+    const left = b.offsetLeft - (rail.clientWidth - b.offsetWidth) / 2
+    rail.scrollTo({ left, behavior: calm.matches ? 'auto' : 'smooth' })
+  }
+  function spy() {
+    frame = 0
+    const max = document.documentElement.scrollHeight - innerHeight
+    prog.style.transform = `scaleX(${max > 0 ? Math.min(1, scrollY / max) : 0})`
+    if (jumping) return
+    let current = ids[0]
+    for (const s of secs) if (s.getBoundingClientRect().top <= innerHeight * 0.35) current = s.id
+    if (scrollY >= max - 2) current = ids.at(-1)
+    if (seg.value !== current) { seg.value = current; reveal(current) }
+  }
+  addEventListener('scroll', () => { frame ||= requestAnimationFrame(spy) }, { passive: true })
+  addEventListener('resize', spy)
+
+  // pressing a segment jumps; the spy waits until the scroll has landed
+  seg.addEventListener('change', () => {
+    const target = document.getElementById(seg.value)
+    clearTimeout(jumping)
+    jumping = setTimeout(() => { jumping = 0; spy() }, calm.matches ? 50 : 900)
+    reveal(seg.value)
+    target.focus({ preventScroll: true })
+    target.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' })
+  })
+  addEventListener('scrollend', () => { if (jumping) { clearTimeout(jumping); jumping = 0; spy() } })
+  spy()
+
+  // ferry direction
+  const T = {
+    out: [['07:40', '09:50', 'Daily'], ['12:15', '14:25', 'Mon–Sat'], ['17:30', '19:40', 'Fri, Sun']],
+    back: [['10:20', '12:30', 'Daily'], ['15:00', '17:10', 'Mon–Sat'], ['20:05', '22:15', 'Fri, Sun']],
+  }
+  const tbody = document.getElementById('times')
+  function fill(dir) {
+    tbody.replaceChildren(...T[dir].map((r) => {
+      const tr = document.createElement('tr')
+      for (const c of r) { const td = document.createElement('td'); td.textContent = c; tr.append(td) }
+      return tr
+    }))
+    document.getElementById('tcap').textContent = `Summer timetable, ${dir === 'out' ? 'outbound' : 'return'}`
+  }
+  for (const b of document.querySelectorAll('[data-dir]')) b.addEventListener('click', () => {
+    for (const o of document.querySelectorAll('[data-dir]')) o.setAttribute('aria-pressed', String(o === b))
+    fill(b.dataset.dir)
+  })
+  fill('out')
+
+  // saved stays
+  const saveBtns = [...document.querySelectorAll('.stay .btn')]
+  for (const b of saveBtns) b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true'
+    b.setAttribute('aria-pressed', String(on))
+    b.textContent = on ? 'Saved' : 'Save'
+    const names = saveBtns.filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => x.parentElement.querySelector('h3').textContent)
+    document.getElementById('saved').textContent = names.length ? names.join(', ') : 'none saved yet'
+  })
+</script>
+</body>
+</html>

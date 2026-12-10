@@ -1,0 +1,298 @@
+<!-- @meta {"id":"204","slug":"privacy-centre","title":"Privacy centre","category":"Auth","summary":"Data and privacy settings: request an export and watch it build, switch each data category on or off, and delete history by time range.","tags":["auth","privacy","data export","gdpr","settings","delete history","switch"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy centre</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#22121c,#fbf1f6);--soft:light-dark(rgb(34 18 28/.7),rgb(251 241 246/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.15));--edge:light-dark(rgb(34 18 28/.15),rgb(255 255 255/.19));--field:light-dark(rgb(255 255 255/.55),rgb(0 0 0/.24));--hover:light-dark(rgb(34 18 28/.05),rgb(255 255 255/.07));--accent:light-dark(#a3245e,#ff9cc6);--on-accent:light-dark(#fff,#3a0620);--bad:light-dark(#b3261e,#ff9a8f);--ok:light-dark(#1d6b48,#86e2b5);--bg:linear-gradient(165deg,light-dark(#fff0f5,#1a0a14),light-dark(#edf0fa,#0b0f1f))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc9dd,#5e1739)}.scene .m2{fill:light-dark(#cfd8f2,#18244d)}.scene .m3{fill:light-dark(#f1dcff,#3d1652)}
+  .scene .frame{fill:none;stroke:light-dark(rgb(163 36 94/.3),rgb(255 156 198/.22));stroke-width:6}
+  .scene .sl{fill:light-dark(rgb(255 255 255/.78),rgb(255 255 255/.07));stroke:light-dark(rgb(163 36 94/.22),rgb(255 156 198/.18));stroke-width:2}
+  .scene .sl2{fill:light-dark(rgb(255 236 244/.8),rgb(90 30 64/.55))}
+  .scene .cord{stroke:light-dark(rgb(34 18 28/.3),rgb(255 255 255/.25));stroke-width:3}
+  .scene .shaft{fill:light-dark(rgb(255 255 255/.5),rgb(255 180 215/.06))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 88%,transparent)}
+  .btn.danger{color:#fff;--glass-tint:rgb(186 36 28/.9)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .wrap{width:min(1100px,calc(100% - 28px));margin:0 auto;padding:26px 0 90px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:28px;align-items:start}
+  .nav{position:sticky;top:20px;border-radius:26px;padding:18px;display:grid;gap:4px}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;border-radius:8px;margin:0 0 14px 4px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:28px;height:28px;flex:none;color:var(--accent)}
+  .nav a.sec{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:500;font-size:14.5px;transition:background-color .2s,color .2s}
+  .nav a.sec svg{width:18px;height:18px;color:var(--accent);flex:none}
+  .nav a.sec:hover{background:var(--hover)}
+  .nav a.sec[aria-current]{background:color-mix(in srgb,var(--accent) 14%,transparent);font-weight:700}
+  .nav .back{margin-top:12px;font-size:13.5px;color:var(--soft);text-decoration:none;padding:6px 12px;border-radius:8px;transition:color .2s}
+  .nav .back:hover{color:var(--ink)}
+  main{display:grid;gap:22px;min-width:0}
+  .hero{padding:26px 4px 10px;display:grid;gap:12px}
+  h1{font-size:clamp(36px,5.4vw,62px);line-height:.98;letter-spacing:-.045em;text-wrap:balance}
+  .lead{font-size:17px;max-width:54ch}
+  .held{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:6px}
+  .held strong{font-size:44px;line-height:1;letter-spacing:-.04em;color:var(--accent)}
+  section.card{border-radius:30px;padding:26px;display:grid;gap:18px;min-width:0;scroll-margin-top:20px}
+  .card h2{font-size:24px;letter-spacing:-.02em}
+  .card .sub{margin-top:4px;max-width:60ch}
+  .cats{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .cats li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .cats label{flex:1;min-width:0;cursor:pointer;font-size:14.5px;font-weight:600}
+  .cats small{display:block;font-weight:400;color:var(--soft);font-size:12.5px}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .lbl{font-size:13px;font-weight:600}
+  tobi-segmented{--segmented-bg:var(--field);max-width:100%;flex-wrap:wrap}
+  tobi-checkbox{--checkbox-on:var(--accent)}
+  tobi-switch{--switch-on:var(--accent)}
+  .job{display:grid;gap:10px;padding:16px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .job .top{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:600}
+  .job .pct{font-variant-numeric:tabular-nums;color:var(--accent)}
+  .track{height:10px;border-radius:10px;background:light-dark(rgb(34 18 28/.1),rgb(255 255 255/.12));overflow:hidden}
+  .track i{display:block;height:100%;width:0;border-radius:inherit;background:linear-gradient(90deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#ffb36b));transition:width .45s ease-out}
+  .ready{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .file{width:46px;height:54px;flex:none;border-radius:8px 16px 8px 8px;display:grid;place-items:end center;padding-bottom:8px;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--on-accent);background:var(--accent)}
+  .ready div{flex:1 1 200px;min-width:0}
+  .ready b{display:block;overflow-wrap:anywhere}
+  .prefs{list-style:none;margin:0;padding:0;display:grid}
+  .prefs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 18px;align-items:center;padding:14px 4px}
+  .prefs li+li{border-top:1px solid var(--edge)}
+  .prefs label{font-weight:600;cursor:pointer}
+  .prefs p{grid-column:1;font-size:13.5px;color:var(--soft);max-width:56ch}
+  .prefs tobi-switch{grid-row:1/span 2;grid-column:2}
+  .prefs .state{font-size:12px;font-weight:700;margin-left:8px;padding:2px 8px;border-radius:999px;color:var(--ok);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 45%,transparent);transition:color .3s,box-shadow .3s;white-space:nowrap}
+  .prefs .state.off{color:var(--soft);box-shadow:inset 0 0 0 1px var(--edge)}
+  .estimate{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--bad) 8%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad) 28%,transparent)}
+  .estimate b{font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .log{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:14px}
+  .log li{display:flex;gap:10px;align-items:baseline;transition:opacity .3s}
+  .log li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent);translate:0 -1px}
+  .log li.new{animation:in .45s cubic-bezier(.2,.7,.2,1)}
+  @keyframes in{from{opacity:0;translate:0 -6px}}
+  .note{font-size:13.5px}
+  #ex-e:empty{display:none}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .tilt:hover::after{opacity:1}
+  .promise{border-radius:26px;padding:22px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 16px;align-items:start}
+  .promise svg{width:48px;height:48px;color:var(--accent);grid-row:span 2}
+  .promise h3{font-size:17px}
+  .promise p{font-size:14px}
+  tobi-dialog{--dialog-tint:light-dark(rgb(255 248 252/.74),rgb(40 12 28/.68));--dialog-width:440px;color:var(--ink)}
+  tobi-dialog h2{font-size:22px;letter-spacing:-.02em;margin-bottom:8px}
+  .dacts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:22px}
+  @media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr);gap:16px}.nav{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px;border-radius:24px}.brand{margin:0 auto 0 4px;width:100%}.nav .back{margin:0}}
+  @media (max-width:560px){section.card{padding:20px 16px;border-radius:26px}.cats{grid-template-columns:minmax(0,1fr)}.prefs li{gap:4px 12px}.held strong{font-size:38px}}
+  @media (prefers-reduced-motion:reduce){.track i,.nav a.sec,.nav .back,.brand,.prefs .state,.log li,.tilt::after{transition:none}.log li.new{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1280" cy="240" rx="460" ry="320"/><ellipse class="m2" cx="300" cy="780" rx="480" ry="300"/><ellipse class="m3" cx="760" cy="120" rx="320" ry="180"/></g><path class="shaft" d="M1010 60h520L1160 1000H640Z"/><path class="shaft" d="M140 300h220L60 1000h-220Z"/><rect class="frame" x="1000" y="40" width="540" height="620" rx="18"/><g><rect class="sl" x="1018" y="70" width="504" height="34" rx="17" transform="rotate(-3 1270 87)"/><rect class="sl" x="1018" y="120" width="504" height="34" rx="17" transform="rotate(-3 1270 137)"/><rect class="sl" x="1018" y="170" width="504" height="34" rx="17" transform="rotate(-3 1270 187)"/><rect class="sl" x="1018" y="220" width="504" height="34" rx="17" transform="rotate(-3 1270 237)"/><rect class="sl" x="1018" y="270" width="504" height="34" rx="17" transform="rotate(-3 1270 287)"/><rect class="sl" x="1018" y="320" width="504" height="34" rx="17" transform="rotate(-3 1270 337)"/><rect class="sl2" x="1018" y="380" width="504" height="14" rx="7"/><rect class="sl2" x="1018" y="420" width="504" height="14" rx="7"/><rect class="sl2" x="1018" y="460" width="504" height="14" rx="7"/><rect class="sl2" x="1018" y="500" width="504" height="14" rx="7"/><rect class="sl2" x="1018" y="540" width="504" height="14" rx="7"/><rect class="sl2" x="1018" y="580" width="504" height="14" rx="7"/></g><path class="cord" d="M1120 40v620M1420 40v620"/><circle class="sl" cx="1490" cy="700" r="16"/><path class="cord" d="M1490 40v644"/><g><rect class="sl" x="40" y="560" width="54" height="520" rx="27"/><rect class="sl" x="112" y="540" width="54" height="520" rx="27"/><rect class="sl" x="184" y="600" width="54" height="520" rx="27"/><rect class="sl" x="256" y="580" width="54" height="520" rx="27"/><rect class="sl" x="328" y="620" width="54" height="520" rx="27"/><rect class="sl" x="400" y="660" width="54" height="520" rx="27"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="wrap">
+  <nav class="nav glass" data-glass aria-label="Privacy sections">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M10 22c2-7 4-10 6-12 2 2 4 5 6 12M12.5 17h7" fill="none" stroke="var(--on-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Wayfern</a>
+    <a class="sec" href="#export"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download your data</a>
+    <a class="sec" href="#controls"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="16" cy="12" r="2.5" fill="currentColor"/></svg>What we keep</a>
+    <a class="sec" href="#delete"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Delete history</a>
+    <a class="back" href="#settings" data-toast="Returns to account settings">Back to settings</a>
+  </nav>
+
+  <main>
+    <header class="hero" data-reveal-stagger="80">
+      <h1>Your data, your call.</h1>
+      <p class="lead muted">See what Wayfern keeps about your journeys, take a copy, and decide what we may keep from now on. Changes apply within a minute.</p>
+      <p class="held"><strong data-count>3.2 GB</strong><span class="muted">held about you across six kinds of data, as of this morning</span></p>
+    </header>
+
+    <section class="card glass" data-glass data-reveal id="export" aria-labelledby="export-h">
+      <div><h2 id="export-h">Download your data</h2><p class="sub muted">Pick what to include. We build the archive in the background and keep the link for seven days.</p></div>
+      <form id="ex" novalidate style="display:grid;gap:18px">
+        <ul class="cats" aria-label="Include in the archive">
+          <li><tobi-checkbox id="c-loc" name="cat" value="Location history" checked aria-labelledby="l-loc"></tobi-checkbox><label for="c-loc" id="l-loc">Location history<small>2.1 GB, since March 2021</small></label></li>
+          <li><tobi-checkbox id="c-trip" name="cat" value="Saved trips" checked aria-labelledby="l-trip"></tobi-checkbox><label for="c-trip" id="l-trip">Saved trips and places<small>48 MB, 312 items</small></label></li>
+          <li><tobi-checkbox id="c-search" name="cat" value="Searches" checked aria-labelledby="l-search"></tobi-checkbox><label for="c-search" id="l-search">Searches<small>12 MB, 9,840 searches</small></label></li>
+          <li><tobi-checkbox id="c-voice" name="cat" value="Voice clips" aria-labelledby="l-voice"></tobi-checkbox><label for="c-voice" id="l-voice">Voice clips<small>860 MB, 1,102 clips</small></label></li>
+          <li><tobi-checkbox id="c-act" name="cat" value="Activity" checked aria-labelledby="l-act"></tobi-checkbox><label for="c-act" id="l-act">Steps and activity<small>140 MB, daily totals</small></label></li>
+          <li><tobi-checkbox id="c-acc" name="cat" value="Account" checked aria-labelledby="l-acc"></tobi-checkbox><label for="c-acc" id="l-acc">Account and billing<small>2 MB, profile and receipts</small></label></li>
+        </ul>
+        <div class="row"><span class="lbl" id="fmt-l">File format</span><tobi-segmented id="fmt" value="json" aria-labelledby="fmt-l"><button value="json">JSON</button><button value="csv">CSV</button><button value="gpx">GPX for maps</button></tobi-segmented></div>
+        <p class="note muted" id="ex-e" role="alert"></p>
+        <div class="row"><button class="btn primary" data-glass data-glass-press type="submit" id="ex-go">Request archive</button><span class="note muted" id="ex-size">About 2.3 GB with what is ticked.</span></div>
+      </form>
+      <div class="job" id="job" hidden>
+        <div class="top"><span id="job-t">Collecting location history</span><span class="pct" id="job-p">0%</span></div>
+        <div class="track" role="progressbar" aria-labelledby="job-t" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i></i></div>
+        <div class="row"><button class="btn" data-glass data-glass-press type="button" id="cancel">Cancel request</button><span class="note muted">You can leave this page; we will email you when it is ready.</span></div>
+      </div>
+      <div class="job ready" id="done" hidden>
+        <span class="file" aria-hidden="true" id="ext">ZIP</span>
+        <div><b id="file">wayfern-export.zip</b><span class="note muted" id="file-m">Ready. Link expires in 7 days.</span></div>
+        <button class="btn primary" data-glass data-glass-press type="button" id="dl">Download</button>
+        <button class="btn" data-glass data-glass-press type="button" id="again">New request</button>
+      </div>
+      <p class="vh" role="status" id="ex-live"></p>
+    </section>
+
+    <section class="card glass" data-glass data-reveal id="controls" aria-labelledby="controls-h">
+      <div><h2 id="controls-h">What we keep</h2><p class="sub muted">Turning something off stops new data from being saved. What is already stored stays until you delete it below.</p></div>
+      <ul class="prefs" id="prefs">
+        <li><label for="p-loc" id="pl-loc">Location history <span class="state">Saving</span></label><tobi-switch id="p-loc" checked aria-labelledby="pl-loc"></tobi-switch><p>Where you have been, so trips appear on your timeline and the app learns your usual routes.</p></li>
+        <li><label for="p-search" id="pl-search">Search history <span class="state">Saving</span></label><tobi-switch id="p-search" checked aria-labelledby="pl-search"></tobi-switch><p>Places and addresses you looked up, to suggest them again.</p></li>
+        <li><label for="p-voice" id="pl-voice">Voice clips <span class="state off">Off</span></label><tobi-switch id="p-voice" aria-labelledby="pl-voice"></tobi-switch><p>Recordings of spoken directions requests, used to improve recognition. Reviewed by people.</p></li>
+        <li><label for="p-act" id="pl-act">Steps and activity <span class="state">Saving</span></label><tobi-switch id="p-act" checked aria-labelledby="pl-act"></tobi-switch><p>Daily step counts and walking distance from your phone's motion sensor.</p></li>
+        <li><label for="p-traffic" id="pl-traffic">Share anonymous traffic speeds <span class="state">Saving</span></label><tobi-switch id="p-traffic" checked aria-labelledby="pl-traffic"></tobi-switch><p>Your speed, with no name or account attached, helps estimate journey times for everyone.</p></li>
+      </ul>
+      <p class="vh" role="status" id="pref-live"></p>
+    </section>
+
+    <section class="card glass" data-glass data-reveal id="delete" aria-labelledby="delete-h">
+      <div><h2 id="delete-h">Delete history</h2><p class="sub muted">Choose a time range and what to remove. Deleted items are gone from our servers within 48 hours.</p></div>
+      <div class="row"><span class="lbl" id="range-l">Time range</span><tobi-segmented id="range" value="week" aria-labelledby="range-l"><button value="hour">Last hour</button><button value="day">Last day</button><button value="week">Last 7 days</button><button value="month">Last 30 days</button><button value="all">All time</button></tobi-segmented></div>
+      <ul class="cats" aria-label="Kinds of history to delete">
+        <li><tobi-checkbox id="d-loc" checked aria-labelledby="dl-loc"></tobi-checkbox><label for="d-loc" id="dl-loc">Location history</label></li>
+        <li><tobi-checkbox id="d-search" checked aria-labelledby="dl-search"></tobi-checkbox><label for="d-search" id="dl-search">Searches</label></li>
+        <li><tobi-checkbox id="d-voice" aria-labelledby="dl-voice"></tobi-checkbox><label for="d-voice" id="dl-voice">Voice clips</label></li>
+      </ul>
+      <div class="estimate" aria-live="polite"><b id="est">1,284</b><span class="muted" id="est-t">items from the last 7 days</span></div>
+      <div class="row"><button class="btn danger" data-glass data-glass-press type="button" id="del">Delete…</button></div>
+      <ul class="log" id="log" aria-label="Recent deletions"><li class="muted">Last deletion: searches from the last day, on 28 November.</li></ul>
+    </section>
+
+    <aside class="promise glass tilt" data-glass data-tilt="4" data-reveal aria-labelledby="promise-h">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 9 11v11c0 9.400 6.300 17.400 15 20 8.700-2.600 15-10.600 15-20V11Z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="m17 24 5 5 9-10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h3 id="promise-h">We never sell where you go</h3>
+      <p class="muted">Not to advertisers, not to data brokers, not in bulk or one by one. Read the <a href="#policy" data-toast="Opens the privacy policy" style="color:var(--accent);font-weight:600;border-radius:4px">plain-English policy</a>.</p>
+    </aside>
+  </main>
+</div>
+
+<tobi-dialog id="dlg" label="Delete history?">
+  <h2 id="dlg-h">Delete 1,284 items?</h2>
+  <p class="muted" id="dlg-t">Location history and searches from the last 7 days. This cannot be undone after 10 seconds.</p>
+  <div class="dacts"><button class="btn" data-glass data-glass-press type="button" data-close="cancel">Keep them</button><button class="btn danger" data-glass data-glass-press type="button" data-close="delete">Delete</button></div>
+</tobi-dialog>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  // 왼쪽 목차: 보이는 구역을 표시한다
+  const links = [...document.querySelectorAll('.nav a.sec')]
+  const spy = new IntersectionObserver((entries) => {
+    for (const e of entries) if (e.isIntersecting) links.forEach((a) => a.getAttribute('href') === '#' + e.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))
+  }, { rootMargin: '-30% 0px -60% 0px' })
+  for (const id of ['export', 'controls', 'delete']) spy.observe($(id))
+
+  // 내려받기 요청
+  const sizes = { 'Location history': 2100, 'Saved trips': 48, Searches: 12, 'Voice clips': 860, Activity: 140, Account: 2 }
+  const picked = () => [...document.querySelectorAll('#ex tobi-checkbox')].filter((c) => c.checked).map((c) => c.getAttribute('value'))
+  const fmtSize = (mb) => mb >= 1000 ? (mb / 1000).toFixed(1) + ' GB' : mb + ' MB'
+  function syncSize() {
+    const mb = picked().reduce((a, k) => a + sizes[k], 0)
+    $('ex-size').textContent = mb ? 'About ' + fmtSize(mb) + ' with what is ticked.' : 'Nothing ticked yet.'
+    return mb
+  }
+  $('ex').addEventListener('change', () => { syncSize(); $('ex-e').textContent = '' })
+  let tick = 0
+  function setBar(p, label) {
+    $('bar').firstElementChild.style.width = p + '%'
+    $('bar').setAttribute('aria-valuenow', p)
+    $('job-p').textContent = p + '%'
+    if (label) $('job-t').textContent = label
+  }
+  $('ex').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const cats = picked()
+    if (!cats.length) { $('ex-e').textContent = 'Tick at least one kind of data to include.'; return }
+    const mb = syncSize(), fmt = $('fmt').value
+    $('ex').hidden = true
+    $('job').hidden = false
+    let p = 0
+    setBar(0, 'Collecting ' + cats[0].toLowerCase())
+    $('ex-live').textContent = 'Archive requested'
+    clearInterval(tick)
+    tick = setInterval(() => {
+      p = Math.min(100, p + (still() ? 25 : 7))
+      setBar(p, p < 100 ? 'Collecting ' + cats[Math.min(cats.length - 1, Math.floor(p / 100 * cats.length))].toLowerCase() : 'Packing the archive')
+      if (p < 100) return
+      clearInterval(tick)
+      const date = new Date().toISOString().slice(0, 10)
+      $('file').textContent = 'wayfern-' + date + '-' + fmt + '.zip'
+      $('file-m').textContent = fmtSize(Math.round(mb * .18)) + ' compressed, ' + cats.length + (cats.length === 1 ? ' category' : ' categories') + '. Link expires in 7 days.'
+      $('job').hidden = true
+      $('done').hidden = false
+      $('ex-live').textContent = 'Your archive is ready'
+      TobiGlass.toast.success('Your archive is ready', { description: 'We also sent the link to your email.' })
+    }, 260)
+  })
+  $('cancel').addEventListener('click', () => { clearInterval(tick); $('job').hidden = true; $('ex').hidden = false; $('ex-go').focus(); TobiGlass.toast('Request cancelled', { description: 'Nothing was collected.' }) })
+  $('dl').addEventListener('click', () => TobiGlass.toast('Would download ' + $('file').textContent, { description: 'Demo: the archive is not real.' }))
+  $('again').addEventListener('click', () => { $('done').hidden = true; $('ex').hidden = false; $('ex-go').focus() })
+
+  // 저장 여부 스위치
+  for (const sw of document.querySelectorAll('#prefs tobi-switch')) sw.addEventListener('change', () => {
+    const state = sw.closest('li').querySelector('.state'), name = sw.closest('li').querySelector('label').firstChild.textContent.trim()
+    state.textContent = sw.checked ? 'Saving' : 'Off'
+    state.classList.toggle('off', !sw.checked)
+    $('pref-live').textContent = name + (sw.checked ? ' is being saved again.' : ' is no longer saved.')
+    TobiGlass.toast(name + (sw.checked ? ' turned on' : ' turned off'), { description: sw.checked ? 'New activity is saved from now on.' : 'Nothing new is saved. Existing history stays until you delete it.' })
+  })
+
+  // 기록 지우기: 범위와 종류로 개수를 어림한다
+  const per = { hour: { loc: 6, search: 2, voice: 1 }, day: { loc: 140, search: 21, voice: 4 }, week: { loc: 1180, search: 104, voice: 19 }, month: { loc: 4920, search: 466, voice: 88 }, all: { loc: 182400, search: 9840, voice: 1102 } }
+  const words = { hour: 'the last hour', day: 'the last day', week: 'the last 7 days', month: 'the last 30 days', all: 'all time' }
+  const removed = { loc: 0, search: 0, voice: 0 }
+  const kinds = () => ['loc', 'search', 'voice'].filter((k) => $('d-' + k).checked)
+  const names = { loc: 'location history', search: 'searches', voice: 'voice clips' }
+  function estimate() {
+    const r = $('range').value, n = kinds().reduce((a, k) => a + Math.max(0, per[r][k] - removed[k]), 0)
+    $('est').textContent = n.toLocaleString('en-GB')
+    $('est-t').textContent = kinds().length ? (n === 1 ? 'item' : 'items') + ' from ' + words[r] : 'Tick at least one kind of history'
+    $('del').disabled = !n
+    return n
+  }
+  $('range').addEventListener('change', estimate)
+  for (const k of ['loc', 'search', 'voice']) $('d-' + k).addEventListener('change', estimate)
+  const list = (arr) => arr.length > 1 ? arr.slice(0, -1).join(', ') + ' and ' + arr.at(-1) : arr[0]
+  $('del').addEventListener('click', () => {
+    const n = estimate(), what = list(kinds().map((k) => names[k]))
+    $('dlg-h').textContent = 'Delete ' + n.toLocaleString('en-GB') + (n === 1 ? ' item?' : ' items?')
+    $('dlg-t').textContent = what[0].toUpperCase() + what.slice(1) + ' from ' + words[$('range').value] + '. You have 10 seconds to undo.'
+    $('dlg').show()
+  })
+  $('dlg').addEventListener('close', () => {
+    if ($('dlg').returnValue !== 'delete') return $('del').focus()
+    const r = $('range').value, ks = kinds(), took = {}
+    let n = 0
+    for (const k of ks) { took[k] = Math.max(0, per[r][k] - removed[k]); removed[k] += took[k]; n += took[k] }
+    const li = document.createElement('li')
+    li.className = 'new'
+    li.textContent = 'Deleted ' + n.toLocaleString('en-GB') + ' items: ' + list(ks.map((k) => names[k])) + ' from ' + words[r] + '.'
+    $('log').prepend(li)
+    estimate()
+    $('del').focus()
+    TobiGlass.toast.success(n.toLocaleString('en-GB') + ' items deleted', { duration: 10000, action: { label: 'Undo', onClick: () => { for (const k of ks) removed[k] -= took[k]; li.remove(); estimate(); TobiGlass.toast('Deletion undone', { description: 'Everything is back as it was.' }) } } })
+  })
+  syncSize()
+  estimate()
+</script>
+</body>
+</html>

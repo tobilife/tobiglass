@@ -1,0 +1,393 @@
+<!-- @meta {"id":"241","slug":"sankey","title":"Sign-up flow (sankey)","category":"Data","summary":"A sankey of where sign-ups come from, whether they activate and where they are by day 90. Hover, click or arrow through it to trace each path.","tags":["sankey","flow","alluvial","chart","svg","funnel","segmented","table","accessible"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign-up flow (sankey)</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#122326,#eef7f6);--soft:light-dark(rgb(18 35 38/.74),rgb(238 247 246/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(10 24 26/.46));--panel:light-dark(rgb(255 253 249/.8),rgb(10 22 24/.76));--line:light-dark(rgb(255 255 255/.78),rgb(200 255 245/.16));--rule:light-dark(rgb(18 35 38/.14),rgb(238 247 246/.15));--accent:light-dark(#0b6b66,#6fd9cc);--primary:#0b6b66;--bg:linear-gradient(160deg,light-dark(#f7f0e4,#0a1517),light-dark(#e4f1ee,#190f12));--halo:light-dark(#fffdf9,#0d1a1c);--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd2ae,#6b2a16)}.scene .m2{fill:light-dark(#a9e3da,#0f4a47)}.scene .m3{fill:light-dark(#d9d0f7,#2a1d5c)}
+  .scene .r1{fill:light-dark(#fbe0c8,#3d1c14)}.scene .r2{fill:light-dark(#cdeee8,#0f3533)}.scene .r3{fill:light-dark(#e9e2fa,#231a45)}
+  .scene .ed{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(200 255 245/.2));stroke-width:2}
+  .scene .nb{fill:light-dark(#1c4f4c,#9ee6dc);opacity:.5}
+  .scene .tk{fill:none;stroke:light-dark(rgb(18 35 38/.22),rgb(238 247 246/.2));stroke-width:1.5;stroke-dasharray:2 8}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 86%,transparent)}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1100px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,64px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+  main>*{min-width:0}
+  .head{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px 40px;align-items:end}
+  h1{font-size:clamp(32px,5.6vw,56px);line-height:1.02;letter-spacing:-.04em;margin-bottom:12px;text-wrap:balance}
+  .head p.muted{font-size:16.5px;max-width:56ch}
+  .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;border-left:1px solid var(--rule);padding-left:22px}
+  .nums b{display:block;font-size:clamp(24px,3.4vw,34px);letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .nums>div>span{font-size:13px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+  .layout>*{min-width:0}
+  .panel{border-radius:30px;padding:clamp(16px,2.6vw,26px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+  .bar h2,.panel h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .cols{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--soft)}
+  .cols span:nth-child(2){text-align:center}
+  .plot{position:relative;border-radius:14px;touch-action:pan-y}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot:focus-visible{outline-offset:6px}
+  .plot text{font:600 12.5px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:4px;stroke-linejoin:round;pointer-events:none;font-variant-numeric:tabular-nums}
+  .plot text.n{font-weight:400;fill:var(--soft)}
+  .plot .rb{fill-opacity:.42;cursor:pointer;transition:fill-opacity .25s}
+  .plot.on .rb{fill-opacity:.1}
+  .plot.on .rb.hi{fill-opacity:.82}
+  .plot .nd{fill:var(--ink);cursor:pointer;transition:opacity .25s}
+  .plot.on .nd{opacity:.35}.plot.on .nd.hi{opacity:1}
+  .plot .ring{fill:none;stroke:var(--accent);stroke-width:2.5}
+  .readout{font-size:14px;min-height:3em}
+  .side{display:grid;gap:22px;align-content:start}
+  .insp{border-radius:26px;padding:20px 20px 22px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:12px;align-content:start}
+  .insp h2{font-size:21px;letter-spacing:-.02em;line-height:1.15}
+  .insp .big{font-size:15px}
+  .insp h3{font-size:12.5px;font-weight:600;color:var(--soft);margin-top:4px}
+  .meters{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .meters li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;font-size:14px}
+  .meters i{grid-column:1/-1;height:6px;border-radius:9px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden;display:block}
+  .meters i b{display:block;height:100%;border-radius:9px;background:var(--c,var(--accent));transition:width .4s}
+  .meters em{font-style:normal;font-variant-numeric:tabular-nums;color:var(--soft)}
+  .paths{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .paths button{appearance:none;border:0;font:inherit;color:inherit;text-align:left;width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;background:transparent;cursor:pointer;transition:background-color .2s}
+  .paths button:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  .paths button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .paths .sw{width:10px;height:10px;border-radius:3px;background:var(--c)}
+  .paths b{font-variant-numeric:tabular-nums}
+  .paths span{font-size:14px}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px;max-height:360px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:nth-child(n+4),td:nth-child(n+4){text-align:right}
+  thead th{font-size:12.5px;color:var(--soft);border-top:0;position:sticky;top:0;background:var(--halo)}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  details .tablewrap{margin-top:10px}
+  .src{font-size:13px}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .note{position:relative;border-radius:26px;padding:20px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:10px}
+  .note::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .note:hover::after{opacity:1}
+  @media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+  @media (max-width:760px){.head{grid-template-columns:minmax(0,1fr)}.nums{border-left:0;padding-left:0;border-top:1px solid var(--rule);padding-top:16px}}
+  @media (max-width:520px){.nums{gap:8px}.nums>div>span{font-size:12px}.btn{padding:0 18px}th,td{padding:9px 6px}.plot text{font-size:11.5px}}
+  @media (prefers-reduced-motion:reduce){.btn,.plot .rb,.plot .nd,.meters i b,.paths button,tbody tr,summary,.note::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="720" rx="480" ry="320"/><ellipse class="m3" cx="1300" cy="120" rx="340" ry="200"/></g><path class="r1" d="M-40 120C520 120 640 520 1100 520S1500 340 1660 340V470C1500 470 1400 650 1100 650S520 250-40 250Z"/><path class="ed" d="M-40 120C520 120 640 520 1100 520S1500 340 1660 340M-40 250C520 250 800 650 1100 650S1500 470 1660 470"/><path class="r2" d="M-40 560C420 560 600 300 1000 300S1400 800 1660 800V900C1400 900 1300 400 1000 400S420 660-40 660Z"/><path class="ed" d="M-40 560C420 560 600 300 1000 300S1400 800 1660 800M-40 660C420 660 600 400 1000 400S1300 900 1660 900"/><path class="r3" d="M-40 820C500 820 700 720 1000 720S1300 980 1660 980V1040H-40Z"/><path class="ed" d="M-40 820C500 820 700 720 1000 720S1300 980 1660 980"/><path class="tk" d="M60 70H1540M60 960H1540"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="head">
+    <div data-reveal>
+      <h1>Where sign-ups come from, and where they end up</h1>
+      <p class="muted">Every trial that started at Fernway Notes in one month, followed through activation to its plan on day 90. Each ribbon is one path; its width is the number of people on it.</p>
+    </div>
+    <div class="nums" data-reveal-stagger="80" aria-live="polite">
+      <div><b id="n-all"></b><span class="muted">sign-ups</span></div>
+      <div><b id="n-act"></b><span class="muted">active in week 1</span></div>
+      <div><b id="n-paid"></b><span class="muted">paying on day 90</span></div>
+    </div>
+  </header>
+  <div class="layout">
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="chart-title">
+      <div class="bar">
+        <h2 id="chart-title">Sign-up to day 90</h2>
+        <tobi-segmented id="cohort" value="nov" aria-label="Sign-up month">
+          <button value="sep">Sep</button>
+          <button value="oct">Oct</button>
+          <button value="nov">Nov</button>
+        </tobi-segmented>
+      </div>
+      <div class="cols" aria-hidden="true"><span>Source</span><span>First week</span><span>Day 90</span></div>
+      <div class="plot" id="plot" tabindex="0" role="group" aria-label="Sankey diagram. Arrow keys move between the stages: left and right change column, up and down change the stage in the column. Escape clears.">
+        <svg id="chart" role="img" aria-label="Sankey diagram of sign-ups."></svg>
+      </div>
+      <p class="readout muted" id="readout" aria-live="polite">Hover a ribbon to trace one path, or a bar to see everything that passes through it. Click to keep it highlighted.</p>
+      <details id="data">
+        <summary>Show every path as a table</summary>
+        <div class="tablewrap" tabindex="0" role="region" aria-label="Sign-up paths, data table">
+          <table>
+            <caption class="sr" id="cap">Sign-up paths</caption>
+            <thead><tr><th scope="col">Source</th><th scope="col">First week</th><th scope="col">Day 90</th><th scope="col">People</th><th scope="col">Share</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </details>
+      <p class="src muted">Source: Fernway Notes product analytics, trials started in each month of 2026. Active means three or more notes saved. Sample data.</p>
+    </section>
+    <aside class="side" aria-label="Path details">
+      <section class="insp glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="i-h">
+        <h2 id="i-h">The whole cohort</h2>
+        <p class="big muted" id="i-sub"></p>
+        <div id="i-body"></div>
+      </section>
+      <section class="insp glass" data-glass data-reveal data-reveal-delay="220" aria-labelledby="p-h">
+        <h2 id="p-h">Busiest paths</h2>
+        <ul class="paths" id="paths"></ul>
+      </section>
+    </aside>
+  </div>
+  <section class="note glass" data-glass data-tilt="4" data-reveal aria-labelledby="w-h">
+    <h2 id="w-h" style="font-size:18px">Share this view</h2>
+    <p class="muted">Send the month and the path you have highlighted to the growth channel, or take the rows into a spreadsheet.</p>
+    <div class="acts">
+      <button class="btn primary" data-glass data-glass-press type="button" id="share">Copy link to this view</button>
+      <button class="btn" data-glass data-glass-press type="button" data-toast="Downloads signup-paths-2026.csv" data-toast-description="45 rows per month: source, first week, day 90 and people.">Export CSV</button>
+    </div>
+  </section>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const fmt = (n) => n.toLocaleString('en-US')
+  const pct = (a, b) => (b ? Math.round(a / b * 100) : 0) + '%'
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  // 세 단계: 출처, 첫 주, 90일째
+  const COLS = [
+    [['Search', 'organic search'], ['Referral', 'a customer referral'], ['Paid social', 'paid social ads'], ['Webinar', 'a partner webinar'], ['Direct', 'a direct visit']],
+    [['Active week 1', 'active in the first week'], ['Active later', 'active after the first week'], ['Never active', 'never active']],
+    [['Paid plan', 'on a paid plan'], ['Free, active', 'still active on the free plan'], ['Churned', 'gone']],
+  ]
+  const COLORS = ['--s1', '--s2', '--s3', '--s4', '--s5']
+  const COHORTS = {
+    sep: { name: 'September', n: [820, 410, 690, 260, 380] },
+    oct: { name: 'October', n: [880, 455, 540, 330, 395] },
+    nov: { name: 'November', n: [910, 520, 610, 180, 402] },
+  }
+  const ACT = [[.52, .22, .26], [.64, .18, .18], [.34, .24, .42], [.58, .25, .17], [.47, .2, .33]]
+  const OUT = [[.31, .49, .2], [.17, .46, .37], [.02, .1, .88]]
+  const LIFT = [1, 1.2, .8, 1.1, 1]
+  // 경로 하나하나의 사람 수
+  function build(key) {
+    const k = Object.keys(COHORTS).indexOf(key), list = []
+    COHORTS[key].n.forEach((n, s) => {
+      const a0 = ACT[s][0] * (1 + .05 * k), rest = (1 - a0) / (ACT[s][1] + ACT[s][2])
+      const act = [a0, ACT[s][1] * rest, ACT[s][2] * rest]
+      act.forEach((pa, a) => {
+        const paid = Math.min(.6, OUT[a][0] * LIFT[s]), back = (1 - paid) / (OUT[a][1] + OUT[a][2])
+        ;[paid, OUT[a][1] * back, OUT[a][2] * back].forEach((po, o) => list.push({ s, a, o, v: Math.round(n * pa * po) }))
+      })
+    })
+    return list.filter((p) => p.v > 0)
+  }
+  const svg = byId('chart'), plot = byId('plot'), cohort = byId('cohort')
+  let paths = [], total = 0, pinned = null, shown = null, cursor = null
+  const nodeTotal = (c, i) => paths.filter((p) => p[['s', 'a', 'o'][c]] === i).reduce((t, p) => t + p.v, 0)
+  const through = (sel, p) => !sel ? false : sel.path ? p === sel.path : p[['s', 'a', 'o'][sel.c]] === sel.i
+  const pathName = (p) => COLS[0][p.s][0] + ' → ' + COLS[1][p.a][0] + ' → ' + COLS[2][p.o][0]
+  function draw() {
+    const W = Math.max(280, plot.clientWidth), narrow = W < 560
+    const H = narrow ? 460 : 470, top = 22, bottom = 8, nw = narrow ? 10 : 14, gap = narrow ? 30 : 26
+    const xs = [0, (W - nw) / 2, W - nw]
+    const k = Math.min(...COLS.map((c) => (H - top - bottom - gap * (c.length - 1)) / total))
+    // 막대 위치
+    const nodes = COLS.map((col, c) => {
+      const sizes = col.map((_, i) => nodeTotal(c, i) * k), used = sizes.reduce((a, b) => a + b, 0) + gap * (col.length - 1)
+      let y = top + (H - top - bottom - used) / 2
+      return sizes.map((h, i) => { const n = { c, i, x: xs[c], y, h }; y += h + gap; return n })
+    })
+    // 리본이 각 막대에 들어가고 나오는 자리: 막대마다 정해진 순서로 쌓는다
+    const slot = (list, key, order) => {
+      const at = {}
+      ;[...list].sort(order).forEach((p) => { const n = key(p); at[n] = at[n] ?? 0; p[n.slice(0, 2) + 'y'] = at[n]; at[n] += p.v * k })
+    }
+    slot(paths, (p) => 'L0' + p.s, (p, q) => p.a - q.a || p.o - q.o)
+    slot(paths, (p) => 'Mi' + p.a, (p, q) => p.s - q.s || p.o - q.o)
+    slot(paths, (p) => 'Mo' + p.a, (p, q) => p.o - q.o || p.s - q.s)
+    slot(paths, (p) => 'R0' + p.o, (p, q) => p.a - q.a || p.s - q.s)
+    const band = (x0, y0, x1, y1, h) => {
+      const m = (x0 + x1) / 2
+      return 'M' + x0 + ' ' + y0 + 'C' + m + ' ' + y0 + ' ' + m + ' ' + y1 + ' ' + x1 + ' ' + y1 + 'V' + (y1 + h) + 'C' + m + ' ' + (y1 + h) + ' ' + m + ' ' + (y0 + h) + ' ' + x0 + ' ' + (y0 + h) + 'Z'
+    }
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.style.height = H + 'px'
+    svg.replaceChildren()
+    const ribbons = el('g'), bars = el('g'), labels = el('g')
+    paths.forEach((p, idx) => {
+      const h = Math.max(.6, p.v * k), L = nodes[0][p.s], M = nodes[1][p.a], R = nodes[2][p.o]
+      const d = band(nw, L.y + p.L0y, M.x, M.y + p.Miy, h) + band(M.x + nw, M.y + p.Moy, R.x, R.y + p.R0y, h)
+      ribbons.append(el('path', { class: 'rb', d, fill: 'var(' + COLORS[p.s] + ')', 'data-p': idx }))
+    })
+    nodes.forEach((col, c) => col.forEach((n) => {
+      bars.append(el('rect', { class: 'nd', x: n.x, y: n.y, width: nw, height: Math.max(2, n.h), rx: 3, 'data-n': c + ',' + n.i, fill: c ? 'var(--ink)' : 'var(' + COLORS[n.i] + ')' }))
+      const name = COLS[c][n.i][0], v = fmt(nodeTotal(c, n.i))
+      if (c === 0) labels.append(el('text', { x: nw + 6, y: n.y + Math.min(n.h / 2, 16) + 4 }, name), el('text', { class: 'n', x: nw + 6, y: n.y + Math.min(n.h / 2, 16) + 19 }, v))
+      else if (c === 1) labels.append(el('text', { x: n.x + nw / 2, y: n.y - 8, 'text-anchor': 'middle' }, name + ' · ' + v))
+      else labels.append(el('text', { x: n.x - 6, y: n.y + Math.min(n.h / 2, 16) + 4, 'text-anchor': 'end' }, name), el('text', { class: 'n', x: n.x - 6, y: n.y + Math.min(n.h / 2, 16) + 19, 'text-anchor': 'end' }, v))
+    }))
+    svg.append(ribbons, bars, labels)
+    draw.nodes = nodes
+    paint()
+    svg.setAttribute('aria-label', 'Sankey diagram of ' + fmt(total) + ' ' + COHORTS[cohort.value].name + ' sign-ups. Sources: ' + COLS[0].map((n, i) => n[0] + ' ' + fmt(nodeTotal(0, i))).join(', ') + '. First week: ' + COLS[1].map((n, i) => n[0] + ' ' + fmt(nodeTotal(1, i))).join(', ') + '. Day 90: ' + COLS[2].map((n, i) => n[0] + ' ' + fmt(nodeTotal(2, i))).join(', ') + '. Every path is in the table below.')
+  }
+  // 강조: 고른 막대나 경로를 지나는 리본만 진하게
+  function paint() {
+    const sel = shown
+    plot.classList.toggle('on', !!sel)
+    for (const r of svg.querySelectorAll('.rb')) r.classList.toggle('hi', through(sel, paths[r.dataset.p]))
+    for (const b of svg.querySelectorAll('.nd')) {
+      const [c, i] = b.dataset.n.split(',').map(Number)
+      b.classList.toggle('hi', !!sel && paths.some((p) => through(sel, p) && p[['s', 'a', 'o'][c]] === i))
+    }
+    svg.querySelector('.ring')?.remove()
+    if (sel && !sel.path && draw.nodes) {
+      const n = draw.nodes[sel.c][sel.i]
+      svg.append(el('rect', { class: 'ring', x: n.x - 3, y: n.y - 3, width: +svg.querySelector('.nd').getAttribute('width') + 6, height: Math.max(2, n.h) + 6, rx: 5 }))
+    }
+    inspect(sel)
+  }
+  function meters(title, rows) {
+    const box = tag('div')
+    const list = tag('ul', 'meters'), max = Math.max(...rows.map((r) => r[1]), 1)
+    rows.forEach(([name, v, of, color]) => {
+      const li = tag('li'), bar = tag('i'), fill = tag('b')
+      fill.style.width = (v / max * 100) + '%'
+      if (color) fill.style.setProperty('--c', 'var(' + color + ')')
+      bar.append(fill)
+      li.append(tag('span', '', name), tag('em', '', fmt(v) + ' · ' + pct(v, of)), bar)
+      list.append(li)
+    })
+    box.append(tag('h3', '', title), list)
+    return box
+  }
+  function inspect(sel) {
+    const h = byId('i-h'), sub = byId('i-sub'), body = byId('i-body'), say = byId('readout')
+    const sum = (f) => paths.filter(f).reduce((t, p) => t + p.v, 0)
+    if (!sel) {
+      h.textContent = 'The whole ' + COHORTS[cohort.value].name + ' cohort'
+      sub.textContent = fmt(total) + ' people started a trial. ' + pct(sum((p) => p.o === 0), total) + ' were paying by day 90.'
+      body.replaceChildren(meters('Day 90', COLS[2].map((n, o) => [n[0], sum((p) => p.o === o), total])))
+      return
+    }
+    if (sel.path) {
+      const p = sel.path, from = nodeTotal(0, p.s)
+      h.textContent = pathName(p)
+      sub.textContent = fmt(p.v) + ' people came from ' + COLS[0][p.s][1] + ', were ' + COLS[1][p.a][1] + ' and are ' + COLS[2][p.o][1] + ' on day 90.'
+      body.replaceChildren(meters('This path as a share of', [['Its source', p.v, from, COLORS[p.s]], ['The whole cohort', p.v, total, COLORS[p.s]], [COLS[2][p.o][0] + ' on day 90', p.v, nodeTotal(2, p.o), COLORS[p.s]]]))
+      say.textContent = h.textContent + ': ' + fmt(p.v) + ' people, ' + pct(p.v, total) + ' of sign-ups.'
+      return
+    }
+    const v = nodeTotal(sel.c, sel.i), name = COLS[sel.c][sel.i][0]
+    h.textContent = name
+    sub.textContent = fmt(v) + ' people, ' + pct(v, total) + ' of the cohort.'
+    const by = (c) => COLS[c].map((n, i) => [n[0], sum((p) => through(sel, p) && p[['s', 'a', 'o'][c]] === i), v, c ? null : COLORS[i]])
+    const parts = [0, 1, 2].filter((c) => c !== sel.c).map((c) => meters(c < sel.c ? 'Came from' : 'Went on to', by(c)))
+    if (sel.c === 0) parts[0].firstChild.textContent = 'In the first week'
+    if (sel.c === 2) parts[1].firstChild.textContent = 'In the first week'
+    body.replaceChildren(...parts)
+    say.textContent = name + ': ' + fmt(v) + ' people, ' + pct(v, total) + ' of sign-ups. ' + by(2 - (sel.c === 2 ? 2 : 0)).map((r) => r[0] + ' ' + pct(r[1], v)).join(', ') + '.'
+  }
+  function show(sel) { shown = sel; paint() }
+  function pin(sel) {
+    pinned = sel
+    for (const b of byId('paths').querySelectorAll('button')) b.setAttribute('aria-pressed', String(!!sel && sel.path === paths[b.dataset.p]))
+    show(sel)
+  }
+  function render() {
+    paths = build(cohort.value)
+    total = paths.reduce((t, p) => t + p.v, 0)
+    pinned = shown = cursor = null
+    fig('n-all', fmt(total))
+    fig('n-act', pct(nodeTotal(1, 0), total))
+    fig('n-paid', fmt(nodeTotal(2, 0)))
+    byId('cap').textContent = 'Sign-up paths, ' + COHORTS[cohort.value].name + ' 2026'
+    const sorted = [...paths].sort((p, q) => q.v - p.v)
+    byId('rows').replaceChildren(...sorted.map((p) => {
+      const row = tag('tr'), head = tag('th', '', COLS[0][p.s][0])
+      head.scope = 'row'
+      row.append(head, tag('td', '', COLS[1][p.a][0]), tag('td', '', COLS[2][p.o][0]), tag('td', '', fmt(p.v)), tag('td', '', (p.v / total * 100).toFixed(1) + '%'))
+      return row
+    }))
+    byId('paths').replaceChildren(...sorted.slice(0, 5).map((p) => {
+      const li = tag('li'), b = tag('button'), sw = tag('i', 'sw')
+      b.type = 'button'
+      b.dataset.p = paths.indexOf(p)
+      b.setAttribute('aria-pressed', 'false')
+      sw.style.setProperty('--c', 'var(' + COLORS[p.s] + ')')
+      b.append(sw, tag('span', '', pathName(p)), tag('b', '', fmt(p.v)))
+      b.addEventListener('click', () => pin(pinned && pinned.path === p ? null : { path: p }))
+      li.append(b)
+      return li
+    }))
+    draw()
+  }
+  const fromTarget = (t) => {
+    if (t.dataset.p) return { path: paths[t.dataset.p] }
+    if (t.dataset.n) { const [c, i] = t.dataset.n.split(',').map(Number); return { c, i } }
+    return null
+  }
+  svg.addEventListener('pointerover', (e) => { const s = fromTarget(e.target); if (s) show(s) })
+  svg.addEventListener('pointerleave', () => show(pinned))
+  svg.addEventListener('click', (e) => { const s = fromTarget(e.target); pin(s) })
+  plot.addEventListener('keydown', (e) => {
+    const k = e.key
+    if (k === 'Escape') { cursor = null; pin(null); e.preventDefault(); return }
+    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(k)) return
+    e.preventDefault()
+    if (!cursor) cursor = { c: 0, i: 0 }
+    else if (k === 'ArrowLeft' || k === 'ArrowRight') { const c = Math.max(0, Math.min(2, cursor.c + (k === 'ArrowLeft' ? -1 : 1))); cursor = { c, i: Math.min(cursor.i, COLS[c].length - 1) } }
+    else if (k === 'Home') cursor = { c: cursor.c, i: 0 }
+    else if (k === 'End') cursor = { c: cursor.c, i: COLS[cursor.c].length - 1 }
+    else cursor = { c: cursor.c, i: (cursor.i + (k === 'ArrowUp' ? -1 : 1) + COLS[cursor.c].length) % COLS[cursor.c].length }
+    pin({ ...cursor })
+  })
+  cohort.addEventListener('change', () => {
+    render()
+    byId('readout').textContent = COHORTS[cohort.value].name + ' cohort: ' + fmt(total) + ' sign-ups.'
+  })
+  byId('share').addEventListener('click', () => {
+    const what = pinned ? (pinned.path ? pathName(pinned.path) : COLS[pinned.c][pinned.i][0]) : 'the whole cohort'
+    TobiGlass.toast('Link copied', { type: 'success', description: COHORTS[cohort.value].name + ' cohort, highlighting ' + what + '.' })
+  })
+  new ResizeObserver(() => draw()).observe(plot)
+  render()
+</script>
+</body>
+</html>
