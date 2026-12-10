@@ -25,8 +25,8 @@ for (const t of templates) {
 const catalog = templates.map(({ html, file, ...meta }) => ({ ...meta, preview: `${SITE}/templates/${file}`, code: `${SITE}/api/v1/t/${meta.id}.html`, prompt: `${SITE}/api/v1/t/${meta.id}.prompt.txt` }))
 writeFileSync(out + 'api/v1/catalog.json', JSON.stringify({ version, count: catalog.length, templates: catalog }, null, 2) + '\n')
 
-// 갤러리: 코드와 프롬프트를 페이지 안에 싣는다 (</script> 로 끊기지 않게 < 를 이스케이프)
-const data = templates.map((t) => ({ id: t.id, title: t.title, category: t.category, summary: t.summary, tags: t.tags, file: t.file, code: standalone(t), prompt: prompt(t) }))
+// 갤러리: 목록만 싣고 코드와 프롬프트는 누를 때 api/ 에서 가져온다 (</script> 로 끊기지 않게 < 를 이스케이프)
+const data = templates.map((t) => ({ id: t.id, title: t.title, category: t.category, summary: t.summary, tags: t.tags, file: t.file }))
 const gallery = readFileSync(ROOT + 'site/gallery.html', 'utf8')
 if (!gallery.includes('/*__DATA__*/[]')) throw new Error('site/gallery.html lost its data placeholder')
 writeFileSync(out + 'templates/index.html', gallery.replace('/*__DATA__*/[]', () => JSON.stringify(data).replace(/</g, '\\u003c')))

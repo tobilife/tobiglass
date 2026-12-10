@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url))
 export const SITE = 'https://tobilife.github.io/tobiglass'
-export const CATEGORIES = ['Marketing', 'Auth', 'App', 'Navigation', 'Feedback']
+export const CATEGORIES = ['Marketing', 'Auth', 'App', 'Navigation', 'Feedback', 'Commerce', 'Content', 'Data', 'Forms']
 export const LOCAL_SCRIPT = '<script src="../dist/tobiglass.global.js"></script>'
 
 const META = /^<!-- @meta (\{.*\}) -->\n/
@@ -33,7 +33,7 @@ export function loadTemplates() {
     for (const key of ['id', 'slug', 'title', 'category', 'summary']) if (typeof meta[key] !== 'string' || !meta[key].trim()) fail(`@meta.${key} is required`)
     if (!Array.isArray(meta.tags) || !meta.tags.length) fail('@meta.tags must list at least one tag')
     if (file !== `${meta.id}-${meta.slug}.html`) fail('file name must be <id>-<slug>.html')
-    if (!/^\d{2}$/.test(meta.id ?? '')) fail('@meta.id must be two digits')
+    if (!/^\d{2,4}$/.test(meta.id ?? '')) fail('@meta.id must be two to four digits')
     if (seen.has(meta.id)) fail(`duplicate id ${meta.id}`)
     seen.add(meta.id)
     if (!CATEGORIES.includes(meta.category)) fail(`category must be one of ${CATEGORIES.join(', ')}`)
@@ -55,6 +55,8 @@ export function loadTemplates() {
   }
   if (problems.length) throw new Error('Template rules broken:\n  ' + problems.join('\n  '))
   if (!templates.length) throw new Error('No templates found')
+  // 번호순 (자릿수가 달라도)
+  templates.sort((a, b) => Number(a.id) - Number(b.id))
   return templates
 }
 

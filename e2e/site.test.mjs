@@ -19,7 +19,7 @@ const server = createServer((req, res) => {
   res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] ?? 'application/octet-stream' }).end(readFileSync(file))
 })
 const url = (path) => origin + '/' + path
-const templates = readdirSync(SITE + 'templates').filter((f) => /^\d{2}-.*\.html$/.test(f)).sort()
+const templates = readdirSync(SITE + 'templates').filter((f) => /^\d{2,4}-.*\.html$/.test(f)).sort((a, b) => parseInt(a) - parseInt(b))
 
 let browser
 before(async () => {
@@ -184,14 +184,23 @@ describe('gallery and API', () => {
     assert.equal(await page.locator('#empty').isVisible(), true)
     await page.locator('#q').fill('')
     await page.locator('#cat button[value=Auth]').click()
-    assert.equal(await page.locator('article:visible').count(), 1)
-    const card = page.locator('article:visible')
+    assert.deepEqual([...new Set(await page.locator('article:visible .cat').allTextContents())], ['Auth'])
+    const card = page.locator('article[id="02"]')
+    // 코드는 누를 때 가져온다: 클립보드가 바뀔 때까지 기다린다
+    const copied = async (start) => {
+      for (let i = 0; i < 50; i++) {
+        const text = await page.evaluate(() => navigator.clipboard.readText())
+        if (text.startsWith(start)) return text
+        await page.waitForTimeout(100)
+      }
+      return ''
+    }
     await card.getByRole('button', { name: 'Copy code' }).click()
-    const code = await page.evaluate(() => navigator.clipboard.readText())
+    const code = await copied('<!-- tobiglass template 02 ')
     assert.match(code, /^<!-- tobiglass template 02 /)
     assert.match(code, /<script src="https:\/\/tobilife\.github\.io\/tobiglass\/tobiglass\.global\.js"><\/script>/)
     await card.getByRole('button', { name: 'Copy prompt' }).click()
-    const text = await page.evaluate(() => navigator.clipboard.readText())
+    const text = await copied('Port this')
     assert.match(text, /^Port this tobiglass template into my project\./)
     assert.ok(text.includes(code))
     // file:// 에서는 iframe 이 다른 출처로 취급되어 autofocus 경고가 날 수 있다: 그 외의 오류는 없어야 한다

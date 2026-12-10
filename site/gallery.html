@@ -39,6 +39,7 @@
   :focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   #empty{grid-column:1/-1;text-align:center;padding:40px 0}
   [hidden]{display:none!important}
+  .more{display:flex;justify-content:center;margin:8px 0 56px}
 </style>
 <script>
   try { const t = localStorage.getItem('tobiglass-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}
@@ -56,6 +57,7 @@
   <p class="muted" id="count" aria-live="polite"></p>
 </header>
 <main id="grid"><p id="empty" class="muted" hidden>No template matches.</p></main>
+<p class="more"><button class="btn" id="more" type="button" hidden>Show more</button></p>
 <script src="../tobiglass.global.js"></script>
 <script>
   const DATA = /*__DATA__*/[]
@@ -84,13 +86,30 @@
     }
   }
 
+  // 코드와 프롬프트는 필요할 때 가져오고 기억해 둔다. 누르기 전에(가리킬 때) 미리 받아 둔다
+  const fetched = new Map()
+  const load = (t, what) => {
+    const url = '../api/v1/t/' + t.id + (what === 'prompt' ? '.prompt.txt' : '.html')
+    if (!fetched.has(url)) {
+      const text = fetch(url).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
+      text.catch(() => fetched.delete(url))
+      fetched.set(url, text)
+    }
+    return fetched.get(url)
+  }
+
+  const PAGE = 24
+  let limit = PAGE
   const cards = DATA.map((t) => {
-    const frame = el('div', { className: 'frame' }, el('iframe', { src: t.file, title: t.title + ' preview', loading: 'lazy', tabIndex: -1 }))
-    frame.firstChild.setAttribute('aria-hidden', 'true')
+    // 미리보기 iframe 은 카드가 처음 보일 때 넣는다
+    const frame = el('div', { className: 'frame' })
     const button = (label, what, cls = 'btn') => {
       const b = el('button', { className: cls, type: 'button', textContent: label })
+      const warm = () => load(t, what).catch(() => {})
+      b.addEventListener('pointerenter', warm)
+      b.addEventListener('focus', warm)
       b.addEventListener('click', async () => {
-        const ok = await copy(t[what])
+        const ok = await load(t, what).then(copy, () => false)
         TobiGlass.toast[ok ? 'success' : 'error'](ok ? 'Copied' : 'Could not copy', { description: ok ? t.title + (what === 'prompt' ? ' prompt' : ' code') : 'Open the template and copy from there.' })
       })
       return b
@@ -104,10 +123,23 @@
     grid.append(card)
     return { t, card, frame }
   })
+  const seen = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      seen.unobserve(entry.target)
+      const c = cards.find((x) => x.frame === entry.target)
+      const preview = el('iframe', { src: c.t.file, title: c.t.title + ' preview', tabIndex: -1 })
+      preview.setAttribute('aria-hidden', 'true')
+      preview.addEventListener('load', () => pass(preview))
+      entry.target.append(preview)
+      preview.style.transform = `scale(${entry.target.clientWidth / 1000})`
+    }
+  }, { rootMargin: '300px' })
+  cards.forEach((c) => seen.observe(c.frame))
 
   // 미리보기를 카드 너비에 맞춰 줄인다
   const fit = new ResizeObserver((entries) => {
-    for (const entry of entries) entry.target.firstChild.style.transform = `scale(${entry.contentRect.width / 1000})`
+    for (const entry of entries) if (entry.target.firstChild) entry.target.firstChild.style.transform = `scale(${entry.contentRect.width / 1000})`
   })
   cards.forEach((c) => fit.observe(c.frame))
 
@@ -117,26 +149,29 @@
     for (const { t, card } of cards) {
       const hay = [t.title, t.category, t.summary, ...t.tags].join(' ').toLowerCase()
       const ok = (cat.value === 'All' || t.category === cat.value) && words.every((w) => hay.includes(w))
-      card.hidden = !ok
       if (ok) shown++
+      card.hidden = !ok || shown > limit
     }
+    more.hidden = shown <= limit
     document.getElementById('empty').hidden = shown > 0
     document.getElementById('count').textContent = shown + (shown === 1 ? ' template' : ' templates')
   }
-  q.addEventListener('input', filter)
-  cat.addEventListener('change', filter)
+  const more = document.getElementById('more')
+  const reset = () => { limit = PAGE; filter() }
+  more.addEventListener('click', () => { limit += PAGE; filter() })
+  q.addEventListener('input', reset)
+  cat.addEventListener('change', reset)
   filter()
   // 테마: 홈과 같은 키를 쓰고, 미리보기(iframe)에도 건넨다
   const root = document.documentElement, themeBtn = document.getElementById('theme')
   const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches)
   const pass = (frame) => {
-    try { if (root.dataset.theme) frame.contentDocument.documentElement.dataset.theme = root.dataset.theme } catch {}
+    try { if (frame && root.dataset.theme) frame.contentDocument.documentElement.dataset.theme = root.dataset.theme } catch {}
   }
   const paintTheme = () => {
     themeBtn.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme')
     cards.forEach((c) => pass(c.frame.firstChild))
   }
-  cards.forEach((c) => c.frame.firstChild.addEventListener('load', (e) => pass(e.target)))
   themeBtn.addEventListener('click', () => {
     root.dataset.theme = isDark() ? 'light' : 'dark'
     try { localStorage.setItem('tobiglass-theme', root.dataset.theme) } catch {}
@@ -144,7 +179,11 @@
   })
   paintTheme()
   // #03 으로 오면 그 카드로
-  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
+  if (location.hash) {
+    const at = cards.findIndex((c) => c.t.id === location.hash.slice(1))
+    if (at >= limit) { limit = Math.ceil((at + 1) / PAGE) * PAGE; filter() }
+    if (at >= 0) cards[at].card.scrollIntoView()
+  }
 </script>
 </body>
 </html>
