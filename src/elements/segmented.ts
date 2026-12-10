@@ -5,10 +5,10 @@ import { Base, defaultAttr, define, emit, internalsOf } from './shared'
 const TEMPLATE = `<style>
 :host{display:inline-flex;position:relative;box-sizing:border-box;padding:4px;border-radius:999px;background:var(--segmented-bg,rgb(120 120 128/.2));isolation:isolate;user-select:none;-webkit-user-select:none;vertical-align:middle;--_x:0px;--_w:0px;--_a:0}
 :host([hidden]){display:none}
-::slotted(*){appearance:none;border:0;margin:0;background:none;font:inherit;color:inherit;padding:8px 18px;border-radius:999px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+::slotted(*){appearance:none;border:0;margin:0;background:none;font:inherit;color:inherit;position:relative;z-index:1;padding:8px 18px;border-radius:999px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
 ::slotted([disabled]){opacity:.4;cursor:not-allowed}
 ::slotted(:focus-visible){outline:2px solid var(--segmented-ring,Highlight);outline-offset:1px}
-.lens{position:absolute;box-sizing:border-box;top:4px;bottom:4px;left:0;width:var(--_w);translate:var(--_x) 0;scale:calc(1 + var(--_a)*.1);border-radius:999px;pointer-events:none;--glass-tint:rgb(255 255 255/calc(.3 - var(--_a)*.22));--glass-shadow:0 1px 3px rgb(0 0 0/.16),0 4px 12px rgb(0 0 0/.12)}
+.lens{position:absolute;z-index:0;box-sizing:border-box;top:4px;bottom:4px;left:0;width:var(--_w);translate:var(--_x) 0;scale:calc(1 + var(--_a)*.1);border-radius:999px;pointer-events:none;--glass-tint:rgb(255 255 255/calc(.3 - var(--_a)*.22));--glass-shadow:0 1px 3px rgb(0 0 0/.16),0 4px 12px rgb(0 0 0/.12)}
 .lens[hidden]{display:none}
 @media (forced-colors:active){.lens{background:none!important;border:2px solid Highlight}}
 </style><slot></slot><span class="lens" part="lens" hidden></span>`
