@@ -117,6 +117,13 @@ describe('templates', () => {
         assert.ok(modes.length > 0 && modes.every((m) => m === 'refract' || m === 'frost'), `${colorScheme}: ${modes.join()}`)
         assert.ok((await overflow(page)) <= 0, `${colorScheme}: overflows a phone by ${await overflow(page)}px`)
         seen[colorScheme] = await page.evaluate(() => getComputedStyle(document.body).color)
+        // 글꼴은 기계마다 폭이 다르다: 더 넓은 글꼴에서도 넘치지 않아야 한다
+        if (colorScheme === 'light') {
+          const stress = await page.addStyleTag({ content: '*{letter-spacing:.04em!important}' })
+          await page.waitForTimeout(150)
+          assert.ok((await overflow(page)) <= 0, `overflows a phone by ${await overflow(page)}px with a wider font`)
+          await stress.evaluate((el) => el.remove())
+        }
         // 이름 없는 버튼·링크·입력이 없어야 한다
         const unnamed = await page.evaluate(() =>
           [...document.querySelectorAll('button,a[href],input,tobi-switch,tobi-slider,tobi-segmented,tobi-checkbox')]

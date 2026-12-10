@@ -20,7 +20,7 @@ Copy the `<head>` of `templates/01-hero.html`: the token line, the `data-theme` 
 ## Rules the browser tests enforce
 
 - At least one visible `data-glass` element or `<tobi-*>` control.
-- No horizontal overflow at 375px.
+- No horizontal overflow at 375px, also with a wider font (the tests add `letter-spacing:.04em`): fonts differ between machines, so leave slack and let rows wrap or scroll.
 - Every `button`, `a[href]`, `input` and `<tobi-*>` control has a name: text, `aria-label`, `aria-labelledby` or a wrapping `<label>`.
 - No console errors. The body text colour differs between themes and follows `data-theme`.
 
