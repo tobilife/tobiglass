@@ -1,0 +1,200 @@
+<!-- @meta {"id": "37", "slug": "notifications", "title": "Notification centre", "category": "Feedback", "summary": "A notification list with an unread filter, mark-as-read and dismiss on every row, undo in a toast and a live unread count.", "tags": ["notifications", "inbox", "list", "live-region", "undo"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notification centre</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#11122e,#fff);--soft:light-dark(rgb(17 18 46/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(10 10 30/.42));--line:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.15));--accent:light-dark(#3a3ed6,#8f95ff);--accent-ink:light-dark(#3034c4,#b4b8ff);--rule:light-dark(rgb(17 18 46/.1),rgb(255 255 255/.12));--bg:linear-gradient(160deg,light-dark(#edf0ff,#090b24),light-dark(#fdeef6,#1b0818))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c4c8ff,#23278a)}.scene .m2{fill:light-dark(#ffc6e0,#6e1450)}.scene .m3{fill:light-dark(#c2f3e0,#0c4a3c)}
+  .scene .p0{fill:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.045));stroke:light-dark(rgb(58 62 214/.14),rgb(255 255 255/.1));stroke-width:1.5}
+  .scene .p1{fill:light-dark(rgb(128 134 255/.55),rgb(62 68 210/.7))}.scene .p2{fill:light-dark(rgb(255 130 185/.5),rgb(180 40 120/.66))}.scene .p3{fill:light-dark(rgb(110 220 180/.55),rgb(20 130 100/.66))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:600 15px/1 inherit;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,h1:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}.btn{font-weight:600;line-height:1}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+  main{width:min(680px,calc(100% - 32px));margin:0 auto;padding:32px 0 80px}
+  .head{border-radius:32px;padding:24px 24px 18px}
+  .head .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+  h1{font-size:clamp(30px,6vw,42px);line-height:1.05;letter-spacing:-.03em;border-radius:6px}
+  #count{font-size:15px;margin-top:6px;display:flex;align-items:center;gap:8px}
+  #count::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent-ink)}
+  #count.zero::before{background:rgb(127 127 127/.5)}
+  .bell{width:54px;height:54px;border-radius:18px;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,#5a5ef0,#e0509a)}
+  .bell .ic{width:26px;height:26px}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--rule)}
+  tobi-segmented{--segmented-bg:light-dark(rgb(17 18 46/.09),rgb(255 255 255/.12));--segmented-ring:var(--accent);font-weight:600;font-size:14px}
+  .text-btn{appearance:none;border:0;background:none;color:var(--accent-ink);font-weight:600;font-size:14px;padding:8px 10px;border-radius:10px;cursor:pointer}
+  .text-btn:hover{background:rgb(127 127 127/.14)}
+  .text-btn:disabled{color:var(--soft);cursor:default;background:none}
+
+  #list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:10px}
+  .note{position:relative;border-radius:26px;padding:18px 16px 14px 18px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 14px;align-items:start}
+  .note .tile{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--c)}
+  .note h2{font-size:16px;line-height:1.3;letter-spacing:-.01em;font-weight:500}
+  .note p{font-size:14px;color:var(--soft);margin-top:2px}
+  .note .meta{font-size:12.5px;margin-top:8px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+  .note .read{margin-left:-10px;font-size:13px;padding:5px 10px}
+  .note.unread{--glass-tint:light-dark(rgb(255 255 255/.74),rgb(34 36 96/.5))}
+  .note.unread h2{font-weight:700}
+  .note.unread::before{content:"";position:absolute;left:7px;top:36px;width:7px;height:7px;border-radius:50%;background:var(--accent-ink)}
+  .x{appearance:none;border:0;background:none;color:var(--soft);width:36px;height:36px;margin:-6px -4px 0 0;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+  .x:hover{background:rgb(127 127 127/.18);color:var(--ink)}
+  .x .ic{width:17px;height:17px;stroke-width:2.2}
+  .empty{margin-top:14px;border-radius:28px;padding:44px 24px;text-align:center}
+  .empty svg{width:72px;height:72px;margin-bottom:10px;fill:none;stroke:var(--accent-ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .empty h2{font-size:20px;letter-spacing:-.015em}
+  [hidden]{display:none!important}
+  @media (max-width:520px){.head{padding:20px 18px 14px}.bell{display:none}.note{grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;padding-left:16px}.note .tile{width:40px;height:40px;border-radius:13px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="460" ry="320"/><ellipse class="m2" cx="1340" cy="420" rx="420" ry="340"/><ellipse class="m3" cx="700" cy="940" rx="520" ry="200"/></g><g transform="rotate(-32 800 500)"><rect class="p3" x="-341" y="-420" width="260" height="76" rx="38"/><rect class="p1" x="-1" y="-420" width="580" height="76" rx="38"/><rect class="p1" x="627" y="-420" width="340" height="76" rx="38"/><rect class="p0" x="1015" y="-420" width="580" height="76" rx="38"/><circle class="p0" cx="1681" cy="-382" r="38"/><rect class="p1" x="1849" y="-420" width="180" height="76" rx="38"/><rect class="p0" x="2077" y="-420" width="460" height="76" rx="38"/><rect class="p1" x="-313" y="-264" width="180" height="76" rx="38"/><rect class="p1" x="-53" y="-264" width="180" height="76" rx="38"/><rect class="p1" x="257" y="-264" width="180" height="76" rx="38"/><rect class="p2" x="485" y="-264" width="180" height="76" rx="38"/><rect class="p0" x="795" y="-264" width="180" height="76" rx="38"/><circle class="p0" cx="1061" cy="-226" r="38"/><rect class="p1" x="1147" y="-264" width="180" height="76" rx="38"/><rect class="p0" x="1375" y="-264" width="260" height="76" rx="38"/><rect class="p3" x="1683" y="-264" width="460" height="76" rx="38"/><rect class="p0" x="-454" y="-108" width="580" height="76" rx="38"/><rect class="p0" x="256" y="-108" width="260" height="76" rx="38"/><rect class="p0" x="596" y="-108" width="340" height="76" rx="38"/><rect class="p0" x="984" y="-108" width="260" height="76" rx="38"/><rect class="p1" x="1324" y="-108" width="260" height="76" rx="38"/><rect class="p3" x="1632" y="-108" width="460" height="76" rx="38"/><rect class="p0" x="-484" y="48" width="260" height="76" rx="38"/><rect class="p3" x="-144" y="48" width="340" height="76" rx="38"/><rect class="p1" x="276" y="48" width="180" height="76" rx="38"/><rect class="p0" x="586" y="48" width="580" height="76" rx="38"/><rect class="p0" x="1214" y="48" width="260" height="76" rx="38"/><rect class="p0" x="1554" y="48" width="340" height="76" rx="38"/><rect class="p1" x="2024" y="48" width="260" height="76" rx="38"/><circle class="p3" cx="-347" cy="242" r="38"/><rect class="p0" x="-261" y="204" width="460" height="76" rx="38"/><rect class="p1" x="247" y="204" width="180" height="76" rx="38"/><rect class="p2" x="557" y="204" width="260" height="76" rx="38"/><rect class="p0" x="897" y="204" width="460" height="76" rx="38"/><circle class="p2" cx="1525" cy="242" r="38"/><rect class="p0" x="1643" y="204" width="260" height="76" rx="38"/><circle class="p0" cx="2071" cy="242" r="38"/><rect class="p0" x="-369" y="360" width="460" height="76" rx="38"/><rect class="p0" x="139" y="360" width="260" height="76" rx="38"/><rect class="p3" x="447" y="360" width="260" height="76" rx="38"/><rect class="p0" x="787" y="360" width="260" height="76" rx="38"/><rect class="p0" x="1095" y="360" width="580" height="76" rx="38"/><rect class="p0" x="1755" y="360" width="340" height="76" rx="38"/><rect class="p2" x="-480" y="516" width="460" height="76" rx="38"/><circle class="p0" cx="148" cy="554" r="38"/><rect class="p1" x="266" y="516" width="260" height="76" rx="38"/><rect class="p0" x="656" y="516" width="180" height="76" rx="38"/><rect class="p0" x="884" y="516" width="340" height="76" rx="38"/><rect class="p3" x="1272" y="516" width="180" height="76" rx="38"/><rect class="p1" x="1500" y="516" width="580" height="76" rx="38"/><rect class="p1" x="-473" y="672" width="180" height="76" rx="38"/><rect class="p0" x="-213" y="672" width="180" height="76" rx="38"/><rect class="p0" x="97" y="672" width="260" height="76" rx="38"/><rect class="p1" x="487" y="672" width="460" height="76" rx="38"/><rect class="p1" x="995" y="672" width="460" height="76" rx="38"/><rect class="p3" x="1585" y="672" width="580" height="76" rx="38"/><rect class="p0" x="-378" y="828" width="260" height="76" rx="38"/><rect class="p0" x="12" y="828" width="340" height="76" rx="38"/><rect class="p1" x="400" y="828" width="340" height="76" rx="38"/><rect class="p1" x="788" y="828" width="580" height="76" rx="38"/><rect class="p0" x="1448" y="828" width="180" height="76" rx="38"/><rect class="p2" x="1758" y="828" width="260" height="76" rx="38"/><circle class="p1" cx="2136" cy="866" r="38"/><rect class="p3" x="-323" y="984" width="460" height="76" rx="38"/><rect class="p0" x="185" y="984" width="260" height="76" rx="38"/><rect class="p0" x="525" y="984" width="340" height="76" rx="38"/><rect class="p3" x="945" y="984" width="260" height="76" rx="38"/><rect class="p1" x="1253" y="984" width="460" height="76" rx="38"/><rect class="p2" x="1761" y="984" width="340" height="76" rx="38"/><rect class="p0" x="-417" y="1140" width="580" height="76" rx="38"/><rect class="p1" x="293" y="1140" width="260" height="76" rx="38"/><rect class="p0" x="633" y="1140" width="260" height="76" rx="38"/><rect class="p1" x="973" y="1140" width="580" height="76" rx="38"/><rect class="p1" x="1683" y="1140" width="260" height="76" rx="38"/><rect class="p1" x="1991" y="1140" width="580" height="76" rx="38"/><rect class="p0" x="-415" y="1296" width="460" height="76" rx="38"/><rect class="p1" x="93" y="1296" width="180" height="76" rx="38"/><rect class="p0" x="353" y="1296" width="340" height="76" rx="38"/><rect class="p3" x="741" y="1296" width="580" height="76" rx="38"/><rect class="p2" x="1451" y="1296" width="180" height="76" rx="38"/><rect class="p2" x="1761" y="1296" width="260" height="76" rx="38"/><circle class="p0" cx="-278" cy="1490" r="38"/><rect class="p1" x="-192" y="1452" width="460" height="76" rx="38"/><rect class="p1" x="316" y="1452" width="180" height="76" rx="38"/><rect class="p3" x="544" y="1452" width="580" height="76" rx="38"/><rect class="p0" x="1172" y="1452" width="340" height="76" rx="38"/><circle class="p0" cx="1598" cy="1490" r="38"/><rect class="p0" x="1684" y="1452" width="260" height="76" rx="38"/><rect class="p2" x="2074" y="1452" width="180" height="76" rx="38"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <header class="head glass" data-glass>
+    <div class="top">
+      <div>
+        <h1 id="title" tabindex="-1">Notifications</h1>
+        <p id="count" class="muted" role="status">4 unread</p>
+      </div>
+      <span class="bell" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg></span>
+    </div>
+    <div class="tools">
+      <tobi-segmented id="filter" value="all" aria-label="Show">
+        <button value="all">All</button>
+        <button value="unread">Unread</button>
+      </tobi-segmented>
+      <button class="text-btn" id="all-read">Mark all as read</button>
+    </div>
+  </header>
+
+  <ul id="list" aria-labelledby="title">
+    <li class="note unread glass" data-glass style="--c:#5a5ef0">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span>
+      <div><h2><span class="vh state">Unread: </span>Priya Raman mentioned you in “Checkout copy”</h2><p>“Can you confirm the refund wording before we send this to legal?”</p>
+        <div class="meta muted"><time datetime="PT4M">4 min ago</time><span>Comments</span><button class="text-btn read">Mark as read</button></div></div>
+      <button class="x" aria-label="Dismiss: Priya Raman mentioned you"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </li>
+    <li class="note unread glass" data-glass style="--c:#c2371f">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span>
+      <div><h2><span class="vh state">Unread: </span>Build failed on main</h2><p>Step “integration tests” exited with code 1 after 6 min 12 s.</p>
+        <div class="meta muted"><time datetime="PT22M">22 min ago</time><span>Pipeline #4811</span><button class="text-btn read">Mark as read</button></div></div>
+      <button class="x" aria-label="Dismiss: Build failed on main"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </li>
+    <li class="note unread glass" data-glass style="--c:#0f8a6a">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg></span>
+      <div><h2><span class="vh state">Unread: </span>Your export is ready</h2><p>orders-may.csv · 18,204 rows · the link expires in 7 days.</p>
+        <div class="meta muted"><time datetime="PT1H">1 h ago</time><span>Reports</span><button class="text-btn read">Mark as read</button></div></div>
+      <button class="x" aria-label="Dismiss: Your export is ready"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </li>
+    <li class="note unread glass" data-glass style="--c:#d1367f">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></span>
+      <div><h2><span class="vh state">Unread: </span>Jonas Ek asked to join Billing</h2><p>Requests wait 14 days, then lapse.</p>
+        <div class="meta muted"><time datetime="PT3H">3 h ago</time><span>Access</span><button class="text-btn read">Mark as read</button></div></div>
+      <button class="x" aria-label="Dismiss: Jonas Ek asked to join Billing"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </li>
+    <li class="note glass" data-glass style="--c:#b7791f">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span>
+      <div><h2><span class="vh state"></span>Invoice 2041 was paid</h2><p>€1,260.00 from Fennel &amp; Rye, settled to the main account.</p>
+        <div class="meta muted"><time datetime="P1D">Yesterday</time><span>Payments</span><button class="text-btn read">Mark as unread</button></div></div>
+      <button class="x" aria-label="Dismiss: Invoice 2041 was paid"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </li>
+    <li class="note glass" data-glass style="--c:#5a6478">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg></span>
+      <div><h2><span class="vh state"></span>New sign-in from Lisbon</h2><p>Firefox on Linux. If this was not you, change your password.</p>
+        <div class="meta muted"><time datetime="P2D">Monday</time><span>Security</span><button class="text-btn read">Mark as unread</button></div></div>
+      <button class="x" aria-label="Dismiss: New sign-in from Lisbon"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </li>
+  </ul>
+
+  <section class="empty glass" data-glass id="empty" hidden>
+    <svg viewBox="0 0 72 72" aria-hidden="true"><path d="M20 50V32a16 16 0 0132 0v18l5 5H15zM31 61h10"/><path d="M29 36l5 5 9-10"/></svg>
+    <h2 id="empty-title">You are all caught up</h2>
+    <p class="muted" id="empty-text">New notifications will appear here.</p>
+  </section>
+</main>
+
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const list = document.getElementById('list'), count = document.getElementById('count'), filter = document.getElementById('filter')
+  const empty = document.getElementById('empty'), allRead = document.getElementById('all-read'), title = document.getElementById('title')
+  const notes = () => [...list.children]
+
+  // 화면에 보이는 것은 모두 여기서 다시 맞춘다: 수, 필터, 빈 상태
+  function render() {
+    const unread = notes().filter((n) => n.classList.contains('unread')).length
+    const text = unread ? unread + ' unread' : 'No unread notifications'
+    // role=status 는 글자가 바뀔 때만 읽힌다
+    if (count.textContent !== text) count.textContent = text
+    count.classList.toggle('zero', !unread)
+    allRead.disabled = !unread
+    const only = filter.value === 'unread'
+    for (const n of notes()) n.hidden = only && !n.classList.contains('unread')
+    const shown = notes().some((n) => !n.hidden)
+    list.hidden = !shown
+    empty.hidden = shown
+    document.getElementById('empty-title').textContent = only && notes().length ? 'Nothing unread' : 'You are all caught up'
+    document.getElementById('empty-text').textContent = only && notes().length ? 'Switch to All to see earlier notifications.' : 'New notifications will appear here.'
+  }
+
+  function setUnread(note, unread) {
+    note.classList.toggle('unread', unread)
+    note.querySelector('.state').textContent = unread ? 'Unread: ' : ''
+    note.querySelector('.read').textContent = unread ? 'Mark as read' : 'Mark as unread'
+  }
+
+  function dismiss(note) {
+    const next = note.nextElementSibling, shown = notes().filter((n) => !n.hidden)
+    // 지운 줄의 포커스를 잃지 않게 이웃 줄로 옮긴다
+    const neighbour = shown[shown.indexOf(note) + 1] ?? shown[shown.indexOf(note) - 1]
+    note.remove()
+    render()
+    ;(neighbour?.querySelector('.x') ?? title).focus()
+    TobiGlass.toast('Notification dismissed', {
+      duration: 6000,
+      action: { label: 'Undo', onClick: () => {
+        list.insertBefore(note, next?.isConnected ? next : null)
+        render()
+        ;(note.hidden ? title : note.querySelector('.x')).focus()
+      } },
+    })
+  }
+
+  list.addEventListener('click', (e) => {
+    const note = e.target.closest('.note')
+    if (e.target.closest('.x')) dismiss(note)
+    else if (e.target.closest('.read')) {
+      const only = filter.value === 'unread', shown = notes().filter((n) => !n.hidden)
+      const neighbour = shown[shown.indexOf(note) + 1] ?? shown[shown.indexOf(note) - 1]
+      setUnread(note, !note.classList.contains('unread'))
+      render()
+      // 읽지 않은 것만 볼 때는 줄이 사라지므로 포커스를 옮긴다
+      if (only && note.hidden) (neighbour?.querySelector('.read') ?? title).focus()
+    }
+  })
+  allRead.addEventListener('click', () => {
+    for (const n of notes()) setUnread(n, false)
+    render()
+    title.focus()
+  })
+  filter.addEventListener('change', render)
+  render()
+</script>
+</body>
+</html>
