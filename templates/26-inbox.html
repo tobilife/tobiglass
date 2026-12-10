@@ -1,0 +1,158 @@
+<!-- @meta {"id": "26", "slug": "inbox", "title": "Inbox", "category": "App", "summary": "A mail list with unread and flagged filters beside a reading pane; the pane stacks under the list on phones.", "tags": ["mail", "inbox", "list", "reading pane", "segmented"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inbox</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(14 13 30/.4));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#4338ca,#a5b4ff);--bg:linear-gradient(160deg,light-dark(#f1f0fa,#0c0b1c),light-dark(#fbf3e4,#14100a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c9c4ff,#2b2476)}.scene .m2{fill:light-dark(#ffd9a0,#7a4a0a)}.scene .m3{fill:light-dark(#ffc4d2,#5e1634)}
+  .scene .flap{fill:none;stroke-width:46;stroke-linejoin:round}.scene .f0{stroke:light-dark(#b3adf5,#3a318f)}.scene .f1{stroke:light-dark(#ffcf8a,#8f5a10)}.scene .f2{stroke:light-dark(#ffffff,#1d1a45)}
+  .scene .stamp{fill:none;stroke:light-dark(rgb(67 56 202/.45),rgb(190 196 255/.4));stroke-width:3}
+  .scene .tile{stroke:light-dark(rgb(40 30 90/.25),rgb(255 255 255/.25));stroke-width:2}.scene .t1{fill:light-dark(#fff6e3,#3b2a10)}.scene .t2{fill:light-dark(#ffffff,#221e52)}
+  .scene .perf{fill:none;stroke:light-dark(rgb(40 30 90/.3),rgb(255 255 255/.3));stroke-width:8;stroke-linecap:round;transform:rotate(5deg);transform-origin:305px 745px}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:600 15px/1 inherit;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:20px 0 40px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .bar{height:64px;border-radius:999px;padding:0 10px 0 22px;display:flex;align-items:center;gap:14px}
+  .bar b{font-size:18px;letter-spacing:-.02em}
+  .search{flex:1;min-width:0;max-width:420px;margin:0 auto;height:42px;border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 14px;background:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.1));color:var(--soft)}
+  .search input{flex:1;min-width:0;border:0;background:none;font:inherit;color:var(--ink);height:100%;outline-offset:-2px;border-radius:8px}
+  .search input::placeholder{color:var(--soft)}
+  .bar .btn{height:44px;padding:0 18px}
+  .cols{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;align-items:start}
+  .list{border-radius:30px;padding:16px 10px 10px}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 8px 12px}
+  .head h1{font-size:24px;letter-spacing:-.02em}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-size:13px;font-weight:600}
+  tobi-segmented button{padding:6px 12px}
+  .list ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .list button{appearance:none;border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%;cursor:pointer;padding:12px 10px;border-radius:20px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1px 12px;align-items:center}
+  .list button:hover{background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.07))}
+  .list button[aria-current=true]{background:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.13))}
+  .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;grid-row:span 3;align-self:start;margin-top:2px;box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.45)}
+  .a1{background:linear-gradient(140deg,#8b7bff,#4338ca)}.a2{background:linear-gradient(140deg,#ffb86b,#d9730d)}.a3{background:linear-gradient(140deg,#6dd3c0,#0f766e)}.a4{background:linear-gradient(140deg,#ff8fb1,#be185d)}.a5{background:linear-gradient(140deg,#7cc4ff,#1d4ed8)}
+  .from{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .list time{font-size:12px;color:var(--soft)}
+  .subj,.snip{grid-column:2/4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  .snip{color:var(--soft);font-size:13px}
+  .unread .from,.unread .subj{font-weight:700}
+  .unread .from::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px}
+  .flag{grid-column:3;grid-row:2;color:light-dark(#c2410c,#ffb86b)}.flag .ico{width:15px;height:15px;fill:currentColor}
+  li:has(.flag) .subj{grid-column:2}
+  [hidden]{display:none!important}
+  .empty{padding:28px 12px;text-align:center}
+  .read{border-radius:30px;padding:28px 32px 26px;--glass-blur:12;--glass-tint:light-dark(rgb(255 255 255/.62),rgb(14 13 30/.5));display:grid;gap:18px;position:sticky;top:20px}
+  .read h2{font-size:clamp(22px,2.6vw,30px);line-height:1.15;letter-spacing:-.025em;text-wrap:balance}
+  .meta{display:flex;align-items:center;gap:12px;padding-bottom:18px;border-bottom:1px solid light-dark(rgb(40 30 90/.12),rgb(255 255 255/.14))}
+  .meta .av{margin:0;flex:none}
+  .meta p{font-size:13px}.meta b{font-size:15px}
+  .meta time{margin-left:auto;font-size:13px;color:var(--soft);white-space:nowrap}
+  .body{display:grid;gap:12px;font-size:16px;line-height:1.6;max-width:62ch}
+  .file{display:inline-flex;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.1));color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;justify-self:start}
+  .file small{display:block;font-weight:400;color:var(--soft)}
+  .acts{display:flex;gap:10px;flex-wrap:wrap}
+  .acts .btn{height:42px;padding:0 18px;font-size:14px}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.read{position:static;padding:22px 20px}.bar b{display:none}.bar{padding-left:10px}.bar .btn span{display:none}.bar .btn{width:44px;padding:0}.head{flex-wrap:wrap}}
+  .btn.primary{color:light-dark(#fff,#0a0f14)}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="180" rx="480" ry="300"/><ellipse class="m2" cx="1350" cy="820" rx="460" ry="280"/><ellipse class="m3" cx="1250" cy="120" rx="300" ry="200"/></g><path class="flap f0" d="M-100 -140L800 380L1700 -140"/><path class="flap f1" d="M-100 10L800 530L1700 10"/><path class="flap f2" d="M-100 160L800 680L1700 160"/><path class="flap f0" d="M-100 310L800 830L1700 310"/><path class="flap f1" d="M-100 460L800 980L1700 460"/><path class="flap f2" d="M-100 610L800 1130L1700 610"/><path class="flap f0" d="M-100 760L800 1280L1700 760"/><g class="stamp"><circle cx="1330" cy="230" r="120"/><circle cx="1330" cy="230" r="92"/><path d="M1180 200q38-26 76 0t76 0 76 0 76 0M1180 232q38-26 76 0t76 0 76 0 76 0M1180 264q38-26 76 0t76 0 76 0 76 0"/></g><rect class="tile t1" x="150" y="620" width="230" height="290" rx="18" transform="rotate(-9 265 765)"/><rect class="tile t2" x="190" y="600" width="230" height="290" rx="18" transform="rotate(5 305 745)"/><path class="perf" d="M214 690h180M214 730h180M214 770h120"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass>
+    <b>Postbox</b>
+    <label class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="sr">Search mail</span><input type="search" placeholder="Search mail"></label>
+    <button class="btn primary" data-glass data-glass-press id="compose" aria-label="Compose"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg><span>Compose</span></button>
+  </header>
+  <div class="cols">
+    <section class="list glass" data-glass aria-labelledby="h-inbox">
+      <div class="head">
+        <h1 id="h-inbox">Inbox</h1>
+        <tobi-segmented id="filter" value="all" aria-label="Show">
+          <button value="all">All</button><button value="unread">Unread</button><button value="flagged">Flagged</button>
+        </tobi-segmented>
+      </div>
+      <ul id="mails">
+        <li class="unread"><button type="button" data-i="0" aria-current="true"><span class="av a1" aria-hidden="true">O</span><span class="from">Ottilie Brandt</span><time>10:24</time><span class="subj">Venue contract for the spring summit</span><span class="snip">The signed copy is attached. Two small changes on page four…</span><span class="sr">Unread</span></button></li>
+        <li class="unread" data-flag><button type="button" data-i="1"><span class="av a2" aria-hidden="true">H</span><span class="from">Harbor Freight Desk</span><time>09:58</time><span class="subj">Your shipment HB-20418 has cleared customs</span><span class="snip">Delivery is scheduled for Friday between 9 and 12.</span><span class="flag"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></svg><span class="sr">Flagged</span></span><span class="sr">Unread</span></button></li>
+        <li><button type="button" data-i="2"><span class="av a3" aria-hidden="true">K</span><span class="from">Kasimir Oyelaran</span><time>08:41</time><span class="subj">Re: Q1 budget, second pass</span><span class="snip">I moved the contractor line under operations as you suggested.</span></button></li>
+        <li data-flag><button type="button" data-i="3"><span class="av a4" aria-hidden="true">L</span><span class="from">Lumen Print Studio</span><time>Yesterday</time><span class="subj">Proofs ready for review</span><span class="snip">Three poster proofs are waiting. Approve by Monday to keep the slot.</span><span class="flag"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></svg><span class="sr">Flagged</span></span></button></li>
+        <li><button type="button" data-i="4"><span class="av a5" aria-hidden="true">D</span><span class="from">Daphne Achterberg</span><time>Yesterday</time><span class="subj">Lunch on the 16th?</span><span class="snip">The noodle place by the canal reopened. My treat this time.</span></button></li>
+        <li><button type="button" data-i="5"><span class="av a3" aria-hidden="true">F</span><span class="from">Fennel & Rye</span><time>Mon</time><span class="subj">Receipt for order 7731</span><span class="snip">Thank you for your order. A summary is below.</span></button></li>
+      </ul>
+      <p class="empty muted" id="empty" hidden>Nothing here.</p>
+    </section>
+    <article class="read glass" data-glass id="read" aria-live="polite" tabindex="-1">
+      <h2 id="r-subj">Venue contract for the spring summit</h2>
+      <div class="meta"><span class="av a1" id="r-av" aria-hidden="true">O</span><p><b id="r-from">Ottilie Brandt</b><br><span class="muted">to me</span></p><time id="r-time">10:24</time></div>
+      <div class="body" id="r-body">
+        <p>Hello,</p>
+        <p>The signed copy is attached. Two small changes on page four: the hall is ours from 7:30 rather than 8:00, and the deposit is now refundable until the first of March.</p>
+        <p>Could you confirm the headcount by Friday? The caterer needs a number before they will hold the date.</p>
+        <p>Warmly,<br>Ottilie</p>
+      </div>
+      <a class="file" href="#attachment"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5"/></svg><span>summit-contract-signed.pdf<small>PDF · 312 KB</small></span></a>
+      <div class="acts">
+        <button class="btn primary" data-glass data-glass-press><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 8L5 12l5 4"/><path d="M5 12h9a5 5 0 0 1 5 5v1"/></svg>Reply</button>
+        <button class="btn" data-glass data-glass-press><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14 8l5 4-5 4"/><path d="M19 12h-9a5 5 0 0 0-5 5v1"/></svg>Forward</button>
+        <button class="btn" data-glass data-glass-press><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M5 9v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9M10 13h4"/></svg>Archive</button>
+      </div>
+    </article>
+  </div>
+</div>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  const bodies = [
+    ['Hello,', 'The signed copy is attached. Two small changes on page four: the hall is ours from 7:30 rather than 8:00, and the deposit is now refundable until the first of March.', 'Could you confirm the headcount by Friday? The caterer needs a number before they will hold the date.', 'Warmly,\nOttilie'],
+    ['Good news: shipment HB-20418 cleared customs this morning.', 'Delivery is scheduled for Friday between 9 and 12. Someone needs to sign for the two pallets at the loading dock.', 'Harbor Freight Desk'],
+    ['Hi,', 'I moved the contractor line under operations as you suggested, which brings the total within two percent of the target.', 'The open question is travel. I left it flat for now.', 'Kasimir'],
+    ['Your proofs are ready.', 'Three poster proofs are waiting for review. Approve by Monday to keep your slot on the large press.', 'Lumen Print Studio'],
+    ['Hey!', 'The noodle place by the canal reopened. My treat this time. Does 12:30 on the 16th work?', 'Daphne'],
+    ['Thank you for your order.', 'Order 7731: two sourdough loaves, one jar of plum jam. Collected in store.', 'Fennel & Rye'],
+  ]
+  const list = document.getElementById('mails'), read = document.getElementById('read'), items = [...list.children]
+  const $ = (id) => document.getElementById(id)
+  list.addEventListener('click', (event) => {
+    const button = event.target.closest('button')
+    if (!button) return
+    for (const b of list.querySelectorAll('[aria-current]')) b.removeAttribute('aria-current')
+    button.setAttribute('aria-current', 'true')
+    button.parentElement.classList.remove('unread')
+    $('r-subj').textContent = button.querySelector('.subj').textContent
+    $('r-from').textContent = button.querySelector('.from').textContent
+    $('r-time').textContent = button.querySelector('time').textContent
+    $('r-av').textContent = button.querySelector('.av').textContent
+    $('r-av').className = button.querySelector('.av').className
+    $('r-body').replaceChildren(...bodies[button.dataset.i].map((text) => Object.assign(document.createElement('p'), { textContent: text, style: 'white-space:pre-line' })))
+    read.querySelector('.file').hidden = button.dataset.i !== '0'
+    if (matchMedia('(max-width:900px)').matches) read.scrollIntoView({ block: 'start' })
+  })
+  $('filter').addEventListener('change', (event) => {
+    const want = event.target.value
+    let shown = 0
+    for (const li of items) {
+      li.hidden = (want === 'unread' && !li.classList.contains('unread')) || (want === 'flagged' && !li.hasAttribute('data-flag'))
+      if (!li.hidden) shown++
+    }
+    $('empty').hidden = shown > 0
+  })
+  for (const button of document.querySelectorAll('.acts .btn, #compose')) button.addEventListener('click', () => TobiGlass.toast((button.getAttribute('aria-label') || button.textContent.trim()) + ' is not wired up', { description: 'Connect it to your mail backend.' }))
+</script>
+</body>
+</html>

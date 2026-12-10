@@ -176,9 +176,14 @@ describe('gallery and API', () => {
   it('lists every template, filters, and copies code and prompt', async () => {
     const { page, errors, close } = await open('templates/index.html')
     await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+    // 한 번에 24개씩 보인다: 더 보기를 끝까지 누르면 전부다
+    assert.equal(await page.locator('article').count(), templates.length)
+    assert.equal(await page.locator('article:visible').count(), Math.min(24, templates.length))
+    assert.equal(await page.locator('#count').textContent(), templates.length + ' templates')
+    for (let i = 0; i < 200 && (await page.locator('#more').isVisible()); i++) await page.locator('#more').click()
     assert.equal(await page.locator('article:visible').count(), templates.length)
-    await page.locator('#q').fill('pricing')
-    assert.equal(await page.locator('article:visible').count(), 1)
+    await page.locator('#q').fill('pricing table monthly')
+    assert.deepEqual(await page.locator('article:visible').evaluateAll((list) => list.map((a) => a.id)), ['03'])
     assert.equal(await page.locator('#count').textContent(), '1 template')
     await page.locator('#q').fill('zzzz')
     assert.equal(await page.locator('#empty').isVisible(), true)
