@@ -14,7 +14,13 @@ cpSync(ROOT + 'dist/tobiglass.global.js', out + 'tobiglass.global.js')
 
 const demo = readFileSync(ROOT + 'demo/index.html', 'utf8')
 if (!demo.includes(LOCAL_SCRIPT)) throw new Error('demo/index.html must load ' + LOCAL_SCRIPT)
-writeFileSync(out + 'index.html', demo.replace(LOCAL_SCRIPT, () => '<script src="tobiglass.global.js"></script>'))
+// 홈의 템플릿 수는 실제 개수로 쓴다
+const COUNT = /(<span data-count id="template-count">)\d+(<\/span>)/
+if (!COUNT.test(demo)) throw new Error('demo/index.html lost its template count')
+writeFileSync(
+  out + 'index.html',
+  demo.replace(LOCAL_SCRIPT, () => '<script src="tobiglass.global.js"></script>').replace(COUNT, (_, open, close) => open + templates.length + close),
+)
 
 for (const t of templates) {
   writeFileSync(out + 'templates/' + t.file, t.html.replace(LOCAL_SCRIPT, () => '<script src="../tobiglass.global.js"></script>'))
@@ -41,6 +47,7 @@ Load: <script src="${SITE}/tobiglass.global.js"></script> (global TobiGlass), or
 
 ## Use
 - Any element: add data-glass (and data-glass-press for a gel press). Options are CSS custom properties: --glass-bevel, --glass-depth, --glass-ior, --glass-profile (convex|circle|lip), --glass-dispersion, --glass-blur, --glass-saturate, --glass-brightness, --glass-specular, --glass-light, --glass-tint, --glass-shadow.
+- Motion: data-reveal (up|down|left|right|scale|fade, data-reveal-delay ms), data-reveal-stagger="ms" on a parent, data-tilt="degrees", data-count on an element whose text holds a number, data-toast="text" for a toast on click. Reduced motion is respected automatically.
 - Script: TobiGlass.attachGlass(el, options), .attachPress(el), .glassOf(el)?.refresh() after changing a --glass-* property, .toast(title, options).
 - Elements: <tobi-switch>, <tobi-slider>, <tobi-segmented>, <tobi-checkbox>, <tobi-dialog>, <tobi-toaster>. Form-associated, keyboard and screen reader behaviour built in.
 - Rules: keep glass elements as siblings (glass inside glass only bends its parent's contents); do not re-implement the glass; keep native elements native.

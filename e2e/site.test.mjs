@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 
 import { chromium } from 'playwright'
 
+import { findDeadControls } from './lib/dead.mjs'
+
 const SITE = fileURLToPath(new URL('../_site/', import.meta.url))
 // file:// 에서는 헤드리스 Chromium이 새로 고침 뒤 localStorage를 가끔 잃는다. 배포처럼 HTTP로 띄운다
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', txt: 'text/plain; charset=utf-8' }
@@ -84,6 +86,19 @@ describe('home', () => {
     await close()
   })
 
+  it('moves in, counts the real number of templates, and every control responds', async () => {
+    const { page, errors, close } = await open('index.html', { viewport: { width: 1280, height: 900 } })
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-tobi-motion')), true)
+    await page.evaluate(() => document.getElementById('template-count').scrollIntoView())
+    await page.waitForFunction((n) => document.getElementById('template-count').textContent === String(n), templates.length)
+    assert.deepEqual(await findDeadControls(page), [])
+    // 헤더에 가려지지 않게 내려간다
+    await page.locator('#primary').click()
+    await page.waitForFunction(() => { const y = document.querySelector('#start h2').getBoundingClientRect().top; return y > 60 && y < 200 })
+    assert.deepEqual(errors, [])
+    await close()
+  })
+
   it('draws its glass, opens the dialog and shows a toast', async () => {
     const { page, errors, close } = await open('index.html')
     const modes = await page.evaluate(() => [...document.querySelectorAll('[data-glass]')].filter((e) => e.offsetWidth > 0).map((e) => e.getAttribute('data-tobiglass')))
@@ -109,7 +124,7 @@ describe('templates', () => {
   it('there is at least one', () => assert.ok(templates.length >= 8))
 
   for (const file of templates) {
-    it(`${file}: draws glass, fits a phone, and has both themes`, async () => {
+    it(`${file}: draws glass, fits a phone, has both themes, moves, and every control responds`, async () => {
       const seen = {}
       for (const colorScheme of ['light', 'dark']) {
         const { page, errors, close } = await open('templates/' + file, { colorScheme, viewport: { width: 375, height: 760 } })
@@ -138,6 +153,13 @@ describe('templates', () => {
         seen[colorScheme + '>' + other] = await page.evaluate(() => getComputedStyle(document.body).color)
         await close()
       }
+      // 눌러서 아무 일도 없는 버튼이나 링크가 없어야 하고, 들어오는 움직임이 끝나면 전부 보여야 한다
+      const { page, errors, close } = await open('templates/' + file, { viewport: { width: 1280, height: 900 } })
+      await page.waitForFunction(() => ![...document.querySelectorAll('[data-reveal]')].some((e) => e.getBoundingClientRect().top < innerHeight * 0.9 && e.offsetWidth > 0 && e.getAttribute('data-revealed') !== 'done'), null, { timeout: 5000 })
+      assert.ok((await page.locator('[data-reveal]').count()) > 0, 'uses entrance motion')
+      assert.deepEqual(await findDeadControls(page), [], 'controls that do nothing when pressed')
+      assert.deepEqual(errors, [])
+      await close()
       assert.notEqual(seen.light, seen.dark, 'text colour must differ between themes')
       assert.equal(seen['light>dark'], seen.dark)
       assert.equal(seen['dark>light'], seen.light)

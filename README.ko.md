@@ -123,6 +123,28 @@ confirm.addEventListener('close', () => {
 
 `toast(title, options)`의 옵션은 `description`, `type`(`success`, `error`, `warning`), `duration`(ms, 0이면 닫을 때까지 유지), `action`입니다. 글자는 항상 텍스트로 넣고 HTML로 해석하지 않습니다.
 
+## 모션
+
+유리처럼 속성으로 씁니다. `prefers-reduced-motion`이면 아무것도 숨기거나 움직이지 않고, 스크립트가 없으면 내용은 그냥 보입니다.
+
+```html
+<section data-reveal>화면에 들어올 때 올라오며 나타납니다</section>
+<ul data-reveal-stagger="70"><li>하나씩</li><li>차례로</li><li>나타납니다</li></ul>
+<article data-glass data-tilt="6">포인터 쪽으로 기웁니다</article>
+<strong data-count>$48,210</strong>
+<a href="#" data-toast="문서를 엽니다">Docs</a>
+```
+
+| 속성 | 하는 일 |
+| --- | --- |
+| `data-reveal` | 뷰포트에 닿을 때 한 번 들어옵니다. `up`(기본), `down`, `left`, `right`, `scale`, `fade`. `data-reveal-delay="ms"`, `--reveal-duration`. |
+| `data-reveal-stagger="ms"` | 자식들을 차례로 나타냅니다. |
+| `data-tilt="도"` | 스프링으로 포인터를 따라 기웁니다. 하이라이트용 `--pointer-x`, `--pointer-y`를 줍니다. 마우스와 펜만. |
+| `data-count="ms"` | 글자 안의 숫자까지 셉니다. 접두·접미, 소수 자리, 구분 쉼표를 유지합니다. |
+| `data-toast="글"` | 누르면 토스트를 띄웁니다(`data-toast-type`, `data-toast-description`). 엘리먼트 번들이 필요합니다. |
+
+유리를 품은 그릇은 움직이기만 하고 흐려지지 않습니다. 조상의 투명도가 1보다 작으면 그 안의 유리가 뒤 페이지를 보지 못하기 때문입니다. 스크립트에서는 `observeMotion()`을 씁니다(`tobiglass/auto`와 글로벌 번들이 대신 부릅니다).
+
 ## React
 
 ```tsx
@@ -140,22 +162,21 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 
 [![템플릿 갤러리](docs/templates.png)](https://tobilife.github.io/tobiglass/templates/)
 
-[갤러리](https://tobilife.github.io/tobiglass/templates/)에서 바로 복사해 쓰는 페이지입니다. 각각 HTML 파일 하나로 독립해 있고, 라이트·다크 테마, 휴대폰 배치, 키보드, 줄인 움직임을 지원합니다.
+[갤러리](https://tobilife.github.io/tobiglass/templates/)에서 바로 복사해 쓰는 페이지입니다. 각각 HTML 파일 하나로 독립해 있고, 라이트·다크 테마, 휴대폰 배치, 키보드를 지원하고, 들어오는 움직임과 호버 반응이 있으며(줄인 움직임 설정을 따릅니다), 모든 컨트롤이 눌렀을 때 실제로 반응합니다.
 
-| # | 템플릿 | 분류 |
-| --- | --- | --- |
-| 01 | 랜딩 히어로 | Marketing |
-| 02 | 로그인 카드 | Auth |
-| 03 | 요금표 | Marketing |
-| 04 | 설정 패널 | App |
-| 05 | 미디어 플레이어 | App |
-| 06 | 탭 바가 있는 앱 셸 | Navigation |
-| 07 | 확인 대화상자 | Feedback |
-| 08 | 대시보드 | App |
+| 분류 | 들어 있는 것 |
+| --- | --- |
+| Marketing | 히어로, 기능 소개, 후기, 요금표, FAQ, 대기 명단, 푸터, 변경 기록 |
+| Auth, Forms | 로그인·가입, 인증 코드, 비밀번호 재설정, 주소, 문의, 단계별 폼, 설문 |
+| App | 채팅, 받은편지함, 달력, 칸반, 메모, 파일, 날씨, 플레이어, 대시보드 |
+| Navigation, Feedback | 커맨드 팔레트, 사이드바, 탭, 시트, 토스트, 알림, 빈 상태·오류 화면 |
+| Commerce, Content, Data | 쇼핑 페이지, 글, 갤러리, 차트, 표, 상태 페이지 |
+
+갤러리에서 검색과 분류 필터로 전체 목록을 볼 수 있고, [`catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json)이 같은 목록의 기계용 버전입니다.
 
 카드의 **Copy code**는 파일을 그대로 줍니다. **Copy prompt**는 같은 코드에 AI 코딩 도구용 이식 지침을 붙여 줍니다. 붙여 넣고 `[where it goes in my app]`만 채워 보내면 됩니다.
 
-템플릿은 `templates/NN-slug.html`이고 첫 줄이 메타데이터입니다. `npm run build:site`는 바깥 자원을 부르거나, 두 테마 중 하나가 없거나, 줄인 움직임 규칙 없이 애니메이션하거나, 인라인 이벤트 핸들러를 쓰거나, `alt` 없는 이미지가 있는 템플릿을 거부합니다. 그다음 브라우저 테스트가 모든 템플릿을 두 테마로, 휴대폰 크기 화면에서 열어 봅니다.
+템플릿은 `templates/NN-slug.html`이고 첫 줄이 메타데이터입니다. `npm run build:site`는 바깥 자원을 부르거나, 두 테마 중 하나가 없거나, 줄인 움직임 규칙 없이 애니메이션하거나, 들어오는 움직임이 없거나, 인라인 이벤트 핸들러를 쓰거나, `alt` 없는 이미지가 있는 템플릿을 거부합니다. 그다음 브라우저 테스트가 모든 템플릿을 두 테마로, 휴대폰 크기 화면에서 열고, 더 넓은 글꼴로 너비를 다시 확인하고, 버튼과 링크를 전부 눌러 봅니다. 눌러도 아무 일이 없는 컨트롤이 하나라도 있으면 빌드가 실패합니다. 전체 규칙은 [`docs/templates-authoring.md`](docs/templates-authoring.md)에 있고, `node scripts/check-template.mjs templates/<파일>`로 파일 하나만 검사할 수 있습니다.
 
 ## AI 코딩 에이전트에서 쓰기
 

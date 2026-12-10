@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildDisplacementMap, buildSpecularMap } from '../src/core/map'
-import { fitRadii, sampleEdge, uniformRadii, type EdgeSample } from '../src/core/math'
+import { buildDisplacementMap, buildSpecularMap, DEFAULT_SPECULAR } from '../src/core/map'
+import { fitRadii, sampleEdge, uniformRadii, type EdgeSample, type Shape } from '../src/core/math'
 import { DEFAULT_OPTICS, displacementCurve, heightAt, sampleCurve, type Profile } from '../src/core/optics'
+import * as slow from './reference/map-slow'
 import { Spring, SPRING_SNAPPY, SPRING_WOBBLY } from '../src/core/spring'
 
 const edge = (): EdgeSample => ({ inside: 0, nx: 0, ny: 0 })
@@ -227,5 +228,33 @@ describe('Spring', () => {
     spring.snap()
     expect(spring.value).toBe(5)
     expect(spring.resting).toBe(true)
+  })
+})
+
+describe('maps skip the interior without changing a pixel', () => {
+  const shapes: Array<[string, Shape, number]> = [
+    ['a wide panel', { width: 360, height: 200, radii: uniformRadii(28) }, 1],
+    ['a pill', { width: 160, height: 44, radii: uniformRadii(22) }, 2],
+    ['a circle', { width: 96, height: 96, radii: uniformRadii(48) }, 1.5],
+    ['uneven corners', { width: 300, height: 180, radii: [4, 60, 0, 90] }, 1],
+    ['smaller than its bevel', { width: 20, height: 14, radii: uniformRadii(7) }, 3],
+    ['a fractional size', { width: 201.4, height: 133.7, radii: uniformRadii(18.5) }, 0.75],
+  ]
+  for (const [name, shape, resolution] of shapes) {
+    it(`matches the every-pixel reference: ${name}`, () => {
+      for (const bevel of [0, 6, 16, 40]) {
+        const optics = { ...DEFAULT_OPTICS, bevel }
+        expect(Array.from(buildDisplacementMap(shape, optics, resolution).data)).toEqual(Array.from(slow.buildDisplacementMap(shape, optics, resolution).data))
+      }
+      for (const specular of [DEFAULT_SPECULAR, { angle: 120, intensity: 1, width: 4 }, { angle: 0, intensity: 0.3, width: 0.25 }]) {
+        expect(Array.from(buildSpecularMap(shape, specular, resolution).data)).toEqual(Array.from(slow.buildSpecularMap(shape, specular, resolution).data))
+      }
+    })
+  }
+
+  it('a no-refraction map is all neutral', () => {
+    const map = buildDisplacementMap({ width: 50, height: 30, radii: uniformRadii(8) }, { ...DEFAULT_OPTICS, bevel: 0 })
+    expect(map.scale).toBe(0)
+    for (let i = 0; i < map.data.length; i += 4) expect(Array.from(map.data.slice(i, i + 4))).toEqual([128, 128, 128, 255])
   })
 })

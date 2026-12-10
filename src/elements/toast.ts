@@ -207,6 +207,23 @@ export const toast: ToastFn = Object.assign(
   },
 )
 
+// `data-toast="Saved"`: 누르면 토스트를 띄운다. `data-toast-type`(success|error|warning)과 `data-toast-description`을 더할 수 있다.
+// 갈 곳이 없는 `#` 링크라면 페이지가 튀지 않게 기본 동작을 막는다.
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    const source = e.target instanceof Element ? e.target.closest('[data-toast]') : null
+    if (!source || e.defaultPrevented) return
+    const href = source.getAttribute('href')
+    if (href?.startsWith('#') && !(href.length > 1 && document.getElementById(href.slice(1)))) e.preventDefault()
+    const type = source.getAttribute('data-toast-type')
+    show({
+      title: source.getAttribute('data-toast') || source.textContent?.trim() || 'Done',
+      description: source.getAttribute('data-toast-description') ?? undefined,
+      type: type === 'success' || type === 'error' || type === 'warning' ? type : 'default',
+    })
+  })
+}
+
 declare global {
   interface HTMLElementTagNameMap {
     'tobi-toaster': TobiToaster

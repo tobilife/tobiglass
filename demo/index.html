@@ -94,6 +94,9 @@
   tobi-dialog p{margin:6px 0 0;color:rgb(255 255 255/.8)}
   tobi-dialog .btn{--glass-tint:rgb(255 255 255/.14)}
   tobi-dialog .btn.tinted{--glass-tint:rgb(10 132 255/.8)}
+  [id]{scroll-margin-top:84px}
+  #like{transition:color .2s}#like[aria-pressed=true]{color:#ff5c8a}
+  .note{transition:border-color .2s,box-shadow .2s}.note:hover{border-color:var(--brand)}
 </style>
 </head>
 <body>
@@ -113,7 +116,7 @@
 </header>
 
 <main>
-  <div class="col hero">
+  <div class="col hero" data-reveal-stagger="90">
     <h1>Liquid glass, bent by the browser.</h1>
     <p class="lead">Real refraction of whatever is behind an element: live, with no snapshot of the page and no WebGL. One attribute on any element, in any framework, with zero runtime dependencies.</p>
     <div class="cta">
@@ -134,9 +137,9 @@
       </div>
       <!-- Siblings of the card, not children: glass inside glass only sees its parent's contents. -->
       <div class="row" style="margin-bottom:18px">
-        <button class="btn tinted" data-glass data-glass-press id="primary">Get started</button>
+        <a class="btn tinted" data-glass data-glass-press id="primary" href="#start">Get started</a>
         <a class="btn" data-glass data-glass-press href="#tune">Tune the glass</a>
-        <button class="btn round" data-glass data-glass-press aria-label="Like">♥</button>
+        <button class="btn round" data-glass data-glass-press id="like" aria-label="Like" aria-pressed="false">♥</button>
         <button class="btn" data-glass data-glass-press disabled>Disabled</button>
       </div>
       <div class="grid">
@@ -185,7 +188,7 @@
     </div>
   </section>
 
-  <section class="col">
+  <section class="col" id="start" data-reveal>
     <h2>One attribute</h2>
     <p class="sub">The element stays what it is. A native button keeps its keyboard, focus, form and screen reader behaviour; the glass follows its size and <code>border-radius</code>.</p>
 <pre><code>&lt;script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"&gt;&lt;/script&gt;
@@ -194,17 +197,27 @@
 &lt;tobi-switch name="wifi" checked&gt;&lt;/tobi-switch&gt;</code></pre>
   </section>
 
-  <section class="col">
+  <section class="col" data-reveal>
+    <h2>Motion, by attribute</h2>
+    <p class="sub">Entrances, a tilt that follows the pointer and numbers that count up use the same springs as the controls. With reduced motion nothing is hidden and nothing moves.</p>
+    <div class="cols" data-reveal-stagger="90">
+      <div class="note" data-tilt="7"><b><span data-count id="template-count">104</span> templates</b><p><code>data-count</code> counts to the number already in the text.</p></div>
+      <div class="note" data-tilt="7"><b><span data-count>0</span> dependencies</b><p><code>data-tilt</code> tips this card toward your pointer.</p></div>
+      <div class="note" data-tilt="7"><b>Under <span data-count>18</span> kB gzipped</b><p><code>data-reveal</code> brought these three in, one after another.</p></div>
+    </div>
+  </section>
+
+  <section class="col" data-reveal>
     <h2>How it works</h2>
     <p class="sub">A page cannot read its own pixels, so most kits re-draw the DOM into a canvas and bend that picture. tobiGlass asks the compositor instead.</p>
-    <div class="cols">
+    <div class="cols" data-reveal-stagger="90">
       <div class="note"><b>Snell's law, once</b><p>The bevel's cross-section becomes a displacement map when the element is measured. Not per frame.</p></div>
       <div class="note"><b>The compositor bends</b><p>The map is applied as an SVG filter in <code>backdrop-filter</code>, so video, canvas, transforms and animation all bend.</p></div>
       <div class="note"><b>Honest fallback</b><p>Where an engine cannot do that, you get a frosted surface with the same rim light, not a broken one.</p></div>
     </div>
   </section>
 
-  <section class="col">
+  <section class="col" data-reveal>
     <h2>Browser support</h2>
     <p class="sub">The bend needs an engine that draws SVG filters on a backdrop. Today that is Chromium.</p>
     <div class="scroll" tabindex="0" role="region" aria-label="Browser support table">
@@ -243,6 +256,14 @@
     label()
   })
   label()
+
+  // 좋아요: 누른 상태를 알리고 색을 바꾼다
+  const like = document.getElementById('like')
+  like.addEventListener('click', () => {
+    const on = like.getAttribute('aria-pressed') !== 'true'
+    like.setAttribute('aria-pressed', String(on))
+    TobiGlass.toast(on ? 'Liked' : 'Like removed')
+  })
 
   document.getElementById('status').textContent = TobiGlass.supportsRefraction()
     ? 'This browser bends the live backdrop (SVG backdrop filter).'

@@ -50,6 +50,8 @@ export function loadTemplates() {
     if (html.includes('prefers-color-scheme')) fail('use light-dark() instead of prefers-color-scheme, so data-theme can override the system')
     if (/@keyframes|animation\s*:/.test(html) && !html.includes('prefers-reduced-motion')) fail('animates without a prefers-reduced-motion rule')
     if (/\son[a-z]+\s*=\s*["']/i.test(html)) fail('no inline event handlers')
+    if (!/data-reveal/.test(html)) fail('no entrance motion: add data-reveal or data-reveal-stagger')
+    if (!/scroll-behavior:\s*smooth/.test(html)) fail('add html{scroll-behavior:smooth} (with a prefers-reduced-motion rule)')
     if (/<img(?![^>]*\salt=)/i.test(html)) fail('<img> without alt')
     templates.push({ ...meta, file, html })
   }

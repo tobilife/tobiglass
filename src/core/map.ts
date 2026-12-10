@@ -18,6 +18,31 @@ export interface DisplacementMap extends RasterMap {
 /** 맵 한 변의 픽셀 수: CSS px × resolution, 최소 1. */
 const cells = (size: number, resolution: number) => Math.max(1, Math.round(size * resolution))
 
+// 바이트 순서와 무관하게 같은 값이 되도록 고른 채움 값 (네 바이트가 대칭이 아니므로 순서를 확인한다)
+const LITTLE = new Uint8Array(new Uint32Array([1]).buffer)[0] === 1
+const NEUTRAL = LITTLE ? 0xff808080 : 0x808080ff
+const CLEAR_WHITE = LITTLE ? 0x00ffffff : 0xffffff00
+
+/**
+ * 가장자리에서 `band`(CSS px) 안에 있는 칸만 돈다. 그 밖(안쪽)은 호출하지 않는다.
+ * `band`는 모서리 반지름보다 작지 않아야 한다: 그래야 안쪽에 모서리 원호가 걸리지 않는다.
+ */
+function eachRimCell(w: number, h: number, width: number, height: number, band: number, visit: (x: number, y: number, px: number, py: number) => void): void {
+  const hx = width / 2
+  const hy = height / 2
+  // 띠가 차지하는 칸 수 (한 칸 여유)
+  const bx = Math.min(w, Math.ceil((band / width) * w) + 1)
+  const by = Math.min(h, Math.ceil((band / height) * h) + 1)
+  for (let y = 0; y < h; y++) {
+    const py = ((y + 0.5) / h) * height - hy
+    const whole = y < by || y >= h - by || bx * 2 >= w
+    for (let x = 0; x < w; x++) {
+      if (!whole && x === bx) x = w - bx
+      visit(x, y, ((x + 0.5) / w) * width - hx, py)
+    }
+  }
+}
+
 /**
  * 변위 맵을 만든다. R = x 변위, G = y 변위, 128이 0.
  * `feDisplacementMap`은 P'(x, y) = P(x + scale·(R − 0.5), y + scale·(G − 0.5))로 읽으므로
@@ -33,27 +58,20 @@ export function buildDisplacementMap(shape: Shape, optics: Optics, resolution = 
   const bevel = clamp(optics.bevel, 0, Math.min(hx, hy))
   const curve = displacementCurve({ ...optics, bevel })
   const active = bevel > 0 && curve.max > 1e-4
-  const edge: EdgeSample = { inside: 0, nx: 0, ny: 0 }
-  for (let y = 0; y < h; y++) {
-    const py = ((y + 0.5) / h) * shape.height - hy
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4
-      let r = 128
-      let g = 128
-      if (active) {
-        const px = ((x + 0.5) / w) * shape.width - hx
-        sampleEdge(px, py, hx, hy, radii, edge)
-        if (edge.inside > 0 && edge.inside < bevel) {
-          const k = sampleCurve(curve, edge.inside / bevel) / curve.max
-          r = 128 + 127 * k * edge.nx
-          g = 128 + 127 * k * edge.ny
-        }
+  // 안쪽은 전부 중립(128,128,128,255)이다: 한 번에 채우고 가장자리 띠만 계산한다
+  new Uint32Array(data.buffer).fill(NEUTRAL)
+  if (active) {
+    const edge: EdgeSample = { inside: 0, nx: 0, ny: 0 }
+    const band = Math.max(bevel, radii[0], radii[1], radii[2], radii[3])
+    eachRimCell(w, h, shape.width, shape.height, band, (x, y, px, py) => {
+      sampleEdge(px, py, hx, hy, radii, edge)
+      if (edge.inside > 0 && edge.inside < bevel) {
+        const k = sampleCurve(curve, edge.inside / bevel) / curve.max
+        const i = (y * w + x) * 4
+        data[i] = Math.round(128 + 127 * k * edge.nx)
+        data[i + 1] = Math.round(128 + 127 * k * edge.ny)
       }
-      data[i] = Math.round(r)
-      data[i + 1] = Math.round(g)
-      data[i + 2] = 128
-      data[i + 3] = 255
-    }
+    })
   }
   return { data, width: w, height: h, max: active ? curve.max : 0, scale: active ? (curve.max * 255) / 127 : 0 }
 }
@@ -85,28 +103,21 @@ export function buildSpecularMap(shape: Shape, specular: Specular, resolution = 
   const ly = -Math.cos(rad)
   const line = Math.max(specular.width, 0.25)
   const aa = 0.75 / resolution
+  // 안쪽은 투명한 흰색이다: 한 번에 채우고 빛이 닿는 가장자리 띠만 계산한다
+  new Uint32Array(data.buffer).fill(CLEAR_WHITE)
   const edge: EdgeSample = { inside: 0, nx: 0, ny: 0 }
-  for (let y = 0; y < h; y++) {
-    const py = ((y + 0.5) / h) * shape.height - hy
-    for (let x = 0; x < w; x++) {
-      const i = (y * w + x) * 4
-      const px = ((x + 0.5) / w) * shape.width - hx
-      sampleEdge(px, py, hx, hy, radii, edge)
-      let alpha = 0
-      if (edge.inside > -aa) {
-        // 바깥을 향한 법선과 빛 방향의 내적
-        const facing = -(edge.nx * lx + edge.ny * ly)
-        const lit = facing > 0 ? facing * facing : 0.45 * facing * facing
-        const rim = smoothstep(-aa, aa, edge.inside) * (1 - smoothstep(line - aa, line + aa, edge.inside))
-        // 선 안쪽으로 번지는 부드러운 광택
-        const sheen = 0.22 * (1 - smoothstep(line, line * 5, edge.inside)) * smoothstep(-aa, aa, edge.inside)
-        alpha = specular.intensity * (0.12 + 0.88 * lit) * Math.max(rim, sheen)
-      }
-      data[i] = 255
-      data[i + 1] = 255
-      data[i + 2] = 255
-      data[i + 3] = Math.round(clamp(alpha, 0, 1) * 255)
-    }
-  }
+  const band = Math.max(line * 5 + aa, radii[0], radii[1], radii[2], radii[3])
+  eachRimCell(w, h, shape.width, shape.height, band, (x, y, px, py) => {
+    sampleEdge(px, py, hx, hy, radii, edge)
+    if (edge.inside <= -aa) return
+    // 바깥을 향한 법선과 빛 방향의 내적
+    const facing = -(edge.nx * lx + edge.ny * ly)
+    const lit = facing > 0 ? facing * facing : 0.45 * facing * facing
+    const rim = smoothstep(-aa, aa, edge.inside) * (1 - smoothstep(line - aa, line + aa, edge.inside))
+    // 선 안쪽으로 번지는 부드러운 광택
+    const sheen = 0.22 * (1 - smoothstep(line, line * 5, edge.inside)) * smoothstep(-aa, aa, edge.inside)
+    const alpha = specular.intensity * (0.12 + 0.88 * lit) * Math.max(rim, sheen)
+    data[(y * w + x) * 4 + 3] = Math.round(clamp(alpha, 0, 1) * 255)
+  })
   return { data, width: w, height: h }
 }

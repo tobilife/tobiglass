@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 
 import { chromium } from 'playwright'
 
+import { findDeadControls } from '../e2e/lib/dead.mjs'
 import { loadTemplates } from './templates.mjs'
 
 const args = process.argv.slice(2)
@@ -60,6 +61,14 @@ for (const file of files) {
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.waitForTimeout(300)
       await page.screenshot({ path: `${shots}/${file.replace('.html', '')}-${colorScheme}.png` })
+    }
+    if (colorScheme === 'dark') {
+      // 마지막에: 누르면 화면이 바뀐다
+      await page.evaluate(() => delete document.documentElement.dataset.theme)
+      await page.setViewportSize({ width: 1280, height: 900 })
+      await page.waitForTimeout(200)
+      const dead = await findDeadControls(page)
+      if (dead.length) problems.push(`${file}: controls that do nothing when pressed: ${dead.join(' | ')}`)
     }
     await context.close()
   }

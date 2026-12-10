@@ -616,3 +616,109 @@ describe('toast()', () => {
     assert.deepEqual(await toasts(), [])
   })
 })
+
+describe('motion attributes', () => {
+  const MOTION = url('./fixtures/motion.html')
+  const state = (id) =>
+    page.evaluate((id) => {
+      const e = document.getElementById(id)
+      const c = getComputedStyle(e)
+      return { revealed: e.getAttribute('data-revealed'), opacity: Number(c.opacity), translate: c.translate }
+    }, id)
+
+  it('reveals what is on screen, waits for what is not, and ends without a transition', async () => {
+    await open(MOTION)
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-tobi-motion')), true)
+    await page.waitForFunction(() => document.getElementById('near').getAttribute('data-revealed') === 'done')
+    assert.deepEqual(await state('near'), { revealed: 'done', opacity: 1, translate: 'none' })
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('near')).transitionDuration), '0s')
+    const far = await state('far')
+    assert.equal(far.revealed, null)
+    assert.equal(far.opacity, 0)
+    await page.evaluate(() => document.getElementById('far').scrollIntoView())
+    await page.waitForFunction(() => document.getElementById('far').getAttribute('data-revealed') === 'done')
+    assert.equal((await state('far')).opacity, 1)
+    assert.deepEqual(errors, [])
+  })
+
+  it('staggers children, and never fades a container that holds glass', async () => {
+    await open(MOTION)
+    assert.deepEqual(
+      await page.evaluate(() => ['s1', 's2'].map((id) => document.getElementById(id).getAttribute('data-reveal-delay'))),
+      ['0', '50'],
+    )
+    // 유리를 품은 그릇은 숨겨진 동안에도 불투명하다
+    await context.close()
+    context = await browser.newContext({ viewport: { width: 520, height: 520 } })
+    page = await context.newPage()
+    await page.addInitScript(() => (window.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }))
+    await page.goto(MOTION)
+    await page.waitForTimeout(200)
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('holder')).opacity), '1')
+    assert.equal(await page.evaluate(() => getComputedStyle(document.getElementById('near')).opacity), '0')
+  })
+
+  it('reveals elements added later', async () => {
+    await open(MOTION)
+    await page.evaluate(() => {
+      const e = Object.assign(document.createElement('div'), { id: 'late', className: 'box', textContent: 'late' })
+      e.setAttribute('data-reveal', 'scale')
+      document.body.prepend(e)
+    })
+    await page.waitForFunction(() => document.getElementById('late').getAttribute('data-revealed') === 'done')
+  })
+
+  it('hides nothing and moves nothing with reduced motion', async () => {
+    await open(MOTION, { reducedMotion: 'reduce' })
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-tobi-motion')), false)
+    assert.equal((await state('far')).opacity, 1)
+    const box = await page.locator('#tilt').boundingBox()
+    await page.mouse.move(box.x + 10, box.y + 10)
+    await page.waitForTimeout(200)
+    assert.equal(await page.evaluate(() => document.getElementById('tilt').style.transform), '')
+    await page.evaluate(() => document.getElementById('count').scrollIntoView())
+    assert.equal(await page.locator('#count').textContent(), '$48,210.50 total')
+  })
+
+  it('tilts toward the pointer and settles back', async () => {
+    await open(MOTION)
+    const box = await page.locator('#tilt').boundingBox()
+    await page.mouse.move(box.x + box.width - 4, box.y + 4)
+    await page.waitForFunction(() => /rotateX\((?!0\.000)/.test(document.getElementById('tilt').style.transform))
+    const t = await page.evaluate(() => {
+      const e = document.getElementById('tilt')
+      return { transform: e.style.transform, x: e.style.getPropertyValue('--pointer-x') }
+    })
+    assert.match(t.transform, /rotateX\(\d/, 'top edge tips back')
+    assert.match(t.transform, /rotateY\(\d/, 'right edge tips away')
+    assert.ok(parseFloat(t.x) > 90)
+    await page.mouse.move(5, 500)
+    await page.waitForFunction(() => document.getElementById('tilt').style.transform === '')
+  })
+
+  it('counts up to the number it started with, keeping the format', async () => {
+    await open(MOTION)
+    const seen = await page.evaluate(
+      () =>
+        new Promise((done) => {
+          const e = document.getElementById('count'), texts = []
+          new MutationObserver(() => texts.push(e.textContent)).observe(e, { childList: true, characterData: true, subtree: true })
+          e.scrollIntoView()
+          setTimeout(() => done(texts), 900)
+        }),
+    )
+    assert.ok(seen.length > 3, 'it animates')
+    assert.match(seen[0], /^\$\d[\d,]*\.\d\d total$/)
+    assert.equal(seen.at(-1), '$48,210.50 total')
+    assert.equal(await page.locator('#count').textContent(), '$48,210.50 total')
+  })
+
+  it('data-toast shows a toast, and stops a link that leads nowhere', async () => {
+    await open(MOTION)
+    await page.locator('#demo').click()
+    assert.equal(await page.evaluate(() => document.querySelector('tobi-toaster').shadowRoot.querySelector('.title').textContent), 'Demo link')
+    assert.equal(await page.evaluate(() => location.hash), '')
+    await page.locator('#real').click()
+    assert.equal(await page.evaluate(() => location.hash), '#far')
+  })
+})

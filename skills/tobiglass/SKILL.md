@@ -27,6 +27,8 @@ If the project has the package installed instead: `import 'tobiglass/auto'` and 
 | A number in a range | `<tobi-slider min max step value name>` |
 | One of a few options | `<tobi-segmented value name>` with `<button value="…">` children |
 | A question that blocks the page | `<tobi-dialog label="…">`; open with `.show()`, close buttons carry `data-close="value"`, read `.returnValue` on `close` |
+| Entrance, tilt, count-up | `data-reveal` (`up`, `down`, `left`, `right`, `scale`, `fade`), `data-reveal-stagger="70"` on a parent, `data-tilt="6"`, `data-count`; reduced motion is handled for you |
+| A toast from markup | `data-toast="Saved"` with optional `data-toast-type`, `data-toast-description` |
 | A passing message | `TobiGlass.toast('Saved')`, `.toast.success/.error/.warning`, options `description`, `duration`, `action` |
 | React | `import { Glass, useGlass } from 'tobiglass/react'` |
 | A whole page | A template: fetch `https://tobilife.github.io/tobiglass/api/v1/catalog.json`, then the entry's `code` URL |

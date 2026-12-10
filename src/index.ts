@@ -1,6 +1,7 @@
 export { attachGlass, glassOf, DEFAULT_GLASS, type GlassHandle, type GlassMode, type GlassOptions } from './dom/glass'
 export { attachPress, DEFAULT_PRESS, type PressHandle, type PressOptions } from './dom/press'
 export { observeGlass } from './dom/auto'
+export { observeMotion } from './dom/motion'
 export { setRefractionSupport, supportsRefraction, supportsBackdropFilter } from './dom/support'
 export { buildDisplacementMap, buildSpecularMap, DEFAULT_SPECULAR, type DisplacementMap, type RasterMap, type Specular } from './core/map'
 export { displacementCurve, heightAt, sampleCurve, DEFAULT_OPTICS, type DisplacementCurve, type Optics, type Profile } from './core/optics'

@@ -25,6 +25,7 @@ Liquid glass for any framework. The browser's compositor bends whatever is behin
 - [Install](#install)
 - [Glass on any element](#glass-on-any-element)
 - [Controls](#controls)
+- [Motion](#motion)
 - [React](#react)
 - [Templates](#templates)
 - [Use it from an AI coding agent](#use-it-from-an-ai-coding-agent)
@@ -137,6 +138,28 @@ confirm.addEventListener('close', () => {
 
 `toast(title, options)` takes `description`, `type` (`success`, `error`, `warning`), `duration` in ms (0 stays until dismissed) and `action`. Text is always inserted as text, never as HTML. Style everything with `--switch-on`, `--switch-off`, `--checkbox-on`, `--slider-fill`, `--slider-rail`, `--segmented-bg`, `--dialog-tint`, `--dialog-width`, `--toast-tint` and `::part()`.
 
+## Motion
+
+Attributes, like the glass. With `prefers-reduced-motion` nothing is hidden and nothing moves; without the script the content is simply there.
+
+```html
+<section data-reveal>Rises in when it scrolls into view</section>
+<ul data-reveal-stagger="70"><li>One</li><li>after</li><li>another</li></ul>
+<article data-glass data-tilt="6">Tips toward the pointer</article>
+<strong data-count>$48,210</strong>
+<a href="#" data-toast="Opens the docs">Docs</a>
+```
+
+| Attribute | What it does |
+| --- | --- |
+| `data-reveal` | Enters once when it reaches the viewport. `up` (default), `down`, `left`, `right`, `scale`, `fade`; `data-reveal-delay="ms"`; `--reveal-duration`. |
+| `data-reveal-stagger="ms"` | Reveals the children in turn. |
+| `data-tilt="degrees"` | Follows the pointer on a spring; sets `--pointer-x` and `--pointer-y` for a highlight. Mouse and pen only. |
+| `data-count="ms"` | Counts up to the number in its text, keeping prefix, suffix, decimals and separators. |
+| `data-toast="text"` | Shows a toast on click (`data-toast-type`, `data-toast-description`); needs the elements bundle. |
+
+A container that holds glass is moved but never faded: an ancestor with opacity below 1 would cut the glass off from the page behind it. From script: `observeMotion()` (called for you by `tobiglass/auto` and the global bundle).
+
 ## React
 
 ```tsx
@@ -154,18 +177,17 @@ Safe to render on the server; the glass attaches in an effect. The custom elemen
 
 [![Template gallery](docs/templates.png)](https://tobilife.github.io/tobiglass/templates/)
 
-Copy-ready pages in the [gallery](https://tobilife.github.io/tobiglass/templates/). Each is one self-contained HTML file with light and dark themes, a phone layout, keyboard support and reduced motion.
+Copy-ready pages in the [gallery](https://tobilife.github.io/tobiglass/templates/). Each is one self-contained HTML file with light and dark themes, a phone layout, keyboard support, entrance and hover motion that respects reduced motion, and controls that all do something when pressed.
 
-| # | Template | Category |
-| --- | --- | --- |
-| 01 | Landing hero | Marketing |
-| 02 | Sign-in card | Auth |
-| 03 | Pricing table | Marketing |
-| 04 | Settings panel | App |
-| 05 | Media player | App |
-| 06 | App shell with tab bar | Navigation |
-| 07 | Confirm dialog | Feedback |
-| 08 | Dashboard | App |
+| Category | What is in it |
+| --- | --- |
+| Marketing | heroes, features, testimonials, pricing, FAQ, waitlist, footer, changelog |
+| Auth, Forms | sign-in and sign-up, one-time code, reset, address, contact, wizard, survey |
+| App | chat, inbox, calendar, kanban, notes, files, weather, player, dashboard |
+| Navigation, Feedback | command palette, sidebar, tabs, sheets, toasts, alerts, empty and error states |
+| Commerce, Content, Data | storefront pages, articles, galleries, charts, tables, status pages |
+
+The gallery lists every template with search and a category filter; [`catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json) is the same list for machines.
 
 On a card, **Copy code** gives you the file. **Copy prompt** gives you the same code with porting instructions for an AI coding tool: paste it, fill in `[where it goes in my app]`, send.
 
@@ -176,7 +198,7 @@ A template is `templates/NN-slug.html`, starting with one line of metadata:
 <!doctype html>
 ```
 
-`npm run build:site` rejects a template that loads an outside resource, lacks either theme (`light-dark()` colours with the `data-theme` override), animates without a reduced-motion rule, uses inline event handlers, or has an image without `alt`. The browser tests then open every template in both themes on a phone-sized screen.
+`npm run build:site` rejects a template that loads an outside resource, lacks either theme (`light-dark()` colours with the `data-theme` override), animates without a reduced-motion rule, has no entrance motion, uses inline event handlers, or has an image without `alt`. The browser tests then open every template in both themes on a phone-sized screen, repeat the width check with a wider font, and press every button and link: one that does nothing fails the build. [`docs/templates-authoring.md`](docs/templates-authoring.md) has the full rules, and `node scripts/check-template.mjs templates/<file>` checks one file.
 
 ## Use it from an AI coding agent
 

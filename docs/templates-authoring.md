@@ -22,7 +22,28 @@ Copy the `<head>` of `templates/01-hero.html`: the token line, the `data-theme` 
 - At least one visible `data-glass` element or `<tobi-*>` control.
 - No horizontal overflow at 375px, also with a wider font (the tests add `letter-spacing:.04em`): fonts differ between machines, so leave slack and let rows wrap or scroll.
 - Every `button`, `a[href]`, `input` and `<tobi-*>` control has a name: text, `aria-label`, `aria-labelledby` or a wrapping `<label>`.
+- Every visible `button` and `a[href]` does something when pressed (see "Everything responds").
 - No console errors. The body text colour differs between themes and follows `data-theme`.
+
+## Everything responds
+
+A template is a working page, not a picture of one. The checker presses every visible `button` and `a[href]` and fails the file if nothing happens.
+
+- A control does its job where the page can show it: open the dialog, filter the list, switch the tab, add the row, validate the form, scroll to a section that exists (`href="#pricing"` with an element that has that id).
+- A link or button whose real destination is outside the page (another route, a download, an account action) says so with a toast: `data-toast="Opens the docs"`, optionally `data-toast-type="success|warning|error"` and `data-toast-description="…"`. The library shows the toast and stops a `#` link from jumping. Write a message that names what would happen; never a bare "Clicked".
+- Brand marks and logos that are links scroll to the top (`href="#top"` with `id="top"` on `<body>` or the first element).
+
+## Motion
+
+The library drives motion from attributes; with `prefers-reduced-motion` nothing is hidden and nothing moves. Every template uses it, and the build rejects one that does not.
+
+- `data-reveal` on a block makes it rise in when it enters the viewport. Values: `up` (default), `down`, `left`, `right`, `scale`, `fade`; `data-reveal-delay="120"` in ms.
+- `data-reveal-stagger="70"` on a parent reveals its children one after another. Use it on grids, lists and rows of cards; cap long lists by wrapping only the first screenful.
+- `data-tilt="6"` tips a card toward the pointer (degrees). Use it on a few showcase cards, not on forms, tables or anything with many controls. It sets `--pointer-x` and `--pointer-y`, which you can use for a highlight: `background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)`.
+- `data-count` on an element whose text contains a number counts up to it (`$48,210`, `99.99%`, `12k` all work). Use it on headline figures, not on every number.
+- `data-glass-press` on anything pressable.
+- In CSS: `html{scroll-behavior:smooth}` and `@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}`; hover and focus states on links, rows and cards with a short `transition` on `background-color`, `color`, `box-shadow` or `opacity` (not on `scale` or `translate`, which the press and reveal own). State changes you script (a panel opening, a row leaving, a number changing) get a transition too, with a reduced-motion rule.
+- Do not put `data-reveal` on `<body>`, on `.scene`, on fixed or sticky bars, or on a `<tobi-dialog>`. A container that holds glass is moved but never faded (a faded ancestor would cut the glass off from the page behind it); the library handles that.
 
 ## Glass
 
