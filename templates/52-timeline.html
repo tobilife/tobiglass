@@ -1,0 +1,178 @@
+<!-- @meta {"id": "52", "slug": "timeline", "title": "Activity timeline", "category": "Content", "summary": "A project history feed grouped by day on a rail, with a filter by kind, status labels and a button that loads earlier days.", "tags": ["timeline", "activity", "feed", "history", "filter"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Activity timeline</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0c1f17,#f2fff8);--soft:light-dark(rgb(12 31 23/.7),rgb(242 255 248/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(6 26 20/.42));--line:light-dark(rgb(255 255 255/.7),rgb(220 255 240/.16));--accent:light-dark(#0b6b4f,#5fe0b0);--bg:linear-gradient(165deg,light-dark(#eef7f1,#07140f),light-dark(#f3f6e6,#0b1210))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bdebd3,#0d4a37)}.scene .m2{fill:light-dark(#e6efae,#3a4410)}.scene .m3{fill:light-dark(#bfe0f2,#0f3550)}
+  .scene .gr{stroke:light-dark(rgb(12 31 23/.09),rgb(242 255 248/.07));stroke-width:1.5}
+  .scene .rt{fill:none;stroke-width:16;stroke-linecap:round;stroke-linejoin:round}
+  .scene .r1{stroke:light-dark(#3fb58a,#127a58)}.scene .r2{stroke:light-dark(#e2b93b,#8a6a0c)}.scene .r3{stroke:light-dark(#5aa9d6,#1c5f8a)}.scene .r4{stroke:light-dark(#e58a6a,#8a3a20)}
+  .scene .st{fill:light-dark(#fff,#0b1210);stroke:light-dark(#0c1f17,#e8fff4);stroke-width:5}
+  .scene .river{fill:light-dark(rgb(140 200 235/.5),rgb(24 80 120/.5))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:600 15px/1 inherit;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,#0b6b4f 86%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,h2:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  main{width:min(720px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 90px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(36px,7vw,58px);line-height:1;letter-spacing:-.04em;margin:8px 0 10px}
+  .top p.muted{font-size:16.5px;max-width:48ch}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:24px 0 8px}
+  tobi-segmented{--segmented-bg:var(--tint);max-width:100%}
+  .days,.feed{list-style:none;margin:0;padding:0}
+  .day[hidden],.feed li[hidden]{display:none}
+  .day h2{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;margin:30px 0 14px;display:flex;align-items:center;gap:12px;border-radius:6px}
+  .day h2 span{font-weight:500;letter-spacing:0;text-transform:none;color:var(--soft)}
+  .feed{position:relative;display:grid;gap:14px}
+  .feed::before{content:"";position:absolute;left:20px;top:8px;bottom:8px;width:3px;margin-left:-1.5px;border-radius:3px;background:light-dark(rgb(12 31 23/.3),rgb(242 255 248/.3))}
+  .feed li{position:relative;display:grid;grid-template-columns:40px 1fr;gap:14px;align-items:start}
+  .node{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;margin-top:10px;color:light-dark(#fff,#07140f);background:light-dark(#0c1f17,#e8fff4);box-shadow:0 0 0 4px light-dark(#eef7f1,#0a1712)}
+  .node.ok{background:light-dark(#0b6b4f,#5fe0b0)}.node.bad{background:light-dark(#b3261e,#ff8a80)}.node.note{background:light-dark(#1c5f8a,#8fd0f5)}.node.warn{background:light-dark(#8a5a00,#f0c468)}
+  .item{border-radius:22px;padding:16px 18px;min-width:0;display:grid;gap:8px}
+  .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+  .head p{flex:1 1 180px;min-width:0;text-wrap:pretty}
+  .head a{color:var(--ink);font-weight:600;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);text-underline-offset:3px}
+  .head time{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .chips{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:13px;color:var(--soft)}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:rgb(120 130 126/.2);color:var(--ink)}
+  .chip.ok{background:light-dark(rgb(11 107 79/.14),rgb(95 224 176/.18));color:light-dark(#07523c,#9bf0cf)}
+  .chip.bad{background:light-dark(rgb(179 38 30/.12),rgb(255 138 128/.2));color:light-dark(#8f1d17,#ffb4ac)}
+  .chip.warn{background:light-dark(rgb(138 90 0/.14),rgb(240 196 104/.2));color:light-dark(#6b4500,#f5d489)}
+  code{font:13px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:2px 6px;border-radius:6px;background:rgb(120 130 126/.2)}
+  blockquote{margin:0;padding:2px 0 2px 14px;border-left:3px solid var(--accent);font-size:15px;text-wrap:pretty}
+  .more{display:flex;justify-content:center;margin-top:28px}
+  @media (max-width:520px){.feed li{grid-template-columns:32px 1fr;gap:10px}.node{width:32px;height:32px}.feed::before{left:16px}.item{padding:14px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-grid" width="80" height="80" patternUnits="userSpaceOnUse"><path class="gr" d="M80 0H0v80" fill="none"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="420" ry="300"/><ellipse class="m2" cx="1340" cy="700" rx="420" ry="320"/><ellipse class="m3" cx="860" cy="80" rx="360" ry="180"/></g><rect width="1600" height="1000" fill="url(#scene-grid)"/><path class="river" d="M-20 700c220-80 380 60 620 0s360-150 560-90 300 20 460-40v150c-180 70-300 80-470 30s-320 40-540 100-400-70-630 10z"/><path class="rt r1" d="M-20 160h300l160 160h360l200 200v500"/><path class="rt r2" d="M200-20v260l240 240v180l160 160h1020"/><path class="rt r3" d="M1620 240h-260l-160 160H800L640 560H-20"/><path class="rt r4" d="M1400-20v260l-200 200v200l180 180v200"/><circle class="st" cx="120" cy="160" r="13"/><circle class="st" cx="280" cy="160" r="13"/><circle class="st" cx="440" cy="320" r="13"/><circle class="st" cx="800" cy="320" r="13"/><circle class="st" cx="1000" cy="520" r="13"/><circle class="st" cx="1000" cy="860" r="13"/><circle class="st" cx="200" cy="240" r="13"/><circle class="st" cx="440" cy="480" r="20"/><circle class="st" cx="600" cy="820" r="13"/><circle class="st" cx="1100" cy="820" r="13"/><circle class="st" cx="1480" cy="820" r="13"/><circle class="st" cx="1360" cy="240" r="13"/><circle class="st" cx="1200" cy="400" r="20"/><circle class="st" cx="640" cy="560" r="13"/><circle class="st" cx="160" cy="560" r="13"/><circle class="st" cx="1200" cy="640" r="13"/><circle class="st" cx="1400" cy="100" r="13"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="top">
+    <p class="eyebrow">Harbor Atlas · web app</p>
+    <h1>Activity</h1>
+    <p class="muted">Everything that happened in this project, newest first. Times are shown in your local time zone.</p>
+  </div>
+  <div class="tools">
+    <tobi-segmented id="kind" value="all" aria-label="Filter activity by kind">
+      <button value="all">All</button>
+      <button value="deploy">Deploys</button>
+      <button value="review">Reviews</button>
+      <button value="comment">Comments</button>
+    </tobi-segmented>
+    <span class="muted" id="count" role="status">11 events</span>
+  </div>
+  <ol class="days" id="days">
+    <li class="day"><h2>Today <span>Thursday 10 December</span></h2>
+      <ol class="feed">
+        <li data-kind="deploy"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14V3M4.5 7.5 9 3l4.5 4.5M3 16h12"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#priya">Priya Nakamura-Holt</a> deployed <a href="#v382">v3.8.2</a> to production</p><time datetime="2026-12-10T14:32">14:32</time></div>
+            <div class="chips"><span class="chip ok"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6.5 5 9l5-6"/></svg>Live</span><span>4 commits · built in 2 min 14 s · 312 checks passed</span></div>
+          </article></li>
+        <li data-kind="review"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 7.5 13.5 14.5 5"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#emeka">Emeka Sørensen</a> approved <a href="#pr482">Tile cache eviction (#482)</a></p><time datetime="2026-12-10T13:05">13:05</time></div>
+            <div class="chips"><span class="chip ok">Approved</span><span>+184 −61 across 7 files</span></div>
+          </article></li>
+        <li data-kind="comment"><span class="node note"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h12v8.5H8l-3.5 3v-3H3z"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#lotte">Lotte Brandvold</a> commented on <a href="#spec">Offline maps spec</a></p><time datetime="2026-12-10T11:48">11:48</time></div>
+            <blockquote>If we cap the download at the visible region plus one ring of tiles, the first sync fits in 18 MB. I would rather ship that than the whole county.</blockquote>
+          </article></li>
+        <li data-kind="deploy"><span class="node bad"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4v6M9 13.5v.5"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p>Deploy of <a href="#v382rc">v3.8.2-rc1</a> to staging failed</p><time datetime="2026-12-10T09:20">09:20</time></div>
+            <div class="chips"><span class="chip bad"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3 3 9"/></svg>Failed</span><span>Migration <code>0042_tile_index</code> timed out after 90 s. Rolled back automatically.</span></div>
+          </article></li>
+      </ol></li>
+    <li class="day"><h2>Yesterday <span>Wednesday 9 December</span></h2>
+      <ol class="feed">
+        <li data-kind="review"><span class="node warn"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h9.5M10.5 3.5l3 3-3 3M14 11.5H4.5M7.5 8.5l-3 3 3 3"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#emeka">Emeka Sørensen</a> requested changes on <a href="#pr479">Route share links (#479)</a></p><time datetime="2026-12-09T17:40">17:40</time></div>
+            <div class="chips"><span class="chip warn">Changes requested</span><span>3 comments, 1 blocking</span></div>
+          </article></li>
+        <li data-kind="comment"><span class="node note"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h12v8.5H8l-3.5 3v-3H3z"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#jun">Jun Castellanos</a> replied in <a href="#issue311">Pins drift at zoom 17 (#311)</a></p><time datetime="2026-12-09T16:12">16:12</time></div>
+            <blockquote>Reproduced on two phones. It is the rounding in the projection helper, not the renderer. Fix is one line; the test is forty.</blockquote>
+          </article></li>
+        <li data-kind="team"><span class="node"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="6.5" r="3"/><path d="M3.5 15a5.5 5.5 0 0 1 11 0"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#wren">Wren Achterberg</a> joined the project as a maintainer</p><time datetime="2026-12-09T10:03">10:03</time></div>
+            <div class="chips"><span class="chip">Team</span><span>Invited by Priya Nakamura-Holt</span></div>
+          </article></li>
+      </ol></li>
+    <li class="day"><h2>Monday <span>7 December</span></h2>
+      <ol class="feed">
+        <li data-kind="deploy"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14V3M4.5 7.5 9 3l4.5 4.5M3 16h12"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#jun">Jun Castellanos</a> deployed <a href="#v381">v3.8.1</a> to production</p><time datetime="2026-12-07T15:26">15:26</time></div>
+            <div class="chips"><span class="chip ok">Live</span><span>2 commits · hotfix for search on slow connections</span></div>
+          </article></li>
+        <li data-kind="comment"><span class="node note"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3.5h12v8.5H8l-3.5 3v-3H3z"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#priya">Priya Nakamura-Holt</a> commented on <a href="#roadmap">Q1 roadmap</a></p><time datetime="2026-12-07T09:14">09:14</time></div>
+            <blockquote>Moving offline maps ahead of the redesign. Field crews asked for it in every one of the nine interviews.</blockquote>
+          </article></li>
+      </ol></li>
+    <li class="day" id="earlier" hidden><h2 tabindex="-1">Friday <span>4 December</span></h2>
+      <ol class="feed">
+        <li data-kind="review"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 9.5 7.5 13.5 14.5 5"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#lotte">Lotte Brandvold</a> approved <a href="#pr471">Search on slow connections (#471)</a></p><time datetime="2026-12-04T16:50">16:50</time></div>
+            <div class="chips"><span class="chip ok">Approved</span><span>+92 −140 across 5 files</span></div>
+          </article></li>
+        <li data-kind="deploy"><span class="node ok"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14V3M4.5 7.5 9 3l4.5 4.5M3 16h12"/></svg></span>
+          <article class="item glass" data-glass>
+            <div class="head"><p><a href="#priya">Priya Nakamura-Holt</a> deployed <a href="#v380">v3.8.0</a> to production</p><time datetime="2026-12-04T11:02">11:02</time></div>
+            <div class="chips"><span class="chip ok">Live</span><span>23 commits · route sharing, new legend</span></div>
+          </article></li>
+      </ol></li>
+  </ol>
+  <div class="more"><button class="btn" id="more" data-glass data-glass-press type="button">Show earlier activity</button></div>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  // 종류로 거르고, 비어 버린 날짜는 숨긴다
+  const kind = document.getElementById('kind'), count = document.getElementById('count')
+  const earlier = document.getElementById('earlier'), more = document.getElementById('more')
+  let loaded = false
+  function apply() {
+    let shown = 0
+    for (const day of document.querySelectorAll('.day')) {
+      let inDay = 0
+      for (const item of day.querySelectorAll('.feed > li')) {
+        item.hidden = kind.value !== 'all' && item.dataset.kind !== kind.value
+        if (!item.hidden) inDay++
+      }
+      day.hidden = !inDay || (day === earlier && !loaded)
+      if (!day.hidden) shown += inDay
+    }
+    count.textContent = shown + (shown === 1 ? ' event' : ' events')
+  }
+  kind.addEventListener('change', apply)
+  more.addEventListener('click', () => {
+    loaded = true
+    apply()
+    more.parentElement.remove()
+    if (!earlier.hidden) earlier.querySelector('h2').focus()
+  })
+  apply()
+</script>
+</body>
+</html>
