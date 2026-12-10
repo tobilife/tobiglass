@@ -57,9 +57,13 @@ for (const file of files) {
     seen[colorScheme + '>' + other] = await page.evaluate(() => getComputedStyle(document.body).color)
     if (shots) {
       await page.evaluate(() => delete document.documentElement.dataset.theme)
+      // 들어오는 움직임이 끝난 뒤에 찍는다
+      const settled = () => page.waitForFunction(() => ![...document.querySelectorAll('[data-revealed=in]')].length, null, { timeout: 4000 }).catch(() => {})
+      await settled()
       await page.screenshot({ path: `${shots}/${file.replace('.html', '')}-${colorScheme}-phone.png` })
       await page.setViewportSize({ width: 1280, height: 800 })
       await page.waitForTimeout(300)
+      await settled()
       await page.screenshot({ path: `${shots}/${file.replace('.html', '')}-${colorScheme}.png` })
     }
     if (colorScheme === 'dark') {
