@@ -134,7 +134,7 @@ describe('templates', () => {
         seen[colorScheme] = await page.evaluate(() => getComputedStyle(document.body).color)
         // 글꼴은 기계마다 폭이 다르다: 더 넓은 글꼴에서도 넘치지 않아야 한다
         if (colorScheme === 'light') {
-          const stress = await page.addStyleTag({ content: '*{letter-spacing:.04em!important}' })
+          const stress = await page.addStyleTag({ content: '*{letter-spacing:.04em!important;font-family:"DejaVu Sans",sans-serif!important}' })
           await page.waitForTimeout(150)
           assert.ok((await overflow(page)) <= 0, `overflows a phone by ${await overflow(page)}px with a wider font`)
           await stress.evaluate((el) => el.remove())

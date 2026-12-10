@@ -40,7 +40,7 @@ for (const file of files) {
     const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     if (over > 0) fail(`overflows a 375px phone by ${over}px`)
     // 글꼴은 기계마다 폭이 다르다: 더 넓은 글꼴에서도 넘치지 않아야 한다
-    const stress = await page.addStyleTag({ content: '*{letter-spacing:.04em!important}' })
+    const stress = await page.addStyleTag({ content: '*{letter-spacing:.04em!important;font-family:"DejaVu Sans",sans-serif!important}' })
     await page.waitForTimeout(150)
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
     if (wide > 0) fail(`overflows a 375px phone by ${wide}px with a wider font (letter-spacing .04em)`)
