@@ -350,8 +350,8 @@ describe('icons', () => {
     assert.match(await page.evaluate(() => navigator.clipboard.readText()), /^<svg [^>]*viewBox="0 0 24 24"/)
     await page.keyboard.press('Escape')
     await page.waitForFunction(() => !document.getElementById('detail').open)
-    // 닫으면 미리보기 유리도 없앤다
-    assert.equal(await page.locator('#detail-stage tobi-icon').count(), 0)
+    // 닫으면 미리보기 유리도 없앤다 (close 이벤트는 open 이 false 가 된 다음 비동기로 온다)
+    await page.waitForFunction(() => document.querySelectorAll('#detail-stage tobi-icon').length === 0)
     assert.equal(await overflow(page), 0)
     assert.deepEqual(errors, [])
     await close()
