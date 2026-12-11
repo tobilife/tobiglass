@@ -22,7 +22,16 @@ const restsAt = (page, s, edge) =>
     },
     [s, edge],
     { timeout: 5000 },
-  )
+  ).catch(async (error) => {
+    // 멈추지 않으면 어디서 멈췄는지 남긴다
+    const state = await page.evaluate((s) => {
+      const el = document.querySelector(s)
+      if (!el) return { missing: true }
+      const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.width].map(Math.round) }
+      return { open: el.hasAttribute('data-open'), visible: el.checkVisibility(), opacity: getComputedStyle(el).opacity, panel: box(el), parent: box(el.parentElement), parentScroll: el.parentElement.scrollLeft, focus: document.activeElement?.outerHTML.slice(0, 80), running: document.getAnimations().map((a) => a.playState) }
+    }, s)
+    throw new Error(`${s} never rested at the ${edge}: ${JSON.stringify(state)}`, { cause: error })
+  })
 const closedBy = (page, text) => page.waitForFunction((t) => document.querySelector('#closed').textContent === t, text, { timeout: 5000 })
 
 describe(`Sheet (${ENGINE})`, () => {
@@ -95,7 +104,8 @@ describe(`Sheet (${ENGINE})`, () => {
     await m.page.click('.c-end [data-tobi=sheet-close]')
     await closed(m.page, '.c-end')
     await closedBy(m.page, 'close-press')
-    await tabTo(m.page, '.t-end')
+    // 닫히면 초점은 여는 단추로 돌아와 있다: 거기서 다시 Tab을 누르면 Firefox는 페이지 밖으로 나간다
+    await focusOn(m.page, '.t-end')
     await m.page.keyboard.press('Enter')
     await restsAt(m.page, '.c-end', 'right')
     await tabTo(m.page, '.x-done', 6)
