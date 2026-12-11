@@ -30,6 +30,33 @@ const openAndSample = (page) =>
       }),
   )
 
+// 프레임 수에 기대지 않고 높이 전환 자체를 읽는다: CI의 Firefox는 800ms 동안 프레임을 두 번만 그리기도 한다
+const heightTransition = (page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve, reject) => {
+        document.querySelector('#d [data-tobi=disclosure-trigger]').click()
+        const start = performance.now()
+        const look = () => {
+          const panel = document.querySelector('#d [data-tobi=disclosure-panel]')
+          const t = panel?.getAnimations().find((a) => a.transitionProperty === 'height')
+          if (t) {
+            const [from, to] = t.effect.getKeyframes().map((k) => parseFloat(k.height))
+            const duration = t.effect.getComputedTiming().duration
+            t.pause()
+            t.currentTime = duration / 2
+            const mid = panel.getBoundingClientRect().height
+            t.finish()
+            requestAnimationFrame(() =>
+              resolve({ from, to, mid, final: panel.getBoundingClientRect().height, full: panel.firstElementChild.getBoundingClientRect().height }),
+            )
+          } else if (performance.now() - start > 3000) reject(new Error(`no height transition, panel ${panel ? panel.outerHTML.slice(0, 200) : 'missing'}`))
+          else setTimeout(look, 5)
+        }
+        look()
+      }),
+  )
+
 describe(`Disclosure (${ENGINE})`, () => {
   for (const colorScheme of ['light', 'dark'])
     it(`hydrates cleanly with every button named (${colorScheme})`, async () => {
@@ -95,10 +122,12 @@ describe(`Disclosure (${ENGINE})`, () => {
 
   it('grows the panel from closed to its full height', async () => {
     const m = await mount('disclosure', { reducedMotion: 'no-preference' })
-    const { samples, full } = await openAndSample(m.page)
+    const { from, to, mid, final, full } = await heightTransition(m.page)
     assert.ok(full > 100, `full ${full}`)
-    assert.ok(samples.some((h) => h > 1 && h < full - 1), `no height between: ${samples.join(' ')}`)
-    assert.ok(Math.abs(samples.at(-1) - full) <= 1, `ends at ${samples.at(-1)} not ${full}`)
+    assert.ok(from < 1, `starts at ${from}`)
+    assert.ok(Math.abs(to - full) <= 1, `heads for ${to} not ${full}`)
+    assert.ok(mid > 1 && mid < full - 1, `halfway it is ${mid}`)
+    assert.ok(Math.abs(final - full) <= 1, `ends at ${final} not ${full}`)
     await m.close()
   })
 

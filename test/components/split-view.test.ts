@@ -55,10 +55,11 @@ describe('SplitView', () => {
     expect(attrsOf(split({}, { disabled: true }), 'data-tobi="split-view-handle"')['aria-disabled']).toBe('true')
   })
 
-  it('ships a 44 pixel grab area, a focus ring, reduced motion and forced colours', () => {
+  it('ships a 44 pixel grab area, 12 for a mouse, a focus ring, reduced motion and forced colours', () => {
     const head = page(h(SplitView, null, h(SplitViewPanel, null, 'a'), h(SplitViewHandle), h(SplitViewPanel, null, 'b')))
     expect(head).toMatch(/\[data-tobi=split-view-handle\]\[data-orientation=horizontal\]\{width:44px/)
     expect(head).toMatch(/\[data-tobi=split-view-handle\]\[data-orientation=vertical\]\{height:44px/)
+    expect(head).toMatch(/pointer:fine\)\{[^@]*\[data-orientation=horizontal\]\{width:12px;margin-inline:-5.5px\}[^@]*\[data-orientation=vertical\]\{height:12px;margin-block:-5.5px\}/)
     expect(head).toMatch(/\[data-tobi=split-view-handle\]:focus-visible\{outline:2px solid/)
     expect(head).toMatch(/prefers-reduced-motion:reduce\)\{[^@]*transition:none/)
     expect(head).toMatch(/forced-colors:active\)\{[^@]*forced-color-adjust:none[^@]*--_l:CanvasText;--_g:CanvasText/)

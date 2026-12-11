@@ -83,23 +83,30 @@ describe(`SplitView (${ENGINE})`, () => {
     await m.close()
   })
 
-  it('drags from anywhere in a 44 point grab area around a thin line', async () => {
+  it('drags from anywhere in its grab area around a thin line, and leaves presses beside it to the panels', async () => {
     const m = await mount('split-view')
     await valueIs(m.page, '#hh', 30)
     const h = await rect(m.page, '#hh')
-    assert.ok(h.width >= 44, `grab area (${h.width})`)
+    // 마우스(가는 포인터)에서는 12px 띠: 옆 판의 스크롤 막대를 덮지 않는다. 손가락에서는 44pt (단위 테스트)
+    assert.ok(h.width >= 12 && h.width < 20, `grab area (${h.width})`)
     const line = Number.parseFloat(await pseudo(m.page, '#hh', '::before', 'width'))
     assert.ok(line <= 2, `thin line (${line})`)
-    // 선에서 18px 떨어진 곳을 잡아도 끌린다
-    const before = (await rect(m.page, '#side')).width
-    const x = h.left + h.width / 2 + 18
     const y = h.top + h.height / 2
-    await m.page.mouse.move(x, y)
-    await m.page.mouse.down()
-    await m.page.mouse.move(x + 48, y, { steps: 6 })
-    await m.page.mouse.up()
-    const after = (await rect(m.page, '#side')).width
+    const drag = async (x) => {
+      const before = (await rect(m.page, '#side')).width
+      await m.page.mouse.move(x, y)
+      await m.page.mouse.down()
+      await m.page.mouse.move(x + 48, y, { steps: 6 })
+      await m.page.mouse.up()
+      return [before, (await rect(m.page, '#side')).width]
+    }
+    // 선에서 5px 떨어진 곳을 잡아도 끌린다
+    const [before, after] = await drag(h.left + h.width / 2 + 5)
     assert.ok(after - before > 40 && after - before < 56, `moved with the pointer (${before} → ${after})`)
+    // 띠 밖 12px은 판의 것이다
+    const moved = await rect(m.page, '#hh')
+    const [still, same] = await drag(moved.left + moved.width / 2 + 12)
+    assert.ok(Math.abs(same - still) < 1, `a press beside the handle left the panels alone (${still} → ${same})`)
     await m.close()
   })
 

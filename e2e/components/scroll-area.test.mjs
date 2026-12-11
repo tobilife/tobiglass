@@ -80,7 +80,8 @@ describe(`ScrollArea (${ENGINE})`, () => {
     // 손잡이가 따라 내려간다
     await m.page.waitForFunction(([s, t]) => document.querySelector(s).getBoundingClientRect().top > t + 40, [thumb('notes'), top], { timeout: 5000 })
     await m.page.keyboard.press('Home')
-    await until(m.page, 'notes', 'v.scrollTop < 1')
+    // WebKit은 Home 뒤에 scrollTop을 1에 남긴다(부동소수 반올림), 1픽셀은 맨 위로 본다
+    await until(m.page, 'notes', 'v.scrollTop <= 1')
     await m.close()
   })
 

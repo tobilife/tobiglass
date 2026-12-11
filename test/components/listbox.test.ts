@@ -83,5 +83,8 @@ describe('Listbox', () => {
     expect(head).toMatch(/prefers-reduced-transparency:reduce\)\{\[data-tobi=listbox\]\{background:Canvas\}/)
     expect(head).toMatch(/prefers-reduced-motion:reduce\)\{\[data-tobi=listbox\] \[role=option\]\{transition:none/)
     expect(head).toMatch(/forced-colors:active\)\{[^@]*\[data-selected\]\{background:Highlight/)
+    // 가상 초점(콤보박스 안)은 강조 바탕이 사라지는 강제 색상에서 윤곽선으로 보인다
+    expect(head).toMatch(/forced-colors:active\)\{[^@]*\[data-highlighted\]\{outline:2px solid Highlight/)
+    expect(head).toMatch(/\[data-tobi=listbox\]\[data-orientation=horizontal\]\{flex-direction:row/)
   })
 })

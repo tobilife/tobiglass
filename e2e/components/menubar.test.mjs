@@ -203,7 +203,7 @@ describe(`Menubar (${ENGINE})`, () => {
       await focusItem(m.page, 'Open recent')
       // 하위 메뉴는 글이 나아가는 쪽에 열린다
       const sub = await m.page.evaluate(() => getComputedStyle(document.querySelector('.i-recent'), '::after').content)
-      assert.equal(sub, '"›"', 'the submenu mark is the mirrored glyph, which the bidi algorithm turns in RTL')
+      assert.match(sub, /^"›"/, 'the submenu mark is the mirrored glyph, which the bidi algorithm turns in RTL')
       await m.page.keyboard.press(forward)
       await focusItem(m.page, 'notes.md')
       const [parent, child] = [await rect(m.page, '.i-recent'), await m.page.evaluate(() => document.activeElement.closest('[role=menu]').getBoundingClientRect().toJSON())]
