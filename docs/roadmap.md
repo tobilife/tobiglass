@@ -42,16 +42,16 @@ Status: ✅ merged, 🔨 in progress, blank: planned. `UI SDK` names the module 
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Number field | Inputs | number-input | |
-| OTP input | Inputs | otp-input | |
-| Password input | Inputs | password-input | |
-| Search field | Inputs | input | |
-| Input group | Inputs | — | |
-| Label | Inputs | label | |
-| Rating | Inputs | rating | |
-| Meter | Display | meter | |
-| Gauge | Display | meter | |
-| Progress ring | Feedback | progress | |
+| Number field | Inputs | number-input | 🔨 |
+| OTP input | Inputs | otp-input | 🔨 |
+| Password input | Inputs | password-input | 🔨 |
+| Search field | Inputs | input | 🔨 |
+| Input group | Inputs | — | 🔨 |
+| Label | Inputs | label | 🔨 |
+| Rating | Inputs | rating | 🔨 |
+| Meter | Display | meter | 🔨 |
+| Gauge | Display | meter | 🔨 |
+| Progress ring | Feedback | progress | 🔨 |
 
 ### Batch 3: structure and navigation with behaviour
 
