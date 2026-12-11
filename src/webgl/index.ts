@@ -150,6 +150,8 @@ let captured: Rect | null = null
 let pinned = false
 /** 다음 찍기를 허락하는 시각: 찍기가 오래 걸리면 그만큼 쉬었다 찍는다. */
 let nextCapture = 0
+/** 쉬는 동안 걸어 둔 타이머: 하나만 둔다 (여럿이면 쉬고 나서 두 번 찍는다). */
+let waiting: ReturnType<typeof setTimeout> | 0 = 0
 let safe = false
 let page: HTMLCanvasElement | null = null
 let mutations: MutationObserver | null = null
@@ -227,6 +229,8 @@ function unwatch(): void {
   media?.removeEventListener?.('change', recapture)
   captured = null
   pinned = false
+  if (waiting) clearTimeout(waiting)
+  waiting = 0
   if (frame) cancelAnimationFrame(frame)
   frame = 0
 }
@@ -402,7 +406,10 @@ function tick(now: number): void {
   if (needsCapture({ dirty, captured, needs: jobs.map((job) => shift(around(job), sx, sy)) })) {
     if (now < nextCapture) {
       // 쉬는 중: 지금 그림으로 그리고, 쉬는 시간이 끝나면 다시 찍는다
-      setTimeout(() => schedule(true), nextCapture - now)
+      waiting ||= setTimeout(() => {
+        waiting = 0
+        schedule(true)
+      }, nextCapture - now)
     } else {
       dirty = false
       if (capture(jobs, now)) generation++

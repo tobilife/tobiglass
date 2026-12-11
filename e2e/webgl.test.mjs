@@ -221,9 +221,13 @@ describe(`WebGL2 refraction in ${ENGINE}`, () => {
     assert.ok(after.draws - before.draws >= 9, 'fixed glass draws again as the page moves under it')
     // 옮긴 그림이 새로 찍은 그림과 같다
     const moved = await shot(CENTRE)
+    // 화면 찍기가 엔진에 따라 resize를 부를 수 있어, 기준은 찍은 뒤에 잡는다
+    await page.waitForTimeout(100)
+    const base = await counts()
     await page.evaluate(() => (document.body.style.backgroundPositionX = '0px'))
+    await page.waitForTimeout(100)
     await frames(3)
-    assert.equal((await counts()).captures - after.captures, 1)
+    assert.equal((await counts()).captures - base.captures, 1)
     const fresh = await shot(CENTRE)
     assert.ok(diffRatio(moved, fresh) < 0.04, `moved picture should match a fresh one (${diffRatio(moved, fresh)})`)
   })
@@ -263,8 +267,8 @@ describe(`WebGL2 refraction in ${ENGINE}`, () => {
   })
 
   it('never loads the WebGL file when the script says data-webgl="off"', async () => {
-    const src = new URL('../dist/tobiglass.global.js', FIXTURE).href
-    await page.setContent(`<!doctype html><body style="margin:0;background:repeating-linear-gradient(45deg,red 0 10px,#fff 10px 20px)"><div id="g" style="position:absolute;left:40px;top:40px;width:240px;height:120px;border-radius:40px"></div><script src="${src}" data-webgl="off"></script></body>`)
+    // 새 문서로 연다: setContent는 같은 창을 다시 써서 이전 번들이 남는다
+    await page.goto(new URL('./webgl-off.html', FIXTURE).href)
     const result = await page.evaluate(async () => {
       const handle = TobiGlass.attachGlass(document.getElementById('g'))
       await new Promise((r) => setTimeout(r, 300))
