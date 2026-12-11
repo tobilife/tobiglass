@@ -140,3 +140,17 @@ describe('motion hooks on the server', () => {
     expect(renderToString(h(Probe))).toBe('<div><section data-reveal="left" data-reveal-delay="80">a</section><div data-tilt="8">b</div><b>1280</b></div>')
   })
 })
+
+describe('clickEcho', () => {
+  it('drops an untrusted click that follows a trusted one in the same task, and nothing else', async () => {
+    const { clickEcho } = await import('../src/elements/shared')
+    const echo = clickEcho()
+    const trusted = { isTrusted: true } as Event
+    const synthetic = { isTrusted: false } as Event
+    expect(echo(synthetic)).toBe(false)
+    expect(echo(trusted)).toBe(false)
+    expect(echo(synthetic)).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(echo(synthetic)).toBe(false)
+  })
+})

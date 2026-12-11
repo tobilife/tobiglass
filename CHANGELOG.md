@@ -7,6 +7,7 @@
 - React components, one entry each: `tobiglass/react/switch`, `/slider`, `/checkbox`, `/segmented-control` and `/button`. Behaviour comes from UI SDK, the look from the same skins as the `<tobi-*>` elements. They need React 19 and `@ui-sdk/react` with `@ui-sdk/core` as optional peer dependencies; `<Glass>` and `useGlass` still work with React 18.
 - Motion hooks in `tobiglass/react`: `useReveal`, `useTilt`, `usePress` and `useCountUp`.
 - The switch, slider, checkbox and segmented control elements now share their CSS and springs with the React components. They look and behave as before.
+- Fix: in Firefox, clicking a `<tobi-switch>` or `<tobi-checkbox>` inside a `<label>` toggled it twice, so it stayed as it was. Firefox sends the label's own click to the control again; the elements now ignore that echo.
 - CI runs WebKit and Firefox: the global bundle loads without errors, glass falls back to frost, and a switch works by click, keyboard and form. It also records whether headless WebGL2 can draw in each engine.
 
 ## 0.2.0

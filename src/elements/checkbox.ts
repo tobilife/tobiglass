@@ -1,7 +1,7 @@
 import { attachGlass, type GlassHandle } from '../dom/glass'
 import { CHECKBOX_CSS, CHECKBOX_GLASS, CHECKBOX_MARK } from '../dom/skins/checkbox'
 import { shadowCss } from '../dom/skins/css'
-import { Base, defaultAttr, define, emit, internalsOf } from './shared'
+import { Base, clickEcho, defaultAttr, define, emit, internalsOf } from './shared'
 
 const TEMPLATE = `<style>${shadowCss(CHECKBOX_CSS)}</style><span class="box" part="box"></span>${CHECKBOX_MARK}`
 
@@ -70,7 +70,8 @@ export class TobiCheckbox extends Base {
     if (box) this.glass = attachGlass(box, CHECKBOX_GLASS)
     this.abort = new AbortController()
     const signal = this.abort.signal
-    this.addEventListener('click', this.toggle, { signal })
+    const echo = clickEcho()
+    this.addEventListener('click', (e) => echo(e) || this.toggle(), { signal })
     this.addEventListener(
       'keydown',
       (e) => {

@@ -1,7 +1,7 @@
 import { shadowCss } from '../dom/skins/css'
 import { SWITCH_CSS } from '../dom/skins/switch'
 import { thumbSkin, type ThumbSkin } from '../dom/skins/thumb'
-import { Base, defaultAttr, define, emit, internalsOf } from './shared'
+import { Base, clickEcho, defaultAttr, define, emit, internalsOf } from './shared'
 
 const TEMPLATE = `<style>${shadowCss(SWITCH_CSS)}</style><span class="track" part="track"></span><span class="thumb" part="thumb"></span>`
 
@@ -129,7 +129,10 @@ export class TobiSwitch extends Base {
     emit(this, 'change')
   }
 
-  private onClick = (): void => {
+  private echo = clickEcho()
+
+  private onClick = (e: MouseEvent): void => {
+    if (this.echo(e)) return
     if (this.swallowClick) {
       this.swallowClick = false
       return

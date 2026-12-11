@@ -44,6 +44,8 @@ describe(`${ENGINE}`, () => {
     await page.focus('#sw')
     await page.keyboard.press('Space')
     assert.equal(await page.getAttribute('#sw', 'aria-checked'), 'false')
+    // 라벨 밖에서 스크립트가 연달아 부른 click()은 걸러지지 않는다
+    assert.equal(await page.evaluate(() => { const s = document.getElementById('sw'); s.click(); s.click(); return s.checked }), false)
   })
 
   it('reports whether headless WebGL2 can draw', async () => {
