@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+
+import { bmpUrl } from '../src/dom/filter'
+
+describe('bmpUrl', () => {
+  it('writes a bottom-up 32-bit BMP with the map pixels in BGR order', () => {
+    // 3×2 맵: 화소마다 다른 값
+    const data = new Uint8ClampedArray(3 * 2 * 4)
+    for (let i = 0; i < 6; i++) data.set([10 * i, 10 * i + 1, 10 * i + 2, 255], i * 4)
+    const url = bmpUrl({ data, width: 3, height: 2 })
+    expect(url.startsWith('data:image/bmp;base64,')).toBe(true)
+    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+    expect(String.fromCharCode(bytes[0]!, bytes[1]!)).toBe('BM')
+    expect(view.getUint32(2, true)).toBe(54 + 24)
+    expect(view.getUint32(10, true)).toBe(54)
+    expect([view.getInt32(18, true), view.getInt32(22, true), view.getUint16(28, true), view.getUint32(30, true)]).toEqual([3, 2, 32, 0])
+    // 첫 줄은 맵의 아래 줄
+    const at = (x: number, y: number) => Array.from(bytes.subarray(54 + ((1 - y) * 3 + x) * 4, 54 + ((1 - y) * 3 + x) * 4 + 3))
+    expect(at(0, 0)).toEqual([2, 1, 0])
+    expect(at(2, 1)).toEqual([52, 51, 50])
+  })
+
+  it('pads base64 like the standard encoder for every length', () => {
+    for (const [w, h] of [[1, 1], [1, 2], [3, 1], [5, 7]] as const) {
+      const data = new Uint8ClampedArray(w * h * 4).map((_, i) => (i * 37) & 255)
+      const body = bmpUrl({ data, width: w, height: h }).split(',')[1]!
+      expect(btoa(atob(body))).toBe(body)
+    }
+  })
+})

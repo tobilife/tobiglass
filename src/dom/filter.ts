@@ -76,7 +76,56 @@ export function rasterUrl(key: string, make: () => RasterMap): string | Promise<
   return job
 }
 
-/** PNG data URL로 만든 조각 맵 한 벌. */
+/**
+ * 불투명한 맵을 압축하지 않은 BMP data URL로 만든다 (32비트, 아래 줄부터, 알파는 쓰지 않음).
+ * 캔버스도 PNG 압축도 거치지 않아 작은 조각에서는 PNG보다 훨씬 빠르다. 변위 맵(언제나 불투명)에만 쓴다.
+ */
+export function bmpUrl(map: RasterMap): string {
+  const { width: w, height: h, data } = map
+  const size = 54 + w * h * 4
+  const bytes = new Uint8Array(size)
+  const view = new DataView(bytes.buffer)
+  // BITMAPFILEHEADER (14) + BITMAPINFOHEADER (40): 압축 없음(BI_RGB), 32비트
+  bytes[0] = 66
+  bytes[1] = 77
+  view.setUint32(2, size, true)
+  view.setUint32(10, 54, true)
+  view.setUint32(14, 40, true)
+  view.setInt32(18, w, true)
+  view.setInt32(22, h, true)
+  view.setUint16(26, 1, true)
+  view.setUint16(28, 32, true)
+  let o = 54
+  for (let y = h - 1; y >= 0; y--) {
+    for (let i = y * w * 4, end = i + w * 4; i < end; i += 4, o += 4) {
+      bytes[o] = data[i + 2]!
+      bytes[o + 1] = data[i + 1]!
+      bytes[o + 2] = data[i]!
+    }
+  }
+  return `data:image/bmp;base64,${base64(bytes)}`
+}
+
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+// 브라우저 내장(Uint8Array.prototype.toBase64)이 있으면 그것을, 없으면 직접 (문자열 대신 바이트로 쌓아 한 번에 읽는다)
+function base64(bytes: Uint8Array): string {
+  const own = (bytes as Uint8Array & { toBase64?: () => string }).toBase64
+  if (own) return own.call(bytes)
+  const n = bytes.length
+  const out = new Uint8Array(Math.ceil(n / 3) * 4)
+  let o = 0
+  for (let i = 0; i < n; i += 3, o += 4) {
+    const v = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0)
+    out[o] = ABC.charCodeAt(v >> 18)
+    out[o + 1] = ABC.charCodeAt((v >> 12) & 63)
+    out[o + 2] = i + 1 < n ? ABC.charCodeAt((v >> 6) & 63) : 61
+    out[o + 3] = i + 2 < n ? ABC.charCodeAt(v & 63) : 61
+  }
+  return new TextDecoder().decode(out)
+}
+
+/** data URL로 만든 조각 맵 한 벌. */
 export interface TileUrls {
   /** 모서리 조각의 길이 (CSS px). */
   size: number
@@ -87,14 +136,15 @@ const TILE_CACHE_LIMIT = 64
 const tileSets = new Map<string, TileUrls>()
 
 /**
- * 조각 맵 한 벌을 PNG data URL로 만든다 (언제나 그 자리에서: 조각은 작다). 같은 `key`는 다시 만들지 않는다.
+ * 조각 맵 한 벌을 data URL로 만든다 (언제나 그 자리에서: 조각은 작다). `opaque`면 BMP, 아니면 PNG. 같은 `key`는 다시 만들지 않는다.
  * 조각은 도형의 크기와 상관없으므로 크기가 바뀌는 동안에도 캐시에서 나온다.
  */
-export function tileUrls(key: string, make: () => Tiles): TileUrls {
+export function tileUrls(key: string, make: () => Tiles, opaque = false): TileUrls {
   let set = tileSets.get(key)
   if (!set) {
     const tiles = make()
-    set = { size: tiles.size, pieces: tiles.pieces.map(({ map, x, y }) => ({ href: encodeNow(map), x, y })) }
+    // 불투명한 조각(변위 맵)은 BMP로: 캔버스 없이 바로 만든다
+    set = { size: tiles.size, pieces: tiles.pieces.map(({ map, x, y }) => ({ href: opaque ? bmpUrl(map) : encodeNow(map), x, y })) }
   }
   return lru(tileSets, key, set, TILE_CACHE_LIMIT)
 }
