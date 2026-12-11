@@ -66,6 +66,25 @@ const SCENARIOS = {
     while (!/url\(/.test(el.style.backdropFilter)) await new Promise((r) => setTimeout(r, 1))
     return { ms: performance.now() - t, sync }
   },
+  // 메인 스레드가 다 데워진 뒤의 비용: 처음 보는 큰 면을 한 번 붙여 같은 코드 경로를 데운 뒤, 또 다른 큰 면을 붙인다
+  'attach 900x500 hot': async () => {
+    const warm = document.createElement('div')
+    warm.className = 'g'
+    warm.style.cssText += 'width:820px;height:460px;border-radius:36px'
+    document.body.appendChild(warm)
+    await TobiGlass.attachGlass(warm).ready
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
+    const el = document.createElement('div')
+    el.className = 'g'
+    el.style.cssText += 'top:100px;width:900px;height:500px;border-radius:40px'
+    document.body.appendChild(el)
+    const t = performance.now()
+    const handle = TobiGlass.attachGlass(el)
+    const sync = performance.now() - t
+    await handle.ready
+    while (!/url\(/.test(el.style.backdropFilter)) await new Promise((r) => setTimeout(r, 1))
+    return { ms: performance.now() - t, sync }
+  },
   // 같은 모양의 버튼 100개: 맵 캐시가 맞을 때 유리 하나에 드는 시간 (ms·sync는 100개로 나눈 값)
   'attach 100 same, per glass': async () => {
     const els = []
@@ -129,9 +148,10 @@ async function measure(browser, bundle, name) {
   const tab = await context.newPage()
   const errors = []
   tab.on('pageerror', (e) => errors.push(e.message))
-  await tab.goto(pathToFileURL(join(dir, 'index.html')).href)
+  // 측정을 먼저 켜야 페이지를 여는 동안의 작업(load)이 잡힌다
   const cdp = await context.newCDPSession(tab)
   await cdp.send('Performance.enable')
+  await tab.goto(pathToFileURL(join(dir, 'index.html')).href)
   const metric = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
   const before = await metric()
   const result = await tab.evaluate(`(${SCENARIOS[name]})()`)
@@ -139,7 +159,8 @@ async function measure(browser, bundle, name) {
   const counted = await tab.evaluate(() => ({ ...window.__bench, filters: document.querySelectorAll('svg[data-tobiglass-defs] filter').length }))
   await context.close()
   if (errors.length) throw new Error(`${name}: ${errors.join('; ')}`)
-  return { ...result, script: (after.ScriptDuration - before.ScriptDuration) * 1000, task: (after.TaskDuration - before.TaskDuration) * 1000, ...counted }
+  // load = 페이지를 여는 동안의 메인 스레드 작업 (번들 읽기·컴파일 포함): 컴파일을 앞당긴 비용이 여기 드러난다
+  return { ...result, load: before.TaskDuration * 1000, script: (after.ScriptDuration - before.ScriptDuration) * 1000, task: (after.TaskDuration - before.TaskDuration) * 1000, ...counted }
 }
 
 const median = (values) => {
@@ -179,29 +200,80 @@ async function profile(bundle, name, browser) {
       total += dt
     })
   }
+  // 브라우저 쪽 시간: 스타일·레이아웃·GC·이미지 해석 등 Blink 이벤트별 합 (같은 시나리오를 한 번 더 돌린다)
+  const blink = new Map()
+  // 그림 요청 하나하나: 주소 길이와 걸린 시간 (요청 수·바이트 중 무엇이 비싼지 본다)
+  const requests = []
+  for (let i = 0; i < RUNS; i++) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const tab = await context.newPage()
+    await tab.goto(pathToFileURL(join(dir, 'index.html')).href)
+    await browser.startTracing(tab, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8', 'blink', 'disabled-by-default-v8.compile'] })
+    await tab.evaluate(`(${SCENARIOS[name]})()`)
+    const trace = JSON.parse((await browser.stopTracing()).toString())
+    await context.close()
+    // 렌더러 메인 스레드만 더한다 (다른 스레드의 일은 이름 뒤에 표시)
+    let seen = 0
+    const main = new Set((trace.traceEvents ?? []).filter((e) => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === 'CrRendererMain').map((e) => `${e.pid}:${e.tid}`))
+    for (const e of trace.traceEvents ?? []) {
+      if (e.ph !== 'X' || !e.dur) continue
+      if (e.name === 'ResourceFetcher::requestResource') {
+        const url = String(e.args?.url ?? e.args?.data?.url ?? '')
+        // 문서의 첫 요청은 따로 센다 (처음 한 번 드는 준비 비용이 섞인다)
+        const kind = url.slice(0, url.indexOf(',') > 0 ? Math.min(url.indexOf(','), 30) : 30)
+        requests.push({ kind: seen++ === 0 ? `${kind} (first)` : kind, length: url.length, ms: e.dur / 1000 })
+      }
+      if (!/^(UpdateLayoutTree|Layout|RecalculateStyles|ParseAuthorStyleSheet|Decode|ImageDecodeTask|PaintImage|MinorGC|MajorGC|V8\.GC\w*|V8\.Compile\w*|v8\.compile|V8\.ParseFunctions|Paint|PrePaint|Layerize|UpdateLayer|HitTest|ResourceFetcher::requestResource|EvaluateScript|FunctionCall|v8\.callFunction|ScheduleStyleRecalculation|InvalidateLayout)$/.test(e.name)) continue
+      const key = main.has(`${e.pid}:${e.tid}`) ? e.name : `${e.name} (other threads)`
+      blink.set(key, (blink.get(key) ?? 0) + e.dur / 1000)
+    }
+  }
+  const blinkTop = [...blink].sort((a, b) => b[1] - a[1]).slice(0, 15)
   const top = [...self].sort((a, b) => b[1] - a[1]).slice(0, 25)
-  return [`Profile of "${name}" (${RUNS} runs, self time per run, ms; total ${(total / RUNS).toFixed(2)})`, '', '| function | ms |', '| --- | ---: |', ...top.map(([k, v]) => `| ${k.replace(/\|/g, '/')} | ${(v / RUNS).toFixed(2)} |`)].join('\n')
+  return [
+    `Profile of "${name}" (${RUNS} runs, self time per run, ms; total ${(total / RUNS).toFixed(2)})`,
+    '',
+    '| function | ms |',
+    '| --- | ---: |',
+    ...top.map(([k, v]) => `| ${k.replace(/\|/g, '/')} | ${(v / RUNS).toFixed(2)} |`),
+    '',
+    `Browser trace events of "${name}" (total duration per run, ms; nested events overlap)`,
+    '',
+    '| event | ms |',
+    '| --- | ---: |',
+    ...blinkTop.map(([k, v]) => `| ${k} | ${(v / RUNS).toFixed(2)} |`),
+    '',
+    `Picture requests of "${name}" per run, grouped by kind (count, total ms, mean URL length)`,
+    '',
+    '| kind | count | ms | mean ms | mean length |',
+    '| --- | ---: | ---: | ---: | ---: |',
+    ...[...Map.groupBy(requests, (r) => r.kind)].map(([k, list]) => {
+      const ms = list.reduce((a, r) => a + r.ms, 0)
+      return `| ${k || '(no url)'} | ${(list.length / RUNS).toFixed(1)} | ${(ms / RUNS).toFixed(2)} | ${(ms / list.length).toFixed(3)} | ${Math.round(list.reduce((a, r) => a + r.length, 0) / list.length)} |`
+    }),
+  ].join('\n')
 }
 
 const rows = []
+const measured = targets.filter((t) => t.name !== process.env.BENCH_PROFILE)
 for (const scenario of Object.keys(SCENARIOS)) {
-  for (const target of targets.filter((t) => t.name !== process.env.BENCH_PROFILE)) {
-    const runs = []
-    // 번들을 번갈아 재지 않으면 기계의 열·캐시가 한쪽에 몰린다: 시나리오마다 새 컨텍스트
-    for (let i = 0; i < RUNS; i++) runs.push(await measure(browser, target.path, scenario))
-    const pick = (key) => (runs[0][key] === undefined ? undefined : median(runs.map((r) => r[key])))
-    rows.push({ scenario, target: target.name, ms: pick('ms'), sync: pick('sync'), task: pick('task'), encodes: pick('encodes'), kb: pick('bytes') / 1024, filters: pick('filters') })
+  // 번들을 한 번씩 번갈아 잰다: 기계가 느려지거나 빨라지는 흐름이 한쪽에 몰리지 않는다. 매번 새 컨텍스트
+  const runs = measured.map(() => [])
+  for (let i = 0; i < RUNS; i++) for (const [k, target] of measured.entries()) runs[k].push(await measure(browser, target.path, scenario))
+  for (const [k, target] of measured.entries()) {
+    const pick = (key) => (runs[k][0][key] === undefined ? undefined : median(runs[k].map((r) => r[key])))
+    rows.push({ scenario, target: target.name, ms: pick('ms'), sync: pick('sync'), task: pick('task'), load: pick('load'), encodes: pick('encodes'), kb: pick('bytes') / 1024, filters: pick('filters') })
   }
 }
 await browser.close()
 
 const fmt = (v, digits = 1) => (v === undefined ? '' : v.toFixed(digits))
 const lines = [
-  `Medians of ${RUNS} runs, headless Chromium. ms = until the glass refracts (attach) or summed frame work (resize); sync = time inside attachGlass; task = main-thread task time; encodes and kB = PNG maps made.`,
+  `Medians of ${RUNS} runs, headless Chromium. ms = until the glass refracts (attach) or summed frame work (resize); sync = time inside attachGlass; task = main-thread task time of the scenario; load = main-thread task time while the page opened (reading and compiling the bundle); encodes and kB = PNG maps made.`,
   '',
-  '| scenario | build | ms | sync ms | task ms | encodes | map kB | filters |',
+  '| scenario | build | ms | sync ms | task ms | load ms | encodes | filters |',
   '| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |',
-  ...rows.map((r) => `| ${r.scenario} | ${r.target} | ${fmt(r.ms)} | ${fmt(r.sync)} | ${fmt(r.task)} | ${fmt(r.encodes, 0)} | ${fmt(r.kb)} | ${fmt(r.filters, 0)} |`),
+  ...rows.map((r) => `| ${r.scenario} | ${r.target} | ${fmt(r.ms)} | ${fmt(r.sync)} | ${fmt(r.task)} | ${fmt(r.load)} | ${fmt(r.encodes, 0)} | ${fmt(r.filters, 0)} |`),
 ]
 const table = lines.join('\n')
 console.log(table)
@@ -212,7 +284,7 @@ const profiled = targets.find((t) => t.name === process.env.BENCH_PROFILE)
 if (profiled) {
   const browser2 = await chromium.launch()
   const out = []
-  for (const name of ['attach 900x500', 'attach 900x500 warm', 'attach 100 same, per glass']) out.push(await profile(profiled.path, name, browser2))
+  for (const name of ['attach 900x500', 'attach 900x500 hot', 'attach 100 same, per glass']) out.push(await profile(profiled.path, name, browser2))
   await browser2.close()
   const text = out.join('\n\n')
   console.log('\n' + text)
