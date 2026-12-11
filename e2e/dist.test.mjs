@@ -41,6 +41,24 @@ describe('built package', () => {
     assert.equal(renderToString(createElement(Glass, { as: 'button', press: true }, 'Save')), '<button>Save</button>')
   })
 
+  it('each React component loads only its own UI SDK module', () => {
+    const chunks = readdirSync(dist).filter((f) => f.startsWith('chunk-'))
+    for (const chunk of chunks) assert.doesNotMatch(readFileSync(new URL(chunk, dist), 'utf8'), /@ui-sdk\//, `${chunk} must not import UI SDK`)
+    for (const name of ['switch', 'slider', 'checkbox', 'segmented-control', 'button']) {
+      const code = readFileSync(new URL(`react/${name}.js`, dist), 'utf8')
+      const sdk = new Set([...code.matchAll(/from ['"](@ui-sdk\/[^'"]+)['"]/g)].map((m) => m[1]))
+      assert.deepEqual([...sdk], [`@ui-sdk/react/${name}`], name)
+    }
+  })
+
+  it('the built components render on the server', async () => {
+    const { createElement } = await import('react')
+    const { renderToString } = await import('react-dom/server')
+    const { Switch } = await import(new URL('react/switch.js', dist).href)
+    const html = renderToString(createElement(Switch, { defaultChecked: true, 'aria-label': 'Wi-Fi' }))
+    assert.match(html, /role="switch"[^>]*aria-checked="true"/)
+  })
+
   it('the JSX types entry declares the tags', () => {
     const types = readFileSync(new URL('elements-jsx.d.ts', dist), 'utf8')
     assert.match(types, /declare module 'react'/)

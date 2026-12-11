@@ -2,12 +2,39 @@
 import { readFileSync } from 'node:fs'
 import { gzipSync } from 'node:zlib'
 
+const dist = new URL('../dist/', import.meta.url)
+const kb = (n) => `${(n / 1024).toFixed(2)} kB`
+let over = false
+
 // 0.2.0: checkbox, dialog, toast 가 들어오며 14 → 18 kB 로 올렸다
-const BUDGET = 18 * 1024
-const file = new URL('../dist/tobiglass.global.js', import.meta.url)
-const size = gzipSync(readFileSync(file)).length
-console.log(`tobiglass.global.js  ${(size / 1024).toFixed(2)} kB gzip  (budget ${(BUDGET / 1024).toFixed(0)} kB)`)
-if (size > BUDGET) {
-  console.error('Bundle is over budget.')
+const GLOBAL = 18 * 1024
+const global = gzipSync(readFileSync(new URL('tobiglass.global.js', dist))).length
+console.log(`tobiglass.global.js        ${kb(global)} gzip  (budget ${kb(GLOBAL)})`)
+if (global > GLOBAL) over = true
+
+// React 컴포넌트 하나가 더하는 몫: 진입 파일과, 그것만 끌어오는 청크.
+// 코어(tobiglass 진입점이 이미 싣는 유리·스프링 청크)와 React, UI SDK는 빼고 센다. 줄이지 않은(minify 전) 파일의 gzip이다.
+const COMPONENT = 3 * 1024
+const imports = (file) => [...readFileSync(new URL(file, dist), 'utf8').matchAll(/(?:from|import)\s*['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => new URL(m[1], new URL(file, dist)).href.slice(dist.href.length))
+const reach = (entry) => {
+  const seen = new Set()
+  const walk = (file) => {
+    if (seen.has(file)) return
+    seen.add(file)
+    for (const next of imports(file)) walk(next)
+  }
+  walk(entry)
+  return seen
+}
+const core = reach('index.js')
+for (const name of ['switch', 'slider', 'checkbox', 'segmented-control', 'button']) {
+  const own = [...reach(`react/${name}.js`)].filter((file) => !core.has(file))
+  const size = gzipSync(own.map((file) => readFileSync(new URL(file, dist), 'utf8')).join('\n')).length
+  console.log(`tobiglass/react/${name.padEnd(18)} ${kb(size)} gzip  (budget ${kb(COMPONENT)}; without the core, React and UI SDK)`)
+  if (size > COMPONENT) over = true
+}
+
+if (over) {
+  console.error('A bundle is over budget.')
   process.exit(1)
 }

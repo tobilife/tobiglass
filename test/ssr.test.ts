@@ -10,6 +10,9 @@ describe('server rendering (no DOM)', () => {
     await import('../src/auto')
     const elements = await import('../src/elements/index')
     await import('../src/global')
+    for (const entry of [import('../src/react/index'), import('../src/react/switch'), import('../src/react/slider'), import('../src/react/checkbox'), import('../src/react/segmented-control'), import('../src/react/button')]) {
+      expect(Object.keys(await entry).length).toBeGreaterThan(0)
+    }
     expect(typeof elements.TobiSwitch).toBe('function')
     expect(core.supportsRefraction()).toBe(false)
     expect(core.supportsBackdropFilter()).toBe(false)
