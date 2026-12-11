@@ -50,7 +50,7 @@ thead th{border-top:0;color:var(--soft);font:600 11px/1.4 var(--sans);letter-spa
 td:first-child{white-space:nowrap}
 /* 설치 명령: 라디오가 탭이다 (스크립트 없이 고르고, 키보드 화살표로 옮긴다) */
 .pm{border:1px solid var(--line);border-radius:20px;background:var(--code);overflow:hidden}
-.pm fieldset{margin:0;padding:6px;border:0;border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.pm fieldset{min-width:0;margin:0;padding:6px;border:0;border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .pm legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .pm label{position:relative;flex:none;padding:6px 12px;border-radius:999px;font:600 13px/1 var(--sans);color:var(--soft);cursor:pointer;transition:color var(--dur-1),background-color var(--dur-1)}
 .pm label:hover{color:var(--ink)}
@@ -67,7 +67,7 @@ td:first-child{white-space:nowrap}
 .codecard .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line);font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
 .codecard pre{border:0;border-radius:0;background:none}
 /* 목록: 라디오로 거른다 (스크립트 없이, :has 로) */
-.filters{margin:8px 0 0;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--tint);display:inline-flex;max-width:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
+.filters{min-width:0;margin:8px 0 0;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--tint);display:inline-flex;max-width:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
 .filters legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .filters label{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font:600 13px/1 var(--sans);color:var(--soft);cursor:pointer;transition:color var(--dur-1),background-color var(--dur-1)}
 .filters label small{font:600 11px/1 var(--mono);opacity:.7}

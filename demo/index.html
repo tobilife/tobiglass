@@ -76,9 +76,11 @@
   h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 14px;opacity:.85}
   .sub{color:var(--muted);margin:-12px 0 26px;max-width:62ch}
   .scroll{overflow-x:auto;border:1px solid var(--faint);border-radius:20px;background:var(--surface)}
-  table{border-collapse:collapse;width:100%;min-width:480px}
+  table{border-collapse:collapse;width:100%}
   th,td{text-align:left;padding:14px 18px;border-top:1px solid var(--faint);vertical-align:top}
   thead th{border-top:0;font:600 11px/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  /* 폰에서는 표가 화면 밖으로 밀리지 않게: 고정 최소 폭 없이 칸 안에서 줄을 바꾼다 */
+  @media (max-width:560px){th,td{padding:12px 14px;font-size:14.5px;overflow-wrap:anywhere}td:first-child{width:42%}}
   footer{border-top:1px solid var(--faint);padding:28px 0 48px;color:var(--muted);font-size:14px}
   footer .col{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
   footer a{text-decoration:none}footer a:hover{color:var(--fg)}
@@ -220,7 +222,7 @@
   <div class="col hero" data-reveal-stagger="90">
     <a class="chip" href="components/"><b data-component-count>23</b> React components, zero dependencies <span class="arrow" aria-hidden="true">→</span></a>
     <h1>Liquid glass, <span class="dim">bent by the browser.</span></h1>
-    <p class="lead">Real refraction of whatever is behind an element: live, with no snapshot of the page and no WebGL. One attribute on any element, in any framework.</p>
+    <p class="lead">Real refraction of whatever is behind an element: live, with no snapshot of the page in Chromium. One attribute on any element, in any framework.</p>
     <div class="cta">
       <a class="plain solid" href="#try">Try it live</a>
       <a class="plain" href="components/">Browse components</a>
@@ -332,19 +334,20 @@
     <div class="steps" data-reveal-stagger="90">
       <div class="step"><b>Snell's law, once</b><p>The bevel's cross-section becomes a displacement map when the element is measured. Not per frame.</p></div>
       <div class="step"><b>The compositor bends</b><p>The map is applied as an SVG filter in <code>backdrop-filter</code>, so video, canvas, transforms and animation all bend.</p></div>
-      <div class="step"><b>Honest fallback</b><p>Where an engine cannot do that, you get a frosted surface with the same rim light, not a broken one.</p></div>
+      <div class="step"><b>Honest fallback</b><p>Where neither path can run (no WebGL2, reduced transparency), you get a frosted surface with the same rim light, not a broken one.</p></div>
     </div>
   </section>
 
   <section class="col" data-reveal>
-    <h2>Browser support. <span class="dim">The bend needs an engine that draws SVG filters on a backdrop. Today that is Chromium.</span></h2>
+    <h2>Browser support. <span class="dim">Chromium bends the live page. Safari and Firefox bend a redrawn picture of it in WebGL2.</span></h2>
     <div class="scroll" tabindex="0" role="region" aria-label="Browser support table">
       <table>
         <thead><tr><th scope="col">Engine</th><th scope="col">What you get</th></tr></thead>
         <tbody>
-          <tr><td>Chrome, Edge, Android</td><td>Live refraction, optional chromatic dispersion</td></tr>
-          <tr><td>Safari, Firefox, every iOS browser</td><td>Frosted fallback: blur, saturation and rim light</td></tr>
-          <tr><td>No <code>backdrop-filter</code></td><td>Tint and rim light</td></tr>
+          <tr><td>Chromium (Chrome, Edge, Android)</td><td>Live refraction, optional chromatic dispersion</td></tr>
+          <tr><td>Safari 17+, Firefox 105+, every iOS browser</td><td>Refraction in WebGL2 over a redrawn picture of the page, with the same blur, tint and rim light</td></tr>
+          <tr><td>WebGL2 missing, context lost, reduced transparency or forced colours</td><td>Frosted fallback: blur, saturation and the same rim light. No bend.</td></tr>
+          <tr><td>No <code>backdrop-filter</code> at all</td><td>Tint and rim light only</td></tr>
         </tbody>
       </table>
     </div>
