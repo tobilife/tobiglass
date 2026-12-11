@@ -374,8 +374,8 @@ describe('icons', () => {
 
 describe('React components', () => {
   const registry = JSON.parse(readFileSync(SITE + 'r/registry.json', 'utf8'))
-  // 입력칸 계열은 유리가 아니라 오목한 칸(well)이다
-  const flat = new Set(['field', 'input', 'textarea'])
+  // 입력칸 계열과 진행 막대는 유리가 아니라 오목한 칸(well)이고, 키캡은 기본으로 유리가 없다
+  const flat = new Set(['field', 'input', 'textarea', 'tag-input', 'progress', 'kbd'])
 
   it('lists every component in the registry, the index and llms.txt', async () => {
     assert.equal(registry.$schema, 'https://ui.shadcn.com/schema/registry.json')
