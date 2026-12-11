@@ -54,6 +54,9 @@ export default defineConfig([
     globalName: 'TobiGlass',
     target: 'es2020',
     minify: true,
+    // V8 컴파일 힌트 (Chrome 136+, v8.dev/blog/explicit-compile-hints): 이 번들의 함수는 첫 유리를 붙일 때 거의 다 불린다.
+    // 읽는 동안 백그라운드 스레드에서 미리 컴파일해, 첫 attachGlass가 메인 스레드에서 함수마다 지연 컴파일하지 않게 한다
+    banner: { js: '//# allFunctionsCalledOnLoad' },
     outExtension: () => ({ js: '.js' }),
   },
   {
