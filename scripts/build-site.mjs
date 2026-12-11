@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 import { LOCAL_SCRIPT, loadTemplates, prompt, ROOT, SITE, standalone } from './templates.mjs'
 import { iconCatalog } from './icons.mjs'
+import { withTopBar } from './site-chrome.mjs'
 import { buildComponents } from './site-components.mjs'
 import { staleThumbs, THUMBS } from './thumbs.mjs'
 
@@ -24,7 +25,7 @@ const components = await buildComponents(out)
 
 // 아이콘: 페이지, 검색용 목록, 아이콘마다 SVG 파일 (에이전트가 이름으로 바로 가져가게)
 const icons = iconCatalog()
-writeFileSync(out + 'icons/index.html', readFileSync(ROOT + 'site/icons.html', 'utf8'))
+writeFileSync(out + 'icons/index.html', withTopBar(readFileSync(ROOT + 'site/icons.html', 'utf8'), 'icons/'))
 writeFileSync(
   out + 'api/v1/icons.json',
   JSON.stringify({ lucide: icons.version, count: icons.icons.length, aliases: icons.aliases, icons: icons.icons.map(({ name, id, tags }) => ({ name, id, tags })) }),
@@ -38,7 +39,7 @@ for (const icon of icons.icons) {
 // 디자인 스킬: 테마 그림과 목록, 그리고 스킬로 만든 예제 페이지 (예제는 저장소 dist 가 없으면 사이트 번들을 쓴다)
 const DESIGN = ROOT + 'skills/tobiglass-design/'
 const themeIndex = JSON.parse(readFileSync(DESIGN + 'references/themes/index.json', 'utf8')).themes
-writeFileSync(out + 'themes/index.html', readFileSync(ROOT + 'site/themes.html', 'utf8'))
+writeFileSync(out + 'themes/index.html', withTopBar(readFileSync(ROOT + 'site/themes.html', 'utf8'), 'themes/'))
 for (const t of themeIndex) cpSync(DESIGN + `references/themes/${t.slug}.webp`, out + `themes/${t.slug}.webp`)
 writeFileSync(
   out + 'api/v1/themes.json',
@@ -54,9 +55,15 @@ if (!demo.includes(LOCAL_SCRIPT)) throw new Error('demo/index.html must load ' +
 // 홈의 템플릿 수는 실제 개수로 쓴다
 const COUNT = /(<span data-count id="template-count">)\d+(<\/span>)/
 if (!COUNT.test(demo)) throw new Error('demo/index.html lost its template count')
+// 컴포넌트 수도 실제 개수로 쓴다
+const COMPONENT_COUNT = /(<[a-z]+ data-component-count>)\d+(<\/[a-z]+>)/g
+if (!COMPONENT_COUNT.test(demo)) throw new Error('demo/index.html lost its component count')
 writeFileSync(
   out + 'index.html',
-  demo.replace(LOCAL_SCRIPT, () => '<script src="tobiglass.global.js"></script>').replace(COUNT, (_, open, close) => open + templates.length + close),
+  demo
+    .replace(LOCAL_SCRIPT, () => '<script src="tobiglass.global.js"></script>')
+    .replace(COUNT, (_, open, close) => open + templates.length + close)
+    .replace(COMPONENT_COUNT, (_, open, close) => open + components.length + close),
 )
 
 for (const t of templates) {
@@ -72,7 +79,7 @@ writeFileSync(out + 'api/v1/catalog.json', JSON.stringify({ version, count: cata
 const data = templates.map((t) => ({ id: t.id, title: t.title, category: t.category, summary: t.summary, tags: t.tags, file: t.file }))
 const gallery = readFileSync(ROOT + 'site/gallery.html', 'utf8')
 if (!gallery.includes('/*__DATA__*/[]')) throw new Error('site/gallery.html lost its data placeholder')
-writeFileSync(out + 'templates/index.html', gallery.replace('/*__DATA__*/[]', () => JSON.stringify(data).replace(/</g, '\\u003c')))
+writeFileSync(out + 'templates/index.html', withTopBar(gallery, 'templates/').replace('/*__DATA__*/[]', () => JSON.stringify(data).replace(/</g, '\\u003c')))
 
 writeFileSync(
   out + 'llms.txt',

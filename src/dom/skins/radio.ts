@@ -7,10 +7,10 @@ export const RADIO_CSS = `&{display:inline-flex;align-items:center;gap:10px;marg
 &([disabled]){opacity:.45;cursor:not-allowed}
 &(:focus-visible){outline:none}
 &(:focus-visible) .box{outline:2px solid var(--tobi-accent);outline-offset:2px}
-& .box{position:relative;flex:none;width:var(--radio-size,22px);height:var(--radio-size,22px);border-radius:50%;transition:scale .18s cubic-bezier(.3,1.6,.5,1);--glass-tint:var(--radio-off,var(--tobi-well));--glass-shadow:inset 0 0 0 1px var(--tobi-edge),0 1px 3px rgb(0 0 0/.18)}
+& .box{position:relative;flex:none;width:var(--radio-size,22px);height:var(--radio-size,22px);border-radius:50%;transition:scale var(--tobi-dur-2,.18s) var(--tobi-ease-spring,cubic-bezier(.3,1.6,.5,1));--glass-tint:var(--radio-off,var(--tobi-well));--glass-shadow:inset 0 0 0 1px var(--tobi-edge),0 1px 3px rgb(0 0 0/.18)}
 &(:active:not([disabled])) .box{scale:.9}
 &([checked]) .box{--glass-tint:var(--radio-on,var(--tobi-accent))}
-& .box::after{content:"";position:absolute;inset:0;margin:auto;width:40%;height:40%;border-radius:50%;background:var(--tobi-on-accent);scale:0;transition:scale .22s cubic-bezier(.3,1.6,.5,1)}
+& .box::after{content:"";position:absolute;inset:0;margin:auto;width:40%;height:40%;border-radius:50%;background:var(--tobi-on-accent);scale:0;transition:scale var(--tobi-dur-2,.22s) var(--tobi-ease-spring,cubic-bezier(.3,1.6,.5,1))}
 &([checked]) .box::after{scale:1}
 @media (prefers-reduced-motion:reduce){& .box,& .box::after{transition:none}}
 @media (forced-colors:active){& .box{background:Canvas!important;border:1px solid CanvasText}&([checked]) .box{background:Highlight!important}& .box::after{background:HighlightText}}`

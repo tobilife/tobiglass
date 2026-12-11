@@ -11,73 +11,140 @@
 </script>
 <style>
   *{box-sizing:border-box}
-  /* Chrome is plain on purpose: glass appears only on the stages, where there is something to bend. */
-  :root{color-scheme:light dark;--bg:light-dark(#fafafa,#0a0a0b);--fg:light-dark(#111113,#f4f4f5);--muted:light-dark(#62626b,#a1a1aa);--faint:light-dark(#e6e6ea,#232327);--surface:light-dark(#fff,#131316);--brand:light-dark(#0a66ff,#4da3ff);--code:light-dark(#f1f1f4,#19191d)}
+  /* Chrome is quiet on purpose: colour and glass appear only on the stage, where there is something to bend. */
+  :root{color-scheme:light dark;--bg:light-dark(#fafafa,#09090b);--fg:light-dark(#0b0b0f,#f5f5f7);--muted:light-dark(#5d5d67,#a1a1aa);--faint:light-dark(#e7e7ec,#232328);--surface:light-dark(#fff,#131316);--raise:light-dark(#f2f2f5,#1a1a1e);--brand:light-dark(#0a66ff,#4da3ff);--code:light-dark(#f4f4f6,#141417);--dot:light-dark(rgb(11 11 15/.13),rgb(255 255 255/.1));--shadow:0 1px 2px rgb(0 0 0/.04),0 10px 30px -14px rgb(0 0 0/.18);--dur-1:.12s;--dur-2:.2s;--dur-3:.32s;--ease:cubic-bezier(.22,1,.36,1);--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  @media (prefers-reduced-motion:reduce){:root{--dur-1:0s;--dur-2:0s;--dur-3:0s}}
   html{scroll-behavior:smooth}
-  body{margin:0;font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased}
+  body{margin:0;font:15px/1.6 var(--sans);color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:clip}
   @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-  .col{width:min(1080px,calc(100% - 40px));margin:0 auto}
+  .col{width:min(1120px,calc(100% - 40px));margin:0 auto}
   a{color:inherit}
-  :focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:6px}
-  header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--faint)}
-  header.top .col{height:60px;display:flex;align-items:center;gap:22px}
-  .mark{font-size:17px;letter-spacing:-.01em;text-decoration:none;margin-right:auto}
-  .mark b{font-weight:650}.mark span{font-weight:300}
-  header.top nav{display:flex;gap:20px}
-  header.top nav a{text-decoration:none;color:var(--muted);font-weight:500;font-size:14px}
-  header.top nav a:hover{color:var(--fg)}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:8px}
+  .dim{color:var(--muted)}
+  .micro{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+  /* ── Header: one pill holds the links ── */
+  header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid color-mix(in srgb,var(--faint) 70%,transparent)}
+  header.top .col{height:64px;display:flex;align-items:center;gap:16px}
+  .mark{font-size:17px;letter-spacing:-.02em;text-decoration:none;margin-right:auto;display:inline-flex;align-items:center;gap:9px}
+  .mark i{width:22px;height:22px;border-radius:8px;background:conic-gradient(from 210deg,#ff7a59,#ffc857,#5ad1ff,#7b6cff,#ff7a59);box-shadow:inset 0 0 0 1px rgb(255 255 255/.5),inset 0 6px 8px rgb(255 255 255/.45)}
+  .mark b{font-weight:650}.mark span{font-weight:350}
+  header.top nav{display:flex;gap:2px;padding:4px;border:1px solid var(--faint);background:var(--surface);border-radius:999px}
+  header.top nav a{text-decoration:none;color:var(--muted);font-weight:550;font-size:13.5px;padding:6px 12px;border-radius:999px;transition:color var(--dur-1),background-color var(--dur-1)}
+  header.top nav a:hover{color:var(--fg);background:var(--raise)}
   /* 좁은 화면: 링크가 넘치지 않게 간격을 줄이고, 그래도 넘치면 내비 안에서만 가로로 민다 */
-  @media (max-width:560px){header.top .col{gap:12px}header.top nav{gap:14px;min-width:0;overflow-x:auto;scrollbar-width:none}header.top nav::-webkit-scrollbar{display:none}header.top nav a{flex:none}header.top nav a[href^="https"]{display:none}}
-  .icon-btn{appearance:none;border:1px solid var(--faint);background:var(--surface);color:var(--fg);width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center;padding:0}
+  @media (max-width:640px){header.top .col{gap:10px}.mark span,.mark b{font-size:0}.mark i{width:26px;height:26px}header.top nav{min-width:0;overflow-x:auto;scrollbar-width:none}header.top nav::-webkit-scrollbar{display:none}header.top nav a{flex:none;padding:6px 10px}header.top nav a[href^="https"]{display:none}}
+  .icon-btn{appearance:none;border:1px solid var(--faint);background:var(--surface);color:var(--fg);width:38px;height:38px;border-radius:999px;cursor:pointer;display:grid;place-items:center;padding:0;flex:none;transition:background-color var(--dur-1)}
+  .icon-btn:hover{background:var(--raise)}
   .icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   /* 지금 다크면 해를, 라이트면 달을 보여 준다: 누르면 바뀔 쪽 */
   .icon-btn .sun{display:none}
   @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .icon-btn .sun{display:block}:root:not([data-theme=light]) .icon-btn .moon{display:none}}
   :root[data-theme=dark] .icon-btn .sun{display:block}:root[data-theme=dark] .icon-btn .moon{display:none}
 
-  .hero{padding:72px 0 36px}
-  h1{font-size:clamp(36px,6.4vw,68px);line-height:1.02;letter-spacing:-.035em;margin:0 0 18px;font-weight:650;text-wrap:balance}
-  .lead{font-size:clamp(16px,2vw,19px);color:var(--muted);max-width:58ch;margin:0 0 26px}
-  .cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-  .plain{appearance:none;font:600 14px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;height:42px;padding:0 18px;border-radius:12px;border:1px solid var(--faint);background:var(--surface);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
-  .plain.solid{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+  /* ── Hero: a dot grid fades out around the headline ── */
+  .hero{position:relative;isolation:isolate;padding:88px 0 48px;text-align:center;display:grid;justify-items:center}
+  .hero::before{content:"";position:absolute;inset:-40px -20vw 0;z-index:-1;background:radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/22px 22px;mask-image:radial-gradient(60% 70% at 50% 40%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(60% 70% at 50% 40%,#000 20%,transparent 75%)}
+  .chip{display:inline-flex;align-items:center;gap:10px;padding:5px 14px 5px 6px;border:1px solid var(--faint);background:var(--surface);border-radius:999px;font-size:13px;font-weight:550;text-decoration:none;color:var(--muted);box-shadow:var(--shadow);margin-bottom:26px;transition:color var(--dur-1),border-color var(--dur-1)}
+  .chip:hover{color:var(--fg);border-color:color-mix(in srgb,var(--fg) 25%,var(--faint))}
+  .chip b{font-weight:650;color:var(--fg);background:var(--raise);border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums}
+  .chip .arrow{transition:translate var(--dur-2) var(--ease)}.chip:hover .arrow{translate:3px 0}
+  h1{font-size:clamp(40px,7.4vw,80px);line-height:.98;letter-spacing:-.045em;margin:0 0 22px;font-weight:650;text-wrap:balance;max-width:14ch}
+  .lead{font-size:clamp(16px,2vw,19px);color:var(--muted);max-width:56ch;margin:0 0 30px;text-wrap:pretty}
+  .cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+  .plain{appearance:none;font:600 14px/1 var(--sans);height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--faint);background:var(--surface);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background-color var(--dur-1),scale var(--dur-1) var(--ease)}
+  .plain:hover{background:var(--raise)}
+  .plain.solid{background:var(--fg);color:var(--bg);border-color:var(--fg);box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 6px 18px -8px rgb(0 0 0/.45)}
+  .plain.solid:hover{background:color-mix(in srgb,var(--fg) 86%,var(--bg))}
   .plain:active{scale:.97}
-  pre{margin:0;font:13px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--code);border:1px solid var(--faint);border-radius:14px;padding:16px 18px;overflow-x:auto}
-  code{font:13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-  p code,td code,li code{background:var(--code);padding:2px 6px;border-radius:6px}
-  section{padding:44px 0}
-  h2{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.025em;margin:0 0 8px;font-weight:650}
+  .install{margin-top:26px;display:inline-flex;align-items:center;gap:4px;padding:5px 5px 5px 16px;border:1px solid var(--faint);background:var(--code);border-radius:999px;font:13.5px var(--mono);max-width:100%}
+  .install span{color:var(--muted);user-select:none}
+  .install code{background:none;padding:0 8px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Copy buttons: the label says what happened, for eyes and screen readers. */
+  .copy-btn{appearance:none;border:1px solid var(--faint);background:var(--surface);color:var(--muted);font:600 12px/1 var(--sans);height:30px;padding:0 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex:none;transition:color var(--dur-1),background-color var(--dur-1)}
+  .copy-btn:hover{color:var(--fg);background:var(--raise)}
+  .copy-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .copy-btn[data-state=done]{color:light-dark(#1a7f37,#3fd17a)}
+
+  pre{margin:0;font:13px/1.65 var(--mono);background:var(--code);border:1px solid var(--faint);border-radius:18px;padding:18px 20px;overflow-x:auto}
+  code{font:13px var(--mono)}
+  p code,td code,li code{background:var(--raise);padding:2px 6px;border-radius:6px}
+  section{padding:56px 0}
+  h2{font-size:clamp(26px,3.6vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 26px;font-weight:650;max-width:26ch;text-wrap:balance}
   h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 14px;opacity:.85}
-  .sub{color:var(--muted);margin:0 0 22px;max-width:62ch}
-  .cols{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
-  .note{border:1px solid var(--faint);background:var(--surface);border-radius:16px;padding:20px}
-  .note b{display:block;margin-bottom:4px}
-  .note p{margin:0;color:var(--muted)}
-  .scroll{overflow-x:auto;border:1px solid var(--faint);border-radius:16px;background:var(--surface)}
+  .sub{color:var(--muted);margin:-12px 0 26px;max-width:62ch}
+  .scroll{overflow-x:auto;border:1px solid var(--faint);border-radius:20px;background:var(--surface)}
   table{border-collapse:collapse;width:100%;min-width:480px}
-  th,td{text-align:left;padding:12px 16px;border-top:1px solid var(--faint);vertical-align:top}
-  thead th{border-top:0;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  th,td{text-align:left;padding:14px 18px;border-top:1px solid var(--faint);vertical-align:top}
+  thead th{border-top:0;font:600 11px/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
   footer{border-top:1px solid var(--faint);padding:28px 0 48px;color:var(--muted);font-size:14px}
   footer .col{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+  footer a{text-decoration:none}footer a:hover{color:var(--fg)}
+
+  /* ── Stats: a big number, a small unit ── */
+  .stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+  .stat{border:1px solid var(--faint);background:var(--surface);border-radius:24px;padding:22px 22px 20px;box-shadow:var(--shadow);display:grid;gap:10px;transition:border-color var(--dur-2)}
+  .stat:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--faint))}
+  .stat .num{font:650 clamp(40px,5vw,54px)/1 var(--sans);letter-spacing:-.045em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:6px}
+  .stat .num small{font-size:15px;letter-spacing:0;font-weight:550;color:var(--muted)}
+  .stat p{margin:0;color:var(--muted);font-size:14px}
+
+  /* ── Component tiles: a small drawing on top, the name below ── */
+  .tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+  .tile{display:grid;grid-template-rows:auto auto;gap:14px;padding:10px 10px 16px;border:1px solid var(--faint);background:var(--surface);border-radius:24px;text-decoration:none;box-shadow:var(--shadow);transition:translate var(--dur-2) var(--ease),border-color var(--dur-2)}
+  .tile:hover{translate:0 -3px;border-color:color-mix(in srgb,var(--fg) 22%,var(--faint))}
+  .tile .pv{position:relative;height:150px;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(70% 90% at 10% 10%,light-dark(#ffd2c2,#4b1f33) 0,transparent 60%),radial-gradient(60% 80% at 95% 20%,light-dark(#c8dcff,#182c5e) 0,transparent 60%),radial-gradient(70% 80% at 50% 110%,light-dark(#e2d6ff,#2c1a52) 0,transparent 65%),light-dark(#f6f1ec,#0f1018)}
+  .tile .meta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 8px}
+  .tile strong{font-size:16px;letter-spacing:-.01em}
+  .tile .meta span{font-size:13px;color:var(--muted)}
+  .more{display:flex;justify-content:center;margin-top:22px}
+  /* 그림은 유리가 아니라 평평한 모양이다: 목록에서 필터를 수십 개 켜지 않는다 */
+  .pv .pill{height:34px;border-radius:999px;background:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.12));box-shadow:inset 0 0 0 1px light-dark(rgb(255 255 255/.9),rgb(255 255 255/.18)),0 6px 16px -8px rgb(0 0 0/.35)}
+  .pv .pill.accent{background:var(--brand);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 6px 16px -8px var(--brand)}
+  .pv .row-pv{display:flex;gap:8px;align-items:center}
+  .pv .sw{width:58px;height:34px;border-radius:999px;background:#30c25a;position:relative;box-shadow:inset 0 0 0 1px rgb(0 0 0/.06)}
+  .pv .sw::after{content:"";position:absolute;right:3px;top:3px;width:40px;height:28px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.25)}
+  .pv .track{width:70%;height:8px;border-radius:9px;background:light-dark(rgb(11 11 15/.12),rgb(255 255 255/.16));position:relative}
+  .pv .track::before{content:"";position:absolute;inset:0 38% 0 0;border-radius:inherit;background:var(--brand)}
+  .pv .track::after{content:"";position:absolute;left:62%;top:50%;width:30px;height:22px;margin:-11px 0 0 -15px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgb(0 0 0/.25)}
+  .pv .seg{display:flex;padding:4px;border-radius:999px;background:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.08));box-shadow:inset 0 0 0 1px light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14));font-size:12px;font-weight:600}
+  .pv .seg span{padding:7px 12px;border-radius:999px}.pv .seg span:nth-child(2){background:light-dark(#fff,rgb(255 255 255/.18));box-shadow:0 2px 6px rgb(0 0 0/.12)}
+  .pv .card-pv{width:64%;border-radius:14px;padding:12px;display:grid;gap:7px;background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px light-dark(#fff,rgb(255 255 255/.16)),0 10px 24px -12px rgb(0 0 0/.4)}
+  .pv .card-pv i{display:block;height:7px;border-radius:4px;background:light-dark(rgb(11 11 15/.14),rgb(255 255 255/.2))}.pv .card-pv i:first-child{width:55%;background:light-dark(rgb(11 11 15/.4),rgb(255 255 255/.55))}
+  .pv .toast-pv{position:absolute;left:50%;width:66%;height:30px;border-radius:12px;translate:-50% 0;background:light-dark(rgb(255 255 255/.78),rgb(255 255 255/.12));box-shadow:inset 0 0 0 1px light-dark(#fff,rgb(255 255 255/.16)),0 8px 18px -10px rgb(0 0 0/.4)}
+  .pv .toast-pv:nth-child(1){bottom:22px;scale:.86;opacity:.55}.pv .toast-pv:nth-child(2){bottom:32px;scale:.93;opacity:.8}.pv .toast-pv:nth-child(3){bottom:44px}
+  .pv .bar{width:70%;height:10px;border-radius:9px;overflow:hidden;background:light-dark(rgb(11 11 15/.1),rgb(255 255 255/.14))}.pv .bar::before{content:"";display:block;width:64%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7b6cff,var(--brand))}
+  .pv .keys{display:flex;gap:6px;font:600 13px var(--mono)}.pv .keys span{min-width:34px;height:34px;padding:0 8px;display:grid;place-items:center;border-radius:9px;background:light-dark(#fff,rgb(255 255 255/.12));box-shadow:inset 0 -2px 0 light-dark(rgb(11 11 15/.12),rgb(0 0 0/.4)),0 1px 0 light-dark(rgb(11 11 15/.08),rgb(255 255 255/.08))}
+
+  /* ── How it works: numbered steps ── */
+  .steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));counter-reset:step}
+  .step{border:1px solid var(--faint);background:var(--surface);border-radius:24px;padding:22px;counter-increment:step}
+  .step::before{content:"0" counter(step);display:block;font:600 12px var(--mono);color:var(--brand);margin-bottom:28px}
+  .step b{display:block;font-size:17px;letter-spacing:-.01em;margin-bottom:6px}
+  .step p{margin:0;color:var(--muted)}
+  .codecard{border:1px solid var(--faint);border-radius:20px;background:var(--code);overflow:hidden}
+  .codecard .bar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--faint)}
+  .codecard pre{border:0;border-radius:0;background:none}
 
   /* ── Stage: its own backdrop, the same in both themes, because glass needs something to bend ── */
-  .stage{position:relative;isolation:isolate;border-radius:28px;overflow:hidden;color:#fff;padding:clamp(18px,4vw,40px);background:radial-gradient(110% 70% at 85% 0%,#1a2a66 0,transparent 62%),radial-gradient(90% 60% at 0% 100%,#3b1247 0,transparent 62%),#07080d;border:1px solid var(--faint)}
+  .stage{position:relative;isolation:isolate;border-radius:32px;overflow:hidden;color:#fff;padding:clamp(18px,4vw,40px);background:radial-gradient(55% 45% at 8% 12%,rgb(255 94 120/.75) 0,transparent 70%),radial-gradient(45% 45% at 92% 8%,rgb(64 120 255/.8) 0,transparent 70%),radial-gradient(40% 40% at 78% 70%,rgb(255 176 60/.55) 0,transparent 70%),radial-gradient(55% 50% at 18% 95%,rgb(138 92 246/.75) 0,transparent 70%),radial-gradient(40% 40% at 55% 45%,rgb(20 184 166/.35) 0,transparent 70%),#0a0b14;border:1px solid var(--faint);box-shadow:0 30px 80px -40px rgb(40 20 90/.55)}
   .scene{position:absolute;inset:0;z-index:-1;overflow:hidden}
-  .scene::before{content:"";position:absolute;inset:0;background:linear-gradient(rgb(255 255 255/.06) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,rgb(255 255 255/.06) 1px,transparent 1px) 0 0/44px 44px;mask-image:radial-gradient(120% 90% at 50% 30%,#000 30%,transparent 85%)}
-  .scene i{position:absolute;border-radius:50%;border:1px solid rgb(255 255 255/.16)}
+  .scene::before{content:"";position:absolute;inset:0;background:radial-gradient(rgb(255 255 255/.22) 1px,transparent 1.4px) 0 0/26px 26px;mask-image:radial-gradient(120% 90% at 50% 30%,#000 30%,transparent 85%);-webkit-mask-image:radial-gradient(120% 90% at 50% 30%,#000 30%,transparent 85%)}
+  .scene i{position:absolute;border-radius:50%;border:1px solid rgb(255 255 255/.2)}
   .scene i:nth-child(1){width:520px;height:520px;left:-170px;top:-200px}
-  .scene i:nth-child(2){width:150px;height:150px;right:7%;top:15%;border:0;background:radial-gradient(circle at 32% 28%,#9cc2ff,#2f6bff 48%,#0b1f6b)}
+  .scene i:nth-child(2){width:150px;height:150px;right:7%;top:15%;border:0;background:radial-gradient(circle at 32% 28%,#fff3c9,#ffb347 40%,#ff5e78 75%,#7a1f45)}
   .scene i:nth-child(3){width:360px;height:360px;left:26%;bottom:-150px}
-  .scene b{position:absolute;left:-1%;top:46%;font:900 clamp(90px,19vw,230px)/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em;color:transparent;-webkit-text-stroke:1.5px rgb(255 255 255/.3);white-space:nowrap}
+  .scene b{position:absolute;left:-1%;top:46%;font:900 clamp(90px,19vw,230px)/1 var(--sans);letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.5px rgb(255 255 255/.34);white-space:nowrap}
   .stage .grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
   .stage .stack{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
   .stage .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
   .panel{padding:24px;border-radius:30px;--glass-tint:rgb(255 255 255/.08);--glass-bevel:22;--glass-depth:38;min-width:0}
   .card{padding:clamp(22px,4vw,34px);border-radius:40px;--glass-bevel:30;--glass-depth:56;--glass-dispersion:.12;margin-bottom:18px}
-  .card h2{color:#fff;font-size:clamp(26px,4.4vw,44px);line-height:1.04}
+  .card h2{color:#fff;font-size:clamp(26px,4.4vw,44px);line-height:1.04;letter-spacing:-.035em;margin:0;max-width:none}
   .card p{margin:10px 0 0;max-width:54ch}
-  .btn{appearance:none;border:0;font:600 15px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:#fff;height:48px;padding:0 24px;border-radius:999px;cursor:pointer;--glass-bevel:14;--glass-depth:26;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+  .btn{appearance:none;border:0;font:600 15px/1 var(--sans);color:#fff;height:48px;padding:0 24px;border-radius:999px;cursor:pointer;--glass-bevel:14;--glass-depth:26;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
   .btn:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:999px}
   .btn.tinted{--glass-tint:rgb(10 132 255/.72)}
   .btn.round{width:48px;padding:0;justify-content:center;font-size:20px}
@@ -92,23 +159,23 @@
   tobi-segmented button{padding:8px 13px}
   .status{font-size:13px;opacity:.9;overflow-wrap:anywhere}
   tobi-dialog{color:#fff}
-  tobi-dialog h2{color:#fff;font-size:21px}
+  tobi-dialog h2{color:#fff;font-size:21px;margin:0}
   tobi-dialog p{margin:6px 0 0;color:rgb(255 255 255/.8)}
   tobi-dialog .btn{--glass-tint:rgb(255 255 255/.14)}
   tobi-dialog .btn.tinted{--glass-tint:rgb(10 132 255/.8)}
-  [id]{scroll-margin-top:84px}
-  #like{transition:color .2s}#like[aria-pressed=true]{color:#ff5c8a}
-  .note{transition:border-color .2s,box-shadow .2s}.note:hover{border-color:var(--brand)}
+  [id]{scroll-margin-top:88px}
+  #like{transition:color var(--dur-2)}#like[aria-pressed=true]{color:#ff5c8a}
+  @media (forced-colors:active){.mark i,.tile .pv{forced-color-adjust:auto}.plain.solid{border-color:ButtonText}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="col">
-    <a class="mark" href="./" aria-label="tobiGlass home"><span>tobi</span><b>Glass</b></a>
+    <a class="mark" href="./" aria-label="tobiGlass home"><i aria-hidden="true"></i><span>tobi</span><b>Glass</b></a>
     <nav aria-label="Site">
       <a href="#try">Try</a>
-      <a href="templates/">Templates</a>
       <a href="components/">Components</a>
+      <a href="templates/">Templates</a>
       <a href="icons/">Icons</a>
       <a href="themes/">Themes</a>
       <a href="https://github.com/tobilife/tobiglass">GitHub</a>
@@ -122,13 +189,14 @@
 
 <main>
   <div class="col hero" data-reveal-stagger="90">
-    <h1>Liquid glass, bent by the browser.</h1>
-    <p class="lead">Real refraction of whatever is behind an element: live, with no snapshot of the page and no WebGL. One attribute on any element, in any framework, with zero runtime dependencies.</p>
+    <a class="chip" href="components/"><b data-component-count>23</b> React components, zero dependencies <span class="arrow" aria-hidden="true">→</span></a>
+    <h1>Liquid glass, <span class="dim">bent by the browser.</span></h1>
+    <p class="lead">Real refraction of whatever is behind an element: live, with no snapshot of the page and no WebGL. One attribute on any element, in any framework.</p>
     <div class="cta">
-      <a class="plain solid" href="#try">Try it</a>
-      <a class="plain" href="templates/">Browse templates</a>
-      <a class="plain" href="https://github.com/tobilife/tobiglass">GitHub</a>
+      <a class="plain solid" href="#try">Try it live</a>
+      <a class="plain" href="components/">Browse components</a>
     </div>
+    <div class="install"><span aria-hidden="true">$</span><code id="install-cmd">npm install tobiglass</code><button class="copy-btn" type="button" data-copy="#install-cmd"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div>
   </div>
 
   <section class="col" id="try" style="padding-top:8px">
@@ -137,7 +205,7 @@
       <div class="lens" id="lens" data-glass title="Drag me"></div>
       <div class="card" data-glass>
         <h2>Everything behind this card is the real page.</h2>
-        <p>The grid, the outlined word, the sphere: nothing is re-drawn in script. Drag the lens.</p>
+        <p>The dots, the outlined word, the sphere: nothing is re-drawn in script. Drag the lens.</p>
         <p class="status" id="status"></p>
       </div>
       <!-- Siblings of the card, not children: glass inside glass only sees its parent's contents. -->
@@ -194,37 +262,53 @@
   </section>
 
   <section class="col" id="start" data-reveal>
-    <h2>One attribute</h2>
-    <p class="sub">The element stays what it is. A native button keeps its keyboard, focus, form and screen reader behaviour; the glass follows its size and <code>border-radius</code>.</p>
-<pre><code>&lt;script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"&gt;&lt;/script&gt;
+    <h2>One attribute. <span class="dim">The element stays what it is: keyboard, focus, form and screen reader included.</span></h2>
+    <div class="codecard">
+      <div class="bar-top"><span class="micro">index.html</span><button class="copy-btn" type="button" data-copy="#snippet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div>
+<pre><code id="snippet">&lt;script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"&gt;&lt;/script&gt;
 
 &lt;button data-glass data-glass-press style="border-radius: 999px"&gt;Get started&lt;/button&gt;
 &lt;tobi-switch name="wifi" checked&gt;&lt;/tobi-switch&gt;</code></pre>
+    </div>
+    <p class="sub" style="margin:16px 0 0">The glass follows the element's size and <code>border-radius</code>. React, Vue, Svelte or plain HTML: it is an attribute.</p>
+  </section>
+
+  <section class="col" id="components" data-reveal>
+    <h2><span data-component-count>23</span> components. <span class="dim">Behaviour from UI SDK, the look from the glass.</span></h2>
+    <div class="tiles" data-reveal-stagger="60">
+      <a class="tile" href="components/button/"><div class="pv" aria-hidden="true"><div class="row-pv"><div class="pill" style="width:84px"></div><div class="pill accent" style="width:110px"></div></div></div><div class="meta"><strong>Button</strong><span>Actions</span></div></a>
+      <a class="tile" href="components/switch/"><div class="pv" aria-hidden="true"><div class="sw"></div></div><div class="meta"><strong>Switch</strong><span>Selection</span></div></a>
+      <a class="tile" href="components/slider/"><div class="pv" aria-hidden="true"><div class="track"></div></div><div class="meta"><strong>Slider</strong><span>Inputs</span></div></a>
+      <a class="tile" href="components/segmented-control/"><div class="pv" aria-hidden="true"><div class="seg"><span>Day</span><span>Week</span><span>Month</span></div></div><div class="meta"><strong>Segmented control</strong><span>Selection</span></div></a>
+      <a class="tile" href="components/dialog/"><div class="pv" aria-hidden="true"><div class="card-pv"><i></i><i></i><i style="width:80%"></i></div></div><div class="meta"><strong>Dialog</strong><span>Overlays</span></div></a>
+      <a class="tile" href="components/toast/"><div class="pv" aria-hidden="true"><div class="toast-pv"></div><div class="toast-pv"></div><div class="toast-pv"></div></div><div class="meta"><strong>Toast</strong><span>Feedback</span></div></a>
+      <a class="tile" href="components/progress/"><div class="pv" aria-hidden="true"><div class="bar"></div></div><div class="meta"><strong>Progress</strong><span>Feedback</span></div></a>
+      <a class="tile" href="components/kbd/"><div class="pv" aria-hidden="true"><div class="keys"><span>⌘</span><span>K</span></div></div><div class="meta"><strong>Kbd</strong><span>Display</span></div></a>
+    </div>
+    <div class="more"><a class="plain" href="components/">All components <span aria-hidden="true">→</span></a></div>
   </section>
 
   <section class="col" data-reveal>
-    <h2>Motion, by attribute</h2>
-    <p class="sub">Entrances, a tilt that follows the pointer and numbers that count up use the same springs as the controls. With reduced motion nothing is hidden and nothing moves.</p>
-    <div class="cols" data-reveal-stagger="90">
-      <div class="note" data-tilt="7"><b><span data-count id="template-count">104</span> templates</b><p><code>data-count</code> counts to the number already in the text.</p></div>
-      <div class="note" data-tilt="7"><b><span data-count>0</span> dependencies</b><p><code>data-tilt</code> tips this card toward your pointer.</p></div>
-      <div class="note" data-tilt="7"><b>Under <span data-count>18</span> kB gzipped</b><p><code>data-reveal</code> brought these three in, one after another.</p></div>
+    <h2>Motion, by attribute. <span class="dim">Entrances, tilt and count-up use the same springs as the controls.</span></h2>
+    <div class="stats" data-reveal-stagger="90">
+      <div class="stat" data-tilt="6"><div class="num"><span data-count id="template-count">104</span><small>templates</small></div><p><code>data-count</code> counts to the number already in the text.</p></div>
+      <div class="stat" data-tilt="6"><div class="num"><span data-count>0</span><small>dependencies</small></div><p><code>data-tilt</code> tips this card toward your pointer.</p></div>
+      <div class="stat" data-tilt="6"><div class="num">&lt;<span data-count>20</span><small>kB gzipped</small></div><p><code>data-reveal</code> brought these in, one after another.</p></div>
+    </div>
+    <p class="sub" style="margin:16px 0 0">With reduced motion nothing is hidden and nothing moves.</p>
+  </section>
+
+  <section class="col" data-reveal>
+    <h2>How it works. <span class="dim">A page cannot read its own pixels, so tobiGlass asks the compositor.</span></h2>
+    <div class="steps" data-reveal-stagger="90">
+      <div class="step"><b>Snell's law, once</b><p>The bevel's cross-section becomes a displacement map when the element is measured. Not per frame.</p></div>
+      <div class="step"><b>The compositor bends</b><p>The map is applied as an SVG filter in <code>backdrop-filter</code>, so video, canvas, transforms and animation all bend.</p></div>
+      <div class="step"><b>Honest fallback</b><p>Where an engine cannot do that, you get a frosted surface with the same rim light, not a broken one.</p></div>
     </div>
   </section>
 
   <section class="col" data-reveal>
-    <h2>How it works</h2>
-    <p class="sub">A page cannot read its own pixels, so most kits re-draw the DOM into a canvas and bend that picture. tobiGlass asks the compositor instead.</p>
-    <div class="cols" data-reveal-stagger="90">
-      <div class="note"><b>Snell's law, once</b><p>The bevel's cross-section becomes a displacement map when the element is measured. Not per frame.</p></div>
-      <div class="note"><b>The compositor bends</b><p>The map is applied as an SVG filter in <code>backdrop-filter</code>, so video, canvas, transforms and animation all bend.</p></div>
-      <div class="note"><b>Honest fallback</b><p>Where an engine cannot do that, you get a frosted surface with the same rim light, not a broken one.</p></div>
-    </div>
-  </section>
-
-  <section class="col" data-reveal>
-    <h2>Browser support</h2>
-    <p class="sub">The bend needs an engine that draws SVG filters on a backdrop. Today that is Chromium.</p>
+    <h2>Browser support. <span class="dim">The bend needs an engine that draws SVG filters on a backdrop. Today that is Chromium.</span></h2>
     <div class="scroll" tabindex="0" role="region" aria-label="Browser support table">
       <table>
         <thead><tr><th scope="col">Engine</th><th scope="col">What you get</th></tr></thead>
@@ -238,7 +322,9 @@
   </section>
 </main>
 
-<footer><div class="col"><span>MIT licensed.</span><span><a href="templates/">Templates</a> · <a href="components/">Components</a> · <a href="icons/">Icons</a> · <a href="themes/">Themes</a> · <a href="llms.txt">llms.txt</a> · <a href="https://github.com/tobilife/tobiglass">GitHub</a></span></div></footer>
+<footer><div class="col"><span>MIT licensed.</span><span><a href="components/">Components</a> · <a href="templates/">Templates</a> · <a href="icons/">Icons</a> · <a href="themes/">Themes</a> · <a href="llms.txt">llms.txt</a> · <a href="https://github.com/tobilife/tobiglass">GitHub</a></span></div></footer>
+
+<p id="copy-status" class="micro" role="status" aria-live="polite" style="position:fixed;left:-9999px"></p>
 
 <tobi-dialog id="dialog" label="About this dialog">
   <h2>A native dialog, in glass</h2>
@@ -319,6 +405,24 @@
   })
   lens.addEventListener('pointerup', () => (grab = null))
   lens.addEventListener('pointercancel', () => (grab = null))
+  // 복사 버튼: data-copy가 가리키는 글을 클립보드에 넣고, 결과를 버튼과 읽기 도구에 알린다
+  const copyStatus = document.getElementById('copy-status')
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    const label = button.querySelector('span')
+    let timer = 0
+    const say = (state, text) => {
+      button.dataset.state = state
+      label.textContent = text
+      copyStatus.textContent = state === 'done' ? 'Copied to the clipboard' : 'Could not copy: select the text and copy it'
+      clearTimeout(timer)
+      timer = setTimeout(() => { delete button.dataset.state; label.textContent = 'Copy' }, 1600)
+    }
+    button.addEventListener('click', () => {
+      const text = document.querySelector(button.dataset.copy).textContent
+      label.textContent = 'Copying'
+      navigator.clipboard?.writeText(text).then(() => say('done', 'Copied'), () => say('failed', 'Select it')) ?? say('failed', 'Select it')
+    })
+  }
 </script>
 </body>
 </html>
