@@ -24,7 +24,7 @@ describe('Gauge', () => {
     const arc = attrsOf(html, 'data-tobi="gauge-arc"')
     // 둘은 같은 호이고, 값의 호만 길이(pathLength 100)를 잰다
     expect(arc.d).toBe(track.d)
-    expect(arc.pathLength).toBe('100')
+    expect(arc.pathlength).toBe('100')
     expect(arc.style).toContain('stroke-dasharray:72 100')
     expect(attrsOf(gauge({ value: 30, min: 20, max: 40, 'aria-label': 'x' }), 'data-tobi="gauge-arc"').style).toContain('stroke-dasharray:50 100')
   })

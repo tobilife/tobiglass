@@ -34,7 +34,7 @@ describe('ProgressRing', () => {
     expect(count(html, '<path')).toBe(2)
     const arc = attrsOf(html, 'data-tobi="progress-ring-arc"')
     expect(arc.d).toBe(attrsOf(html, 'data-tobi="progress-ring-track"').d)
-    expect(arc.pathLength).toBe('100')
+    expect(arc.pathlength).toBe('100')
     expect(arc.style).toContain('stroke-dasharray:64 100')
     expect(attrsOf(ring({ value: 3, max: 4, 'aria-label': 'x' }), 'data-tobi="progress-ring-arc"').style).toContain('stroke-dasharray:75 100')
     expect(attrsOf(ring({ value: 0, 'aria-label': 'x' }), 'data-tobi="progress-ring-arc"').style).toContain('opacity:0')
