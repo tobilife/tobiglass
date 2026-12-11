@@ -185,36 +185,55 @@ let observer: MutationObserver | null = null
 export function observeMotion(): () => void {
   if (typeof document === 'undefined' || typeof MutationObserver !== 'function') return () => {}
   if (observer) return stopMotion
-  const still = prefersReducedMotion() || typeof IntersectionObserver !== 'function'
-  if (!still) {
-    styles()
-    document.documentElement.setAttribute('data-tobi-motion', '')
-    revealer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue
-          revealer?.unobserve(entry.target)
-          reveal(entry.target as HTMLElement)
-        }
-      },
-      { rootMargin: '0px 0px -6% 0px' },
-    )
-    counter = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue
-        counter?.unobserve(entry.target)
-        count(entry.target as HTMLElement)
-      }
-    })
-  }
+  start()
   observer = new MutationObserver((records) => {
     for (const record of records) record.addedNodes.forEach(scan)
   })
   observer.observe(document, { subtree: true, childList: true })
-  const start = () => scan(document.documentElement)
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true })
-  else start()
+  const all = () => scan(document.documentElement)
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', all, { once: true })
+  else all()
   return stopMotion
+}
+
+/**
+ * 요소 하나에만 움직임 속성을 켠다 (React 훅이 쓴다). 문서 전체를 지켜보지 않는다.
+ * 돌려받은 함수를 부르면 그 요소의 관찰과 기울기를 뗀다.
+ */
+export function watchMotion(element: HTMLElement): () => void {
+  if (typeof document === 'undefined') return () => {}
+  start()
+  scan(element)
+  return () => {
+    revealer?.unobserve(element)
+    counter?.unobserve(element)
+    tilts.get(element)?.()
+    tilts.delete(element)
+  }
+}
+
+/** 관찰자를 한 번만 만든다. 움직임을 줄이라는 설정이면 만들지 않는다: 그러면 아무것도 숨기지 않는다. */
+function start(): void {
+  if (revealer || prefersReducedMotion() || typeof IntersectionObserver !== 'function') return
+  styles()
+  document.documentElement.setAttribute('data-tobi-motion', '')
+  revealer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue
+        revealer?.unobserve(entry.target)
+        reveal(entry.target as HTMLElement)
+      }
+    },
+    { rootMargin: '0px 0px -6% 0px' },
+  )
+  counter = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      counter?.unobserve(entry.target)
+      count(entry.target as HTMLElement)
+    }
+  })
 }
 
 function stopMotion(): void {
