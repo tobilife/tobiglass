@@ -24,10 +24,20 @@ const NEUTRAL = LITTLE ? 0xff808080 : 0x808080ff
 const CLEAR_WHITE = LITTLE ? 0x00ffffff : 0xffffff00
 
 /**
+ * 칸 중심의 좌표 (CSS px, 도형 가운데가 0). 정수 연산 뒤 한 번만 나누므로 거울 칸은 부호만 정확히 반대다
+ * (2x + 1 − n이 정수로 부호만 바뀌고, 곱셈·나눗셈 반올림은 부호에 대칭이다).
+ */
+const center = (i: number, n: number, size: number) => ((2 * i + 1 - n) * size) / (2 * n)
+
+/** 네 모서리 반지름이 같으면 도형은 가로·세로로 대칭이다: 왼쪽 위 사분면만 계산하고 거울로 옮긴다. */
+const symmetric = (radii: Radii) => radii[0] === radii[1] && radii[0] === radii[2] && radii[0] === radii[3]
+
+/**
  * 가장자리에서 `inset`(CSS px)보다 얕은 칸만 돈다. 그보다 깊은 칸(도형을 `inset`만큼 안으로 줄인 둥근 사각형 안)은
  * 호출하지 않는다: 두 맵 모두 그곳은 채운 값 그대로다. 경계에서 반올림이 갈리지 않도록 한 칸씩 여유를 둔다.
+ * `quadrant`면 왼쪽 위 사분면(가운데 줄 포함)만 돈다.
  */
-function eachRimCell(w: number, h: number, width: number, height: number, radii: Radii, inset: number, visit: (x: number, y: number, px: number, py: number) => void): void {
+function eachRimCell(w: number, h: number, width: number, height: number, radii: Radii, inset: number, quadrant: boolean, visit: (x: number, y: number, px: number, py: number) => void): void {
   const hx = width / 2
   const hy = height / 2
   // 줄인 도형의 반폭과 모서리 반지름 (반지름이 inset보다 작으면 모서리가 뾰족해진다)
@@ -35,8 +45,10 @@ function eachRimCell(w: number, h: number, width: number, height: number, radii:
   const ay = hy - inset
   const r = radii.map((v) => Math.max(v - inset, 0))
   const cw = width / w
-  for (let y = 0; y < h; y++) {
-    const py = ((y + 0.5) / h) * height - hy
+  const xEnd = quadrant ? (w + 1) >> 1 : w
+  const yEnd = quadrant ? (h + 1) >> 1 : h
+  for (let y = 0; y < yEnd; y++) {
+    const py = center(y, h, height)
     // 이 줄에서 줄인 도형이 차지하는 [왼쪽, 오른쪽] (CSS px, 가운데가 0). 없으면 건너뛸 칸도 없다
     let lo = 0
     let hi = -1
@@ -49,9 +61,9 @@ function eachRimCell(w: number, h: number, width: number, height: number, radii:
       lo = Math.ceil((hx - half(py < 0 ? r[0]! : r[3]!)) / cw - 0.5) + 1
       hi = Math.floor((hx + half(py < 0 ? r[1]! : r[2]!)) / cw - 0.5) - 1
     }
-    for (let x = 0; x < w; x++) {
+    for (let x = 0; x < xEnd; x++) {
       if (x === lo && hi >= lo) x = hi + 1
-      if (x < w) visit(x, y, ((x + 0.5) / w) * width - hx, py)
+      if (x < xEnd) visit(x, y, center(x, w, width), py)
     }
   }
 }
@@ -75,13 +87,35 @@ export function buildDisplacementMap(shape: Shape, optics: Optics, resolution = 
   new Uint32Array(data.buffer).fill(NEUTRAL)
   if (active) {
     const edge: EdgeSample = { inside: 0, nx: 0, ny: 0 }
-    eachRimCell(w, h, shape.width, shape.height, radii, bevel, (x, y, px, py) => {
+    const quadrant = symmetric(radii)
+    eachRimCell(w, h, shape.width, shape.height, radii, bevel, quadrant, (x, y, px, py) => {
       sampleEdge(px, py, hx, hy, radii, edge)
       if (edge.inside > 0 && edge.inside < bevel) {
-        const k = sampleCurve(curve, edge.inside / bevel) / curve.max
+        const k = 127 * (sampleCurve(curve, edge.inside / bevel) / curve.max)
+        const dx = k * edge.nx
+        const dy = k * edge.ny
         const i = (y * w + x) * 4
-        data[i] = Math.round(128 + 127 * k * edge.nx)
-        data[i + 1] = Math.round(128 + 127 * k * edge.ny)
+        data[i] = Math.round(128 + dx)
+        data[i + 1] = Math.round(128 + dy)
+        if (!quadrant) return
+        // 거울 칸: 거리는 같고 법선의 부호만 반대다 (가운데 줄은 자기 자신이라 건너뛴다)
+        const mx = w - 1 - x
+        const my = h - 1 - y
+        if (mx !== x) {
+          const j = (y * w + mx) * 4
+          data[j] = Math.round(128 - dx)
+          data[j + 1] = Math.round(128 + dy)
+        }
+        if (my !== y) {
+          const j = (my * w + x) * 4
+          data[j] = Math.round(128 + dx)
+          data[j + 1] = Math.round(128 - dy)
+          if (mx !== x) {
+            const m = (my * w + mx) * 4
+            data[m] = Math.round(128 - dx)
+            data[m + 1] = Math.round(128 - dy)
+          }
+        }
       }
     })
   }
@@ -118,19 +152,34 @@ export function buildSpecularMap(shape: Shape, specular: Specular, resolution = 
   // 안쪽은 투명한 흰색이다: 한 번에 채우고 빛이 닿는 가장자리 띠만 계산한다
   new Uint32Array(data.buffer).fill(CLEAR_WHITE)
   const edge: EdgeSample = { inside: 0, nx: 0, ny: 0 }
-  eachRimCell(w, h, shape.width, shape.height, radii, line * 5, (x, y, px, py) => {
+  const quadrant = symmetric(radii)
+  // 법선 (nx, ny)에서 빛을 받은 알파. 모양(거리)이 같은 거울 칸은 법선 부호만 바꿔 다시 부른다
+  let band = 0
+  const at = (i: number, nx: number, ny: number) => {
+    // 바깥을 향한 법선과 빛 방향의 내적
+    const facing = -(nx * lx + ny * ly)
+    const lit = facing > 0 ? facing * facing : 0.45 * facing * facing
+    data[i * 4 + 3] = Math.round(clamp(specular.intensity * (0.12 + 0.88 * lit) * band, 0, 1) * 255)
+  }
+  eachRimCell(w, h, shape.width, shape.height, radii, line * 5, quadrant, (x, y, px, py) => {
     sampleEdge(px, py, hx, hy, radii, edge)
     // 선 폭의 다섯 배보다 안쪽은 광택도 0: 채운 값(투명) 그대로
     if (edge.inside <= -aa || edge.inside >= line * 5) return
-    // 바깥을 향한 법선과 빛 방향의 내적
-    const facing = -(edge.nx * lx + edge.ny * ly)
-    const lit = facing > 0 ? facing * facing : 0.45 * facing * facing
     const enter = smoothstep(-aa, aa, edge.inside)
     const rim = enter * (1 - smoothstep(line - aa, line + aa, edge.inside))
     // 선 안쪽으로 번지는 부드러운 광택
     const sheen = 0.22 * (1 - smoothstep(line, line * 5, edge.inside)) * enter
-    const alpha = specular.intensity * (0.12 + 0.88 * lit) * Math.max(rim, sheen)
-    data[(y * w + x) * 4 + 3] = Math.round(clamp(alpha, 0, 1) * 255)
+    band = Math.max(rim, sheen)
+    const { nx, ny } = edge
+    at(y * w + x, nx, ny)
+    if (!quadrant) return
+    const mx = w - 1 - x
+    const my = h - 1 - y
+    if (mx !== x) at(y * w + mx, -nx, ny)
+    if (my !== y) {
+      at(my * w + x, nx, -ny)
+      if (mx !== x) at(my * w + mx, -nx, -ny)
+    }
   })
   return { data, width: w, height: h }
 }

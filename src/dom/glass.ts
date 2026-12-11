@@ -156,6 +156,8 @@ class Glass implements GlassHandle {
   private waiting = 0
   private settle: (() => void) | null = null
   private readyPromise: Promise<void> = Promise.resolve()
+  /** 함께 그리기를 기다리는 중이면 그 일괄 그리기가 끝나는 약속. */
+  after: Promise<void> | null = null
   private saved: { backdrop: string; webkit: string; hadAttr: boolean }
 
   constructor(element: HTMLElement, options: Partial<GlassOptions>) {
@@ -173,11 +175,19 @@ class Glass implements GlassHandle {
     watchFrames()
     // 여러 개를 한꺼번에 붙이는 중이면 모아서 그린다 (읽기 전부, 그다음 쓰기 전부)
     if (gathering) gathering.add(this)
-    else this.render()
+    else if (following) {
+      // 같은 작업 안에서 두 번째 이후로 붙인 유리: 마이크로태스크에서 함께 그린다.
+      // 하나씩 그리면 유리마다 앞 유리의 스타일 쓰기 때문에 레이아웃을 다시 계산한다
+      following.list.add(this)
+      this.after = following.done
+    } else {
+      this.render()
+      follow()
+    }
   }
 
   get ready(): Promise<void> {
-    return this.readyPromise
+    return this.after ? this.after.then(() => this.readyPromise) : this.readyPromise
   }
 
   /** 인코딩 중인 맵을 기다린다. 오면 다시 그린다 (그사이 모양이 바뀌었으면 새 맵을 쓴다). */
@@ -531,6 +541,29 @@ function flushQueued(): void {
 }
 
 let gathering: Set<Glass> | null = null
+
+/**
+ * 따로따로 부른 attachGlass(React 효과, 반복문)도 모아 그린다: 첫 유리는 바로 그려 핸들이 곧바로 쓸 수
+ * 있고, 같은 작업에서 뒤따르는 유리는 다음 마이크로태스크(그리기 전)에 한 번 읽고 한 번 쓴다.
+ */
+let following: { list: Set<Glass>; done: Promise<void> } | null = null
+function follow(): void {
+  const list = new Set<Glass>()
+  following = {
+    list,
+    done: new Promise((resolve) =>
+      queueMicrotask(() => {
+        following = null
+        for (const glass of list) glass.after = null
+        try {
+          if (list.size) flush(list)
+        } finally {
+          resolve()
+        }
+      }),
+    ),
+  }
+}
 
 /**
  * 안에서 붙이는 유리를 모아 한 번에 그린다 (자동 부착, 요소 여러 개). 안에서 붙인 핸들은

@@ -239,6 +239,8 @@ describe('maps skip the interior without changing a pixel', () => {
     ['uneven corners', { width: 300, height: 180, radii: [4, 60, 0, 90] }, 1],
     ['smaller than its bevel', { width: 20, height: 14, radii: uniformRadii(7) }, 3],
     ['a fractional size', { width: 201.4, height: 133.7, radii: uniformRadii(18.5) }, 0.75],
+    // 칸 수가 홀수: 가운데 줄은 자기 자신의 거울이다
+    ['an odd number of cells', { width: 97, height: 63, radii: uniformRadii(20) }, 1],
   ]
   for (const [name, shape, resolution] of shapes) {
     it(`matches the every-pixel reference: ${name}`, () => {

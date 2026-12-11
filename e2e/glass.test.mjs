@@ -93,6 +93,42 @@ describe('refraction', () => {
     assert.equal(diffRatio(before, await shot({ x: 20, y: 20, width: 280, height: 160 })), 0)
   })
 
+  it('glass attached one by one in a loop is drawn together: all reads before any write', async () => {
+    const state = await page.evaluate(async () => {
+      const host = document.getElementById('host')
+      const els = []
+      for (let i = 0; i < 30; i++) {
+        const el = document.createElement('div')
+        el.style.cssText = `position:absolute;left:${i * 3}px;top:200px;width:${70 + i}px;height:40px;border-radius:12px`
+        host.appendChild(el)
+        els.push(el)
+      }
+      // 뒤따르는 유리를 읽을 때 이미 다른 유리에 쓴 것이 있으면 레이아웃을 다시 계산한다: 그런 읽기를 센다
+      let readsAfterWrite = 0
+      const rest = new Set(els.slice(1))
+      const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+        configurable: true,
+        get() {
+          if (rest.has(this) && [...rest].some((el) => el.hasAttribute('data-tobiglass'))) readsAfterWrite++
+          return desc.get.call(this)
+        },
+      })
+      const handles = els.map((el) => TobiGlass.attachGlass(el))
+      const first = els[0].getAttribute('data-tobiglass')
+      const drawnInTask = els.filter((el) => el.hasAttribute('data-tobiglass')).length
+      await Promise.all(handles.map((h) => h.ready))
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', desc)
+      const drawn = els.filter((el) => el.style.backdropFilter.includes('url(')).length
+      handles.forEach((h) => h.destroy())
+      return { first, drawnInTask, drawn, readsAfterWrite }
+    })
+    assert.equal(state.first, 'refract')
+    assert.equal(state.drawnInTask, 1)
+    assert.equal(state.drawn, 30)
+    assert.equal(state.readsAfterWrite, 0)
+  })
+
   it('follows a resize with a filter of the new size', async () => {
     const sizes = await page.evaluate(async () => {
       const g = document.getElementById('g')
