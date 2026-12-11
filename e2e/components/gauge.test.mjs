@@ -88,7 +88,10 @@ describe(`Gauge (${ENGINE})`, () => {
     assert.equal(await m.page.getAttribute('#cpu', 'aria-valuenow'), '70')
     assert.equal(await m.page.getAttribute('#cpu', 'aria-valuetext'), '70%')
     assert.equal(await dashSettles(m.page, 'cpu', 70), 70)
-    assert.equal(await stroke(m.page, 'cpu'), await colour(m.page, 'var(--tobi-warning)'))
+    // 색도 .3초 동안 바뀐다: 다 바뀔 때까지 기다린 뒤에 본다
+    const warning = await colour(m.page, 'var(--tobi-warning)')
+    await m.page.waitForFunction(([s, w]) => getComputedStyle(document.querySelector(s)).stroke === w, [arc('cpu'), warning], { timeout: 3000 }).catch(() => {})
+    assert.equal(await stroke(m.page, 'cpu'), warning)
     await m.close()
   })
 
