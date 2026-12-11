@@ -35,6 +35,14 @@ const VARIANTS = {
   'no-scene-motion': '.scene,.scene *{animation:none!important}',
   // 색 분산(채널마다 굴절 세 번)을 끈다: 유리를 붙이기 전에 읽히도록 !important
   'no-dispersion': '[data-glass],[data-tobiglass]{--glass-dispersion:0!important}',
+  // 굴절 앞의 얇은 흐림(기본 0.5px)을 끈다
+  'no-frost': '[data-glass],[data-tobiglass]{--glass-blur:0!important}',
+  // 큰 카드 하나만 필터를 뗀다
+  'no-card': '.card[data-tobiglass]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+  // 패널(중간 크기)만 뗀다
+  'no-panels': '.panel[data-tobiglass]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+  // 버튼·렌즈(작은 것)만 뗀다
+  'no-small': '.btn[data-tobiglass],.lens[data-tobiglass]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
 }
 
 // 재는 페이지: [이름, 경로, 쓸 변형들]
@@ -43,7 +51,28 @@ const PAGES = [
   ['components', 'components/', ['base']],
   ['component', 'components/switch/', ['base']],
   ['gallery', 'templates/', ['base']],
+  // 유리가 가장 많은 템플릿 둘
+  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass']],
+  ['tpl-hero-search', 'templates/169-hero-search.html', ['base']],
 ]
+
+// 합성·그리기 비용: 추적에서 스레드마다 최상위 작업 시간을 더한다 (ms). 렌더러 메인, 렌더러 합성기, viz(GPU 프로세스의 합성기), GPU 메인, 래스터
+const THREADS = { CrRendererMain: 'main', Compositor: 'compositor', VizCompositorThread: 'viz', CrGpuMain: 'gpu', CompositorTileWorker: 'raster' }
+const TOP = new Set(['ThreadControllerImpl::RunTask', 'ThreadPool_RunTask'])
+function threadTime(buffer) {
+  const events = JSON.parse(buffer.toString()).traceEvents ?? []
+  const names = new Map()
+  for (const e of events) if (e.ph === 'M' && e.name === 'thread_name') names.set(e.pid + ':' + e.tid, e.args?.name ?? '')
+  const out = { main: 0, compositor: 0, viz: 0, gpu: 0, raster: 0 }
+  for (const e of events) {
+    if (e.ph !== 'X' || !TOP.has(e.name) || !e.dur) continue
+    const name = names.get(e.pid + ':' + e.tid) ?? ''
+    const key = Object.keys(THREADS).find((t) => name.startsWith(t))
+    if (key) out[THREADS[key]] += e.dur / 1000
+  }
+  return out
+}
+const perSecond = (t, ms) => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, round((v * 1000) / Math.max(1, ms))]))
 
 function serve(root) {
   const server = createServer((req, res) => {
@@ -91,7 +120,7 @@ function frameStats(frames, from, to) {
   return { fps: span ? round((gaps.length * 1000) / span) : 0, p50: round(median(gaps)), p95: round(quantile(gaps, 0.95)), max: round(Math.max(0, ...gaps)), dropped, frames: gaps.length }
 }
 
-async function measure(browser, origin, device, path, css) {
+async function measure(origin, device, path, css) {
   const context = await browser.newContext({ ...DEVICES[device], colorScheme: 'dark' })
   const page = await context.newPage()
   if (css)
@@ -139,7 +168,20 @@ async function measure(browser, origin, device, path, css) {
   })
   const enter = frameStats(load.frames, load.fcp || 0, Infinity)
 
+  // ── 머무름: 화면 가운데(홈은 유리 무대)를 띄워 두고 2초 동안 합성 비용 ──
+  await page.evaluate(() => (document.querySelector('#try') ?? document.body).scrollIntoView({ block: 'start', behavior: 'instant' }))
+  await page.waitForTimeout(500)
+  await browser.startTracing(page, { categories: ['toplevel', '__metadata'] })
+  const idleFrom = await page.evaluate(() => performance.now())
+  await page.waitForTimeout(2000)
+  const idleTo = await page.evaluate(() => performance.now())
+  const idleFrames = await page.evaluate(() => window.__perf.frames.slice())
+  const idle = { ...frameStats(idleFrames, idleFrom, idleTo), busy: perSecond(threadTime(await browser.stopTracing()), idleTo - idleFrom) }
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
+  await page.waitForTimeout(300)
+
   // ── 스크롤: 실제 입력처럼(합성기 스크롤) 맨 아래까지, 초당 1500px ──
+  await browser.startTracing(page, { categories: ['toplevel', '__metadata'] })
   const scroll = await page.evaluate(async () => {
     const p = window.__perf
     const from = performance.now()
@@ -162,6 +204,7 @@ async function measure(browser, origin, device, path, css) {
     const tasks = p.tasks.slice(tasksBefore)
     return { from, to, frames: p.frames.filter((t) => t >= from - 1 && t <= to + 1), tbt: tasks.reduce((s, [, d]) => s + Math.max(0, d - 50), 0), longest: Math.max(0, ...tasks.map(([, d]) => d)) }
   })
+  const scrollBusy = perSecond(threadTime(await browser.stopTracing()), scroll.to - scroll.from)
   const after = await metrics()
   const moving = frameStats(scroll.frames, scroll.from, scroll.to)
   await context.close()
@@ -176,7 +219,8 @@ async function measure(browser, origin, device, path, css) {
     refracting: load.refracting,
     visibleArea: Math.round(load.visibleArea * 100) / 100,
     enter,
-    scroll: { ...moving, ms: round(scroll.to - scroll.from), tbt: round(scroll.tbt), longestTask: round(scroll.longest) },
+    idle,
+    scroll: { ...moving, busy: scrollBusy, ms: round(scroll.to - scroll.from), tbt: round(scroll.tbt), longestTask: round(scroll.longest) },
     // 메인 스레드 시간 (초 단위 누계의 차: 스크롤 동안)
     scrollMain: {
       script: round((after.ScriptDuration - before.ScriptDuration) * 1000),
@@ -208,7 +252,7 @@ try {
         for (let i = 0; i < RUNS; i++)
           for (let s = 0; s < sites.length; s++) {
             if (!existsSync(join(sites[s].root, path.endsWith('/') ? path + 'index.html' : path))) continue
-            runs[s].push(await measure(browser, origins[s], device, path, VARIANTS[variant]))
+            runs[s].push(await measure(origins[s], device, path, VARIANTS[variant]))
           }
         sites.forEach((site, s) => {
           if (!runs[s].length) return
@@ -217,7 +261,8 @@ try {
           console.log(
             `${site.name.padEnd(6)} ${device.padEnd(7)} ${page.padEnd(10)} ${variant.padEnd(15)} ` +
               `fcp ${result.fcp} lcp ${result.lcp} tbt ${result.tbt} | enter fps ${result.enter.fps} p95 ${result.enter.p95} | ` +
-              `scroll fps ${result.scroll.fps} p95 ${result.scroll.p95} max ${result.scroll.max} dropped ${result.scroll.dropped} | glass ${result.refracting}/${result.glass}`,
+              `scroll fps ${result.scroll.fps} p95 ${result.scroll.p95} max ${result.scroll.max} dropped ${result.scroll.dropped} busy/s ${JSON.stringify(result.scroll.busy)} | ` +
+              `idle fps ${result.idle.fps} busy/s ${JSON.stringify(result.idle.busy)} | glass ${result.refracting}/${result.glass}`,
           )
         })
       }
@@ -234,12 +279,12 @@ console.log('PERF_JSON ' + JSON.stringify(results))
 if (process.env.GITHUB_STEP_SUMMARY) {
   const rows = results.map(
     (r) =>
-      `| ${r.site} | ${r.device} | ${r.page} | ${r.variant} | ${r.fcp} / ${r.lcp} | ${r.tbt} | ${r.enter.fps} (p95 ${r.enter.p95}) | ${r.scroll.fps} (p95 ${r.scroll.p95}, max ${r.scroll.max}) | ${r.scroll.dropped} | ${r.refracting}/${r.glass} |`,
+      `| ${r.site} | ${r.device} | ${r.page} | ${r.variant} | ${r.fcp} / ${r.lcp} | ${r.tbt} | ${r.enter.fps} (p95 ${r.enter.p95}) | ${r.scroll.fps} (p95 ${r.scroll.p95}, max ${r.scroll.max}) | ${r.scroll.dropped} | ${r.scroll.busy.viz + r.scroll.busy.gpu + r.scroll.busy.raster} | ${r.idle.busy.viz + r.idle.busy.gpu + r.idle.busy.raster} | ${r.refracting}/${r.glass} |`,
   )
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
     `### Site performance (headless Chromium, software compositing, median of ${RUNS})\n\n` +
-      '| site | device | page | variant | FCP / LCP ms | TBT ms | first 3 s fps | scroll fps | dropped | refracting/glass |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n' +
+      '| site | device | page | variant | FCP / LCP ms | TBT ms | first 3 s fps | scroll fps | dropped | scroll draw ms/s | idle draw ms/s | refracting/glass |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n' +
       rows.join('\n') +
       '\n',
   )
