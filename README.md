@@ -69,7 +69,7 @@ It registers the `data-glass` attributes and the `<tobi-*>` elements, and expose
 | `tobiglass/auto` | Turns every `data-glass` element in the document into glass. |
 | `tobiglass/elements` | Registers the `<tobi-*>` elements; exports `toast`. |
 | `tobiglass/react` | `<Glass>`, `useGlass` and the motion hooks. React 18 or later. Marked `"use client"`. |
-| `tobiglass/react/<name>` | One React component per entry: `button`, `switch`, `slider`, `checkbox`, `segmented-control`, `toggle`, `badge`, `card`, `field`, `input`, `textarea`, `radio-group`, `accordion`, `dialog`, `drawer`, `toast`. React 19 and UI SDK. Marked `"use client"`. |
+| `tobiglass/react/<name>` | One React component per entry: `button`, `switch`, `slider`, `checkbox`, `segmented-control`, `toggle`, `badge`, `card`, `field`, `input`, `textarea`, `radio-group`, `accordion`, `dialog`, `drawer`, `toast`, `select`, `tag-input`, `stepper`, `kbd`, `menu`, `popover`, `progress`. React 19 and UI SDK. Marked `"use client"`. |
 | `tobiglass/elements/jsx` | Types only: declares the `<tobi-*>` tags for React's JSX. |
 
 ## Glass on any element
@@ -280,7 +280,7 @@ import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmente
 
 Props are UI SDK's (`checked`, `onCheckedChange`, `value`, `onValueChange`, `render`, …) plus `glass` (glass options, or `false`), `motion` (`false` for no springs) and, on `Button`, `press`. Each component puts its stylesheet in `<head>` once through React 19, so server-rendered markup is styled before it hydrates. Differences from the elements: the React `Switch` toggles by click and keyboard but not by dragging the thumb, `Slider` has one thumb and is horizontal, and UI SDK marks its segmented control as experimental.
 
-More components, drawn from the templates: `Toggle` and `ToggleGroup`, `Badge`, `Card`, `Field` with `Input` and `Textarea`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer` and `Toaster` with `toast()`. They share one set of colour tokens (`--tobi-accent`, `--tobi-panel`, `--tobi-ink`, … in `light-dark()`), so a page restyles them all by setting those on `:root`.
+More components, drawn from the templates: `Toggle` and `ToggleGroup`, `Badge`, `Card`, `Field` with `Input` and `Textarea`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer`, `Toaster` with `toast()`, `Select`, `TagInput`, `Stepper`, `Kbd`, `Menu`, `Popover` and `Progress`. Select lists, menus and popovers open in the top layer as glass panels, tinted together by `--popup-tint`. They share one set of colour tokens (`--tobi-accent`, `--tobi-panel`, `--tobi-ink`, … in `light-dark()`), so a page restyles them all by setting those on `:root`.
 
 ```tsx
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from 'tobiglass/react/dialog'

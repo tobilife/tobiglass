@@ -12,7 +12,7 @@ Liquid glass through the browser compositor: a displacement map from Snell's law
 | `src/react/` | `Glass`, `useGlass`, motion hooks (React 18+). React is an optional peer. |
 | `src/react/<name>.tsx` | One component per entry (`tobiglass/react/<name>`), React 19+, behaviour from UI SDK. |
 | `src/react/sdk/<name>.ts` | One adapter per component, the only files that import `@ui-sdk/*` (one shared file would make every component load every UI SDK module). |
-| `src/dom/skins/` | Framework-free visuals (lens thumbs, springs, press, colour tokens, input wells, dialog and toast surfaces) shared by custom elements and React components. |
+| `src/dom/skins/` | Framework-free visuals (lens thumbs, springs, press, colour tokens, input wells, dialog, toast and popup surfaces) shared by custom elements and React components. |
 | `src/webgl/` | Renderer, capture scheduler and DOM painter for engines without native refraction (phase 2; not written yet). |
 | `demo/index.html` | The site's home page. Plain chrome with a light/dark switch; glass only on the stages. |
 | `templates/NN-slug.html` | Copy-ready pages, one file each, first line `<!-- @meta {…} -->`. Rules are enforced by `scripts/templates.mjs`. |
