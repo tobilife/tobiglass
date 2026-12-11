@@ -26,15 +26,16 @@
 
   /* ── Header: one pill holds the links ── */
   header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid color-mix(in srgb,var(--faint) 70%,transparent)}
-  header.top .col{height:64px;display:flex;align-items:center;gap:16px}
-  .mark{font-size:17px;letter-spacing:-.02em;text-decoration:none;margin-right:auto;display:inline-flex;align-items:center;gap:9px}
+  header.top .col{height:60px;display:flex;align-items:center;gap:14px}
+  .mark{font-size:16px;letter-spacing:-.02em;text-decoration:none;margin-right:auto;display:inline-flex;align-items:center;gap:9px}
   .mark i{width:22px;height:22px;border-radius:8px;background:conic-gradient(from 210deg,#ff7a59,#ffc857,#5ad1ff,#7b6cff,#ff7a59);box-shadow:inset 0 0 0 1px rgb(255 255 255/.5),inset 0 6px 8px rgb(255 255 255/.45)}
   .mark b{font-weight:650}.mark span{font-weight:350}
   header.top nav{display:flex;gap:2px;padding:4px;border:1px solid var(--faint);background:var(--surface);border-radius:999px}
   header.top nav a{text-decoration:none;color:var(--muted);font-weight:550;font-size:13.5px;padding:6px 12px;border-radius:999px;transition:color var(--dur-1),background-color var(--dur-1)}
   header.top nav a:hover{color:var(--fg);background:var(--raise)}
-  /* 좁은 화면: 링크가 넘치지 않게 간격을 줄이고, 그래도 넘치면 내비 안에서만 가로로 민다 */
-  @media (max-width:640px){header.top .col{gap:10px}.mark span,.mark b{font-size:0}.mark i{width:26px;height:26px}header.top nav{min-width:0;overflow-x:auto;scrollbar-width:none}header.top nav::-webkit-scrollbar{display:none}header.top nav a{flex:none;padding:6px 10px}header.top nav a[href^="https"]{display:none}}
+  header.top nav a:focus-visible{outline-offset:-2px;border-radius:999px}
+  /* 좁은 화면: 링크를 둘째 줄에 고르게 펴서 모두 보이게 한다 (막대는 따라 내려오지 않는다). 그래도 넘치면 내비 안에서만 가로로 민다 */
+  @media (max-width:640px){header.top{position:static}header.top .col{height:auto;flex-wrap:wrap;gap:8px 10px;padding:10px 0}header.top nav{order:3;flex:1 0 100%;min-width:0;overflow-x:auto;scrollbar-width:none}header.top nav::-webkit-scrollbar{display:none}header.top nav a{flex:1 0 auto;text-align:center;padding:7px 6px;font-size:13px}header.top nav a[href^="https"],header.top nav a[href^="#"]{display:none}}
   .icon-btn{appearance:none;border:1px solid var(--faint);background:var(--surface);color:var(--fg);width:38px;height:38px;border-radius:999px;cursor:pointer;display:grid;place-items:center;padding:0;flex:none;transition:background-color var(--dur-1)}
   .icon-btn:hover{background:var(--raise)}
   .icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -46,7 +47,7 @@
   /* ── Hero: a dot grid fades out around the headline ── */
   .hero{position:relative;isolation:isolate;padding:88px 0 48px;text-align:center;display:grid;justify-items:center}
   .hero::before{content:"";position:absolute;inset:-40px 0 0;z-index:-1;background:radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/22px 22px;mask-image:radial-gradient(60% 70% at 50% 40%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(60% 70% at 50% 40%,#000 20%,transparent 75%)}
-  .chip{display:inline-flex;align-items:center;gap:10px;padding:5px 14px 5px 6px;border:1px solid var(--faint);background:var(--surface);border-radius:999px;font-size:13px;font-weight:550;text-decoration:none;color:var(--muted);box-shadow:var(--shadow);margin-bottom:26px;transition:color var(--dur-1),border-color var(--dur-1)}
+  .chip{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;max-width:100%;padding:5px 14px 5px 6px;border:1px solid var(--faint);background:var(--surface);border-radius:999px;font-size:13px;font-weight:550;text-decoration:none;color:var(--muted);box-shadow:var(--shadow);margin-bottom:26px;transition:color var(--dur-1),border-color var(--dur-1)}
   .chip:hover{color:var(--fg);border-color:color-mix(in srgb,var(--fg) 25%,var(--faint))}
   .chip b{font-weight:650;color:var(--fg);background:var(--raise);border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums}
   .chip .arrow{transition:translate var(--dur-2) var(--ease)}.chip:hover .arrow{translate:3px 0}
@@ -61,6 +62,8 @@
   .install{margin-top:26px;display:inline-flex;align-items:center;gap:4px;padding:5px 5px 5px 16px;border:1px solid var(--faint);background:var(--code);border-radius:999px;font:13.5px var(--mono);max-width:100%}
   .install span{color:var(--muted);user-select:none}
   .install code{min-width:0;background:none;padding:0 8px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 폰: 배지와 설치 줄이 한 줄에 들어가게 줄인다. 320px에서도 접히거나 잘리지 않는다 */
+  @media (max-width:420px){.hero{padding:44px 0 36px}.chip{font-size:12px;gap:7px;padding:4px 11px 4px 5px;margin-bottom:20px}.chip b{padding:3px 8px}.install{margin-top:22px;padding-left:13px;font-size:12.5px}.install code{font-size:12.5px;padding:0 6px 0 3px}}
 
   /* Copy buttons: the label says what happened, for eyes and screen readers. */
   .copy-btn{appearance:none;border:1px solid var(--faint);background:var(--surface);color:var(--muted);font:600 12px/1 var(--sans);height:30px;padding:0 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex:none;transition:color var(--dur-1),background-color var(--dur-1)}
@@ -102,23 +105,36 @@
   .tile strong{font-size:16px;letter-spacing:-.01em}
   .tile .meta span{font-size:13px;color:var(--muted)}
   .more{display:flex;justify-content:center;margin-top:22px}
-  /* 그림은 유리가 아니라 평평한 모양이다: 목록에서 필터를 수십 개 켜지 않는다 */
-  .pv .pill{height:34px;border-radius:999px;background:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.12));box-shadow:inset 0 0 0 1px light-dark(rgb(255 255 255/.9),rgb(255 255 255/.18)),0 6px 16px -8px rgb(0 0 0/.35)}
-  .pv .pill.accent{background:var(--brand);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 6px 16px -8px var(--brand)}
+  /* 그림은 유리가 아니라 평평한 모양이다: 목록에서 필터를 수십 개 켜지 않는다. 두 테마에서 또렷하게 불투명한 면과 가는 테두리로 그린다 */
+  .pv{--pv-face:light-dark(#fff,#262733);--pv-edge:light-dark(rgb(11 11 15/.1),rgb(255 255 255/.14));--pv-rail:light-dark(rgb(11 11 15/.14),rgb(255 255 255/.18));--pv-drop:0 8px 18px -10px light-dark(rgb(40 30 80/.45),rgb(0 0 0/.7));color:var(--fg);font:600 12.5px/1 var(--sans)}
   .pv .row-pv{display:flex;gap:8px;align-items:center}
-  .pv .sw{width:58px;height:34px;border-radius:999px;background:#30c25a;position:relative;box-shadow:inset 0 0 0 1px rgb(0 0 0/.06)}
-  .pv .sw::after{content:"";position:absolute;right:3px;top:3px;width:40px;height:28px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.25)}
-  .pv .track{width:70%;height:8px;border-radius:9px;background:light-dark(rgb(11 11 15/.12),rgb(255 255 255/.16));position:relative}
+  .pv .pill{height:36px;padding:0 16px;display:grid;place-items:center;border-radius:999px;background:var(--pv-face);box-shadow:inset 0 0 0 1px var(--pv-edge),var(--pv-drop)}
+  .pv .pill.accent{color:#fff;background:light-dark(#0a66ff,#1f6feb);box-shadow:inset 0 1px 0 rgb(255 255 255/.3),0 8px 18px -10px #0a66ff}
+  .pv .sw{width:54px;height:30px;border-radius:999px;background:var(--pv-rail);position:relative}
+  .pv .sw::after{content:"";position:absolute;left:3px;top:3px;width:32px;height:24px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.28)}
+  .pv .sw.on{background:#28a745}.pv .sw.on::after{left:auto;right:3px}
+  .pv .track{width:70%;height:8px;border-radius:9px;background:var(--pv-rail);position:relative}
   .pv .track::before{content:"";position:absolute;inset:0 38% 0 0;border-radius:inherit;background:var(--brand)}
-  .pv .track::after{content:"";position:absolute;left:62%;top:50%;width:30px;height:22px;margin:-11px 0 0 -15px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgb(0 0 0/.25)}
-  .pv .seg{display:flex;padding:4px;border-radius:999px;background:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.08));box-shadow:inset 0 0 0 1px light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14));font-size:12px;font-weight:600}
-  .pv .seg span{padding:7px 12px;border-radius:999px}.pv .seg span:nth-child(2){background:light-dark(#fff,rgb(255 255 255/.18));box-shadow:0 2px 6px rgb(0 0 0/.12)}
-  .pv .card-pv{width:64%;border-radius:14px;padding:12px;display:grid;gap:7px;background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px light-dark(#fff,rgb(255 255 255/.16)),0 10px 24px -12px rgb(0 0 0/.4)}
-  .pv .card-pv i{display:block;height:7px;border-radius:4px;background:light-dark(rgb(11 11 15/.14),rgb(255 255 255/.2))}.pv .card-pv i:first-child{width:55%;background:light-dark(rgb(11 11 15/.4),rgb(255 255 255/.55))}
-  .pv .toast-pv{position:absolute;left:50%;width:66%;height:30px;border-radius:12px;translate:-50% 0;background:light-dark(rgb(255 255 255/.78),rgb(255 255 255/.12));box-shadow:inset 0 0 0 1px light-dark(#fff,rgb(255 255 255/.16)),0 8px 18px -10px rgb(0 0 0/.4)}
-  .pv .toast-pv:nth-child(1){bottom:22px;scale:.86;opacity:.55}.pv .toast-pv:nth-child(2){bottom:32px;scale:.93;opacity:.8}.pv .toast-pv:nth-child(3){bottom:44px}
-  .pv .bar{width:70%;height:10px;border-radius:9px;overflow:hidden;background:light-dark(rgb(11 11 15/.1),rgb(255 255 255/.14))}.pv .bar::before{content:"";display:block;width:64%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7b6cff,var(--brand))}
-  .pv .keys{display:flex;gap:6px;font:600 13px var(--mono)}.pv .keys span{min-width:34px;height:34px;padding:0 8px;display:grid;place-items:center;border-radius:9px;background:light-dark(#fff,rgb(255 255 255/.12));box-shadow:inset 0 -2px 0 light-dark(rgb(11 11 15/.12),rgb(0 0 0/.4)),0 1px 0 light-dark(rgb(11 11 15/.08),rgb(255 255 255/.08))}
+  .pv .track::after{content:"";position:absolute;left:62%;top:50%;width:32px;height:24px;margin:-12px 0 0 -16px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px rgb(11 11 15/.06),0 2px 8px rgb(0 0 0/.3)}
+  .pv .seg{display:flex;padding:4px;border-radius:999px;background:light-dark(rgb(11 11 15/.08),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px var(--pv-edge)}
+  .pv .seg span{padding:8px 12px;border-radius:999px;color:var(--muted);transition:color .3s}.pv .seg span:nth-child(2){color:var(--fg);background:var(--pv-face);box-shadow:0 2px 6px rgb(0 0 0/.16)}
+  /* 대화상자: 어두워진 바탕 위의 카드, 제목과 글 두 줄, 버튼 둘 */
+  .pv .scrim{position:absolute;inset:0;background:light-dark(rgb(11 11 15/.16),rgb(0 0 0/.38))}
+  .pv .card-pv{position:relative;width:66%;border-radius:16px;padding:13px 13px 11px;display:grid;gap:7px;background:var(--pv-face);box-shadow:inset 0 0 0 1px var(--pv-edge),0 14px 28px -14px rgb(0 0 0/.55)}
+  .pv .card-pv i{display:block;height:6px;border-radius:4px;background:var(--pv-rail)}.pv .card-pv i:first-child{width:52%;height:8px;background:light-dark(rgb(11 11 15/.62),rgb(255 255 255/.8))}
+  .pv .card-pv .acts{display:flex;justify-content:flex-end;gap:5px;margin-top:4px}
+  .pv .card-pv .acts i{width:34px;height:14px;border-radius:999px}.pv .card-pv .acts i:first-child{width:34px;height:14px;background:var(--pv-rail)}.pv .card-pv .acts i:last-child{background:var(--brand)}
+  /* 토스트: 앞의 것 하나에만 내용이 있고, 뒤의 둘은 위로 조금씩 내민다 */
+  .pv .toasts{position:relative;width:72%;height:74px}
+  .pv .toast-pv{position:absolute;left:0;right:0;bottom:0;height:46px;border-radius:14px;background:var(--pv-face);box-shadow:inset 0 0 0 1px var(--pv-edge),var(--pv-drop);transform-origin:50% 0}
+  .pv .toast-pv:nth-child(1){translate:0 -18px;scale:.84;opacity:.6}.pv .toast-pv:nth-child(2){translate:0 -9px;scale:.92;opacity:.85}
+  .pv .toast-pv:nth-child(3){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;padding:0 13px}
+  .pv .toast-pv b{width:18px;height:18px;border-radius:50%;background:#28a745;display:grid;place-items:center}
+  .pv .toast-pv b::after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;rotate:-45deg;translate:0 -1px}
+  .pv .toast-pv span{display:grid;gap:5px}.pv .toast-pv span i{display:block;height:6px;border-radius:4px;background:var(--pv-rail)}.pv .toast-pv span i:first-child{width:46%;background:light-dark(rgb(11 11 15/.62),rgb(255 255 255/.8))}.pv .toast-pv span i:last-child{width:78%}
+  .pv .prog{width:70%;display:grid;gap:9px}.pv .prog div{display:flex;justify-content:space-between}.pv .prog div span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+  .pv .bar{height:8px;border-radius:9px;overflow:hidden;background:var(--pv-rail)}.pv .bar::before{content:"";display:block;width:64%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7b6cff,var(--brand))}
+  .pv .keys{display:flex;gap:6px;align-items:center;font:600 13px var(--mono)}.pv .keys span{min-width:36px;height:36px;padding:0 9px;display:grid;place-items:center;border-radius:10px;background:var(--pv-face);box-shadow:inset 0 0 0 1px var(--pv-edge),inset 0 -2px 0 light-dark(rgb(11 11 15/.14),rgb(0 0 0/.5)),var(--pv-drop)}.pv .keys em{font-style:normal;color:var(--muted)}
 
   /* ── How it works: numbered steps ── */
   .steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));counter-reset:step}
@@ -131,7 +147,7 @@
   .codecard pre{border:0;border-radius:0;background:none}
 
   /* ── Stage: its own backdrop, the same in both themes, because glass needs something to bend ── */
-  .stage{position:relative;isolation:isolate;border-radius:32px;overflow:hidden;color:#fff;padding:clamp(18px,4vw,40px);background:radial-gradient(55% 45% at 8% 12%,rgb(255 94 120/.75) 0,transparent 70%),radial-gradient(45% 45% at 92% 8%,rgb(64 120 255/.8) 0,transparent 70%),radial-gradient(40% 40% at 78% 70%,rgb(255 176 60/.55) 0,transparent 70%),radial-gradient(55% 50% at 18% 95%,rgb(138 92 246/.75) 0,transparent 70%),radial-gradient(40% 40% at 55% 45%,rgb(20 184 166/.35) 0,transparent 70%),#0a0b14;border:1px solid var(--faint);box-shadow:0 30px 80px -40px rgb(40 20 90/.55)}
+  .stage{position:relative;isolation:isolate;border-radius:32px;overflow:hidden;color:#fff;padding:clamp(18px,4vw,40px);background:radial-gradient(55% 45% at 8% 12%,rgb(255 94 120/.66) 0,transparent 70%),radial-gradient(45% 45% at 92% 8%,rgb(64 120 255/.72) 0,transparent 70%),radial-gradient(40% 40% at 78% 70%,rgb(255 176 60/.4) 0,transparent 70%),radial-gradient(55% 50% at 18% 95%,rgb(138 92 246/.6) 0,transparent 70%),radial-gradient(40% 40% at 55% 45%,rgb(20 184 166/.3) 0,transparent 70%),#0a0b14;border:1px solid var(--faint);box-shadow:0 30px 80px -40px rgb(40 20 90/.55)}
   .scene{position:absolute;inset:0;z-index:-1;overflow:hidden}
   .scene::before{content:"";position:absolute;inset:0;background:radial-gradient(rgb(255 255 255/.22) 1px,transparent 1.4px) 0 0/26px 26px;mask-image:radial-gradient(120% 90% at 50% 30%,#000 30%,transparent 85%);-webkit-mask-image:radial-gradient(120% 90% at 50% 30%,#000 30%,transparent 85%)}
   .scene i{position:absolute;border-radius:50%;border:1px solid rgb(255 255 255/.2)}
@@ -142,24 +158,29 @@
   .stage .grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
   .stage .stack{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
   .stage .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-  .panel{padding:24px;border-radius:30px;--glass-tint:rgb(255 255 255/.08);--glass-bevel:22;--glass-depth:38;min-width:0}
-  .card{padding:clamp(22px,4vw,34px);border-radius:40px;--glass-bevel:30;--glass-depth:56;--glass-dispersion:.12;margin-bottom:18px}
+  /* 패널과 버튼은 어두운 틴트: 밝은 색 덩이 위에서도 흰 글자가 읽힌다 */
+  .panel{padding:24px;border-radius:30px;--glass-tint:rgb(10 12 26/.46);--glass-bevel:22;--glass-depth:38;min-width:0}
+  .card{padding:clamp(22px,4vw,34px);border-radius:40px;--glass-tint:rgb(10 12 26/.22);--glass-bevel:30;--glass-depth:56;--glass-dispersion:.12;margin-bottom:18px}
   .card h2{color:#fff;font-size:clamp(26px,4.4vw,44px);line-height:1.04;letter-spacing:-.035em;margin:0;max-width:none}
   .card p{margin:10px 0 0;max-width:54ch}
-  .btn{appearance:none;border:0;font:600 15px/1 var(--sans);color:#fff;height:48px;padding:0 24px;border-radius:999px;cursor:pointer;--glass-bevel:14;--glass-depth:26;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+  .btn{appearance:none;border:0;font:600 15px/1 var(--sans);color:#fff;height:48px;padding:0 24px;border-radius:999px;cursor:pointer;--glass-tint:rgb(10 12 26/.3);--glass-bevel:14;--glass-depth:26;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
   .btn:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:999px}
-  .btn.tinted{--glass-tint:rgb(10 132 255/.72)}
+  .btn.tinted{--glass-tint:rgb(0 98 232/.86)}
   .btn.round{width:48px;padding:0;justify-content:center;font-size:20px}
   .btn[disabled]{opacity:.5;cursor:not-allowed}
   .lens{position:absolute;width:140px;height:140px;border-radius:50%;right:5%;top:120px;cursor:grab;touch-action:none;--glass-tint:transparent;--glass-bevel:56;--glass-depth:86;--glass-profile:circle;--glass-dispersion:.2;--glass-blur:0;z-index:5}
   .lens:active{cursor:grabbing}
   label.field{display:grid;grid-template-columns:92px 1fr 40px;align-items:center;gap:12px;font-size:13px}
-  label.field output{font-variant-numeric:tabular-nums;text-align:right;opacity:.85}
+  label.field output{font-variant-numeric:tabular-nums;text-align:right}
   label.toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer}
   tobi-slider{--slider-width:100%}
   tobi-segmented{justify-self:start;max-width:100%}
   tobi-segmented button{padding:8px 13px}
-  .status{font-size:13px;opacity:.9;overflow-wrap:anywhere}
+  .status{font-size:13px;overflow-wrap:anywhere}
+  /* 스테이지는 두 테마에서 같은 어두운 바탕이라 코드 칩도 테마를 따르지 않는다 */
+  .stage p code{background:rgb(255 255 255/.16);color:#fff}
+  .stage h3{opacity:1;color:rgb(255 255 255/.86)}
+  .stage tobi-segmented{--segmented-bg:rgb(8 10 22/.42)}
   tobi-dialog{color:#fff}
   tobi-dialog h2{color:#fff;font-size:21px;margin:0}
   tobi-dialog p{margin:6px 0 0;color:rgb(255 255 255/.8)}
@@ -180,13 +201,14 @@
     .tile:active{translate:0 -2px;scale:.99}
     .pv *,.pv ::before,.pv ::after{transition:translate .45s cubic-bezier(.3,1.5,.4,1),scale .45s cubic-bezier(.3,1.5,.4,1),inset .45s cubic-bezier(.3,1.3,.4,1),left .45s cubic-bezier(.3,1.3,.4,1),width .6s cubic-bezier(.2,.8,.2,1),background-color .3s,box-shadow .3s,opacity .3s}
     .tile:hover .pv .pill{scale:1.08}.tile:hover .pv .pill:nth-child(2){transition-delay:50ms}.tile:hover .pv .pill:nth-child(3){transition-delay:100ms}
-    .tile:hover .pv .sw{background:light-dark(#cfcfd6,#3a3a42)}.tile:hover .pv .sw::after{translate:-12px 0;scale:1.12 1.18}
+    /* 스위치 둘이 서로 자리를 바꾼다 */
+    .tile:hover .pv .sw.on{background:var(--pv-rail)}.tile:hover .pv .sw.on::after{translate:-16px 0}.tile:hover .pv .sw:not(.on){background:#28a745}.tile:hover .pv .sw:not(.on)::after{translate:16px 0}
     .tile:hover .pv .track::before{inset:0 72% 0 0}.tile:hover .pv .track::after{left:28%;scale:1.25}
-    .tile:hover .pv .seg span:nth-child(2){background:transparent;box-shadow:none}.tile:hover .pv .seg span:nth-child(3){background:light-dark(#fff,rgb(255 255 255/.18));box-shadow:0 2px 6px rgb(0 0 0/.12)}
+    .tile:hover .pv .seg span:nth-child(2){color:var(--muted);background:transparent;box-shadow:none}.tile:hover .pv .seg span:nth-child(3){color:var(--fg);background:var(--pv-face);box-shadow:0 2px 6px rgb(0 0 0/.16)}
     .tile:hover .pv .card-pv{translate:0 -6px;scale:1.04}
-    .tile:hover .pv .toast-pv:nth-child(1){translate:-50% 14px}.tile:hover .pv .toast-pv:nth-child(2){translate:-50% 6px}.tile:hover .pv .toast-pv:nth-child(3){translate:-50% -8px;scale:1.04}
+    .tile:hover .pv .toast-pv:nth-child(1){translate:0 -26px}.tile:hover .pv .toast-pv:nth-child(2){translate:0 -14px}.tile:hover .pv .toast-pv:nth-child(3){translate:0 2px}
     .tile:hover .pv .bar::before{width:94%}
-    .tile:hover .pv .keys span{translate:0 2px;box-shadow:inset 0 -1px 0 light-dark(rgb(11 11 15/.12),rgb(0 0 0/.4))}.tile:hover .pv .keys span:nth-child(2){transition-delay:70ms}.tile:hover .pv .keys span:nth-child(3){transition-delay:140ms}
+    .tile:hover .pv .keys span{translate:0 2px;box-shadow:inset 0 0 0 1px var(--pv-edge),inset 0 -1px 0 light-dark(rgb(11 11 15/.14),rgb(0 0 0/.5))}.tile:hover .pv .keys span:nth-child(2){transition-delay:70ms}.tile:hover .pv .keys span:nth-child(3){transition-delay:140ms}
     .scene i:nth-child(1){animation:drift 22s ease-in-out infinite alternate}
     .scene i:nth-child(2){animation:float 14s ease-in-out infinite alternate}
     .scene i:nth-child(3){animation:drift 26s ease-in-out -9s infinite alternate-reverse}
@@ -307,14 +329,14 @@
   <section class="col" id="components" data-reveal>
     <h2><span data-component-count>23</span> components. <span class="dim">Behaviour from UI SDK, the look from the glass.</span></h2>
     <div class="tiles" data-reveal-stagger="60">
-      <a class="tile" href="components/button/"><div class="pv" aria-hidden="true"><div class="row-pv"><div class="pill" style="width:84px"></div><div class="pill accent" style="width:110px"></div></div></div><div class="meta"><strong>Button</strong><span>Actions</span></div></a>
-      <a class="tile" href="components/switch/"><div class="pv" aria-hidden="true"><div class="sw"></div></div><div class="meta"><strong>Switch</strong><span>Selection</span></div></a>
+      <a class="tile" href="components/button/"><div class="pv" aria-hidden="true"><div class="row-pv"><div class="pill">Cancel</div><div class="pill accent">Save</div></div></div><div class="meta"><strong>Button</strong><span>Actions</span></div></a>
+      <a class="tile" href="components/switch/"><div class="pv" aria-hidden="true"><div class="row-pv"><div class="sw on"></div><div class="sw"></div></div></div><div class="meta"><strong>Switch</strong><span>Selection</span></div></a>
       <a class="tile" href="components/slider/"><div class="pv" aria-hidden="true"><div class="track"></div></div><div class="meta"><strong>Slider</strong><span>Inputs</span></div></a>
       <a class="tile" href="components/segmented-control/"><div class="pv" aria-hidden="true"><div class="seg"><span>Day</span><span>Week</span><span>Month</span></div></div><div class="meta"><strong>Segmented control</strong><span>Selection</span></div></a>
-      <a class="tile" href="components/dialog/"><div class="pv" aria-hidden="true"><div class="card-pv"><i></i><i></i><i style="width:80%"></i></div></div><div class="meta"><strong>Dialog</strong><span>Overlays</span></div></a>
-      <a class="tile" href="components/toast/"><div class="pv" aria-hidden="true"><div class="toast-pv"></div><div class="toast-pv"></div><div class="toast-pv"></div></div><div class="meta"><strong>Toast</strong><span>Feedback</span></div></a>
-      <a class="tile" href="components/progress/"><div class="pv" aria-hidden="true"><div class="bar"></div></div><div class="meta"><strong>Progress</strong><span>Feedback</span></div></a>
-      <a class="tile" href="components/kbd/"><div class="pv" aria-hidden="true"><div class="keys"><span>⌘</span><span>K</span></div></div><div class="meta"><strong>Kbd</strong><span>Display</span></div></a>
+      <a class="tile" href="components/dialog/"><div class="pv" aria-hidden="true"><div class="scrim"></div><div class="card-pv"><i></i><i></i><i style="width:80%"></i><div class="acts"><i></i><i></i></div></div></div><div class="meta"><strong>Dialog</strong><span>Overlays</span></div></a>
+      <a class="tile" href="components/toast/"><div class="pv" aria-hidden="true"><div class="toasts"><div class="toast-pv"></div><div class="toast-pv"></div><div class="toast-pv"><b></b><span><i></i><i></i></span></div></div></div><div class="meta"><strong>Toast</strong><span>Feedback</span></div></a>
+      <a class="tile" href="components/progress/"><div class="pv" aria-hidden="true"><div class="prog"><div><span>Uploading</span><span>64%</span></div><div class="bar"></div></div></div><div class="meta"><strong>Progress</strong><span>Feedback</span></div></a>
+      <a class="tile" href="components/kbd/"><div class="pv" aria-hidden="true"><div class="keys"><span>⌘</span><em>+</em><span>K</span></div></div><div class="meta"><strong>Kbd</strong><span>Display</span></div></a>
     </div>
     <div class="more"><a class="plain" href="components/">All components <span aria-hidden="true">→</span></a></div>
   </section>

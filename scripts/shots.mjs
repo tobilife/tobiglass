@@ -12,6 +12,11 @@ const PAGES = [
   ['home-dark', 'index.html', 'dark'],
   ['components-light', 'components/', 'light'],
   ['component-switch-dark', 'components/switch/', 'dark'],
+  ['component-button-light', 'components/button/', 'light'],
+  ['templates-light', 'templates/', 'light'],
+  // 폰 폭: 위쪽 막대, 배지와 설치 줄이 접히거나 잘리는지 본다
+  ['home-phone-light', 'index.html', 'light', '', 360],
+  ['templates-phone-dark', 'templates/', 'dark', '', 360],
   // 유리 무대만: 화면 밖의 유리는 GPU를 아끼려고 필터를 떼어 두므로 전체 페이지 캡처에는 평평하게 나온다.
   // 무대를 화면에 올린 다음 화면만 찍어야 실제로 보이는 유리가 찍힌다
   ['stage-light', 'index.html', 'light', '#try'],
@@ -37,9 +42,9 @@ try {
     const root = resolve(dir) + '/'
     const server = await serve(root)
     const origin = 'http://127.0.0.1:' + server.address().port
-    for (const [name, path, colorScheme, focus] of PAGES) {
+    for (const [name, path, colorScheme, focus, width = 1280] of PAGES) {
       // 움직임을 줄여서 들어오는 효과 없이 내용이 처음부터 보이게 한다. 배율 1: 잘린 캡처는 배율이 크면 필터를 잃는다
-      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, colorScheme, reducedMotion: 'reduce' })
+      const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1, colorScheme, reducedMotion: 'reduce' })
       const page = await context.newPage()
       const response = await page.goto(origin + '/' + path)
       if (response?.ok()) {
