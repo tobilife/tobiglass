@@ -3,7 +3,7 @@ import { createElement as h } from 'react'
 import { describe, expect, it } from 'vitest'
 
 import { Alert, AlertActions, AlertDescription, AlertTitle } from '../../src/react/alert'
-import { attrsOf, body, count, failOnReactWarnings, page } from './helpers'
+import { attrsOf, body, failOnReactWarnings, page } from './helpers'
 
 failOnReactWarnings()
 
@@ -49,8 +49,11 @@ describe('Alert', () => {
 
   it('puts its stylesheet in the head once, with reduced motion and forced colours rules', () => {
     const html = page(h(Alert, null, 'a'), h(Alert, null, 'b'))
-    expect(count(html, 'href="tobiglass-alert"')).toBe(1)
-    expect(html).toMatch(/<head>.*tobiglass-alert.*<\/head>/s)
+    // React 19는 같은 precedence의 스타일을 <style data-href="a b"> 하나로 합친다
+    const head = html.slice(0, html.indexOf('</head>'))
+    const names = [...head.matchAll(/data-href="([^"]*)"/g)].flatMap((m) => m[1].split(' '))
+    expect(names.filter((n) => n === 'tobiglass-alert')).toHaveLength(1)
+    expect(html.slice(html.indexOf('</head>'))).not.toContain('[data-tobi=alert]')
     expect(html).toContain('forced-colors:active')
   })
 })
