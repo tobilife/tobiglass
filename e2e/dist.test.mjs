@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, it } from 'node:test'
 
+import { COMPONENTS, sdkModules } from '../scripts/components.mjs'
+
 // 빌드된 dist를 브라우저 없이 본다: React 진입점의 "use client", 서버 렌더링, 패키지 exports.
 const dist = new URL('../dist/', import.meta.url)
 const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
@@ -44,14 +46,18 @@ describe('built package', () => {
   it('each React component loads only its own UI SDK module', () => {
     const chunks = readdirSync(dist).filter((f) => f.startsWith('chunk-'))
     for (const chunk of chunks) assert.doesNotMatch(readFileSync(new URL(chunk, dist), 'utf8'), /@ui-sdk\//, `${chunk} must not import UI SDK`)
-    // 컴포넌트 → 불러와도 되는 UI SDK 모듈 (배지와 카드는 동작이 없어 UI SDK를 쓰지 않는다)
-    const modules = { switch: 'switch', slider: 'slider', checkbox: 'checkbox', 'segmented-control': 'segmented-control', button: 'button', toggle: 'toggle', badge: null, card: null, field: 'field', input: 'input', textarea: 'textarea', 'radio-group': 'radio', accordion: 'accordion', dialog: 'dialog', drawer: 'drawer', toast: 'toast', select: 'select', 'tag-input': 'token-input', stepper: null, kbd: null, menu: 'menu', popover: 'popover', progress: 'progress', tabs: 'tabs', tooltip: 'tooltip', combobox: 'combobox', 'date-picker': 'date-picker', carousel: 'carousel' }
-    for (const [name, module] of Object.entries(modules)) {
-      const code = readFileSync(new URL(`react/${name}.js`, dist), 'utf8')
-      assert.match(code, /^"use client";/, name)
+    // 컴포넌트 → 불러와도 되는 UI SDK 모듈 (scripts/components.mjs의 sdk). 없으면 UI SDK를 쓰지 않는다
+    for (const c of COMPONENTS) {
+      const code = readFileSync(new URL(`react/${c.name}.js`, dist), 'utf8')
+      assert.match(code, /^"use client";/, c.name)
       const sdk = new Set([...code.matchAll(/from ['"](@ui-sdk\/[^'"]+)['"]/g)].map((m) => m[1]))
-      assert.deepEqual([...sdk], module ? [`@ui-sdk/react/${module}`] : [], name)
+      assert.deepEqual([...sdk].sort(), sdkModules(c).map((m) => `@ui-sdk/react/${m}`).sort(), c.name)
     }
+  })
+
+  it('every component in scripts/components.mjs has a package export, and no export is left over', () => {
+    const names = Object.keys(pkg.exports).filter((key) => key.startsWith('./react/')).map((key) => key.slice('./react/'.length))
+    assert.deepEqual(names, COMPONENTS.map((c) => c.name))
   })
 
   it('the built components render on the server', async () => {

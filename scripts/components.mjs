@@ -1,21 +1,30 @@
 // React 컴포넌트 목록: 문서 페이지, shadcn 레지스트리, llms.txt가 모두 여기서 나온다.
 // 데모 코드는 site/components/<name>.jsx (페이지에 그대로 보여 준다).
 
-/** @typedef {{ name: string, group: Group, title: string, summary: string, sdk: string | null, exports: string[], useFor: string[], notFor: string[], props: [string, string, string][], experimental?: boolean }} Component */
+/** @typedef {{ name: string, group: Group, title: string, summary: string, sdk: string | string[] | null, exports: string[], useFor: string[], notFor: string[], props: [string, string, string][], experimental?: boolean, budget?: number, flat?: boolean }} Component */
+// 이 목록 하나가 빌드 진입점(tsup.config.ts), package.json exports(scripts/exports.mjs), 크기 예산(scripts/size.mjs),
+// 서버 렌더 시험(test/ssr.test.ts), 배포본 시험(e2e/dist.test.mjs), 문서 페이지와 레지스트리를 모두 정한다.
+// sdk: 불러와도 되는 UI SDK 모듈 (@ui-sdk/react/<이름>), 없으면 null.
 // experimental: UI SDK가 이 부분을 @experimental로 둔다 (다음 판에서 바뀔 수 있다). 문서와 목록에 표시한다
+// budget: gzip 예산(kB). 기본 3. 품질이나 접근성 때문에 넓힐 때만 적고, 이유를 옆에 쓴다
+// flat: 문서 데모에 유리가 없다 (사이트 시험이 유리를 기다리지 않는다)
 
 const GLASS = ['glass', 'Partial<GlassOptions>', 'Glass options: bevel, depth, blur, tint and the rest. CSS `--glass-*` properties work too.']
+const GLASS_TOGGLE = ['glass', 'boolean | Partial<GlassOptions>', 'Draws it in glass. Off by default; turn it on over photos and colour.']
 const PRESS = ['press', 'boolean | Partial<PressOptions>', 'Gel press while held. On by default; `false` turns it off.']
 
-/** 목록 페이지의 거르개: 순서대로 보인다. @typedef {'actions' | 'selection' | 'inputs' | 'overlays' | 'feedback' | 'display'} Group */
+/** 목록 페이지의 거르개: 순서대로 보인다. @typedef {'actions' | 'selection' | 'inputs' | 'navigation' | 'overlays' | 'feedback' | 'display' | 'layout' | 'media'} Group */
 /** @type {[Group, string][]} */
 export const GROUPS = [
   ['actions', 'Actions'],
   ['selection', 'Selection'],
   ['inputs', 'Inputs'],
+  ['navigation', 'Navigation'],
   ['overlays', 'Overlays'],
   ['feedback', 'Feedback'],
   ['display', 'Display'],
+  ['layout', 'Layout'],
+  ['media', 'Media'],
 ]
 
 /** @type {Component[]} */
@@ -111,6 +120,7 @@ export const COMPONENTS = [
   },
   {
     name: 'field',
+    flat: true,
     group: 'inputs',
     title: 'Field',
     summary: 'Links a label, an input, a description and an error: `for`, `aria-describedby` and validation come from UI SDK Field.',
@@ -122,6 +132,7 @@ export const COMPONENTS = [
   },
   {
     name: 'input',
+    flat: true,
     group: 'inputs',
     title: 'Input',
     summary: 'A one-line text input in the recessed style of the templates. No glass: text stays easy to read.',
@@ -133,6 +144,7 @@ export const COMPONENTS = [
   },
   {
     name: 'textarea',
+    flat: true,
     group: 'inputs',
     title: 'Textarea',
     summary: 'A multi-line input that matches Input, and can grow with its text.',
@@ -210,6 +222,7 @@ export const COMPONENTS = [
   },
   {
     name: 'tag-input',
+    flat: true,
     group: 'inputs',
     title: 'Tag input',
     summary: 'A well that turns typed words into pills on Enter or comma. Backspace or × removes a pill; each tag is its own form value. Editing comes from UI SDK TokenInput.',
@@ -232,6 +245,7 @@ export const COMPONENTS = [
   },
   {
     name: 'kbd',
+    flat: true,
     group: 'display',
     title: 'Kbd',
     summary: 'A raised keycap for shortcuts in text, menus and help. `KbdGroup` holds a combination.',
@@ -265,6 +279,7 @@ export const COMPONENTS = [
   },
   {
     name: 'progress',
+    flat: true,
     group: 'feedback',
     title: 'Progress',
     summary: 'A bar in a well that fills with the accent colour, turns green when done, and sweeps while the amount is unknown.',
@@ -298,6 +313,7 @@ export const COMPONENTS = [
   },
   {
     name: 'combobox',
+    flat: true,
     group: 'inputs',
     title: 'Combobox',
     summary: 'A text field that narrows a glass list of options as you type. Filtering, arrows, Enter and the form value come from UI SDK Combobox.',
@@ -309,6 +325,8 @@ export const COMPONENTS = [
   },
   {
     name: 'date-picker',
+    // 칸(우물), 유리 단추, 유리 달력을 한꺼번에 싣는다: 달력 칸 스타일을 빼서 맞추느니 예산을 조금 넓힌다 (메인테이너: 예산보다 품질)
+    budget: 3.5,
     group: 'inputs',
     title: 'Date picker',
     summary: 'A date field with a round glass button that opens a glass calendar. Typing, arrow keys in the calendar and the form value come from UI SDK DatePicker.',
@@ -329,4 +347,146 @@ export const COMPONENTS = [
     notFor: ['Content people must not miss: most people never page past the first slide.'],
     props: [['aria-label', 'string', 'Name the carousel, like "Featured products".'], ['--carousel-basis, --carousel-gap, --carousel-radius', 'CSS', 'Slide width (100% by default), gap and corner radius.'], ['glass, press (on CarouselPrevious and CarouselNext)', 'Partial<GlassOptions>, boolean', 'The arrows. Empty, they show a chevron and are named "Previous slide" and "Next slide".']],
   },
+  {
+    name: 'alert',
+    group: 'feedback',
+    title: 'Alert',
+    summary: 'A message inside the page about something that happened: a tone icon, a title, a sentence and actions. Warnings and errors interrupt as an alert; the rest speak politely as a status.',
+    sdk: null,
+    exports: ['Alert', 'AlertTitle', 'AlertDescription', 'AlertActions'],
+    useFor: ['A failed payment, a saved draft, a form that needs attention.', 'Messages that stay until the problem is fixed.'],
+    notFor: ['Short confirmations that fade on their own: use Toast.', 'Notices about the whole site or app: use Banner.'],
+    props: [['tone', "'info' | 'success' | 'warning' | 'danger'", 'Colour, icon and how urgently it is announced. `info` by default.'], ['live', 'boolean', '`false` keeps an alert already on the page out of the live regions, as a note.'], ['icon', 'ReactNode | false', 'Your own icon, or `false` for none.'], ['onDismiss, dismissLabel', '() => void, string', 'Shows a close button, named "Dismiss" unless you name it.'], GLASS_TOGGLE],
+  },
+  {
+    name: 'banner',
+    group: 'feedback',
+    title: 'Banner',
+    summary: 'A full-width notice about the whole app: new plans, maintenance, an expiring trial. A named region that can stick to the top.',
+    sdk: null,
+    exports: ['Banner'],
+    useFor: ['Notices that apply everywhere and stay until dismissed.'],
+    notFor: ['Errors about one form or one item: use Alert.', 'Marketing that interrupts: one banner at a time.'],
+    props: [['label', 'string', 'The region name, "Announcement" by default.'], ['tone', "'info' | 'success' | 'warning' | 'danger'", 'Colour and icon.'], ['sticky', 'boolean', 'Stays at the top while the page scrolls.'], ['onDismiss, dismissLabel', '() => void, string', 'Shows a close button.'], GLASS_TOGGLE],
+  },
+  {
+    name: 'skeleton',
+    flat: true,
+    group: 'feedback',
+    title: 'Skeleton',
+    summary: 'Shapes that stand in for content while it loads, with a soft shimmer that stops for reduced motion. `SkeletonGroup` tells screen readers once that it is loading.',
+    sdk: null,
+    exports: ['Skeleton', 'SkeletonText', 'SkeletonGroup'],
+    useFor: ['Lists, cards and profiles whose layout you know before the data comes.'],
+    notFor: ['Waits of unknown shape or under half a second: use Spinner, or nothing.'],
+    props: [['width, height, radius', 'number | string', 'Size and corners. Numbers are pixels.'], ['circle', 'boolean', 'A circle, for avatars.'], ['lines (on SkeletonText)', 'number', 'Lines of text; the last one is shorter.'], ['label (on SkeletonGroup)', 'string', 'What is loading, "Loading" by default.']],
+  },
+  {
+    name: 'spinner',
+    flat: true,
+    group: 'feedback',
+    title: 'Spinner',
+    summary: 'The eight-spoke activity indicator. An indeterminate progress bar named "Loading"; under reduced motion it pulses instead of turning.',
+    sdk: null,
+    exports: ['Spinner'],
+    useFor: ['Short waits of unknown length: saving, sending, searching.'],
+    notFor: ['Waits you can measure: use Progress.', 'Whole pages whose layout you know: use Skeleton.'],
+    props: [['label', 'string | false', 'The accessible name, "Loading" by default. `false` hides it, inside a button that says what is happening.'], ['size', 'number', 'Pixels, 20 by default. It takes the text colour.']],
+  },
+  {
+    name: 'avatar',
+    group: 'display',
+    title: 'Avatar',
+    summary: 'A photo of a person that falls back to their initials while it loads or when it fails. Loading status comes from UI SDK Avatar.',
+    sdk: 'avatar',
+    exports: ['Avatar', 'AvatarImage', 'AvatarFallback'],
+    useFor: ['People in lists, comments, headers and menus.'],
+    notFor: ['Logos and product pictures: use an image.'],
+    props: [['size', "'sm' | 'md' | 'lg' | 'xl' | number", '24, 32, 44 or 64 pixels, or your own.'], ['shape', "'circle' | 'square'", 'Square suits teams and apps.'], ['alt (on AvatarImage)', 'string', 'The person\'s name.'], ['delay (on AvatarFallback)', 'number', 'Milliseconds before the initials show, so fast photos do not flash.'], GLASS_TOGGLE],
+  },
+  {
+    name: 'avatar-group',
+    flat: true,
+    group: 'display',
+    title: 'Avatar group',
+    summary: 'Overlapping avatars with a count of the rest, read out as "9 more". Mirrors in right-to-left pages.',
+    sdk: null,
+    exports: ['AvatarGroup'],
+    useFor: ['Who is in a document, a call or a team.'],
+    notFor: ['Lists where each person needs a name: use a list.'],
+    props: [['label', 'string', 'Required. Who these people are, like "Editors".'], ['max', 'number', 'How many to show; the rest become a count.'], ['total', 'number', 'The real total, when you pass only the first few.'], ['moreLabel', '(count: number) => string', 'The words read for the count, "N more" by default.']],
+  },
+  {
+    name: 'breadcrumb',
+    flat: true,
+    group: 'navigation',
+    title: 'Breadcrumb',
+    summary: 'Where the page sits: a navigation landmark with an ordered list, chevrons that turn in right-to-left pages and the current page marked.',
+    sdk: null,
+    exports: ['Breadcrumb', 'BreadcrumbItem', 'BreadcrumbLink', 'BreadcrumbPage', 'BreadcrumbEllipsis'],
+    useFor: ['Deep hierarchies: stores, docs, file browsers.'],
+    notFor: ['Flat sites with two levels: the page title is enough.', 'Steps of a process: use Stepper.'],
+    props: [['label', 'string', 'The landmark name, "Breadcrumb" by default.'], ['label (on BreadcrumbEllipsis)', 'string', 'What the dots stand for, "More pages" by default.'], GLASS_TOGGLE],
+  },
+  {
+    name: 'separator',
+    flat: true,
+    group: 'layout',
+    title: 'Separator',
+    summary: 'A hairline between groups, across or down, with optional words in the middle. Roles come from UI SDK Separator.',
+    sdk: 'separator',
+    exports: ['Separator'],
+    useFor: ['Between groups in menus, toolbars, forms and lists.', '"or" between two ways to sign in.'],
+    notFor: ['Space alone: use a gap.'],
+    props: [['orientation', "'horizontal' | 'vertical'", 'Across by default.'], ['decorative', 'boolean', 'Hidden from screen readers when it only decorates.'], ['children', 'ReactNode', 'Words in the middle, like "or".']],
+  },
+  {
+    name: 'empty-state',
+    flat: true,
+    group: 'feedback',
+    title: 'Empty state',
+    summary: 'What an empty list says: an icon, a heading at the level you choose, one sentence and the action that fills it.',
+    sdk: null,
+    exports: ['EmptyState', 'EmptyStateIcon', 'EmptyStateTitle', 'EmptyStateDescription', 'EmptyStateActions'],
+    useFor: ['A new inbox, a search with no results, a project with no files.'],
+    notFor: ['Errors: use Alert, which says what went wrong.'],
+    props: [['level (on EmptyStateTitle)', '1 | 2 | 3 | 4 | 5 | 6', 'The heading level, 3 by default, to fit the page outline.'], GLASS_TOGGLE],
+  },
+  {
+    name: 'stat',
+    flat: true,
+    group: 'display',
+    title: 'Stat',
+    summary: 'A number with its label and its change, as a description list. Digits line up, and the change is read as "Up 8%", not an arrow.',
+    sdk: null,
+    exports: ['Stat', 'StatLabel', 'StatValue', 'StatDelta', 'StatHelp'],
+    useFor: ['Dashboards, summaries and reports.'],
+    notFor: ['Numbers people compare across many rows: use a table.'],
+    props: [['trend (on StatDelta)', "'up' | 'down' | 'flat'", 'Which way it moved.'], ['intent (on StatDelta)', "'positive' | 'negative' | 'neutral'", 'Whether that is good. Up is good and down is bad unless you say so, as for latency.'], ['trendLabel (on StatDelta)', 'string', 'The words read before the change, "Up", "Down" or "No change" by default.']],
+  },
+  {
+    name: 'icon-button',
+    group: 'actions',
+    title: 'Icon button',
+    summary: 'A round glass button with only an icon, named by a required label. 44 point target; the small size keeps the target while drawing smaller.',
+    sdk: 'button',
+    exports: ['IconButton'],
+    useFor: ['Toolbars, players and cards where the icon is well known: share, close, play.'],
+    notFor: ['Actions people would not recognise from the icon: use Button with words.'],
+    props: [['label', 'string', 'Required. What it does, like "Share".'], ['size', "'sm' | 'md' | 'lg'", '28, 44 or 56 pixels; small keeps a 44 point target.'], GLASS, PRESS, ['disabled, focusableWhenDisabled, render', 'UI SDK Button', 'Everything UI SDK Button takes.']],
+  },
+  {
+    name: 'button-group',
+    group: 'actions',
+    title: 'Button group',
+    summary: 'Related buttons joined in one glass capsule with hairlines between them, in a row or a column, as a named group.',
+    sdk: null,
+    exports: ['ButtonGroup'],
+    useFor: ['Related actions of equal weight: zoom in and out, previous and next.'],
+    notFor: ['Choosing one option: use SegmentedControl or ToggleGroup.'],
+    props: [['label', 'string', 'Required. What the buttons do together.'], ['orientation', "'horizontal' | 'vertical'", 'A row by default.'], ['glass', 'boolean | Partial<GlassOptions>', 'The capsule. On by default.']],
+  },
 ]
+
+/** 컴포넌트가 불러와도 되는 UI SDK 모듈 (`@ui-sdk/react/<이름>`의 이름들). */
+export const sdkModules = (c) => (c.sdk == null ? [] : Array.isArray(c.sdk) ? c.sdk : [c.sdk])
