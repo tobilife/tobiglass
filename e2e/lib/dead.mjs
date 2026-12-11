@@ -116,7 +116,8 @@ export async function findDeadControls(page) {
       const before = { y: scrollY, x: scrollX, focus: document.activeElement, toasters: document.querySelectorAll('tobi-toaster').length }
       e.click()
       let changed = false
-      for (let i = 0; i < 8 && !changed; i++) {
+      // 반응이 오는 대로 멈춘다. 넷씩 동시에 도는 CI에서는 부드러운 스크롤이나 다이얼로그가 320ms 넘게 늦게 시작할 수 있어 1초까지 기다린다
+      for (let i = 0; i < 25 && !changed; i++) {
         await wait(40)
         changed = take().some(counts) || takeScrolls().length > 0
       }
