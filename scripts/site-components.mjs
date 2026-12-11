@@ -53,7 +53,7 @@ thead th{border-top:0;color:var(--soft);font:600 11px/1.4 var(--sans);letter-spa
 td:first-child{white-space:nowrap}
 /* 설치 명령: 라디오가 탭이다 (스크립트 없이 고르고, 키보드 화살표로 옮긴다) */
 .pm{border:1px solid var(--line);border-radius:20px;background:var(--code);overflow:hidden}
-.pm fieldset{margin:0;padding:6px;border:0;border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.pm fieldset{min-width:0;margin:0;padding:6px;border:0;border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
 .pm legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .pm label{position:relative;flex:none;padding:6px 12px;border-radius:999px;font:600 13px/1 var(--sans);color:var(--soft);cursor:pointer;transition:color var(--dur-1),background-color var(--dur-1)}
 .pm label:hover{color:var(--ink)}
@@ -70,7 +70,7 @@ td:first-child{white-space:nowrap}
 .codecard .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line);font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
 .codecard pre{border:0;border-radius:0;background:none}
 /* 목록: 라디오로 거른다 (스크립트 없이, :has 로) */
-.filters{margin:8px 0 0;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--tint);display:inline-flex;max-width:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
+.filters{min-width:0;margin:8px 0 0;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--tint);display:inline-flex;max-width:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
 .filters legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .filters label{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font:600 13px/1 var(--sans);color:var(--soft);cursor:pointer;transition:color var(--dur-1),background-color var(--dur-1)}
 .filters label small{font:600 11px/1 var(--mono);opacity:.7}
@@ -83,6 +83,16 @@ td:first-child{white-space:nowrap}
 .grid a:hover{translate:0 -3px;border-color:color-mix(in srgb,var(--ink) 22%,var(--line))}
 .grid a::after{content:"→";position:absolute;right:20px;top:18px;color:var(--soft);transition:translate var(--dur-2) var(--ease)}
 .grid a:hover::after{translate:3px 0;color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+.grid a{transition:translate .35s cubic-bezier(.3,1.5,.4,1),scale .35s cubic-bezier(.3,1.5,.4,1),opacity .3s,border-color var(--dur-2),box-shadow var(--dur-2)}
+.grid a:hover{translate:0 -5px;box-shadow:0 22px 40px -24px rgb(0 0 0/.45)}
+.grid a:active{scale:.98}
+@starting-style{.grid a{opacity:0;scale:.94}}
+.copy-btn,.filters label,.pm label{transition:color var(--dur-1),background-color var(--dur-1),scale .3s cubic-bezier(.3,1.6,.4,1)}
+.copy-btn:active,.filters label:active,.pm label:active{scale:.93}
+.copy-btn[data-state=done] svg{animation:pop .42s cubic-bezier(.3,1.6,.4,1)}
+@keyframes pop{from{scale:.4;rotate:-20deg}}
+}
 .grid .group{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
 .grid strong{font-size:18px;letter-spacing:-.02em}
 details summary{cursor:pointer;color:var(--soft);font-weight:600;margin:12px 0}

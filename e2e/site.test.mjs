@@ -176,6 +176,8 @@ describe('home', () => {
   it('fits a phone', async () => {
     const { page, errors, close } = await open('index.html', { viewport: { width: 375, height: 800 } })
     assert.ok((await overflow(page)) <= 0)
+    // 지원 표는 옆으로 밀지 않아도 다 보여야 한다
+    assert.ok(await page.$eval('[aria-label="Browser support table"]', (e) => e.scrollWidth <= e.clientWidth), 'the support table scrolls sideways on a phone')
     assert.deepEqual(errors, [])
     await close()
   })
@@ -471,6 +473,16 @@ describe('React components', () => {
       await close()
     })
   }
+
+  it('the index fits a phone', async () => {
+    const { page, errors, close } = await open('components/', { viewport: { width: 375, height: 740 } })
+    assert.equal(await overflow(page), 0)
+    // 거르개 알약은 화면 안에서 옆으로 넘긴다: fieldset 이 내용 폭만큼 늘어나 화면 밖으로 밀면 안 된다
+    const box = await page.$eval('.filters', (e) => e.getBoundingClientRect().right)
+    assert.ok(box <= 375, `the filters reach ${box}px`)
+    assert.deepEqual(errors, [])
+    await close()
+  })
 
   it('fits a phone and follows the theme switch', async () => {
     const { page, errors, close } = await open('components/dialog/', { viewport: { width: 375, height: 740 }, colorScheme: 'light' })
