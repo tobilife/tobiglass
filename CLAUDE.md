@@ -39,4 +39,4 @@ Liquid glass through the browser compositor: a displacement map from Snell's law
 - A user-visible change gets a line in `CHANGELOG.md`. Docs exist in English (`README.md`) and Korean (`README.ko.md`): change both or neither.
 - Themes use `light-dark()` with `:root[data-theme=…]{color-scheme:…}`, never `prefers-color-scheme` for colours, so the switch can override the system.
 - In build scripts pass a function as the replacement to `String.replace`: template code contains `$`.
-- Tag pushes are refused from cloud sessions; releases are cut by the owner on GitHub (`release.yml` then publishes to npm if `NPM_TOKEN` is set).
+- Tag pushes are refused from cloud sessions. A release is the Release workflow run from the Actions tab on `main` (`dry_run` on checks and packs only; off publishes to npm, then creates the tag and the GitHub release from the `CHANGELOG.md` section). Bump `package.json` and `package-lock.json` and rename `## Unreleased` to the version in a pull request first. npm auth is trusted publishing for `release.yml`, or the `NPM_TOKEN` secret.

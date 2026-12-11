@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+## 0.3.0
+
+- Releases: the Release workflow publishes the version in `package.json` to npm with provenance (trusted publishing, or the `NPM_TOKEN` secret), from the exact tarball it checked, then tags it and makes a GitHub release from this changelog. `npm run check` now ends with `pack:check`, which fails if the tarball holds anything but `dist`, the licence, notice and readme files, or misses a file that `exports` points to.
 - The templates gallery shows which engines bend through the compositor (Chromium) and which through WebGL2 (Safari, Firefox). A weekly workflow runs the React tests against the newest UI SDK beta in the peer range; the pinned version stays 0.1.0-beta.25 until an upgrade commit.
 - Three more React components: `/combobox` (a well input that narrows a glass list as you type), `/date-picker` (a well input, a round glass calendar button and a glass calendar) and `/carousel` (native scrolling slides with round glass arrows over them, hidden at the ends). Behaviour comes from UI SDK Combobox, DatePicker and Carousel.
 - Two more React components: `/tabs` (a glass lens slides under the chosen tab, like the segmented control; vertical tabs fill the chosen tab instead) and `/tooltip` (a small glass note on hover or focus, tinted with the other popups by `--popup-tint`). Behaviour comes from UI SDK Tabs and Tooltip. Components that UI SDK still marks experimental, for now only Segmented control, say so on their docs page and in the components index.

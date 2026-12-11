@@ -1,26 +1,134 @@
 name: Release
-# Publishing a GitHub release publishes the package to npm. Needs the NPM_TOKEN repository secret.
+# Publishes the version in package.json to npm, then creates the tag v<version> and a GitHub release
+# with that version's CHANGELOG section as notes.
+#
+# Run it from the Actions tab (Release > Run workflow, on main). "dry_run" is on by default: the run
+# checks everything and packs the tarball but publishes nothing. Turn it off to publish.
+# A release published by hand on GitHub also publishes its tag's version (no new release is made).
+#
+# npm auth: trusted publishing (OIDC) for this repository and release.yml, or the NPM_TOKEN secret.
+# Either way the package gets a provenance statement.
 on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Check and pack only, publish nothing
+        type: boolean
+        default: true
+      dist_tag:
+        description: npm dist-tag (latest for a normal release, next for a prerelease)
+        type: string
+        default: latest
   release:
     types: [published]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - scripts/pack-check.mjs
+      - scripts/release-notes.mjs
+      - package.json
+      - CHANGELOG.md
 permissions:
   contents: read
-  id-token: write
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
-  publish:
+  # 검사와 포장: 쓰기 권한 없이 돈다. 여기서 만든 타르볼을 그대로 올린다
+  verify:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      dist_tag: ${{ steps.meta.outputs.dist_tag }}
+      tarball: ${{ steps.pack.outputs.tarball }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
-          registry-url: https://registry.npmjs.org
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check
-      - name: Tag must match package.json
-        run: test "v$(node -p "require('./package.json').version")" = "${{ github.event.release.tag_name }}"
-      - run: npm publish --provenance --access public
+      - name: Version, tag and dist-tag
+        id: meta
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.dist_tag }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          name=$(node -p "require('./package.json').name")
+          dist_tag=${INPUT_TAG:-latest}
+          case "$version" in
+            *-*) if [ "$dist_tag" = latest ]; then dist_tag=next; fi ;;
+          esac
+          if [ "$EVENT" = release ]; then
+            test "$RELEASE_TAG" = "v$version" || { echo "::error::Release tag $RELEASE_TAG does not match package.json v$version"; exit 1; }
+          elif git ls-remote --exit-code --tags origin "refs/tags/v$version" >/dev/null; then
+            echo "::error::Tag v$version already exists: bump the version in package.json"; exit 1
+          fi
+          echo "npm today:"
+          npm view "$name" dist-tags versions --json || echo "$name is not on npm yet"
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "::error::$name@$version is already on npm: bump the version in package.json"; exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "dist_tag=$dist_tag" >> "$GITHUB_OUTPUT"
+          echo "Would publish $name@$version with dist-tag $dist_tag" >> "$GITHUB_STEP_SUMMARY"
+      - name: Release notes
+        run: node scripts/release-notes.mjs "${{ steps.meta.outputs.version }}" > release-notes.md
+      - name: Pack
+        id: pack
+        run: |
+          tarball=$(npm pack --ignore-scripts --json | node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0, 'utf8'))[0].filename)")
+          echo "tarball=$tarball" >> "$GITHUB_OUTPUT"
+          sha256sum "$tarball"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            ${{ steps.pack.outputs.tarball }}
+            release-notes.md
+          retention-days: 30
+
+  # 실제 배포: 버튼으로 dry_run을 끄고 main에서 돌렸거나, GitHub에서 릴리스를 직접 냈을 때만
+  publish:
+    needs: verify
+    if: >-
+      (github.event_name == 'workflow_dispatch' && !inputs.dry_run && github.ref == 'refs/heads/main') ||
+      github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      DIST_TAG: ${{ needs.verify.outputs.dist_tag }}
+      TARBALL: ${{ needs.verify.outputs.tarball }}
+    steps:
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      # 신뢰 게시(OIDC)는 npm 11.5.1 이상이 필요하다 (Node 22에는 npm 10이 딸려 온다)
+      - run: npm install -g npm@^11.5.1
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+      - name: Publish to npm
+        run: npm publish "./$TARBALL" --provenance --access public --tag "$DIST_TAG"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Tag and GitHub release
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=""
+          case "$VERSION" in *-*) flags="--prerelease" ;; esac
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "v$VERSION" --notes-file release-notes.md $flags
+      - name: Summary
+        run: |
+          echo "Published [tobiglass@$VERSION](https://www.npmjs.com/package/tobiglass/v/$VERSION) with dist-tag \`$DIST_TAG\`." >> "$GITHUB_STEP_SUMMARY"
