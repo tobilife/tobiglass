@@ -1,7 +1,7 @@
-import { buildDisplacementMap, buildDisplacementTiles, buildSpecularMap, buildSpecularTiles, displacementCompact, specularCompact } from '../core/map'
+import { buildDisplacementMap, buildDisplacementTiles, buildSpecularMap, buildSpecularTiles, displacementCompact, span, specularCompact } from '../core/map'
 import { clamp, fitRadii, type Radii, type Shape } from '../core/math'
 import { displacementCurve, type Profile } from '../core/optics'
-import { acquireFilter, bmpUrl, cssImage, ensureStyles, placeOf, rasterUrl, tileUrls, type FilterLease, type GlassRoot, type TileUrls } from './filter'
+import { acquireFilter, bmpUrl, cssImage, ensureStyles, rasterUrl, tileUrls, type FilterLease, type GlassRoot, type TileUrls } from './filter'
 import { supportsBackdropFilter, supportsRefraction } from './support'
 
 /**
@@ -325,7 +325,7 @@ class Glass implements GlassHandle {
         const set = tileUrls(`s|${keyOf(compact)}|${o.specular}|${o.light}|${dpr}`, () => buildSpecularTiles(shape, specular, dpr)!, cssImage)
         s.setProperty('--tobiglass-specular', set.pieces.every((p) => p.href) ? set.pieces.map((p) => p.href).join() : 'none')
         // 자리는 지금 크기로 px에 둔다 (크기가 바뀌면 다시 그리며 맞춘다)
-        const at = (i: 0 | 1) => set.pieces.map((p) => `${placeOf(p, 0, width, set.size)[i]}px ${placeOf(p, 1, height, set.size)[i]}px`).join()
+        const at = (i: 0 | 1) => set.pieces.map((p) => `${span(p.x, width, set.size)[i]}px ${span(p.y, height, set.size)[i]}px`).join()
         s.setProperty('--tobiglass-specular-position', at(0))
         s.setProperty('--tobiglass-specular-size', at(1))
       } else {

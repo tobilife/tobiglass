@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildDisplacementTiles, span, type RasterMap } from '../src/core/map'
-import { uniformRadii, type Radii } from '../src/core/math'
-import { DEFAULT_OPTICS } from '../src/core/optics'
-import { bmpUrl, cssImage, placeOf, tileUrls } from '../src/dom/filter'
+import { bmpUrl, cssImage } from '../src/dom/filter'
 
 describe('bmpUrl', () => {
   it('writes a bottom-up 32-bit BMP with the map pixels in BGR order', () => {
@@ -57,72 +54,3 @@ describe('cssImage', () => {
   })
 })
 
-
-describe('tileUrls joins the four corners into one picture', () => {
-  // 조각을 W×H로 다시 맞춘다 (필터·CSS와 같은 자리, 같은 순서: 뒤에 온 조각이 위)
-  const paint = (pieces: { map: RasterMap; x: number; y: number; w: number; h: number }[], w: number, h: number) => {
-    const out = new Uint32Array(w * h).fill(0x01020304)
-    for (const { map, x, y, w: pw, h: ph } of pieces) {
-      const src = new Uint32Array(map.data.buffer, map.data.byteOffset, map.width * map.height)
-      for (let py = Math.max(0, y); py < Math.min(h, y + ph); py++) {
-        for (let px = Math.max(0, x); px < Math.min(w, x + pw); px++) {
-          const sx = map.width === 1 ? 0 : px - x
-          const sy = map.height === 1 ? 0 : py - y
-          out[py * w + px] = src[sy * map.width + sx]!
-        }
-      }
-    }
-    return out
-  }
-  for (const [name, shape] of [
-    ['a wide panel', { width: 300, height: 140, radii: uniformRadii(24) }],
-    ['uneven corners', { width: 260, height: 180, radii: [4, 40, 0, 60] as Radii }],
-  ] as const) {
-    it(`draws the same pixels as four separate corners: ${name}`, () => {
-      const tiles = buildDisplacementTiles(shape, DEFAULT_OPTICS)!
-      const maps = new Map<string, RasterMap>()
-      const set = tileUrls(`test|${name}`, () => tiles, (map) => {
-        const href = `m${maps.size}`
-        maps.set(href, map)
-        return href
-      })
-      const corners = set.pieces.filter((p) => p.shift)
-      expect(corners.length).toBe(4)
-      expect(new Set(corners.map((p) => p.href)).size).toBe(1)
-      const { width: w, height: h } = shape
-      const joined = paint(set.pieces.map((p) => {
-        const [x, pw] = placeOf(p, 0, w, set.size)
-        const [y, ph] = placeOf(p, 1, h, set.size)
-        return { map: maps.get(p.href)!, x, y, w: pw, h: ph }
-      }), w, h)
-      const separate = paint(tiles.pieces.map((p) => {
-        const [x, pw] = span(p.x, w, tiles.size)
-        const [y, ph] = span(p.y, h, tiles.size)
-        return { map: p.map, x, y, w: pw, h: ph }
-      }), w, h)
-      expect(Array.from(joined)).toEqual(Array.from(separate))
-    })
-  }
-
-  it('repeats each corner\'s outer edge into the gap between cells', () => {
-    const tiles = buildDisplacementTiles({ width: 200, height: 120, radii: uniformRadii(20) }, DEFAULT_OPTICS)!
-    let sheet: RasterMap | null = null
-    const set = tileUrls('test|gap', () => tiles, (map, x, y) => {
-      if (x !== 'mid' && y !== 'mid') sheet = map
-      return x + y
-    })
-    const cell = tiles.pieces.find((p) => p.x === 'start' && p.y === 'start')!.map
-    const n = cell.width
-    const px = (m: RasterMap, x: number, y: number) => new Uint32Array(m.data.buffer, m.data.byteOffset)[y * m.width + x]
-    const s = sheet as unknown as RasterMap
-    expect(s.width).toBe(n * 2 + 2)
-    // 왼쪽 위 모서리는 오른쪽 아래 칸 (n + 2, n + 2)에서 시작하고, 바로 왼쪽·위 줄은 자기 첫 열·첫 행이다
-    for (let i = 0; i < n; i++) {
-      expect(px(s, n + 2, n + 2 + i)).toBe(px(cell, 0, i))
-      expect(px(s, n + 1, n + 2 + i)).toBe(px(cell, 0, i))
-      expect(px(s, n + 2 + i, n + 1)).toBe(px(cell, i, 0))
-    }
-    const tl = set.pieces.find((p) => p.x === 'start' && p.y === 'start')!
-    expect([tl.shift, tl.sheet]).toEqual([[n + 2, n + 2], n * 2 + 2])
-  })
-})

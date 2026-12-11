@@ -162,57 +162,7 @@ const round3 = (v: number): number => Math.round(v * 1000) / 1000
 export interface TileUrls {
   /** 모서리 조각의 길이 (CSS px). */
   size: number
-  pieces: TilePiece[]
-}
-
-export interface TilePiece {
-  href: string
-  x: Place
-  y: Place
-  /**
-   * 네 모서리를 한 그림(2×2)에 모은 경우, 이 모서리 칸이 그림 안에서 떨어진 거리 (CSS px).
-   * 그림 전체를 모서리 자리에서 이만큼 당겨 놓으면 다른 칸은 모두 면 바깥으로 나가 잘린다.
-   */
-  shift?: [number, number]
-  /** 모은 그림 한 변의 길이 (CSS px). */
-  sheet?: number
-}
-
-/** 조각이 한 축에서 놓이는 [시작, 길이] (CSS px). 모은 모서리는 그림 전체를 당겨 놓는다. */
-export function placeOf(piece: TilePiece, axis: 0 | 1, n: number, size: number): [number, number] {
-  const [start, length] = span(axis ? piece.y : piece.x, n, size)
-  return piece.shift ? [start - piece.shift[axis], piece.sheet!] : [start, length]
-}
-
-/**
- * 네 모서리 조각을 2×2 그림 하나로 모은다: 그림을 한 번만 만들고 브라우저도 한 번만 읽는다.
- * 칸 배치는 [[오른쪽 아래, 왼쪽 아래], [오른쪽 위, 왼쪽 위]]: 어느 모서리를 제자리에 두어도 나머지 셋은
- * 면 바깥(음수 좌표나 너비·높이 너머)에 놓인다. 칸이 맞닿는 곳(면의 바깥 테두리)에는 양쪽 칸의 끝 화소를
- * 한 줄씩 되풀이한 틈을 둔다: 기기 화소로 늘여 그릴 때 이웃 칸의 값이 섞이지 않는다 (따로 그릴 때의 가장자리 고정과 같다).
- */
-function sprite(corners: Tiles['pieces']): { map: RasterMap; at: (place: Place) => number } {
-  const cell = corners[0]!.map.width
-  const side = cell * 2 + 2
-  const out = new Uint32Array(side * side)
-  // 칸 왼쪽(위쪽) 끝 화소의 자리: 첫 칸은 0, 둘째 칸은 틈 두 줄 뒤
-  const at = (place: Place) => (place === 'start' ? cell + 2 : 0)
-  for (const { map, x, y } of corners) {
-    const src = new Uint32Array(map.data.buffer, map.data.byteOffset, cell * cell)
-    const x0 = at(x)
-    const y0 = at(y)
-    // 틈 쪽으로 한 줄 더: 첫 칸은 오른쪽(아래쪽)으로, 둘째 칸은 왼쪽(위쪽)으로
-    const dx = x0 ? -1 : cell
-    const dy = y0 ? -1 : cell
-    for (let row = -1; row <= cell; row++) {
-      if ((row === -1 && dy !== -1) || (row === cell && dy !== cell)) continue
-      const from = Math.min(Math.max(row, 0), cell - 1) * cell
-      const line = src.subarray(from, from + cell)
-      const target = (y0 + row) * side + x0
-      out.set(line, target)
-      out[target + dx] = line[dx === -1 ? 0 : cell - 1]!
-    }
-  }
-  return { map: { data: new Uint8ClampedArray(out.buffer), width: side, height: side }, at }
+  pieces: { href: string; x: Place; y: Place }[]
 }
 
 const TILE_CACHE_LIMIT = 64
@@ -226,18 +176,7 @@ export function tileUrls(key: string, make: () => Tiles, encode: (map: RasterMap
   let set = tileSets.get(key)
   if (!set) {
     const tiles = make()
-    const corners = tiles.pieces.filter((p) => p.x !== 'mid' && p.y !== 'mid')
-    // 두 축을 다 잘랐으면(모서리가 정사각형 넷) 모서리는 그림 하나로
-    const joined = corners.length === 4 && corners.every((p) => p.x !== 'all' && p.y !== 'all' && p.map.width === p.map.height && p.map.width === corners[0]!.map.width) ? sprite(corners) : null
-    const shared = joined && encode(joined.map, 'start', 'start', tiles.resolution)
-    const res = tiles.resolution
-    set = {
-      size: tiles.size,
-      pieces: tiles.pieces.map(({ map, x, y }): TilePiece => {
-        if (!joined || x === 'mid' || y === 'mid') return { href: encode(map, x, y, res), x, y }
-        return { href: shared!, x, y, shift: [joined.at(x) / res, joined.at(y) / res], sheet: joined.map.width / res }
-      }),
-    }
+    set = { size: tiles.size, pieces: tiles.pieces.map(({ map, x, y }) => ({ href: encode(map, x, y, tiles.resolution), x, y })) }
   }
   return lru(tileSets, key, set, TILE_CACHE_LIMIT)
 }
@@ -322,8 +261,8 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
     merge.appendChild(el('feMergeNode', { in: 'flat' }))
     // 조각은 띠가 먼저 온다: 모서리가 위에 놓인다
     pieces.forEach((piece, i) => {
-      const [x, w] = placeOf(piece, 0, width, c)
-      const [y, h] = placeOf(piece, 1, height, c)
+      const [x, w] = span(piece.x, width, c)
+      const [y, h] = span(piece.y, height, c)
       image(piece.href, x, y, w, h, `t${i}`)
       merge.appendChild(el('feMergeNode', { in: `t${i}` }))
     })
