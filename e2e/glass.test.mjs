@@ -814,15 +814,23 @@ describe('cost', () => {
       await new Promise((r) => requestAnimationFrame(r))
       const next = /#([\w-]+)/.exec(big.style.backdropFilter)[1]
       const specular = big.style.getPropertyValue('--tobiglass-specular')
-      const bmp = [...document.getElementById(next).querySelectorAll('feImage')].every((i) => i.getAttribute('href').startsWith('data:image/bmp;base64,'))
-      // 빛 맵: 모서리 넷은 알파 BMP, 띠 넷은 그라디언트. 배경 위치·크기 목록도 여덟 개
+      const pieces = [...document.getElementById(next).querySelectorAll('feImage')].map((i) => i.getAttribute('href'))
+      const png = pieces.every((href) => href.startsWith('data:image/png;base64,'))
+      // 빛 맵: 모서리 넷은 회색+알파 PNG, 띠 넷은 그라디언트. 배경 위치·크기 목록도 여덟 개
       const painted = getComputedStyle(big).backgroundImage
-      // 브라우저가 모서리 BMP의 알파를 그대로 읽는지: 그려서 읽은 알파와 파일에 적은 알파를 견준다
-      const corner = /url\("(data:image\/bmp;base64,[^"]+)"\)/.exec(specular)?.[1]
-      let alpha = null
-      if (corner) {
+      // 브라우저가 우리 PNG를 그대로 읽는지: 파일의 날 줄(표준 inflate로 푼 것)과 그려서 읽은 화소를 견준다
+      const compare = async (url, channels) => {
+        const bytes = Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0))
+        const view = new DataView(bytes.buffer)
+        let idat = null
+        for (let p = 8; p < bytes.length; ) {
+          const length = view.getUint32(p)
+          if (String.fromCharCode(...bytes.subarray(p + 4, p + 8)) === 'IDAT') idat = bytes.subarray(p + 8, p + 8 + length)
+          p += 12 + length
+        }
+        const raw = new Uint8Array(await new Response(new Blob([idat]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer())
         const img = new Image()
-        img.src = corner
+        img.src = url
         await img.decode()
         const canvas = document.createElement('canvas')
         canvas.width = img.width
@@ -830,20 +838,26 @@ describe('cost', () => {
         const ctx = canvas.getContext('2d')
         ctx.drawImage(img, 0, 0)
         const drawn = ctx.getImageData(0, 0, img.width, img.height).data
-        const bytes = Uint8Array.from(atob(corner.split(',')[1]), (c) => c.charCodeAt(0))
-        const offset = new DataView(bytes.buffer).getUint32(10, true)
+        const row = 1 + img.width * channels
         let worst = 0
         let lit = 0
         for (let y = 0; y < img.height; y++) {
           for (let x = 0; x < img.width; x++) {
-            const want = bytes[offset + ((img.height - 1 - y) * img.width + x) * 4 + 3]
-            if (want > 0) lit++
-            worst = Math.max(worst, Math.abs(drawn[(y * img.width + x) * 4 + 3] - want))
+            const at = y * row + 1 + x * channels
+            const d = (y * img.width + x) * 4
+            // 회색+알파는 알파만, RGB는 세 채널 모두
+            const pairs = channels === 2 ? [[raw[at + 1], drawn[d + 3]]] : [0, 1, 2].map((c) => [raw[at + c], drawn[d + c]])
+            if (channels === 2 && raw[at + 1] > 0) lit++
+            for (const [want, got] of pairs) worst = Math.max(worst, Math.abs(want - got))
           }
         }
-        alpha = { worst, lit, size: img.width * img.height }
+        return { worst, lit, size: img.width * img.height }
       }
-      return { first, images, layers: [specular.split('url(').length - 1, specular.split('linear-gradient(').length - 1], sizes: getComputedStyle(big).backgroundSize.split(',').length, painted: painted.split('linear-gradient(').length - 1, bmp, alpha, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
+      const corner = /url\("(data:image\/png;base64,[^"]+)"\)/.exec(specular)?.[1]
+      const alpha = corner ? await compare(corner, 2) : null
+      // 가장 큰 조각(모서리)
+      const refraction = await compare(pieces.reduce((a, b) => (b.length > a.length ? b : a)), 3)
+      return { first, images, layers: [specular.split('url(').length - 1, specular.split('linear-gradient(').length - 1], sizes: getComputedStyle(big).backgroundSize.split(',').length, painted: painted.split('linear-gradient(').length - 1, png, alpha, refraction, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
     })
     assert.match(state.first, /url\("?#tobiglass-/, 'refracts without waiting for an encoder')
     assert.equal(state.images.length, 8)
@@ -852,8 +866,9 @@ describe('cost', () => {
     assert.deepEqual(state.layers, [4, 4])
     assert.equal(state.painted, 4, 'the browser accepts the gradient layers')
     assert.ok(state.sizes >= 8, String(state.sizes))
-    assert.equal(state.bmp, true, 'refraction pieces are BMP')
-    assert.ok(state.alpha, 'rim-light corners are BMP')
+    assert.equal(state.png, true, 'refraction pieces are PNG')
+    assert.equal(state.refraction.worst, 0, `the browser reads the refraction pieces exactly: ${JSON.stringify(state.refraction)}`)
+    assert.ok(state.alpha, 'rim-light corners are PNG')
     assert.ok(state.alpha.lit > 0 && state.alpha.lit < state.alpha.size, JSON.stringify(state.alpha))
     assert.ok(state.alpha.worst <= 1, `the browser reads the corner alpha: ${JSON.stringify(state.alpha)}`)
     assert.deepEqual([state.same, state.moved], [true, true])
