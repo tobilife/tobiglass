@@ -77,4 +77,66 @@ describe(`${ENGINE}`, () => {
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${line}\n`)
     if (process.env.GITHUB_ACTIONS) console.log(`::notice title=Headless WebGL2::${line}`)
   })
+
+  // 화면 밖 WebGL 그림을 요소에 옮기는 길마다 실제로 화소가 오는지 잰다 (WebGL 경로가 고를 길의 근거). 실패로 치지 않는다
+  it('reports which ways of showing an offscreen WebGL picture work', async () => {
+    const ways = await page.evaluate(async () => {
+      const green = (gl) => {
+        gl.clearColor(0, 1, 0, 1)
+        gl.clear(gl.COLOR_BUFFER_BIT)
+      }
+      // 화면에 붙인 2D 캔버스로 읽어 본다: 가운데 화소가 초록인지
+      const read = (source) => {
+        const c = document.createElement('canvas')
+        c.width = c.height = 4
+        const ctx = c.getContext('2d')
+        ctx.drawImage(source, 0, 0)
+        const [r, g, b, a] = ctx.getImageData(1, 1, 1, 1).data
+        return `${r},${g},${b},${a}`
+      }
+      const out = {}
+      const attempt = async (name, fn) => {
+        try {
+          out[name] = await fn()
+        } catch (e) {
+          out[name] = 'error ' + e.message
+        }
+      }
+      await attempt('offscreen→bitmap→bitmaprenderer', () => {
+        const off = new OffscreenCanvas(4, 4)
+        const gl = off.getContext('webgl2', { premultipliedAlpha: true, antialias: false })
+        green(gl)
+        const view = document.createElement('canvas')
+        document.body.append(view)
+        view.width = view.height = 4
+        view.getContext('bitmaprenderer').transferFromImageBitmap(off.transferToImageBitmap())
+        const v = read(view)
+        view.remove()
+        return v
+      })
+      await attempt('offscreen→bitmap→2d', () => {
+        const off = new OffscreenCanvas(4, 4)
+        const gl = off.getContext('webgl2', { premultipliedAlpha: true, antialias: false })
+        green(gl)
+        return read(off.transferToImageBitmap())
+      })
+      await attempt('offscreen→drawImage', () => {
+        const off = new OffscreenCanvas(4, 4)
+        const gl = off.getContext('webgl2', { premultipliedAlpha: true, antialias: false })
+        green(gl)
+        return read(off)
+      })
+      await attempt('canvas→drawImage', () => {
+        const c = document.createElement('canvas')
+        c.width = c.height = 4
+        const gl = c.getContext('webgl2', { premultipliedAlpha: true, antialias: false })
+        green(gl)
+        return read(c)
+      })
+      return out
+    })
+    const line = `${ENGINE}: ` + Object.entries(ways).map(([k, v]) => `${k} = ${v}`).join('; ')
+    console.log(line)
+    if (process.env.GITHUB_ACTIONS) console.log(`::notice title=WebGL hand-off::${line}`)
+  })
 })

@@ -44,6 +44,8 @@ export default defineConfig([
     treeshake: true,
     // React와 UI SDK는 쓰는 쪽의 것을 쓴다 (react/jsx-runtime, @ui-sdk/react/switch 같은 하위 경로 포함)
     external: [/^react($|\/)/, /^react-dom($|\/)/, /^@ui-sdk\//],
+    // WebGL 경로는 동적 import로 따로 나뉜 청크다 (src/dom/webgl.ts)
+    define: { __TOBIGLASS_GLOBAL__: 'false' },
     // Tailwind v4 CSS 복사와 React 진입점의 "use client" (scripts/after-build.mjs)
     onSuccess: 'node scripts/after-build.mjs',
   },
@@ -54,9 +56,20 @@ export default defineConfig([
     globalName: 'TobiGlass',
     target: 'es2020',
     minify: true,
+    // WebGL 경로는 옆의 tobiglass.webgl.global.js를 스크립트로 붙여 불러온다: 이 파일에 넣지 않는다
+    define: { __TOBIGLASS_GLOBAL__: 'true' },
     // V8 컴파일 힌트 (Chrome 136+, v8.dev/blog/explicit-compile-hints): 이 번들의 함수는 첫 유리를 붙일 때 거의 다 불린다.
     // 읽는 동안 백그라운드 스레드에서 미리 컴파일해, 첫 attachGlass가 메인 스레드에서 함수마다 지연 컴파일하지 않게 한다
     banner: { js: '//# allFunctionsCalledOnLoad' },
+    outExtension: () => ({ js: '.js' }),
+  },
+  {
+    // Safari·Firefox용 WebGL 굴절 경로: 전역 번들이 필요할 때만 붙인다. window.TobiGlassWebGL
+    entry: { 'tobiglass.webgl.global': 'src/webgl/index.ts' },
+    format: ['iife'],
+    globalName: 'TobiGlassWebGL',
+    target: 'es2020',
+    minify: true,
     outExtension: () => ({ js: '.js' }),
   },
   {

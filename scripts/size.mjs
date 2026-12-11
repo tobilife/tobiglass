@@ -13,6 +13,16 @@ const global = gzipSync(readFileSync(new URL('tobiglass.global.js', dist))).leng
 console.log(`tobiglass.global.js        ${kb(global)} gzip  (budget ${kb(GLOBAL)})`)
 if (global > GLOBAL) over = true
 
+// Safari·Firefox용 WebGL 경로: 전역 번들이 필요할 때만 붙이는 파일 (코어에는 들어가지 않는다)
+const WEBGL = 14 * 1024
+const webgl = gzipSync(readFileSync(new URL('tobiglass.webgl.global.js', dist))).length
+console.log(`tobiglass.webgl.global.js  ${kb(webgl)} gzip  (budget ${kb(WEBGL)})`)
+if (webgl > WEBGL) over = true
+if (/uCurve/.test(readFileSync(new URL('tobiglass.global.js', dist), 'utf8'))) {
+  console.error('The WebGL path leaked into tobiglass.global.js.')
+  over = true
+}
+
 // React 컴포넌트 하나가 더하는 몫: 진입 파일과, 그것만 끌어오는 청크.
 // 코어(tobiglass 진입점이 이미 싣는 유리·스프링 청크)와 React, UI SDK는 빼고 센다. 줄이지 않은(minify 전) 파일의 gzip이다.
 const COMPONENT = 3 * 1024

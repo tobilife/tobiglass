@@ -12,6 +12,10 @@ const PAGES = [
   ['home-dark', 'index.html', 'dark'],
   ['components-light', 'components/', 'light'],
   ['component-switch-dark', 'components/switch/', 'dark'],
+  // 유리 무대만: 화면 밖의 유리는 GPU를 아끼려고 필터를 떼어 두므로 전체 페이지 캡처에는 평평하게 나온다.
+  // 무대를 화면에 올린 다음 화면만 찍어야 실제로 보이는 유리가 찍힌다
+  ['stage-light', 'index.html', 'light', '#try'],
+  ['stage-dark', 'index.html', 'dark', '#try'],
 ]
 
 /** 정적 파일 서버: 배포처럼 HTTP로 띄운다 (file://는 저장소와 모듈이 다르게 군다). */
@@ -33,14 +37,15 @@ try {
     const root = resolve(dir) + '/'
     const server = await serve(root)
     const origin = 'http://127.0.0.1:' + server.address().port
-    for (const [name, path, colorScheme] of PAGES) {
+    for (const [name, path, colorScheme, focus] of PAGES) {
       // 움직임을 줄여서 들어오는 효과 없이 내용이 처음부터 보이게 한다. 배율 1: 잘린 캡처는 배율이 크면 필터를 잃는다
       const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, colorScheme, reducedMotion: 'reduce' })
       const page = await context.newPage()
       const response = await page.goto(origin + '/' + path)
       if (response?.ok()) {
+        if (focus) await page.evaluate((selector) => document.querySelector(selector)?.scrollIntoView({ block: 'start' }), focus)
         await page.waitForTimeout(1200)
-        await page.screenshot({ path: `shots/${label}-${name}.png`, fullPage: true })
+        await page.screenshot({ path: `shots/${label}-${name}.png`, fullPage: !focus })
         console.log(`shots/${label}-${name}.png`)
       } else console.log(`${label}: ${path} is missing, skipped`)
       await context.close()
