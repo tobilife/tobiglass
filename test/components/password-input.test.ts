@@ -56,7 +56,8 @@ describe('PasswordInput', () => {
     const html = body(h(PasswordInput, { 'aria-label': 'Password', disabled: true }))
     expect(attrsOf(html, 'data-tobi="password-input"')).toHaveProperty('data-disabled')
     expect(attrsOf(html, CONTROL)).toHaveProperty('disabled')
-    expect(attrsOf(html, TOGGLE)['aria-disabled']).toBe('true')
+    // 묶기 전에는 aria-disabled도 있지만, 묶은 뒤 남는 것은 disabled다
+    expect(attrsOf(html, TOGGLE)).toHaveProperty('disabled')
   })
 
   it('puts its stylesheet in the head once, with a 44px toggle, reduced motion, transparency and forced colours rules', () => {

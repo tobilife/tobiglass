@@ -54,5 +54,7 @@ describe('SearchField', () => {
     expect(head).toMatch(/\[data-tobi=search-field-clear\]::before\{[^}]*inset:-8px/)
     expect(head).toMatch(/prefers-reduced-motion:reduce\)\{[^}]*\[data-tobi=search-field\][^{]*\{[^}]*transition:none/)
     expect(head).toMatch(/forced-colors:active\)\{\[data-tobi=search-field\]\{border-color:CanvasText/)
+    // --tobi-well은 비친다: 투명도를 줄이면 단단한 바탕
+    expect(head).toMatch(/prefers-reduced-transparency:reduce\)\{\[data-tobi=search-field\]\{background:Canvas/)
   })
 })

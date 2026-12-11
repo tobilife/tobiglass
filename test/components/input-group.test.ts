@@ -46,5 +46,7 @@ describe('InputGroup', () => {
     expect(head).toMatch(/\[data-tobi=input-group\]:focus-within\{[^}]*box-shadow/)
     expect(head).toMatch(/prefers-reduced-motion:reduce\)\{\[data-tobi=input-group\]\{transition:none/)
     expect(head).toMatch(/forced-colors:active\)\{\[data-tobi=input-group\]\{border-color:CanvasText/)
+    // --tobi-well은 비친다: 투명도를 줄이면 단단한 바탕
+    expect(head).toMatch(/prefers-reduced-transparency:reduce\)\{\[data-tobi=input-group\]\{background:Canvas/)
   })
 })

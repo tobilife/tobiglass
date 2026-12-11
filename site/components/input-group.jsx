@@ -15,7 +15,7 @@ export default function Demo() {
             <path d="m3 7 9 6 9-6" />
           </svg>
         </InputGroupAddon>
-        <Input type="email" name="email" aria-label="Email" placeholder="you@example.com" />
+        <Input name="email" aria-label="Email name" aria-describedby="demo-email-domain" placeholder="you" />
         <InputGroupAddon id="demo-email-domain">@tobiglass.dev</InputGroupAddon>
       </InputGroup>
     </div>

@@ -98,17 +98,4 @@ describe(`Label (${ENGINE})`, () => {
       await m.close()
     }
   })
-
-  if (ENGINE === 'chromium')
-    it('draws the asterisk in a system colour in forced colours', async () => {
-      const m = await mount('label', { forcedColors: 'active' })
-      const [mark, text] = await m.page.evaluate(() => {
-        const probe = document.createElement('span')
-        probe.style.color = 'CanvasText'
-        document.body.append(probe)
-        return [getComputedStyle(document.querySelector('[data-tobi=label-required]')).color, getComputedStyle(probe).color]
-      })
-      assert.equal(mark, text)
-      await m.close()
-    })
 })

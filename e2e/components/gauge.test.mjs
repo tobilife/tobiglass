@@ -99,8 +99,8 @@ describe(`Gauge (${ENGINE})`, () => {
     await settled(m.page)
     await m.page.focus('#more')
     await m.page.keyboard.press('Enter')
-    const running = await m.page.evaluate((s) => document.querySelector(s).getAnimations().filter((a) => a.playState === 'running').length, arc('cpu'))
-    assert.ok(running > 0, 'the arc moves to the new value')
+    // React가 새 값을 그린 뒤에 애니메이션이 시작된다: 기다려서 본다
+    await m.page.waitForFunction((s) => document.querySelector(s).getAnimations().some((a) => a.playState === 'running'), arc('cpu'), { timeout: 2000 })
     await m.close()
   })
 
