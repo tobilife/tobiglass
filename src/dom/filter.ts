@@ -2,7 +2,6 @@ import { span, type Place, type RasterMap, type Tiles } from '../core/map'
 import { supportsRefraction } from './support'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
-const XLINK_NS = 'http://www.w3.org/1999/xlink'
 
 export type GlassRoot = Document | ShadowRoot
 
@@ -78,15 +77,19 @@ export function rasterUrl(key: string, make: () => RasterMap): string | Promise<
 }
 
 /**
- * 맵을 압축하지 않은 BMP data URL로 만든다 (32비트, 아래 줄부터). 캔버스도 PNG 압축도 거치지 않아
- * 작은 조각에서는 PNG보다 훨씬 빠르다. `alpha`가 없으면 불투명(변위 맵), 있으면 알파 채널까지 적는다.
+ * 맵을 압축하지 않은 BMP data URL로 만든다 (아래 줄부터). 캔버스도 PNG 압축도 거치지 않아
+ * 작은 조각에서는 PNG보다 훨씬 빠르다. `alpha`가 없으면 24비트 불투명(변위 맵), 있으면 32비트에 알파 채널까지 적는다.
+ * 브라우저는 data URL을 받는 자리에서 전부 해석하므로, 24비트로 바이트를 4분의 1 줄이는 것이 곧 시간이다.
  */
 export function bmpUrl(map: RasterMap, alpha = false): string {
   const { width: w, height: h, data } = map
   // 알파가 있으면 BITMAPV4HEADER(108)와 BI_BITFIELDS로 채널 마스크를 적는다. 없으면 BITMAPINFOHEADER(40), BI_RGB
   const info = alpha ? 108 : 40
   const offset = 14 + info
-  const size = offset + w * h * 4
+  const px = alpha ? 4 : 3
+  // 한 줄은 4바이트 배수로 채운다 (24비트일 때만 남는다)
+  const stride = (w * px + 3) & ~3
+  const size = offset + stride * h
   const bytes = new Uint8Array(size)
   const view = new DataView(bytes.buffer)
   bytes[0] = 66
@@ -97,7 +100,7 @@ export function bmpUrl(map: RasterMap, alpha = false): string {
   view.setInt32(18, w, true)
   view.setInt32(22, h, true)
   view.setUint16(26, 1, true)
-  view.setUint16(28, 32, true)
+  view.setUint16(28, px * 8, true)
   if (alpha) {
     view.setUint32(30, 3, true)
     view.setUint32(54, 0x00ff0000, true)
@@ -107,9 +110,8 @@ export function bmpUrl(map: RasterMap, alpha = false): string {
     // 색 공간: sRGB ('sRGB'를 리틀 엔디언으로)
     view.setUint32(70, 0x73524742, true)
   }
-  let o = offset
-  for (let y = h - 1; y >= 0; y--) {
-    for (let i = y * w * 4, end = i + w * 4; i < end; i += 4, o += 4) {
+  for (let y = h - 1, row = offset; y >= 0; y--, row += stride) {
+    for (let i = y * w * 4, end = i + w * 4, o = row; i < end; i += 4, o += px) {
       bytes[o] = data[i + 2]!
       bytes[o + 1] = data[i + 1]!
       bytes[o + 2] = data[i]!
@@ -248,8 +250,8 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
   })
   const image = (href: string, x: number, y: number, w: number, h: number, result: string) => {
     const node = el('feImage', { x, y, width: w, height: h, preserveAspectRatio: 'none', result })
+    // href 하나만: xlink:href까지 쓰면 같은 data URL을 한 번 더 해석한다 (굴절 필터는 Chromium에서만 쓰고, Chromium은 SVG2 href를 읽는다)
     node.setAttribute('href', href)
-    node.setAttributeNS(XLINK_NS, 'xlink:href', href)
     filter.appendChild(node)
   }
   if (spec.tiles) {

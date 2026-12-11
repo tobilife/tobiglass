@@ -148,9 +148,10 @@ async function measure(browser, bundle, name) {
   const tab = await context.newPage()
   const errors = []
   tab.on('pageerror', (e) => errors.push(e.message))
-  await tab.goto(pathToFileURL(join(dir, 'index.html')).href)
+  // 측정을 먼저 켜야 페이지를 여는 동안의 작업(load)이 잡힌다
   const cdp = await context.newCDPSession(tab)
   await cdp.send('Performance.enable')
+  await tab.goto(pathToFileURL(join(dir, 'index.html')).href)
   const metric = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
   const before = await metric()
   const result = await tab.evaluate(`(${SCENARIOS[name]})()`)
