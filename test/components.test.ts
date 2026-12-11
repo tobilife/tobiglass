@@ -11,7 +11,10 @@ import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from '../s
 import { Badge } from '../src/react/badge'
 import { Button } from '../src/react/button'
 import { Card, CardDescription, CardFooter, CardTitle } from '../src/react/card'
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, CarouselViewport } from '../src/react/carousel'
 import { Checkbox } from '../src/react/checkbox'
+import { Combobox, ComboboxInput, ComboboxLabel } from '../src/react/combobox'
+import { DatePicker, DatePickerInput, DatePickerTrigger } from '../src/react/date-picker'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '../src/react/dialog'
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '../src/react/drawer'
 import { Field, FieldDescription, FieldError, FieldLabel } from '../src/react/field'
@@ -247,6 +250,29 @@ describe('popup, form and status components on the server', () => {
     expect(html).toMatch(/data-tobi="tooltip"/)
     expect(html).toContain('Saves the draft')
     expect(html.slice(0, html.indexOf('</head>'))).toContain('[data-slot=tooltip-content][data-tobi=tooltip]')
+  })
+
+  it('Combobox renders a well input with the combobox role', () => {
+    const html = page(h(Combobox, null, h(ComboboxLabel, null, 'Fruit'), h(ComboboxInput, { placeholder: 'Search' })))
+    expect(html).toMatch(/data-tobi="combobox"/)
+    expect(html).toMatch(/role="combobox"/)
+    expect(html.slice(0, html.indexOf('</head>'))).toContain('[data-tobi=combobox-list]')
+  })
+
+  it('DatePicker renders a well input and a glass trigger with a calendar icon', () => {
+    const html = page(h(DatePicker, { defaultValue: '2026-10-16' }, h(DatePickerInput, { 'aria-label': 'Due date' }), h(DatePickerTrigger)))
+    expect(html).toMatch(/data-tobi="date-picker"/)
+    expect(html).toMatch(/data-tobi="date-picker-input"/)
+    expect(html).toMatch(/data-tobi="date-picker-trigger"[^>]*>|aria-haspopup="dialog"[^>]*data-tobi="date-picker-trigger"/)
+    expect(html).toContain('<rect x="3.5" y="5"')
+  })
+
+  it('Carousel renders slides with named glass steps', () => {
+    const html = page(h(Carousel, { 'aria-label': 'Featured' }, h(CarouselViewport, null, h(CarouselContent, null, h(CarouselItem, null, 'One'), h(CarouselItem, null, 'Two'))), h(CarouselPrevious), h(CarouselNext)))
+    expect(html).toMatch(/data-tobi="carousel"/)
+    expect(html).toContain('aria-label="Previous slide"')
+    expect(html).toContain('aria-label="Next slide"')
+    expect(html.match(/data-slot="carousel-item"/g)).toHaveLength(2)
   })
 
   it('TagInput renders tokens in a textbox and one hidden input per tag', () => {
