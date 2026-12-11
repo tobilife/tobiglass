@@ -202,6 +202,8 @@ async function profile(bundle, name, browser) {
   }
   // 브라우저 쪽 시간: 스타일·레이아웃·GC·이미지 해석 등 Blink 이벤트별 합 (같은 시나리오를 한 번 더 돌린다)
   const blink = new Map()
+  // 그림 요청 하나하나: 주소 길이와 걸린 시간 (요청 수·바이트 중 무엇이 비싼지 본다)
+  const requests = []
   for (let i = 0; i < RUNS; i++) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     const tab = await context.newPage()
@@ -210,10 +212,20 @@ async function profile(bundle, name, browser) {
     await tab.evaluate(`(${SCENARIOS[name]})()`)
     const trace = JSON.parse((await browser.stopTracing()).toString())
     await context.close()
+    // 렌더러 메인 스레드만 더한다 (다른 스레드의 일은 이름 뒤에 표시)
+    let seen = 0
+    const main = new Set((trace.traceEvents ?? []).filter((e) => e.ph === 'M' && e.name === 'thread_name' && e.args?.name === 'CrRendererMain').map((e) => `${e.pid}:${e.tid}`))
     for (const e of trace.traceEvents ?? []) {
       if (e.ph !== 'X' || !e.dur) continue
+      if (e.name === 'ResourceFetcher::requestResource') {
+        const url = String(e.args?.url ?? e.args?.data?.url ?? '')
+        // 문서의 첫 요청은 따로 센다 (처음 한 번 드는 준비 비용이 섞인다)
+        const kind = url.slice(0, url.indexOf(',') > 0 ? Math.min(url.indexOf(','), 30) : 30)
+        requests.push({ kind: seen++ === 0 ? `${kind} (first)` : kind, length: url.length, ms: e.dur / 1000 })
+      }
       if (!/^(UpdateLayoutTree|Layout|RecalculateStyles|ParseAuthorStyleSheet|Decode|ImageDecodeTask|PaintImage|MinorGC|MajorGC|V8\.GC\w*|V8\.Compile\w*|v8\.compile|V8\.ParseFunctions|Paint|PrePaint|Layerize|UpdateLayer|HitTest|ResourceFetcher::requestResource|EvaluateScript|FunctionCall|v8\.callFunction|ScheduleStyleRecalculation|InvalidateLayout)$/.test(e.name)) continue
-      blink.set(e.name, (blink.get(e.name) ?? 0) + e.dur / 1000)
+      const key = main.has(`${e.pid}:${e.tid}`) ? e.name : `${e.name} (other threads)`
+      blink.set(key, (blink.get(key) ?? 0) + e.dur / 1000)
     }
   }
   const blinkTop = [...blink].sort((a, b) => b[1] - a[1]).slice(0, 15)
@@ -230,6 +242,15 @@ async function profile(bundle, name, browser) {
     '| event | ms |',
     '| --- | ---: |',
     ...blinkTop.map(([k, v]) => `| ${k} | ${(v / RUNS).toFixed(2)} |`),
+    '',
+    `Picture requests of "${name}" per run, grouped by kind (count, total ms, mean URL length)`,
+    '',
+    '| kind | count | ms | mean ms | mean length |',
+    '| --- | ---: | ---: | ---: | ---: |',
+    ...[...Map.groupBy(requests, (r) => r.kind)].map(([k, list]) => {
+      const ms = list.reduce((a, r) => a + r.ms, 0)
+      return `| ${k || '(no url)'} | ${(list.length / RUNS).toFixed(1)} | ${(ms / RUNS).toFixed(2)} | ${(ms / list.length).toFixed(3)} | ${Math.round(list.reduce((a, r) => a + r.length, 0) / list.length)} |`
+    }),
   ].join('\n')
 }
 
