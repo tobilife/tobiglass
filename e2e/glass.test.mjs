@@ -815,9 +815,35 @@ describe('cost', () => {
       const next = /#([\w-]+)/.exec(big.style.backdropFilter)[1]
       const specular = big.style.getPropertyValue('--tobiglass-specular')
       const bmp = [...document.getElementById(next).querySelectorAll('feImage')].every((i) => i.getAttribute('href').startsWith('data:image/bmp;base64,'))
-      // 빛 맵: 모서리 넷은 PNG, 띠 넷은 그라디언트. 배경 위치·크기 목록도 여덟 개
+      // 빛 맵: 모서리 넷은 알파 BMP, 띠 넷은 그라디언트. 배경 위치·크기 목록도 여덟 개
       const painted = getComputedStyle(big).backgroundImage
-      return { first, images, layers: [specular.split('url(').length - 1, specular.split('linear-gradient(').length - 1], sizes: getComputedStyle(big).backgroundSize.split(',').length, painted: painted.split('linear-gradient(').length - 1, bmp, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
+      // 브라우저가 모서리 BMP의 알파를 그대로 읽는지: 그려서 읽은 알파와 파일에 적은 알파를 견준다
+      const corner = /url\("(data:image\/bmp;base64,[^"]+)"\)/.exec(specular)?.[1]
+      let alpha = null
+      if (corner) {
+        const img = new Image()
+        img.src = corner
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0)
+        const drawn = ctx.getImageData(0, 0, img.width, img.height).data
+        const bytes = Uint8Array.from(atob(corner.split(',')[1]), (c) => c.charCodeAt(0))
+        const offset = new DataView(bytes.buffer).getUint32(10, true)
+        let worst = 0
+        let lit = 0
+        for (let y = 0; y < img.height; y++) {
+          for (let x = 0; x < img.width; x++) {
+            const want = bytes[offset + ((img.height - 1 - y) * img.width + x) * 4 + 3]
+            if (want > 0) lit++
+            worst = Math.max(worst, Math.abs(drawn[(y * img.width + x) * 4 + 3] - want))
+          }
+        }
+        alpha = { worst, lit, size: img.width * img.height }
+      }
+      return { first, images, layers: [specular.split('url(').length - 1, specular.split('linear-gradient(').length - 1], sizes: getComputedStyle(big).backgroundSize.split(',').length, painted: painted.split('linear-gradient(').length - 1, bmp, alpha, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
     })
     assert.match(state.first, /url\("?#tobiglass-/, 'refracts without waiting for an encoder')
     assert.equal(state.images.length, 8)
@@ -827,6 +853,9 @@ describe('cost', () => {
     assert.equal(state.painted, 4, 'the browser accepts the gradient layers')
     assert.ok(state.sizes >= 8, String(state.sizes))
     assert.equal(state.bmp, true, 'refraction pieces are BMP')
+    assert.ok(state.alpha, 'rim-light corners are BMP')
+    assert.ok(state.alpha.lit > 0 && state.alpha.lit < state.alpha.size, JSON.stringify(state.alpha))
+    assert.ok(state.alpha.worst <= 1, `the browser reads the corner alpha: ${JSON.stringify(state.alpha)}`)
     assert.deepEqual([state.same, state.moved], [true, true])
   })
 

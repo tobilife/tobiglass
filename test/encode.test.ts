@@ -21,6 +21,17 @@ describe('bmpUrl', () => {
     expect(at(2, 1)).toEqual([52, 51, 50])
   })
 
+  it('with alpha, writes a V4 header with channel masks and the alpha byte', () => {
+    const data = new Uint8ClampedArray([255, 255, 255, 0, 255, 255, 255, 128, 255, 255, 255, 255])
+    const url = bmpUrl({ data, width: 3, height: 1 }, true)
+    const bytes = Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0))
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+    expect([view.getUint32(2, true), view.getUint32(10, true), view.getUint32(14, true)]).toEqual([122 + 12, 122, 108])
+    // BI_BITFIELDS, 마스크 R G B A
+    expect([view.getUint32(30, true), view.getUint32(54, true), view.getUint32(58, true), view.getUint32(62, true), view.getUint32(66, true)]).toEqual([3, 0xff0000, 0xff00, 0xff, 0xff000000])
+    expect(Array.from(bytes.subarray(122))).toEqual([255, 255, 255, 0, 255, 255, 255, 128, 255, 255, 255, 255])
+  })
+
   it('pads base64 like the standard encoder for every length', () => {
     for (const [w, h] of [[1, 1], [1, 2], [3, 1], [5, 7]] as const) {
       const data = new Uint8ClampedArray(w * h * 4).map((_, i) => (i * 37) & 255)

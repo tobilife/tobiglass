@@ -354,7 +354,7 @@ class Glass implements GlassHandle {
       if (compact) {
         // 조각 맵: 모서리와 띠만 만들고 필터가 늘여 붙인다. 크기가 바뀌어도 맵은 캐시에서 나온다
         mapKey = `d|${keyOf(compact)}|${opticsKey}`
-        const set = tileUrls(mapKey, () => buildDisplacementTiles(shape, o)!, bmpUrl)
+        const set = tileUrls(mapKey, () => buildDisplacementTiles(shape, o)!, (map) => bmpUrl(map))
         // 캔버스가 없으면 맵을 만들 수 없다: 굴절 없이 둔다
         if (set.pieces.every((p) => p.href)) tiles = set
         mapKey += `|${width}x${height}`
