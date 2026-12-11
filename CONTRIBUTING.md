@@ -2,7 +2,7 @@
 
 Thanks for helping. This project stays small on purpose; a change is welcome when it keeps these true:
 
-- Zero runtime dependencies. No WebGL, no re-drawing of the page.
+- Zero runtime dependencies. Chromium bends through the compositor with no re-drawing of the page; the WebGL path in `src/webgl/` is for other engines only and loads on demand.
 - Every module imports without a DOM.
 - Controls keep native semantics: role, keyboard, form value, label, RTL.
 - Motion respects `prefers-reduced-motion`; glass respects `prefers-reduced-transparency` and `forced-colors`.

@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict'
+import { appendFileSync } from 'node:fs'
+import { after, before, beforeEach, describe, it } from 'node:test'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import * as playwright from 'playwright'
+
+import { crop, decodePng, diffRatio } from './lib/png.mjs'
+
+// WebGL2 굴절 경로 (src/webgl/). Safari·Firefox에서는 auto가 이 경로를 고르고, Chromium에서는 mode: 'webgl'로 시킨다.
+// 엔진이 헤드리스에서 WebGL2를 그리지 못하면 frost로 물러나는지만 본다.
+// 사용: ENGINE=webkit node --test e2e/webgl.test.mjs (Firefox는 헤드리스에서 WebGL을 막는다: HEADED=1과 가상 화면으로)
+const ENGINE = process.env.ENGINE ?? 'chromium'
+const FIXTURE = pathToFileURL(fileURLToPath(new URL('./fixtures/basic.html', import.meta.url))).href
+const MODE = ENGINE === 'chromium' ? 'webgl' : 'auto'
+
+let browser
+let context
+let page
+let draws = false
+const errors = []
+
+before(async () => {
+  browser = await playwright[ENGINE].launch({
+    headless: !process.env.HEADED,
+    // Chromium: GPU 없는 기계의 WebGL은 SwiftShader로 (Chrome 137부터 명시해야 한다)
+    ...(ENGINE === 'chromium' ? { args: ['--enable-unsafe-swiftshader'] } : {}),
+    // Firefox: 소프트웨어 GL도 막지 않게
+    ...(ENGINE === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true } } : {}),
+  })
+})
+after(async () => browser?.close())
+
+async function open(options = {}) {
+  await context?.close()
+  context = await browser.newContext({ viewport: { width: 520, height: 520 }, ...options })
+  page = await context.newPage()
+  errors.length = 0
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(FIXTURE)
+  draws = await page.evaluate(() => {
+    const gl = new OffscreenCanvas(4, 4).getContext('webgl2')
+    if (!gl) return false
+    gl.clearColor(0, 1, 0, 1)
+    gl.clear(gl.COLOR_BUFFER_BIT)
+    const px = new Uint8Array(4)
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
+    return px[1] === 255
+  })
+}
+
+const shot = async (clip) => {
+  const dpr = await page.evaluate(() => devicePixelRatio)
+  return crop(decodePng(await page.screenshot()), clip.x * dpr, clip.y * dpr, clip.width * dpr, clip.height * dpr)
+}
+
+// #g 는 (40,40) 240×120, bevel 24
+const RIM = { x: 40, y: 80, width: 24, height: 40 }
+const CENTRE = { x: 120, y: 80, width: 80, height: 40 }
+
+const attach = (options = {}) =>
+  page.evaluate(
+    async ([mode, extra]) => {
+      const g = document.getElementById('g')
+      const handle = TobiGlass.attachGlass(g, { mode, ...extra })
+      const sync = handle.mode
+      await handle.ready
+      // 첫 그림이 화면에 오를 때까지 두 프레임
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      return { sync, mode: handle.mode, canvas: !!g.querySelector(':scope > canvas[data-tobiglass-canvas]'), filter: g.style.backdropFilter }
+    },
+    [MODE, options],
+  )
+
+describe(`WebGL2 refraction in ${ENGINE}`, () => {
+  beforeEach(() => open())
+
+  it('bends the backdrop at the rim and keeps the centre', async () => {
+    const line = `${ENGINE} ${browser.version()}: WebGL2 ${draws ? 'draws' : 'does not draw'} for the glass path`
+    console.log(line)
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- ${line}\n`)
+    const [rim, centre] = [await shot(RIM), await shot(CENTRE)]
+    const result = await attach()
+    assert.equal(result.sync, 'frost', 'the WebGL path loads after attach; until then the glass is frost')
+    if (!draws) {
+      assert.equal(result.mode, 'frost')
+      assert.equal(result.canvas, false)
+      return
+    }
+    assert.deepEqual(result, { sync: 'frost', mode: 'webgl', canvas: true, filter: 'none' })
+    const moved = diffRatio(rim, await shot(RIM))
+    const kept = diffRatio(centre, await shot(CENTRE))
+    assert.ok(moved > 0.25, `rim pixels should move (${moved})`)
+    // 가운데는 다시 그린 페이지 그림 그대로다: 줄무늬 가장자리의 안티에일리어싱만 다를 수 있다
+    assert.ok(kept < 0.04, `centre should match the page (${kept})`)
+    assert.deepEqual(errors, [])
+  })
+
+  it('bends at device pixel ratio 2 as well', async (t) => {
+    await open({ deviceScaleFactor: 2 })
+    if (!draws) return t.skip('no WebGL2')
+    const [rim, centre] = [await shot(RIM), await shot(CENTRE)]
+    assert.equal((await attach()).mode, 'webgl')
+    assert.ok(diffRatio(rim, await shot(RIM)) > 0.25)
+    assert.ok(diffRatio(centre, await shot(CENTRE)) < 0.04)
+  })
+
+  it('follows a change behind the glass', async (t) => {
+    if (!draws) return t.skip('no WebGL2')
+    await attach()
+    await page.evaluate(() => (document.body.style.background = 'rgb(0, 128, 0)'))
+    await page.waitForTimeout(250)
+    const centre = await shot(CENTRE)
+    const [r, g, b] = centre.data
+    assert.ok(r < 30 && g > 100 && g < 160 && b < 30, `centre should show the new background, got ${r},${g},${b}`)
+  })
+
+  it('keeps tint and rim light on top of the bent picture', async (t) => {
+    if (!draws) return t.skip('no WebGL2')
+    await page.evaluate(() => {
+      const g = document.getElementById('g')
+      g.classList.remove('bare')
+      g.style.setProperty('--glass-tint', 'rgb(0 0 0 / 0.5)')
+    })
+    const before = await shot(CENTRE)
+    await attach({ specular: 1 })
+    const after = await shot(CENTRE)
+    // 반투명 검정 틴트: 가운데가 어두워진다
+    const lum = (img) => img.data.reduce((sum, v, i) => (i % 4 === 3 ? sum : sum + v), 0) / (img.width * img.height * 3)
+    assert.ok(lum(after) < lum(before) * 0.7, `tint should darken the centre (${lum(before)} → ${lum(after)})`)
+  })
+
+  it('goes back to the page exactly when destroyed', async (t) => {
+    if (!draws) return t.skip('no WebGL2')
+    const area = { x: 20, y: 20, width: 280, height: 160 }
+    const before = await shot(area)
+    await attach()
+    const state = await page.evaluate(() => {
+      const g = document.getElementById('g')
+      TobiGlass.glassOf(g).destroy()
+      return { canvas: !!g.querySelector('canvas'), position: g.style.position, isolation: g.style.isolation, attr: g.hasAttribute('data-tobiglass') }
+    })
+    assert.deepEqual(state, { canvas: false, position: '', isolation: '', attr: false })
+    await page.waitForTimeout(100)
+    assert.equal(diffRatio(before, await shot(area)), 0)
+  })
+
+  it('stays off the WebGL path in forced colours', async () => {
+    await page.emulateMedia({ forcedColors: 'active' })
+    const result = await attach()
+    assert.notEqual(result.mode, 'webgl')
+    assert.equal(result.canvas, false)
+  })
+})

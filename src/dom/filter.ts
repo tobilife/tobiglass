@@ -350,6 +350,7 @@ const CSS_TEXT = `
   background-origin:border-box;
   box-shadow:var(--glass-shadow,0 1px 2px rgb(0 0 0/.1),0 12px 32px -10px rgb(0 0 0/.3));
 }}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){[data-tobiglass-canvas]{display:none!important}}
 @media (prefers-reduced-transparency:reduce){
   [data-tobiglass]{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:var(--glass-solid,Canvas)!important;color:var(--glass-solid-text,CanvasText)}
 }
