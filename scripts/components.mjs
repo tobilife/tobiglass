@@ -1,15 +1,27 @@
 // React 컴포넌트 목록: 문서 페이지, shadcn 레지스트리, llms.txt가 모두 여기서 나온다.
 // 데모 코드는 site/components/<name>.jsx (페이지에 그대로 보여 준다).
 
-/** @typedef {{ name: string, title: string, summary: string, sdk: string | null, exports: string[], useFor: string[], notFor: string[], props: [string, string, string][] }} Component */
+/** @typedef {{ name: string, group: Group, title: string, summary: string, sdk: string | null, exports: string[], useFor: string[], notFor: string[], props: [string, string, string][] }} Component */
 
 const GLASS = ['glass', 'Partial<GlassOptions>', 'Glass options: bevel, depth, blur, tint and the rest. CSS `--glass-*` properties work too.']
 const PRESS = ['press', 'boolean | Partial<PressOptions>', 'Gel press while held. On by default; `false` turns it off.']
+
+/** 목록 페이지의 거르개: 순서대로 보인다. @typedef {'actions' | 'selection' | 'inputs' | 'overlays' | 'feedback' | 'display'} Group */
+/** @type {[Group, string][]} */
+export const GROUPS = [
+  ['actions', 'Actions'],
+  ['selection', 'Selection'],
+  ['inputs', 'Inputs'],
+  ['overlays', 'Overlays'],
+  ['feedback', 'Feedback'],
+  ['display', 'Display'],
+]
 
 /** @type {Component[]} */
 export const COMPONENTS = [
   {
     name: 'button',
+    group: 'actions',
     title: 'Button',
     summary: 'A glass button with a gel press. Size, radius and colour come from your own class or style.',
     sdk: 'button',
@@ -20,6 +32,7 @@ export const COMPONENTS = [
   },
   {
     name: 'switch',
+    group: 'selection',
     title: 'Switch',
     summary: 'An on and off switch. The thumb rests as a white pill and swells into clear glass while you press or drag it.',
     sdk: 'switch',
@@ -30,6 +43,7 @@ export const COMPONENTS = [
   },
   {
     name: 'slider',
+    group: 'inputs',
     title: 'Slider',
     summary: 'A range slider whose thumb turns to glass while held, over a filled track.',
     sdk: 'slider',
@@ -40,6 +54,7 @@ export const COMPONENTS = [
   },
   {
     name: 'checkbox',
+    group: 'selection',
     title: 'Checkbox',
     summary: 'A checkbox under a small glass lid, with a drawn check mark and a mixed state.',
     sdk: 'checkbox',
@@ -50,6 +65,7 @@ export const COMPONENTS = [
   },
   {
     name: 'segmented-control',
+    group: 'selection',
     title: 'Segmented control',
     summary: 'Pick one of a few options; a glass lens slides across to the chosen one.',
     sdk: 'segmented-control',
@@ -60,6 +76,7 @@ export const COMPONENTS = [
   },
   {
     name: 'toggle',
+    group: 'actions',
     title: 'Toggle and toggle group',
     summary: 'A glass chip that stays pressed, and a group of them that moves focus with the arrow keys. Pressed chips fill with the accent colour.',
     sdk: 'toggle',
@@ -70,6 +87,7 @@ export const COMPONENTS = [
   },
   {
     name: 'badge',
+    group: 'display',
     title: 'Badge',
     summary: 'A small pill for a status or a count, tinted by its tone. Glass is opt-in: badges are small and many.',
     sdk: null,
@@ -80,6 +98,7 @@ export const COMPONENTS = [
   },
   {
     name: 'card',
+    group: 'display',
     title: 'Card',
     summary: 'A large rounded glass panel with a title, a description and a row of actions, like the cards in the templates.',
     sdk: null,
@@ -90,6 +109,7 @@ export const COMPONENTS = [
   },
   {
     name: 'field',
+    group: 'inputs',
     title: 'Field',
     summary: 'Links a label, an input, a description and an error: `for`, `aria-describedby` and validation come from UI SDK Field.',
     sdk: 'field',
@@ -100,6 +120,7 @@ export const COMPONENTS = [
   },
   {
     name: 'input',
+    group: 'inputs',
     title: 'Input',
     summary: 'A one-line text input in the recessed style of the templates. No glass: text stays easy to read.',
     sdk: 'input',
@@ -110,6 +131,7 @@ export const COMPONENTS = [
   },
   {
     name: 'textarea',
+    group: 'inputs',
     title: 'Textarea',
     summary: 'A multi-line input that matches Input, and can grow with its text.',
     sdk: 'textarea',
@@ -120,6 +142,7 @@ export const COMPONENTS = [
   },
   {
     name: 'radio-group',
+    group: 'selection',
     title: 'Radio group',
     summary: 'Pick one option from a list. Each radio is a round glass box that fills with the accent colour.',
     sdk: 'radio',
@@ -130,6 +153,7 @@ export const COMPONENTS = [
   },
   {
     name: 'accordion',
+    group: 'display',
     title: 'Accordion',
     summary: 'Questions that open to their answers, as in the FAQ templates. Each item is a glass panel; answers grow to their height.',
     sdk: 'accordion',
@@ -140,6 +164,7 @@ export const COMPONENTS = [
   },
   {
     name: 'dialog',
+    group: 'overlays',
     title: 'Dialog',
     summary: 'A glass modal over a dimmed page. Focus trap, Escape, outside press and the timing of the open and close animation come from UI SDK Dialog.',
     sdk: 'dialog',
@@ -150,6 +175,7 @@ export const COMPONENTS = [
   },
   {
     name: 'drawer',
+    group: 'overlays',
     title: 'Drawer',
     summary: 'A glass sheet that slides up from the edge. Drag to close or to the next snap point; UI SDK Drawer moves it.',
     sdk: 'drawer',
@@ -160,6 +186,7 @@ export const COMPONENTS = [
   },
   {
     name: 'toast',
+    group: 'feedback',
     title: 'Toast',
     summary: 'Dark glass notices that stack in a corner. Place `<Toaster />` once and call `toast()` from anywhere.',
     sdk: 'toast',
@@ -170,6 +197,7 @@ export const COMPONENTS = [
   },
   {
     name: 'select',
+    group: 'selection',
     title: 'Select',
     summary: 'A glass pill that opens a glass list of options in the top layer. Keyboard, typeahead, positioning and the form value come from UI SDK Select.',
     sdk: 'select',
@@ -180,6 +208,7 @@ export const COMPONENTS = [
   },
   {
     name: 'tag-input',
+    group: 'inputs',
     title: 'Tag input',
     summary: 'A well that turns typed words into pills on Enter or comma. Backspace or × removes a pill; each tag is its own form value. Editing comes from UI SDK TokenInput.',
     sdk: 'token-input',
@@ -190,6 +219,7 @@ export const COMPONENTS = [
   },
   {
     name: 'stepper',
+    group: 'inputs',
     title: 'Stepper',
     summary: 'A glass bar of numbered steps for checkouts and sign-ups. Done steps get a check and, with `onValueChange`, become buttons that go back.',
     sdk: null,
@@ -200,6 +230,7 @@ export const COMPONENTS = [
   },
   {
     name: 'kbd',
+    group: 'display',
     title: 'Kbd',
     summary: 'A raised keycap for shortcuts in text, menus and help. `KbdGroup` holds a combination.',
     sdk: null,
@@ -210,6 +241,7 @@ export const COMPONENTS = [
   },
   {
     name: 'menu',
+    group: 'overlays',
     title: 'Menu',
     summary: 'A glass action menu with shortcuts, check items, radio groups and submenus. Keyboard, typeahead and focus come from UI SDK Menu.',
     sdk: 'menu',
@@ -220,6 +252,7 @@ export const COMPONENTS = [
   },
   {
     name: 'popover',
+    group: 'overlays',
     title: 'Popover',
     summary: 'A small glass panel anchored to its trigger, for a few controls or a short explanation. Opening, Escape and focus come from UI SDK Popover.',
     sdk: 'popover',
@@ -230,6 +263,7 @@ export const COMPONENTS = [
   },
   {
     name: 'progress',
+    group: 'feedback',
     title: 'Progress',
     summary: 'A bar in a well that fills with the accent colour, turns green when done, and sweeps while the amount is unknown.',
     sdk: 'progress',
