@@ -55,6 +55,32 @@ export function textContrast(image, box, color) {
 export function collectText(page) {
   return page.evaluate(() => {
     const out = []
+    // 가림 검사 동안 모든 것이 눌리게 해서, 맨 위에 있는 것을 elementFromPoint 로 찾는다
+    const probe = document.createElement('style')
+    probe.textContent = '*{pointer-events:auto!important}'
+    document.head.append(probe)
+    const pinned = (e) => {
+      for (; e && e !== document.body; e = e.parentElement) {
+        const p = getComputedStyle(e).position
+        if (p === 'fixed' || p === 'sticky') return e
+      }
+      return null
+    }
+    // 스크롤 상자나 overflow 로 잘린 바깥의 글, 고정 막대에 가려진 글은 보이지 않으므로 재지 않는다
+    const hidden = (el, rect) => {
+      const cx = rect.left + rect.width / 2
+      const cy = rect.top + rect.height / 2
+      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+        if (getComputedStyle(e).overflow === 'visible') continue
+        const r = e.getBoundingClientRect()
+        if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return true
+      }
+      if (cx < 0 || cy < 0 || cx >= innerWidth || cy >= innerHeight) return false
+      const hit = document.elementFromPoint(cx, cy)
+      if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return false
+      const bar = pinned(hit)
+      return !!bar && !bar.contains(el)
+    }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
       if (!node.textContent.trim()) continue
@@ -74,6 +100,7 @@ export function collectText(page) {
       let alpha = 1
       for (let e = el; e && alpha > 0.05; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity)
       if (alpha <= 0.05) continue
+      if (hidden(el, rect)) continue
       const m = style.color.match(/[\d.]+/g).map(Number)
       // color(srgb …) 같은 표기는 0–1 값이다
       const rgb = /color\(/.test(style.color) ? m.slice(0, 3).map((v) => v * 255) : m.slice(0, 3)
@@ -87,6 +114,7 @@ export function collectText(page) {
         weight: Number(style.fontWeight) || 400,
       })
     }
+    probe.remove()
     return out
   })
 }
