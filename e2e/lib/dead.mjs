@@ -68,18 +68,34 @@ export async function findDeadControls(page) {
       }
       learn(keep)
     }
+    // 페이지 말고 띠·목록 같은 요소가 스크롤된 것도 반응이다. 혼자 계속 스크롤되는 곳은 잡음으로 배운다
+    let scrolled = new Set()
+    const noisyScrollers = new Set()
+    document.addEventListener('scroll', (ev) => scrolled.add(ev.target), { capture: true, passive: true })
+    const takeScrolls = () => {
+      const out = [...scrolled].filter((t) => !noisyScrollers.has(t))
+      scrolled = new Set()
+      return out
+    }
     watch()
     await wait(1200)
     learnFirst(take())
+    for (const t of takeScrolls()) noisyScrollers.add(t)
 
     // 앞선 클릭의 여운이 끝나기를 기다린다. 끝나지 않으면 그것도 혼자 바뀌는 곳이다
     const settle = async () => {
       take()
+      takeScrolls()
       for (let i = 0; i < 12; i++) {
         await wait(100)
         const list = take().filter((r) => !isNoise(r) && !inToaster(r.target))
-        if (list.length === 0) return
-        if (i === 11) learn(list)
+        // 앞선 클릭이 시작한 부드러운 스크롤도 끝나기를 기다린다
+        const scrolls = takeScrolls()
+        if (list.length === 0 && scrolls.length === 0) return
+        if (i === 11) {
+          learn(list)
+          for (const t of scrolls) noisyScrollers.add(t)
+        }
       }
     }
     // 토스터 안에서는 새 토스트가 생긴 것만 반응이다 (사라지는 것은 앞선 클릭의 여운)
@@ -102,7 +118,7 @@ export async function findDeadControls(page) {
       let changed = false
       for (let i = 0; i < 8 && !changed; i++) {
         await wait(40)
-        changed = take().some(counts)
+        changed = take().some(counts) || takeScrolls().length > 0
       }
       const responded = changed || scrollY !== before.y || scrollX !== before.x || document.activeElement !== before.focus || document.querySelectorAll('tobi-toaster').length !== before.toasters
       if (!responded) dead.push(name(e))
