@@ -13,6 +13,13 @@ export function App() {
           </Avatar>
         ))}
       </AvatarGroup>
+      <AvatarGroup id="big" label="Owners" size="lg" max={2} total={5}>
+        {people.slice(0, 2).map((p) => (
+          <Avatar key={p} className={`big-${p}`}>
+            <AvatarFallback>{p}</AvatarFallback>
+          </Avatar>
+        ))}
+      </AvatarGroup>
     </div>
   )
 }

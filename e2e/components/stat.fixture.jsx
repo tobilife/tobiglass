@@ -16,6 +16,11 @@ export function App() {
           12 ms
         </StatDelta>
       </Stat>
+      <Stat id="churn">
+        <StatLabel>Churn</StatLabel>
+        <StatValue>3.1%</StatValue>
+        <StatDelta trend="down">0.4%</StatDelta>
+      </Stat>
     </div>
   )
 }

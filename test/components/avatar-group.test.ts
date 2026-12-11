@@ -32,4 +32,9 @@ describe('AvatarGroup', () => {
   it('shows no count when everyone fits', () => {
     expect(body(h(AvatarGroup, { label: 'Team', max: 4 }, people(4)))).not.toContain('more')
   })
+
+  it('sets one size for its faces and the count', () => {
+    expect(attrsOf(body(h(AvatarGroup, { label: 'Team', size: 'lg' }, people(2))), 'data-tobi="avatar-group"')['data-size']).toBe('lg')
+    expect(attrsOf(body(h(AvatarGroup, { label: 'Team', size: 52 }, people(2))), 'data-tobi="avatar-group"').style).toContain('--avatar-size:52px')
+  })
 })

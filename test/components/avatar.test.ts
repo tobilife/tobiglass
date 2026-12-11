@@ -16,9 +16,10 @@ describe('Avatar', () => {
     expect(html).toContain('>AL<')
   })
 
-  it('marks size and shape, md and circle by default', () => {
+  it('marks size and shape, circle by default, and leaves the size to its surroundings', () => {
     const a = attrsOf(body(h(Avatar, null, h(AvatarFallback, null, 'A'))), 'data-tobi="avatar"')
-    expect(a['data-size']).toBe('md')
+    // 크기를 주지 않으면 data-size가 없다: 둘레의 --avatar-size를 물려받고, 없으면 32px(md)
+    expect(a).not.toHaveProperty('data-size')
     expect(a['data-shape']).toBe('circle')
     const b = attrsOf(body(h(Avatar, { size: 'xl', shape: 'square' }, h(AvatarFallback, null, 'A'))), 'data-tobi="avatar"')
     expect(b['data-size']).toBe('xl')

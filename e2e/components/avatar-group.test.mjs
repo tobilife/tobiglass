@@ -23,6 +23,23 @@ describe(`AvatarGroup (${ENGINE})`, () => {
     await m.close()
   })
 
+  it('rings every face so the overlapping edges stay apart', async () => {
+    const m = await mount('avatar-group')
+    const shadow = await m.page.evaluate(() => getComputedStyle(document.querySelector('.a-GH')).boxShadow)
+    // 바깥 고리: 2px 퍼짐 (아바타 자신의 안쪽 선은 1px inset)
+    assert.match(shadow, /0px 0px 0px 2px(?! inset)/, shadow)
+    await m.close()
+  })
+
+  it('sizes its faces and the count chip together', async () => {
+    const m = await mount('avatar-group')
+    const h = (s) => m.page.evaluate((s) => Math.round(document.querySelector(s).getBoundingClientRect().height), s)
+    assert.equal(await h('.a-AL'), 32, 'default size')
+    assert.equal(await h('.big-AL'), 44, 'group size reaches the faces')
+    assert.equal(await h('#big [data-tobi=avatar-group-more]'), 44, 'and the chip')
+    await m.close()
+  })
+
   it('overlaps the faces, first on the start side, and mirrors in RTL', async () => {
     for (const [dir, side] of [['ltr', 'left'], ['rtl', 'right']]) {
       const m = await mount('avatar-group', { dir })

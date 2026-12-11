@@ -29,6 +29,11 @@ describe(`Stat (${ENGINE})`, () => {
       await styleOf(m.page, '#revenue [data-tobi=stat-delta]', 'color'),
       await styleOf(m.page, '#latency [data-tobi=stat-delta]', 'color'),
     )
+    // 좋은 변화와 나쁜 변화는 색이 다르다 (intent를 무시하면 위의 비교만으로는 못 잡는다)
+    assert.notEqual(
+      await styleOf(m.page, '#revenue [data-tobi=stat-delta]', 'color'),
+      await styleOf(m.page, '#churn [data-tobi=stat-delta]', 'color'),
+    )
     await m.close()
   })
 })

@@ -51,9 +51,14 @@ describe('Alert', () => {
     const html = page(h(Alert, null, 'a'), h(Alert, null, 'b'))
     // React 19는 같은 precedence의 스타일을 <style data-href="a b"> 하나로 합친다
     const head = html.slice(0, html.indexOf('</head>'))
-    const names = [...head.matchAll(/data-href="([^"]*)"/g)].flatMap((m) => m[1].split(' '))
+    const names = [...head.matchAll(/data-href="([^"]*)"/g)].flatMap((m) => (m[1] ?? '').split(' '))
     expect(names.filter((n) => n === 'tobiglass-alert')).toHaveLength(1)
     expect(html.slice(html.indexOf('</head>'))).not.toContain('[data-tobi=alert]')
     expect(html).toContain('forced-colors:active')
+    expect(html).toMatch(/prefers-reduced-motion:reduce\)\{[^}]*\[data-tobi=alert-dismiss\][^{]*\{[^}]*transition:none/)
+  })
+
+  it('turns its tinted surface solid for reduced transparency', () => {
+    expect(page(h(Alert, null, 'a'))).toMatch(/prefers-reduced-transparency:reduce\)\{[^}]*\[data-tobi=alert\]/)
   })
 })

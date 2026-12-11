@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
 
-import { assertClean, hasFocusRing, moving, tabTo } from '../lib/a11y.mjs'
+import { assertClean, hasFocusRing, tabTo } from '../lib/a11y.mjs'
 import { ENGINE, mount, shutdown } from '../lib/mount.mjs'
 
 after(shutdown)
@@ -54,13 +54,24 @@ describe(`IconButton (${ENGINE})`, () => {
     await m.close()
   })
 
-  it('does not move under reduced motion when pressed', async () => {
-    const m = await mount('icon-button', { reducedMotion: 'reduce' })
+  // 누름은 스프링이 인라인 scale/translate로 그린다 (Web Animations가 아니다)
+  const heldScale = async (reducedMotion) => {
+    const m = await mount('icon-button', { reducedMotion })
     const b = await size(m.page, '#md button')
     await m.page.mouse.move(b.left + b.width / 2, b.top + b.height / 2)
     await m.page.mouse.down()
-    assert.equal(await moving(m.page, '#md'), 0)
+    await m.page.waitForTimeout(150)
+    const scale = await m.page.evaluate(() => document.querySelector('#md button').style.scale)
     await m.page.mouse.up()
     await m.close()
+    return scale
+  }
+
+  it('squeezes when pressed', async () => {
+    assert.notEqual(await heldScale('no-preference'), '')
+  })
+
+  it('does not move under reduced motion when pressed', async () => {
+    assert.equal(await heldScale('reduce'), '')
   })
 })

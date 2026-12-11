@@ -24,6 +24,8 @@ describe('Breadcrumb', () => {
     expect(tagOf(html, 'data-tobi="breadcrumb"')).toBe('nav')
     expect(attrsOf(html, 'data-tobi="breadcrumb"')['aria-label']).toBe('Breadcrumb')
     expect(html).toMatch(/<nav[^>]*><ol[^>]*>(<li[^>]*>.*?<\/li>){3}<\/ol><\/nav>/)
+    // WebKit은 list-style:none인 목록의 역할을 버린다: 명시한다
+    expect(attrsOf(html, 'data-tobi="breadcrumb-list"').role).toBe('list')
     expect(attrsOf(trail({ label: 'You are here' }), 'data-tobi="breadcrumb"')['aria-label']).toBe('You are here')
   })
 

@@ -29,7 +29,8 @@ describe('Skeleton', () => {
     const html = body(h(SkeletonGroup, { label: 'Loading profile' }, h(Skeleton), h(SkeletonText)))
     const a = attrsOf(html, 'data-tobi="skeleton-group"')
     expect(a.role).toBe('status')
-    expect(a['aria-busy']).toBe('true')
+    // aria-busy를 상태 영역에 걸면 읽기 프로그램이 그 알림을 미룬다
+    expect(a['aria-busy']).toBeUndefined()
     expect(html).toContain('Loading profile')
     expect(body(h(SkeletonGroup, null, h(Skeleton)))).toContain('>Loading<')
   })

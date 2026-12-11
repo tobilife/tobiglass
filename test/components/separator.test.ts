@@ -30,4 +30,14 @@ describe('Separator', () => {
     expect(count(html, 'role="none"')).toBe(2)
     expect(attrsOf(html, 'data-tobi="separator-label"')).not.toHaveProperty('aria-hidden')
   })
+
+  it('with words, keeps the props it was given', () => {
+    const html = body(h(Separator, { id: 's', className: 'x', 'data-test': 'one', orientation: 'vertical', style: () => ({ color: 'red' }) } as never, 'or'))
+    const a = attrsOf(html, 'data-tobi="separator-labelled"')
+    expect(a.id).toBe('s')
+    expect(a.class).toBe('x')
+    expect(a['data-test']).toBe('one')
+    expect(a['data-orientation']).toBe('vertical')
+    expect(a.style).toContain('color:red')
+  })
 })

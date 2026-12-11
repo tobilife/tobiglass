@@ -33,6 +33,28 @@ describe(`ButtonGroup (${ENGINE})`, () => {
     await m.close()
   })
 
+  it('draws no line before the first button when the WebGL canvas sits in front of it', async () => {
+    const m = await mount('button-group')
+    // Safari·Firefox의 WebGL 길은 유리 요소 맨 앞에 캔버스를 넣는다 (src/webgl/index.ts)
+    const edge = await m.page.evaluate(() => {
+      const c = document.createElement('canvas')
+      c.setAttribute('data-tobiglass-canvas', '')
+      c.style.cssText = 'position:absolute;inset:0;width:100%;height:100%'
+      document.querySelector('#row').prepend(c)
+      return getComputedStyle(document.querySelector('.b-left')).borderInlineStartWidth
+    })
+    assert.equal(edge, '0px')
+    assert.notEqual(await m.page.evaluate(() => getComputedStyle(document.querySelector('.b-center')).borderInlineStartWidth), '0px')
+    await m.close()
+  })
+
+  it('turns the glass off on the buttons inside, so glass never sits on glass', async () => {
+    const m = await mount('button-group')
+    const mode = await m.page.evaluate(() => getComputedStyle(document.querySelector('.b-left')).getPropertyValue('--glass-mode').trim())
+    assert.equal(mode, 'off')
+    await m.close()
+  })
+
   it('keeps every button in the tab order with a visible focus ring', async () => {
     const m = await mount('button-group')
     for (const id of ['.b-left', '.b-center', '.b-right']) {
