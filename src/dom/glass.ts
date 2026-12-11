@@ -3,7 +3,7 @@ import { clamp, fitRadii, type Radii, type Shape } from '../core/math'
 import { displacementCurve, type Profile } from '../core/optics'
 import { acquireFilter, bmpUrl, cssImage, ensureStyles, rasterUrl, tileUrls, type FilterLease, type GlassRoot, type TileUrls } from './filter'
 import { supportsBackdropFilter, supportsRefraction } from './support'
-import { loadWebGL, webglCandidate, webglModule } from './webgl'
+import { chooseBackend, loadWebGL, refractionBackend, webglCandidate, webglModule, type RefractionBackend } from './webgl'
 import type { Tracked } from '../webgl/index'
 
 /**
@@ -294,7 +294,7 @@ class Glass implements GlassHandle {
       if (this.mode !== 'off') this.clear()
       return
     }
-    const refract = o.mode === 'refract' || (o.mode === 'auto' && supportsRefraction())
+    const refract = o.mode === 'refract' || (o.mode === 'auto' && refractionBackend() !== 'webgl' && supportsRefraction())
     // 굴절 필터를 그리지 못하는 엔진: WebGL2로 굽힌다 (크로뮴은 `webgl`로 시킬 때만)
     const gl = !refract && (o.mode === 'webgl' || o.mode === 'auto') && webglCandidate(element)
     const shape: Shape = { width, height, radii: m.radii }
@@ -539,6 +539,21 @@ function allocateSoon(): void {
  * `adaptive`(기본 켜짐)면 프레임이 늦을 때 이 값 아래로 낮췄다가 여유가 생기면 되돌린다.
  * 넘치는 유리는 틴트·그림자만 남고 `data-tobiglass-idle="budget"`이 붙는다.
  */
+/**
+ * 굴절 필터를 그리지 못하는 엔진(Safari, Firefox)에서 쓸 길을 전역으로 정한다.
+ * - `auto` (기본): WebGL2로 굽히고, 안 되면 frost.
+ * - `frost`: WebGL 경로를 쓰지 않는다 (그 파일도 불러오지 않는다). Chromium의 굴절은 그대로다.
+ *   전역 번들은 `<script src="…tobiglass.global.js" data-webgl="off">`로 같은 설정을 한다.
+ * - `webgl`: Chromium에서도 `mode: 'auto'`인 유리를 WebGL2 경로로 그린다 (비교·시험용).
+ * 이미 붙은 유리도 바로 다시 고른다.
+ */
+export function setRefractionBackend(value: RefractionBackend): void {
+  chooseBackend(value)
+  for (const glass of live) glass.refresh()
+}
+
+export { refractionBackend, type RefractionBackend }
+
 export function setGlassBudget(viewports: number, options: { adaptive?: boolean } = {}): void {
   ceiling = budget = Math.max(0, viewports)
   if (options.adaptive !== undefined) adaptive = options.adaptive

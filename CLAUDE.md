@@ -13,7 +13,7 @@ Liquid glass through the browser compositor: a displacement map from Snell's law
 | `src/react/<name>.tsx` | One component per entry (`tobiglass/react/<name>`), React 19+, behaviour from UI SDK. |
 | `src/react/sdk/<name>.ts` | One adapter per component, the only files that import `@ui-sdk/*` (one shared file would make every component load every UI SDK module). |
 | `src/dom/skins/` | Framework-free visuals (lens thumbs, springs, press, colour tokens, input wells, dialog, toast and popup surfaces) shared by custom elements and React components. |
-| `src/webgl/` | Renderer, capture scheduler and DOM painter for engines without native refraction (phase 2; not written yet). |
+| `src/webgl/` | Renderer, DOM painter and capture decisions (`schedule.ts`, pure) for engines without native refraction; loaded on demand. |
 | `demo/index.html` | The site's home page. Plain chrome with a light/dark switch; glass only on the stages. |
 | `templates/NN-slug.html` | Copy-ready pages, one file each, first line `<!-- @meta {…} -->`. Rules are enforced by `scripts/templates.mjs`. |
 | `site/gallery.html` | The template gallery shell; `scripts/build-site.mjs` fills it and writes `_site/` (home, gallery, `api/v1/`, `llms.txt`), which `.github/workflows/pages.yml` pushes to `gh-pages`. |
@@ -34,7 +34,7 @@ Liquid glass through the browser compositor: a displacement map from Snell's law
 - Built React entry files start with "use client" (`scripts/after-build.mjs` adds it; esbuild drops it from sources). Components follow UI SDK prop names (`checked`, `onCheckedChange`, `render`) and add only `glass`, `press`, `motion`.
 - Pin `@ui-sdk/*` exactly in devDependencies; a UI SDK upgrade is its own commit with the scheduled compatibility run green.
 - Pixel tests capture the whole page and crop: a clipped capture at a device pixel ratio above 1 drops the filter in headless Chromium.
-- Native refraction is Chromium-only. On Safari and Firefox refraction comes from WebGL and, for arbitrary DOM, bends an approximate picture of the page. Docs say which path runs where and list what the picture leaves out. Frost stays the fallback when WebGL2 is missing, the context is lost, or reduced transparency is on. Until `src/webgl/` ships, docs keep describing the frost fallback as what Safari and Firefox get.
+- Native refraction is Chromium-only. On Safari and Firefox refraction comes from WebGL and, for arbitrary DOM, bends an approximate picture of the page. Docs say which path runs where and list what the picture leaves out. Frost stays the fallback when WebGL2 is missing, the context is lost, or reduced transparency is on.
 - Code comments are Korean; README, changelog and commit messages are English.
 - A user-visible change gets a line in `CHANGELOG.md`. Docs exist in English (`README.md`) and Korean (`README.ko.md`): change both or neither.
 - Themes use `light-dark()` with `:root[data-theme=…]{color-scheme:…}`, never `prefers-color-scheme` for colours, so the switch can override the system.

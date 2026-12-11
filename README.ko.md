@@ -35,7 +35,9 @@ tobiGlass는 이 일을 컴포지터에 맡깁니다. 테두리 단면에 스넬
 
 다른 엔진은 `backdrop-filter`에서 SVG 필터를 그리지 않아서, 네이티브 굴절은 Chromium에서만 됩니다. 감지는 보수적으로 합니다(`CSS.supports`만 믿지 않습니다). 다른 엔진이 지원하게 되면 `setRefractionSupport(true)`로 켤 수 있습니다.
 
-**WebGL 경로.** 다른 엔진에서 유리는 frost로 시작하고, 첫 유리에서 별도 조각(gzip 약 11 kB, 스크립트 태그 번들 옆의 `tobiglass.webgl.global.js`, ESM에서는 나뉜 청크)을 불러옵니다. 유리 뒤 영역을 Canvas 2D로 다시 그려 하나뿐인 WebGL2 컨텍스트에 한 번 올리고, 각 유리를 같은 광학 계산으로 셰이더에서 그려 유리 내용 뒤의 `<canvas>`에 넣습니다. 다시 그리는 때는 그림이 바뀔 수 있을 때뿐입니다: 붙이기와 크기 변경, 스크롤, DOM·스타일 변경, 이미지·폰트 로드, 전환·애니메이션 끝, 테마 변경. 재생 중인 `<video>`나 `data-glass-source`를 단 `<canvas>`는 매 프레임 다시 그립니다. `--glass-mode: webgl`로 이 경로를 강제할 수 있습니다(테스트용으로 Chromium에서도).
+**WebGL 경로.** 다른 엔진에서 유리는 frost로 시작하고, 첫 유리에서 별도 조각(gzip 약 11 kB, 스크립트 태그 번들 옆의 `tobiglass.webgl.global.js`, ESM에서는 나뉜 청크)을 불러옵니다. 유리 뒤 영역을 Canvas 2D로 다시 그려 하나뿐인 WebGL2 컨텍스트에 한 번 올리고, 각 유리를 같은 광학 계산으로 셰이더에서 그려 유리 내용 뒤의 `<canvas>`에 넣습니다. 다시 그리는 때는 그림이 바뀔 수 있을 때뿐입니다: 붙이기와 크기 변경, 스크롤 상자 안의 스크롤, DOM·스타일 변경, 이미지·폰트 로드, 전환·애니메이션 끝, 테마 변경. 재생 중인 `<video>`나 `data-glass-source`를 단 `<canvas>`는 매 프레임 다시 그립니다. 페이지 자체를 스크롤할 때는 다시 그리지 않습니다: 그림을 페이지 좌표로 두고 자리만 옮기며, 고정된 유리 아래로 페이지가 스크롤하는 동안에는 다음에 그릴 때 스크롤 방향으로 화면 하나만큼 더 그려 두어, 그만큼은 다시 그리지 않고 굴절합니다. 고정(fixed, sticky) 요소나 고정 배경이 든 그림은 스크롤하면 달라지므로 스크롤할 때 다시 그립니다. `--glass-mode: webgl`로 이 경로를 강제할 수 있습니다(테스트용으로 Chromium에서도).
+
+`setRefractionBackend('frost')`는 WebGL 경로를 모두 끄고(조각을 불러오지 않습니다), `'webgl'`은 Chromium에서도 `mode: 'auto'`인 유리를 이 경로로 그립니다. 기본은 `'auto'`입니다. 스크립트 태그 번들은 `<script src="…/tobiglass.global.js" data-webgl="off">`로 `'frost'`와 같은 설정을 합니다(CSP나 예산 때문에 두 번째 스크립트를 쓸 수 없는 페이지). 두 설정 모두 Chromium의 네이티브 굴절에는 영향이 없습니다.
 
 다시 그린 그림은 근사입니다. 배경(색, 이미지, linear·radial·conic 그라디언트), 테두리, 글자, 이미지, 같은 출처이거나 CORS인 비디오와 캔버스, 불투명도, overflow 자르기, 쌓임 순서, 열린 shadow root를 그립니다. 박스·글자 그림자, `::before`와 `::after`, 회전과 기울이기, 마스크와 `clip-path`, 인라인 SVG, iframe, CORS 없는 다른 출처 이미지, 혼합 모드, 폼 컨트롤의 기본 모양, 다른 유리는 빠집니다.
 

@@ -100,3 +100,52 @@ describe('repeating gradients', () => {
     expect(stops.at(-1)!.offset).toBeCloseTo(1)
   })
 })
+
+describe('when the WebGL path takes a new picture', () => {
+  const r = (x: number, y: number, w: number, h: number) => ({ x, y, w, h })
+
+  it('captures when asked, when there is no picture, or when a glass leaves it', async () => {
+    const { needsCapture } = await import('../src/webgl/schedule')
+    expect(needsCapture({ dirty: true, captured: r(0, 0, 100, 100), needs: [] })).toBe(true)
+    expect(needsCapture({ dirty: false, captured: null, needs: [r(0, 0, 1, 1)] })).toBe(true)
+    expect(needsCapture({ dirty: false, captured: r(0, 0, 100, 100), needs: [r(10, 10, 50, 50)] })).toBe(false)
+    expect(needsCapture({ dirty: false, captured: r(0, 0, 100, 100), needs: [r(10, 10, 50, 50), r(60, 60, 50, 50)] })).toBe(true)
+  })
+
+  it('moves the picture on a document scroll and captures on any other scroll', async () => {
+    const { scrollCaptures } = await import('../src/webgl/schedule')
+    expect(scrollCaptures(true, false)).toBe(false)
+    // 고정 요소가 든 그림은 스크롤하면 달라진다
+    expect(scrollCaptures(true, true)).toBe(true)
+    // 안쪽 스크롤 영역은 그 안의 내용이 움직인다
+    expect(scrollCaptures(false, false)).toBe(true)
+  })
+
+  it('adds one viewport ahead in the scroll direction, within the document', async () => {
+    const { withMargin } = await import('../src/webgl/schedule')
+    const base = { region: r(0, 1000, 400, 100), viewport: 800, documentHeight: 5000, scale: 1, budget: 8e6, maxTexture: 8192 }
+    expect(withMargin({ ...base, direction: 1 })).toEqual(r(0, 1000, 400, 900))
+    expect(withMargin({ ...base, direction: -1 })).toEqual(r(0, 200, 400, 900))
+    expect(withMargin({ ...base, direction: 0 })).toEqual(r(0, 600, 400, 900))
+    // 문서 끝을 넘지 않는다
+    expect(withMargin({ ...base, region: r(0, 4800, 400, 100), direction: 1 })).toEqual(r(0, 4800, 400, 200))
+    expect(withMargin({ ...base, region: r(0, 100, 400, 100), direction: -1 })).toEqual(r(0, 0, 400, 200))
+  })
+
+  it('never lowers the resolution or passes the texture size for the margin', async () => {
+    const { withMargin } = await import('../src/webgl/schedule')
+    const base = { region: r(0, 0, 1000, 1000), viewport: 800, documentHeight: 10000, direction: 1 as const }
+    // 화소 예산: 1000 × (1000 + m) × 4 ≤ 4.8e6 → m ≤ 200
+    expect(withMargin({ ...base, scale: 2, budget: 4.8e6, maxTexture: 8192 }).h).toBe(1200)
+    // 텍스처: (1000 + m) × 2 ≤ 2400 → m ≤ 200
+    expect(withMargin({ ...base, scale: 2, budget: 1e9, maxTexture: 2400 }).h).toBe(1200)
+    // 남는 자리가 없으면 그대로
+    expect(withMargin({ ...base, scale: 2, budget: 4e6, maxTexture: 8192 })).toEqual(base.region)
+  })
+
+  it('rests after a slow capture for twice its cost', async () => {
+    const { nextAllowed } = await import('../src/webgl/schedule')
+    expect(nextAllowed(100, 4)).toBe(0)
+    expect(nextAllowed(100, 20)).toBe(140)
+  })
+})
