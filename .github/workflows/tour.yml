@@ -44,10 +44,11 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             scripts/tour/target
-          key: tour-${{ runner.os }}-ffmpeg-src-${{ hashFiles('scripts/tour/Cargo.toml') }}
+          key: tour-${{ runner.os }}-ffmpeg-portable-${{ hashFiles('scripts/tour/Cargo.toml') }}
       - name: Render with fframes
         working-directory: scripts/tour
-        # 내려받는 정적 FFmpeg는 러너의 libx264와 ABI가 달라 링크가 안 된다: 러너의 libx264로 FFmpeg를 직접 빌드한다
+        # 내려받는 정적 FFmpeg는 러너의 libx264와 ABI가 달라 링크가 안 된다: 러너의 libx264로 FFmpeg를 직접 빌드한다.
+        # 캐시된 빌드가 CPU가 다른 러너에서도 돌도록 Cargo.toml의 build-portable로 호스트 CPU 옵션을 뺀다
         env:
           FFMPEG_FORCE_BUILD: 1
         run: |
