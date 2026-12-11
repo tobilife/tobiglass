@@ -307,6 +307,11 @@
   $('burst').addEventListener('click', () => {
     const msgs = ['Synced 3 highlights', 'Offline copy saved', 'Reading streak: 12 days', 'Two new issues from Mosswork', 'Shelf backed up']
     msgs.forEach((t) => notify({ icon: 'info', text: t }))
+    // 줄이 가득 차 대기열로만 들어가도 눌렀다는 것이 보이게
+    const b = $('burst')
+    clearTimeout(b.t)
+    b.textContent = live.size < max || !queue.length ? 'Sent five' : `Sent, ${queue.length} waiting`
+    b.t = setTimeout(() => (b.textContent = 'Send five at once'), 1600)
   })
   $('clear').addEventListener('click', () => {
     queue.length = 0
