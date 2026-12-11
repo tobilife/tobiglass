@@ -17,11 +17,12 @@ Liquid glass through the browser compositor: a displacement map from Snell's law
 | `demo/index.html` | The site's home page. Plain chrome with a light/dark switch; glass only on the stages. |
 | `templates/NN-slug.html` | Copy-ready pages, one file each, first line `<!-- @meta {…} -->`. Rules are enforced by `scripts/templates.mjs`. |
 | `site/gallery.html` | The template gallery shell; `scripts/build-site.mjs` fills it and writes `_site/` (home, gallery, `api/v1/`, `llms.txt`), which `.github/workflows/pages.yml` pushes to `gh-pages`. |
-| `scripts/components.mjs` | React component metadata (summary, props, use for / not for): the component docs pages, the shadcn registry (`_site/r/`) and `llms.txt` all read it. A new component gets an entry here and a demo in `site/components/<name>.jsx`. |
+| `scripts/components.mjs` | The one list of React components (summary, props, use for / not for, UI SDK module, size budget): build entries, package exports (`node scripts/exports.mjs`), size budgets, the SSR and dist tests, the component docs pages, the shadcn registry (`_site/r/`) and `llms.txt` all read it. A new component gets an entry here and a demo in `site/components/<name>.jsx`. `docs/roadmap.md` lists the components still to come. |
 | `site/components/<name>.jsx` | The live example on each component page, shown as its code; `scripts/site-components.mjs` bundles them with esbuild. |
 | `skills/tobiglass/SKILL.md` | The skill for agents that use the library in another project. |
 | `test/` | Vitest, node environment (no DOM on purpose: this is also the server-rendering test). |
-| `e2e/` | `node:test` + Playwright against the built `dist/`. |
+| `e2e/` | `node:test` + Playwright against the built `dist/`. `e2e/components/<name>.test.mjs` tests one React component against `<name>.fixture.jsx`, rendered on the server and hydrated (`e2e/lib/mount.mjs`), in Chromium, WebKit and Firefox (`ENGINE`). |
+| `test/components/` | One server-render test per new React component, written before the component. |
 
 ## Rules
 

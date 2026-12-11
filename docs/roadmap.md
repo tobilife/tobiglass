@@ -25,18 +25,18 @@ Status: ✅ merged, 🔨 in progress, blank: planned. `UI SDK` names the module 
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Alert | Feedback | — | 🔨 |
-| Banner | Feedback | — | 🔨 |
-| Skeleton | Feedback | — | 🔨 |
-| Spinner | Feedback | — | 🔨 |
-| Avatar | Display | avatar | 🔨 |
-| Avatar group | Display | avatar | 🔨 |
-| Breadcrumb | Navigation | — | 🔨 |
-| Separator | Layout | separator | 🔨 |
-| Empty state | Feedback | — | 🔨 |
-| Stat | Display | — | 🔨 |
-| Icon button | Actions | button | 🔨 |
-| Button group | Actions | — | 🔨 |
+| Alert | Feedback | — | ✅ |
+| Banner | Feedback | — | ✅ |
+| Skeleton | Feedback | — | ✅ |
+| Spinner | Feedback | — | ✅ |
+| Avatar | Display | avatar | ✅ |
+| Avatar group | Display | — | ✅ |
+| Breadcrumb | Navigation | — | ✅ |
+| Separator | Layout | separator | ✅ |
+| Empty state | Feedback | — | ✅ |
+| Stat | Display | — | ✅ |
+| Icon button | Actions | button | ✅ |
+| Button group | Actions | — | ✅ |
 
 ### Batch 2: text and number inputs
 

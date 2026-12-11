@@ -26,7 +26,9 @@ describe(`Avatar (${ENGINE})`, () => {
   it('keeps the initials when the photo fails, and hides the broken image', async () => {
     const m = await mount('avatar')
     await m.page.waitForSelector('#broken [data-tobi=avatar][data-loading-status=error]')
-    assert.equal(await m.page.locator('#broken img').isVisible(), false)
+    // UI SDK는 깨진 사진을 1px, 투명, 읽기 제외로 둔다 (Playwright는 투명한 것도 보인다고 센다)
+    assert.equal(await m.page.getAttribute('#broken img', 'aria-hidden'), 'true')
+    assert.equal(await m.page.evaluate(() => getComputedStyle(document.querySelector('#broken img')).opacity), '0')
     assert.equal(await m.page.locator('#broken', { hasText: 'GH' }).count(), 1)
     await m.close()
   })

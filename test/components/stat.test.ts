@@ -17,7 +17,7 @@ describe('Stat', () => {
     expect(body(h(StatDelta, { trend: 'up' }, '8%'))).toContain('Up ')
     expect(body(h(StatDelta, { trend: 'down' }, '2%'))).toContain('Down ')
     expect(body(h(StatDelta, { trend: 'flat' }, '0%'))).toContain('No change ')
-    expect(attrsOf(body(h(StatDelta, { trend: 'up' }, '8%')), '<svg')['aria-hidden']).toBe('true')
+    expect(attrsOf(body(h(StatDelta, { trend: 'up' }, '8%')), 'data-tobi="stat-arrow"')['aria-hidden']).toBe('true')
     expect(body(h(StatDelta, { trend: 'up', trendLabel: 'Increased by' }, '8%'))).toContain('Increased by ')
   })
 
