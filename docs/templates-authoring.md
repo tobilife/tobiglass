@@ -25,6 +25,18 @@ Copy the `<head>` of `templates/01-hero.html`: the token line, the `data-theme` 
 - Every visible `button` and `a[href]` does something when pressed (see "Everything responds").
 - No console errors. The body text colour differs between themes and follows `data-theme`.
 
+## Quality the browser measures
+
+`e2e/templates.test.mjs` measures the drawn page in both themes (`TEMPLATES=03,105 node --test e2e/templates.test.mjs` runs a few):
+
+- No horizontal overflow at 320px either.
+- Text contrast of at least 4.5:1 (3:1 at 24px, or 18.66px bold), read from the pixels drawn behind each piece of text with the text hidden. Glass and the backdrop count, and on an uneven backdrop the worst fifth of the pixels decides, so busy shapes behind text fail.
+- No text drawn below 11px.
+- Touch targets of at least 24×24px, unless a 24px circle around a smaller one touches no other target (WCAG 2.5.8). Links inside a sentence are exempt.
+- Every keyboard stop shows a visible change when it takes focus, and focus never lands on something off screen.
+
+A template that still fails one of these is listed with the check's name in `e2e/template-debt.json`. The list only shrinks: a new failure fails the test, and so does a listed failure that has been fixed until it is taken off the list. `node scripts/audit-templates.mjs` turns the results into `docs/templates-audit.md`.
+
 ## Everything responds
 
 A template is a working page, not a picture of one. The checker presses every visible `button` and `a[href]` and fails the file if nothing happens.
@@ -69,4 +81,4 @@ Glass needs something sharp to bend. Each template draws its own scene as inline
 - Realistic sample copy in English; invented names and brands only. No real companies, people or logos.
 - One clear job per template. If it has behaviour (validation, a toggle, a dialog), write it in the inline script and keep it short.
 - Check your work: `npm run build`, then `node scripts/check-template.mjs --shots <dir> templates/<file>` and look at the screenshots in both themes.
-- Then `npm run thumbs -- <id>` for the gallery picture; the site build refuses a template whose picture is out of date.
+- Then `npm run thumbs -- <id>` for the gallery picture; the site build refuses a template whose picture is out of date. On a pull request, the Thumbnails workflow redraws the pictures of changed templates and commits them to the branch.
