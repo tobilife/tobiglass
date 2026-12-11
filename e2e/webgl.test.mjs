@@ -181,6 +181,101 @@ describe(`WebGL2 refraction in ${ENGINE}`, () => {
     assert.equal(diffRatio(before, await shot(area)), 0)
   })
 
+  const frames = (n = 2) => page.evaluate((n) => new Promise((r) => { const step = (i) => (i ? requestAnimationFrame(() => step(i - 1)) : r()); step(n) }), n)
+  const counts = () => page.evaluate(() => { const s = globalThis.TobiGlassWebGL.stats(); return { captures: s.captures, draws: s.draws, ticks: s.ticks } })
+  const tall = async (position) => {
+    await page.evaluate((position) => {
+      document.body.style.height = '3000px'
+      document.documentElement.style.height = 'auto'
+      document.getElementById('controls').remove()
+      document.getElementById('g').style.position = position
+    }, position)
+    await attach()
+    await frames(3)
+  }
+
+  it('does not capture again when the page scrolls with the glass', async (t) => {
+    if (!draws) return t.skip('no WebGL2')
+    await tall('absolute')
+    const before = await counts()
+    for (const y of [20, 40, 60, 80]) {
+      await page.evaluate((y) => scrollTo(0, y), y)
+      await frames()
+    }
+    const after = await counts()
+    assert.equal(after.captures, before.captures, 'a document scroll moves the picture')
+    assert.equal(after.draws, before.draws, 'glass that scrolls with the page keeps its picture')
+  })
+
+  it('moves the picture under fixed glass and captures once ahead', async (t) => {
+    if (!draws) return t.skip('no WebGL2')
+    await tall('fixed')
+    const before = await counts()
+    for (let y = 30; y <= 300; y += 30) {
+      await page.evaluate((y) => scrollTo(0, y), y)
+      await frames()
+    }
+    const after = await counts()
+    // 첫 스크롤에서 아래로 화면 하나만큼 더 찍고, 나머지는 그림을 옮기기만 한다
+    assert.equal(after.captures - before.captures, 1, `captures while scrolling ${JSON.stringify([before, after])}`)
+    assert.ok(after.draws - before.draws >= 9, 'fixed glass draws again as the page moves under it')
+    // 옮긴 그림이 새로 찍은 그림과 같다
+    const moved = await shot(CENTRE)
+    await page.evaluate(() => (document.body.style.backgroundPositionX = '0px'))
+    await frames(3)
+    assert.equal((await counts()).captures - after.captures, 1)
+    const fresh = await shot(CENTRE)
+    assert.ok(diffRatio(moved, fresh) < 0.04, `moved picture should match a fresh one (${diffRatio(moved, fresh)})`)
+  })
+
+  it('stops its frame loop when nothing changes', async (t) => {
+    if (!draws) return t.skip('no WebGL2')
+    await attach()
+    await page.waitForTimeout(200)
+    const before = await counts()
+    await page.waitForTimeout(400)
+    assert.deepEqual(await counts(), before)
+  })
+
+  it('follows setRefractionBackend', async () => {
+    const result = await page.evaluate(async () => {
+      const g = document.getElementById('g')
+      const settle = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      TobiGlass.setRefractionBackend('frost')
+      const handle = TobiGlass.attachGlass(g)
+      await settle()
+      const frost = { mode: handle.mode, backend: TobiGlass.refractionBackend(), canvas: !!g.querySelector('canvas') }
+      TobiGlass.setRefractionBackend('webgl')
+      await settle()
+      await handle.ready
+      await settle()
+      await new Promise((r) => setTimeout(r, 300))
+      const webgl = { mode: handle.mode, backend: TobiGlass.refractionBackend() }
+      TobiGlass.setRefractionBackend('auto')
+      return { frost, webgl }
+    })
+    // Chromium은 frost 설정에서도 자기 굴절을 쓴다: WebGL 경로만 꺼진다
+    assert.equal(result.frost.mode, ENGINE === 'chromium' ? 'refract' : 'frost')
+    assert.equal(result.frost.canvas, false)
+    assert.equal(result.frost.backend, 'frost')
+    assert.equal(result.webgl.backend, 'webgl')
+    if (draws) assert.equal(result.webgl.mode, 'webgl')
+  })
+
+  it('never loads the WebGL file when the script says data-webgl="off"', async () => {
+    const src = new URL('../dist/tobiglass.global.js', FIXTURE).href
+    await page.setContent(`<!doctype html><body style="margin:0;background:repeating-linear-gradient(45deg,red 0 10px,#fff 10px 20px)"><div id="g" style="position:absolute;left:40px;top:40px;width:240px;height:120px;border-radius:40px"></div><script src="${src}" data-webgl="off"></script></body>`)
+    const result = await page.evaluate(async () => {
+      const handle = TobiGlass.attachGlass(document.getElementById('g'))
+      await new Promise((r) => setTimeout(r, 300))
+      return { backend: TobiGlass.refractionBackend(), mode: handle.mode, loaded: 'TobiGlassWebGL' in globalThis, scripts: document.scripts.length }
+    })
+    assert.equal(result.backend, 'frost')
+    assert.equal(result.loaded, false)
+    assert.equal(result.scripts, 1)
+    assert.equal(result.mode, ENGINE === 'chromium' ? 'refract' : 'frost')
+  })
+
   it('stays off the WebGL path in forced colours', async () => {
     await page.emulateMedia({ forcedColors: 'active' })
     const result = await attach()

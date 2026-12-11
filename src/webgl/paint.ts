@@ -173,6 +173,13 @@ interface Walk {
   job: PaintJob
   styles: Map<Element, CSSStyleDeclaration>
   range: Range
+  /** 고정(fixed, sticky, background-attachment: fixed) 요소를 그렸다: 스크롤하면 그림이 달라진다. */
+  pinned: boolean
+}
+
+export interface Painted {
+  /** 스크롤에 따라 달라지는 것을 그렸는지 (고정 요소). 그렇지 않으면 그림을 문서 좌표로 옮겨 쓸 수 있다. */
+  pinned: boolean
 }
 
 function style(walk: Walk, el: Element): CSSStyleDeclaration {
@@ -414,7 +421,7 @@ function childrenOf(el: Element): Node[] {
   return [...el.childNodes]
 }
 
-function visit(walk: Walk, el: Element, depth: number): void {
+function visit(walk: Walk, el: Element, depth: number, fixed: boolean): void {
   const { job } = walk
   if (depth > 64 || job.skip(el) || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'TEMPLATE') return
   const cs = style(walk, el)
@@ -423,6 +430,8 @@ function visit(walk: Walk, el: Element, depth: number): void {
   if (opacity <= 0) return
   const { ctx } = job
   const r = el.getBoundingClientRect()
+  const pinned = fixed || cs.position === 'fixed' || cs.position === 'sticky'
+  if (!walk.pinned && hit(r, job.region) && (pinned || /fixed/.test(cs.backgroundAttachment))) walk.pinned = true
   const clips = cs.overflowX !== 'visible' || cs.overflowY !== 'visible' || /paint|strict|content/.test(cs.contain)
   // 자르는 상자가 영역 밖이면 안쪽도 보이지 않는다
   if (clips && !hit(r, job.region)) return
@@ -449,7 +458,7 @@ function visit(walk: Walk, el: Element, depth: number): void {
         if (visible) paintText(walk, node as Text, cs)
       } else if (node.nodeType === 1) elements.push(node as Element)
     }
-    for (const child of order(walk, elements)) visit(walk, child, depth + 1)
+    for (const child of order(walk, elements)) visit(walk, child, depth + 1, pinned)
   }
   ctx.restore()
 }
@@ -468,7 +477,7 @@ function rootColor(): string {
 }
 
 /** 영역을 그린다. */
-export function paintPage(job: PaintJob): void {
+export function paintPage(job: PaintJob): Painted {
   const { ctx, region, scale } = job
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.globalAlpha = 1
@@ -480,7 +489,8 @@ export function paintPage(job: PaintJob): void {
   ctx.clip()
   ctx.fillStyle = rootColor()
   ctx.fillRect(region.x, region.y, region.w, region.h)
-  const walk: Walk = { job, styles: new Map(), range: document.createRange() }
-  visit(walk, document.documentElement, 0)
+  const walk: Walk = { job, styles: new Map(), range: document.createRange(), pinned: false }
+  visit(walk, document.documentElement, 0, false)
   ctx.restore()
+  return { pinned: walk.pinned }
 }

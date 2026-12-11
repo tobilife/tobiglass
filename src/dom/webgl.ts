@@ -14,12 +14,24 @@ let pending: Promise<WebGLModule | null> | null = null
 // 전역 번들이 실행되는 동안의 <script>: 같은 폴더에서 WebGL 파일을 찾는다
 const own = typeof document !== 'undefined' ? (document.currentScript as HTMLScriptElement | null) : null
 
+export type RefractionBackend = 'auto' | 'frost' | 'webgl'
+
+// 전역 번들을 data-webgl="off"로 넣었으면 WebGL 경로를 쓰지 않는다 (CSP가 스크립트를 더 막는 곳 등)
+let backend: RefractionBackend = own?.getAttribute('data-webgl') === 'off' ? 'frost' : 'auto'
+
+/** 굴절 필터를 그리지 못하는 엔진에서 쓸 길. */
+export const refractionBackend = (): RefractionBackend => backend
+
+export function chooseBackend(value: RefractionBackend): void {
+  backend = value === 'frost' || value === 'webgl' ? value : 'auto'
+}
+
 /** 불러온 모듈 (아직이면 undefined, 쓸 수 없으면 null). */
 export const webglModule = (): WebGLModule | null | undefined => loaded
 
 /** 이 요소에서 WebGL 굴절을 시도할 만한지: 자식을 둘 수 있고, 투명도를 줄이라는 설정이 없어야 한다. */
 export function webglCandidate(element: HTMLElement): boolean {
-  if (loaded === null || typeof OffscreenCanvas !== 'function' || typeof matchMedia !== 'function') return false
+  if (backend === 'frost' || loaded === null || typeof OffscreenCanvas !== 'function' || typeof matchMedia !== 'function') return false
   if (/^(IMG|VIDEO|CANVAS|INPUT|TEXTAREA|SELECT|IFRAME|OBJECT|EMBED|AUDIO|BR|HR|WBR)$/.test(element.tagName)) return false
   return !matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active)').matches
 }

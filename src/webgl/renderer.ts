@@ -43,6 +43,8 @@ export class Renderer {
   /** 페이지 그림 화소 수 / CSS px. */
   private pageScale = 1
   lost = false
+  /** 텍스처 한 변의 최대 화소 수. */
+  maxTexture = 4096
 
   private constructor(canvas: OffscreenCanvas, gl: WebGL2RenderingContext) {
     this.canvas = canvas
@@ -78,6 +80,7 @@ export class Renderer {
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return false
     gl.useProgram(program)
+    this.maxTexture = (gl.getParameter(gl.MAX_TEXTURE_SIZE) as number) || 4096
     for (const name of NAMES) this.loc[name] = gl.getUniformLocation(program, name === 'uCurve' ? 'uCurve[0]' : name)
     this.texture = gl.createTexture()
     gl.bindTexture(gl.TEXTURE_2D, this.texture)
@@ -104,6 +107,11 @@ export class Renderer {
     gl.generateMipmap(gl.TEXTURE_2D)
     this.pageRect = rect
     this.pageScale = scale
+  }
+
+  /** 올린 그림이 지금 덮는 뷰포트 영역 (문서가 스크롤하면 그림은 그대로 두고 자리만 옮긴다). */
+  place(rect: [number, number, number, number]): void {
+    this.pageRect = rect
   }
 
   /** 유리 하나를 그리고 그 캔버스를 돌려준다 (다음 그리기 전에 옮겨야 한다). 문맥을 잃었으면 null. */

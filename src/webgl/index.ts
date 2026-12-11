@@ -1,13 +1,15 @@
 import { clamp, fitRadii, type Radii } from '../core/math'
 import { displacementCurve, type Profile } from '../core/optics'
-import { paintPage, type Rect } from './paint'
+import { paintPage } from './paint'
 import { Renderer } from './renderer'
+import { needsCapture, nextAllowed, scrollCaptures, shift, withMargin, type Rect } from './schedule'
 import { CURVE_SAMPLES } from './shader'
 
 // 굴절을 그리지 못하는 엔진(Safari, Firefox)의 유리: 유리 뒤 영역을 캔버스 2D로 다시 그리고(paint.ts),
 // 공유 WebGL2 문맥 하나로 유리마다 굴절시켜(renderer.ts) 유리 안 맨 아래 캔버스에 넣는다.
-// 다시 찍는 때는 정해져 있다 (아래 TRIGGERS): 매 프레임 찍지 않는다. 예외는 `data-glass-source`로
-// 밝힌 재생 중인 video와 canvas뿐이다. 코어 번들에 들어가지 않고, 필요할 때 따로 불러온다.
+// 다시 찍는 때는 정해져 있다 (schedule.ts의 TRIGGERS): 매 프레임 찍지 않는다. 예외는 `data-glass-source`로
+// 밝힌 재생 중인 video와 canvas뿐이다. 그림은 문서 좌표로 두어 문서가 스크롤하면 자리만 옮긴다.
+// 코어 번들에 들어가지 않고, 필요할 때 따로 불러온다.
 
 export interface TrackParams {
   bevel: number
@@ -61,6 +63,7 @@ function context(): Renderer | null {
 function lose(): void {
   renderer = undefined
   captured = null
+  pinned = false
   for (const entry of [...entries]) entry.events.lost()
 }
 
@@ -137,12 +140,14 @@ export function track(host: HTMLElement, params: TrackParams, events: TrackEvent
 }
 
 // ── 다시 찍기 ──────────────────────────────────────────────────────────────────────
-// TRIGGERS: 붙이기·크기 변화, 스크롤, 창 크기, DOM 변화(MutationObserver), 그림·글꼴 로드,
-// 전환·애니메이션 끝, 색 구성 변화, 탭이 다시 보일 때, 밝힌 video·canvas 원본의 새 프레임.
+// 무엇이 다시 찍기를 부르는지는 schedule.ts에 적었다. 여기서는 이벤트를 듣고 그 결정을 따른다.
 
 let frame = 0
 let dirty = false
+/** 지금 그림이 덮는 영역 (문서 좌표). */
 let captured: Rect | null = null
+/** 지금 그림에 고정 요소가 들었는지: 들었으면 문서 스크롤에도 다시 찍는다. */
+let pinned = false
 /** 다음 찍기를 허락하는 시각: 찍기가 오래 걸리면 그만큼 쉬었다 찍는다. */
 let nextCapture = 0
 let safe = false
@@ -150,6 +155,10 @@ let page: HTMLCanvasElement | null = null
 let mutations: MutationObserver | null = null
 const roots = new Set<Node>()
 let media: MediaQueryList | null = null
+/** 마지막 문서 스크롤의 방향과 시각: 스크롤 중에 찍으면 그쪽으로 여유분을 붙인다. */
+let lastScrollY = 0
+let direction: -1 | 0 | 1 = 0
+let scrolledAt = -Infinity
 
 function schedule(capture: boolean): void {
   if (capture) dirty = true
@@ -157,6 +166,17 @@ function schedule(capture: boolean): void {
 }
 
 const recapture = () => schedule(true)
+
+function onScroll(e: Event): void {
+  const documentScroll = e.target === document || e.target === document.documentElement
+  if (documentScroll) {
+    const y = scrollY
+    if (y !== lastScrollY) direction = y > lastScrollY ? 1 : -1
+    lastScrollY = y
+    scrolledAt = performance.now()
+  }
+  schedule(scrollCaptures(documentScroll, pinned))
+}
 
 function onMutations(records: MutationRecord[]): void {
   for (const r of records) {
@@ -181,7 +201,8 @@ function observe(root: Node): void {
 function watch(host: HTMLElement): void {
   if (!mutations) {
     mutations = new MutationObserver(onMutations)
-    addEventListener('scroll', recapture, { capture: true, passive: true })
+    lastScrollY = scrollY
+    addEventListener('scroll', onScroll, { capture: true, passive: true })
     addEventListener('resize', recapture, { passive: true })
     for (const type of ['load', 'transitionend', 'animationend', 'visibilitychange']) document.addEventListener(type, recapture, true)
     document.fonts?.addEventListener?.('loadingdone', recapture)
@@ -199,12 +220,13 @@ function unwatch(): void {
   mutations?.disconnect()
   mutations = null
   roots.clear()
-  removeEventListener('scroll', recapture, { capture: true })
+  removeEventListener('scroll', onScroll, { capture: true })
   removeEventListener('resize', recapture)
   for (const type of ['load', 'transitionend', 'animationend', 'visibilitychange']) document.removeEventListener(type, recapture, true)
   document.fonts?.removeEventListener?.('loadingdone', recapture)
   media?.removeEventListener?.('change', recapture)
   captured = null
+  pinned = false
   if (frame) cancelAnimationFrame(frame)
   frame = 0
 }
@@ -282,21 +304,34 @@ function measure(entry: Entry): Job | null {
   }
 }
 
-const within = (a: Rect, b: Rect | null): boolean => !!b && a.x >= b.x && a.y >= b.y && a.x + a.w <= b.x + b.w && a.y + a.h <= b.y + b.h
-
 /** 유리 둘레 (끌어올 거리만큼 넓힌 뷰포트 영역). */
 const around = (job: Job): Rect => ({ x: Math.floor(job.rect.left - job.reach), y: Math.floor(job.rect.top - job.reach), w: Math.ceil(job.rect.width + 2 * job.reach) + 1, h: Math.ceil(job.rect.height + 2 * job.reach) + 1 })
+
+/** 스크롤 중으로 보는 시간 (ms): 이 안에 찍으면 스크롤할 쪽으로 여유분을 붙인다. */
+const SCROLLING = 500
 
 function capture(jobs: Job[], now: number): boolean {
   const r = context()
   if (!r) return false
+  const sx = scrollX
+  const sy = scrollY
   const clips = jobs.map(around)
   const x0 = Math.min(...clips.map((c) => c.x))
   const y0 = Math.min(...clips.map((c) => c.y))
   const x1 = Math.max(...clips.map((c) => c.x + c.w))
   const y1 = Math.max(...clips.map((c) => c.y + c.h))
-  const region: Rect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
-  const scale = Math.min(MAX_SCALE, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, Math.sqrt(PAGE_BUDGET / Math.max(1, region.w * region.h)))
+  const tight: Rect = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 }
+  const scale = Math.min(MAX_SCALE, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, Math.sqrt(PAGE_BUDGET / Math.max(1, tight.w * tight.h)))
+  // 스크롤 중이면 스크롤할 쪽 화면 하나만큼 더 찍어 둔다: 고정 유리 아래로 내용이 지나가도 자리만 옮긴다
+  const doc = shift(tight, sx, sy)
+  const wide =
+    now - scrolledAt < SCROLLING && !pinned
+      ? withMargin({ region: doc, direction, viewport: innerHeight, documentHeight: document.documentElement.scrollHeight, scale, budget: PAGE_BUDGET, maxTexture: r.maxTexture })
+      : doc
+  const region = shift(wide, -sx, -sy)
+  const up = tight.y - region.y
+  const down = region.y + region.h - (tight.y + tight.h)
+  const stretched = up || down ? clips.map((c) => ({ x: c.x, y: c.y - up, w: c.w, h: c.h + up + down })) : clips
   page ??= document.createElement('canvas')
   const w = Math.max(1, Math.ceil(region.w * scale))
   const h = Math.max(1, Math.ceil(region.h * scale))
@@ -305,8 +340,9 @@ function capture(jobs: Job[], now: number): boolean {
   const ctx = page.getContext('2d')
   if (!ctx) return false
   const started = performance.now()
+  let painted = { pinned: false }
   const run = () => {
-    paintPage({ ctx, region, clips, scale, safe, skip: (el) => el.hasAttribute('data-tobiglass') || el.hasAttribute('data-tobiglass-canvas'), later: recapture })
+    painted = paintPage({ ctx, region, clips: stretched, scale, safe, skip: (el) => el.hasAttribute('data-tobiglass') || el.hasAttribute('data-tobiglass-canvas'), later: recapture })
     r.upload(page!, [region.x, region.y, region.w, region.h], scale)
   }
   try {
@@ -321,17 +357,18 @@ function capture(jobs: Job[], now: number): boolean {
       return false
     }
   }
-  captured = region
-  // 찍기가 오래 걸리는 페이지에서는 그만큼 쉬었다 찍는다 (스크롤 중 메인 스레드를 다 쓰지 않게)
+  captured = wide
+  pinned = painted.pinned
   const cost = performance.now() - started
-  nextCapture = cost > 8 ? now + cost * 2 : 0
+  nextCapture = nextAllowed(now, cost)
   last.capture = cost
   last.pixels = w * h
+  last.captures++
   return true
 }
 
-/** 마지막 찍기와 그리기에 든 시간 (ms)과 페이지 그림 화소 수. 측정과 테스트용. */
-const last = { capture: 0, draw: 0, glasses: 0, pixels: 0 }
+/** 마지막 찍기와 그리기에 든 시간 (ms), 페이지 그림 화소 수, 지금까지 찍은·그린·돈 횟수. 측정과 테스트용. */
+const last = { capture: 0, draw: 0, glasses: 0, pixels: 0, captures: 0, draws: 0, ticks: 0 }
 export const stats = (): Readonly<typeof last> => ({ ...last })
 
 /** 밝힌 원본(재생 중인 video, canvas)이 있으면 다음 프레임에도 찍는다. */
@@ -346,6 +383,7 @@ let generation = 0
 
 function tick(now: number): void {
   frame = 0
+  last.ticks++
   if (document.hidden) return
   const r = context()
   if (!r) return
@@ -359,8 +397,9 @@ function tick(now: number): void {
     dirty = false
     return
   }
-  const moved = jobs.some((job) => !within(around(job), captured))
-  if (dirty || moved) {
+  const sx = scrollX
+  const sy = scrollY
+  if (needsCapture({ dirty, captured, needs: jobs.map((job) => shift(around(job), sx, sy)) })) {
     if (now < nextCapture) {
       // 쉬는 중: 지금 그림으로 그리고, 쉬는 시간이 끝나면 다시 찍는다
       setTimeout(() => schedule(true), nextCapture - now)
@@ -370,6 +409,8 @@ function tick(now: number): void {
     }
   }
   if (!captured) return
+  // 그림은 문서 좌표: 지금 스크롤 자리로 옮겨 둔다
+  r.place([captured.x - sx, captured.y - sy, captured.w, captured.h])
   const dpr = Math.min(MAX_SCALE, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1)
   const drawStart = performance.now()
   let drawn = 0
@@ -380,7 +421,8 @@ function tick(now: number): void {
     const scale = Math.min(dpr * Math.max(zoom[0], zoom[1]), Math.sqrt(GLASS_BUDGET / Math.max(1, inner[2] * inner[3])))
     const w = Math.max(1, Math.round(inner[2] * scale))
     const h = Math.max(1, Math.round(inner[3] * scale))
-    const key = [generation, rect.left, rect.top, rect.width, rect.height, width, height, w, h, job.radii.join(), job.tint.join(), p.bevel, p.depth, p.ior, p.profile, p.blur, p.saturate, p.brightness, p.dispersion, p.specular, p.light].join('|')
+    // 문서 좌표로 견준다: 내용과 함께 스크롤하는 유리는 다시 그릴 일이 없다
+    const key = [generation, rect.left + sx, rect.top + sy, rect.width, rect.height, width, height, w, h, job.radii.join(), job.tint.join(), p.bevel, p.depth, p.ior, p.profile, p.blur, p.saturate, p.brightness, p.dispersion, p.specular, p.light].join('|')
     if (key === entry.key) continue
     const picture = r.draw({
       glass: [rect.left, rect.top, width, height],
@@ -404,6 +446,7 @@ function tick(now: number): void {
     entry.key = key
     entry.show(picture)
     drawn++
+    last.draws++
   }
   if (drawn) {
     last.draw = performance.now() - drawStart
