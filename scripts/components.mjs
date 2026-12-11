@@ -626,6 +626,8 @@ export const COMPONENTS = [
   },
   {
     name: 'menubar',
+    // 막대, 유리 메뉴, 하위 메뉴, 체크와 라디오 항목, 44pt 줄을 함께 싣는다: 줄 스타일을 빼느니 예산을 넓힌다 (메인테이너: 예산보다 품질)
+    budget: 3.5,
     group: 'navigation',
     title: 'Menubar',
     summary: 'A desktop app menu bar in a glass capsule, with the house glass menus under it. One tab stop, arrow keys between menus and between open menus, typeahead, submenus, check and radio items, and Escape back to the bar. Behaviour comes from UI SDK Menubar and Menu.',
@@ -637,6 +639,8 @@ export const COMPONENTS = [
   },
   {
     name: 'navigation-menu',
+    // 막대, 유리 판, 판 사이를 오가는 움직임과 현재 쪽 표시를 함께 싣는다 (메인테이너: 예산보다 품질)
+    budget: 3.5,
     group: 'navigation',
     title: 'Navigation menu',
     summary: 'Site navigation in a glass capsule: a `<nav>` landmark with top links and buttons that open glass panels of links. It follows the ARIA disclosure navigation pattern: Tab moves into an open panel, arrow keys move in reading order, Escape closes back to the button, and the current page is marked with `aria-current`. Behaviour comes from UI SDK NavigationMenu.',

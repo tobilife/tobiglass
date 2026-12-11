@@ -26,7 +26,7 @@ Liquid glass through the browser compositor: a displacement map from Snell's law
 
 ## Rules
 
-- `npm run check` must pass before a push: typecheck, unit tests, build, browser tests, site build, size budgets (gzip: 22 kB global bundle, 14 kB WebGL chunk, 3 kB per React component, counting only its own code: not the core, React or UI SDK; DatePicker gets 3.5 kB for its field, button and calendar; Alert and Banner 3.25 kB for their tone icons and 44pt dismiss button).
+- `npm run check` must pass before a push: typecheck, unit tests, build, browser tests, site build, size budgets (gzip: 22 kB global bundle, 14 kB WebGL chunk, 3 kB per React component, counting only its own code: not the core, React or UI SDK; DatePicker gets 3.5 kB for its field, button and calendar; Alert and Banner 3.25 kB for their tone icons and 44pt dismiss button; Menubar and NavigationMenu 3.5 kB for their glass menus or panels, submenus and 44pt rows).
 - The core (`tobiglass`, `/auto`, `/elements`, `/webgl`, the global bundles) has no runtime dependencies. `tobiglass/react/<name>` components take `@ui-sdk/react` and `@ui-sdk/core` as optional peer dependencies in a tested range, imported only through `src/react/sdk/`. Nothing else.
 - Chromium bends through the compositor (`backdrop-filter: url(#…)`); never switch Chromium to WebGL unless forced. Other engines may use `src/webgl/`: one shared WebGL2 context, loaded on demand, never in the core bundle. The page is captured only on the triggers in `src/webgl/schedule.ts`, never every frame except for a declared video or canvas source.
 - Every module must import without a DOM (`test/ssr.test.ts`).
