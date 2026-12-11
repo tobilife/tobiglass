@@ -27,4 +27,3 @@ export function internalsOf(element: HTMLElement): ElementInternals | null {
   }
 }
 
-export const THUMB_GLASS = { bevel: 9, depth: 18, blur: 0, saturate: 1.25, specular: 0.7, fallbackBlur: 1.5 } as const
