@@ -1,0 +1,101 @@
+name: Tour video
+# The README video (docs/tour.webp): footage of the live site, cut and captioned with fframes.
+# It runs when a push to a branch other than main changes the video's sources, or by hand,
+# and commits the result to that branch.
+on:
+  push:
+    branches-ignore:
+      - main
+    paths:
+      - scripts/tour/**
+      - .github/workflows/tour.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tour-${{ github.ref_name }}
+  cancel-in-progress: true
+jobs:
+  # 사이트를 찍고 영상을 만든다: 의존성과 빌드 스크립트가 도는 곳이라 읽기 권한만 준다
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      # 시스템 FFmpeg는 장면 PNG를 mp4로 묶고 마지막에 README용 WebP를 만든다. 나머지는 fframes 빌드에 필요하다
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg webp fonts-inter nasm yasm pkg-config clang libclang-dev libx264-dev ninja-build
+      - name: Capture the site
+        run: node scripts/tour/capture.mjs "$RUNNER_TEMP/frames"
+      - name: Footage per scene
+        run: |
+          mkdir -p scripts/tour/media
+          for scene in hero lens components templates; do
+            ffmpeg -loglevel error -y -framerate 30 -i "$RUNNER_TEMP/frames/$scene/%04d.png" \
+              -c:v libx264 -crf 12 -preset slow -pix_fmt yuv420p "scripts/tour/media/$scene.mp4"
+          done
+      - uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            scripts/tour/target
+          key: tour-${{ runner.os }}-ffmpeg-portable-${{ hashFiles('scripts/tour/Cargo.toml') }}
+      - name: Render with fframes
+        working-directory: scripts/tour
+        # 내려받는 정적 FFmpeg는 러너의 libx264와 ABI가 달라 링크가 안 된다: 러너의 libx264로 FFmpeg를 직접 빌드한다.
+        # 캐시된 빌드가 CPU가 다른 러너에서도 돌도록 Cargo.toml의 build-portable로 호스트 CPU 옵션을 뺀다
+        env:
+          FFMPEG_FORCE_BUILD: 1
+        run: |
+          cargo build --release
+          ./target/release/tobiglass-tour inspect
+          ./target/release/tobiglass-tour strip all -n 12 --columns 4
+          ./target/release/tobiglass-tour render -o "$RUNNER_TEMP/tour.mp4"
+      # README에서 바로 재생되는 형식: 저장소 안의 mp4는 재생되지 않고, 움직이는 WebP는 이미지처럼 보인다
+      - name: WebP for the README
+        run: |
+          mkdir -p out
+          ffmpeg -loglevel error -y -i "$RUNNER_TEMP/tour.mp4" \
+            -vf "fps=12,scale=800:-2:flags=lanczos" -c:v libwebp_anim -q:v 55 -compression_level 6 -loop 0 out/tour.webp
+          cp scripts/tour/strip.png out/tour-strip.png
+          ls -l out
+          size=$(stat -c %s out/tour.webp)
+          echo "tour.webp: $((size / 1024)) kB" >> "$GITHUB_STEP_SUMMARY"
+          test "$size" -lt 4000000
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tour
+          path: out
+          retention-days: 7
+  # 영상 파일만 커밋한다: 저장소나 의존성의 코드는 여기서 돌지 않는다
+  commit:
+    needs: render
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: tour
+          path: ${{ runner.temp }}/tour
+      - name: Commit docs/tour.webp
+        run: |
+          file "$RUNNER_TEMP/tour/tour.webp" | grep -q "Web/P image"
+          cp "$RUNNER_TEMP/tour/tour.webp" docs/tour.webp
+          git add docs/tour.webp
+          if git diff --cached --quiet; then echo "No change"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Render the README tour video"
+          git push origin HEAD

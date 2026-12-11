@@ -22,6 +22,7 @@ npm run check
 - **A control**: ship it with browser tests for role, keyboard, form value and disabled state, a row in both READMEs and a line in `CHANGELOG.md`.
 - **A template**: one file, `templates/NN-slug.html`, with the next free number. `npm run build:site` tells you which rule it breaks. Sample text must be invented: no real brands, people or copied designs.
 - **Docs**: English in `README.md`, Korean in `README.ko.md`. Change both or neither.
+- **The README video** (`docs/tour.webp`) is footage of the deployed site. To make a new one, change `scripts/tour/` in a pull request: the `Tour video` workflow captures the site, cuts it with [fframes](https://github.com/dmtrKovalenko/fframes) and commits the WebP to that branch. CI on that bot commit waits for a maintainer to approve it, so approve it or push once more afterwards.
 
 Code comments are Korean; README, changelog and commit messages are English. Commit messages say what changed and why in plain sentences.
 
