@@ -51,7 +51,8 @@ tobiGlass는 이 일을 컴포지터에 맡깁니다. 테두리 단면에 스넬
 | `tobiglass` | `attachGlass`, `attachPress`, `observeGlass`, 광학·스프링 도우미. 부수 효과 없음. |
 | `tobiglass/auto` | 문서의 모든 `data-glass` 요소를 유리로 만듭니다. |
 | `tobiglass/elements` | `<tobi-*>` 엘리먼트를 등록하고 `toast`를 내보냅니다. |
-| `tobiglass/react` | `<Glass>`와 `useGlass`. `"use client"`가 붙어 있습니다. |
+| `tobiglass/react` | `<Glass>`, `useGlass`, 움직임 훅. React 18 이상. `"use client"`가 붙어 있습니다. |
+| `tobiglass/react/<name>` | 진입점 하나에 React 컴포넌트 하나: `switch`, `slider`, `checkbox`, `segmented-control`, `button`. React 19와 UI SDK. `"use client"`가 붙어 있습니다. |
 | `tobiglass/elements/jsx` | 타입 전용: `<tobi-*>` 태그를 React JSX에 선언합니다. |
 
 ## 어떤 요소든 유리로
@@ -240,6 +241,27 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 ```
 
 서버 렌더링에 안전합니다. 유리는 요소가 마운트될 때 붙고, 요소가 바뀌면 새 요소로 옮겨 갑니다. 진입점이 `"use client"`로 시작하므로 Next.js 서버 컴포넌트에서 바로 import할 수 있습니다.
+
+움직임 속성은 훅으로도 씁니다. `useReveal('up', { delay })`이나 `useTilt(8)`을 요소에 펼쳐 넣고(속성이 서버 마크업에도 들어갑니다), `usePress()`는 ref를 돌려주고, `useCountUp(1280)`은 요소가 화면에 들어오면 세기 시작하는 `{ ref, value }`를 돌려줍니다. `prefers-reduced-motion`이면 아무것도 숨기거나 움직이지 않습니다.
+
+### 컴포넌트
+
+`Switch`, `Slider`, `Checkbox`, `SegmentedControl`, `Button`은 동작(역할, 키보드, 폼 값, 라벨, RTL, 제어·비제어 상태)을 [UI SDK](https://www.npmjs.com/package/@ui-sdk/react)에서, 겉모습은 `<tobi-*>` 엘리먼트와 같은 스킨에서 가져옵니다. React 19와 `@ui-sdk/react`, `@ui-sdk/core`(`>=0.1.0-beta.25 <0.2.0`)가 필요하며, 둘은 선택 피어 의존성이라 이 진입점을 쓸 때만 설치하면 됩니다.
+
+```tsx
+import { Switch } from 'tobiglass/react/switch'
+import { Slider } from 'tobiglass/react/slider'
+import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmented-control'
+
+<label>Wi-Fi <Switch name="wifi" checked={on} onCheckedChange={setOn} /></label>
+<Slider name="volume" defaultValue={40} aria-label="음량" />
+<SegmentedControl name="view" defaultValue="list" aria-label="보기">
+  <SegmentedControlItem value="list">목록</SegmentedControlItem>
+  <SegmentedControlItem value="grid">격자</SegmentedControlItem>
+</SegmentedControl>
+```
+
+props는 UI SDK의 것(`checked`, `onCheckedChange`, `value`, `onValueChange`, `render` 등)에 `glass`(유리 옵션 또는 `false`), `motion`(`false`면 스프링 없음), `Button`에는 `press`를 더했습니다. 컴포넌트마다 스타일시트를 React 19를 통해 `<head>`에 한 번 넣으므로, 서버에서 렌더한 마크업도 수화 전부터 모양이 맞습니다. 엘리먼트와 다른 점: React `Switch`는 클릭과 키보드로 바뀌지만 손잡이를 끌어서 바꾸지는 않고, `Slider`는 손잡이 하나짜리 가로형이며, UI SDK는 세그먼트 컨트롤을 실험 단계로 표시합니다.
 
 커스텀 엘리먼트는 React 19에서 일반 태그처럼 씁니다. JSX 타입이 필요하면 프로젝트 어디에든 한 번만 적습니다.
 

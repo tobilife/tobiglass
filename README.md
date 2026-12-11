@@ -68,7 +68,8 @@ It registers the `data-glass` attributes and the `<tobi-*>` elements, and expose
 | `tobiglass` | `attachGlass`, `attachPress`, `observeGlass`, the optics and spring helpers. No side effects. |
 | `tobiglass/auto` | Turns every `data-glass` element in the document into glass. |
 | `tobiglass/elements` | Registers the `<tobi-*>` elements; exports `toast`. |
-| `tobiglass/react` | `<Glass>` and `useGlass`. Marked `"use client"`. |
+| `tobiglass/react` | `<Glass>`, `useGlass` and the motion hooks. React 18 or later. Marked `"use client"`. |
+| `tobiglass/react/<name>` | One React component per entry: `switch`, `slider`, `checkbox`, `segmented-control`, `button`. React 19 and UI SDK. Marked `"use client"`. |
 | `tobiglass/elements/jsx` | Types only: declares the `<tobi-*>` tags for React's JSX. |
 
 ## Glass on any element
@@ -257,6 +258,27 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 ```
 
 Safe to render on the server; the glass attaches when the element mounts, and follows it if the element is replaced. The entry starts with `"use client"`, so it can be imported from a Next.js server component.
+
+The motion attributes come as hooks: spread `useReveal('up', { delay })` or `useTilt(8)` onto an element (the attributes are in the server markup too), `usePress()` returns a ref, and `useCountUp(1280)` returns `{ ref, value }` that counts up once the element is seen. With `prefers-reduced-motion` nothing is hidden or moved.
+
+### Components
+
+`Switch`, `Slider`, `Checkbox`, `SegmentedControl` and `Button` take their behaviour from [UI SDK](https://www.npmjs.com/package/@ui-sdk/react) (roles, keyboard, form values, labels, RTL, controlled and uncontrolled state) and their look from the same skins as the `<tobi-*>` elements. They need React 19 and `@ui-sdk/react` with `@ui-sdk/core` (`>=0.1.0-beta.25 <0.2.0`), which are optional peer dependencies: install them only if you use these entries.
+
+```tsx
+import { Switch } from 'tobiglass/react/switch'
+import { Slider } from 'tobiglass/react/slider'
+import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmented-control'
+
+<label>Wi-Fi <Switch name="wifi" checked={on} onCheckedChange={setOn} /></label>
+<Slider name="volume" defaultValue={40} aria-label="Volume" />
+<SegmentedControl name="view" defaultValue="list" aria-label="View">
+  <SegmentedControlItem value="list">List</SegmentedControlItem>
+  <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+</SegmentedControl>
+```
+
+Props are UI SDK's (`checked`, `onCheckedChange`, `value`, `onValueChange`, `render`, …) plus `glass` (glass options, or `false`), `motion` (`false` for no springs) and, on `Button`, `press`. Each component puts its stylesheet in `<head>` once through React 19, so server-rendered markup is styled before it hydrates. Differences from the elements: the React `Switch` toggles by click and keyboard but not by dragging the thumb, `Slider` has one thumb and is horizontal, and UI SDK marks its segmented control as experimental.
 
 The custom elements work in React 19 as plain tags. For their JSX types, add one line once in your project:
 

@@ -4,6 +4,9 @@
 
 - `tobiglass/react` starts with `"use client"`, so Next.js server components can import it. A build step adds the directive after bundling, and a test checks every React entry.
 - `tobiglass/elements/jsx` (types only) declares `<tobi-switch>`, `<tobi-checkbox>`, `<tobi-slider>`, `<tobi-segmented>`, `<tobi-dialog>` and `<tobi-toaster>` for React's JSX, with their attributes typed.
+- React components, one entry each: `tobiglass/react/switch`, `/slider`, `/checkbox`, `/segmented-control` and `/button`. Behaviour comes from UI SDK, the look from the same skins as the `<tobi-*>` elements. They need React 19 and `@ui-sdk/react` with `@ui-sdk/core` as optional peer dependencies; `<Glass>` and `useGlass` still work with React 18.
+- Motion hooks in `tobiglass/react`: `useReveal`, `useTilt`, `usePress` and `useCountUp`.
+- The switch, slider, checkbox and segmented control elements now share their CSS and springs with the React components. They look and behave as before.
 - CI runs WebKit and Firefox: the global bundle loads without errors, glass falls back to frost, and a switch works by click, keyboard and form. It also records whether headless WebGL2 can draw in each engine.
 
 ## 0.2.0
