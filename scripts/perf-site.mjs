@@ -177,6 +177,18 @@ async function measure(origin, device, path, css) {
   const idleTo = await page.evaluate(() => performance.now())
   const idleFrames = await page.evaluate(() => window.__perf.frames.slice())
   const idle = { ...frameStats(idleFrames, idleFrom, idleTo), busy: perSecond(threadTime(await browser.stopTracing()), idleTo - idleFrom) }
+
+  // ── 화면 밖: 유리 무대가 화면 바로 위로 벗어난 자리(아직 한 화면 여유 안)에서 2초. 보이지 않는 유리가 비용을 내는지 ──
+  let offscreen = null
+  if (await page.evaluate(() => !!document.querySelector('#try'))) {
+    await page.evaluate(() => scrollTo({ top: document.querySelector('#try').getBoundingClientRect().bottom + scrollY + 40, behavior: 'instant' }))
+    await page.waitForTimeout(500)
+    await browser.startTracing(page, { categories: ['toplevel', '__metadata'] })
+    const from = await page.evaluate(() => performance.now())
+    await page.waitForTimeout(2000)
+    const to = await page.evaluate(() => performance.now())
+    offscreen = { busy: perSecond(threadTime(await browser.stopTracing()), to - from) }
+  }
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.waitForTimeout(300)
 
@@ -220,6 +232,7 @@ async function measure(origin, device, path, css) {
     visibleArea: Math.round(load.visibleArea * 100) / 100,
     enter,
     idle,
+    offscreen,
     scroll: { ...moving, busy: scrollBusy, ms: round(scroll.to - scroll.from), tbt: round(scroll.tbt), longestTask: round(scroll.longest) },
     // 메인 스레드 시간 (초 단위 누계의 차: 스크롤 동안)
     scrollMain: {
@@ -262,7 +275,7 @@ try {
             `${site.name.padEnd(6)} ${device.padEnd(7)} ${page.padEnd(10)} ${variant.padEnd(15)} ` +
               `fcp ${result.fcp} lcp ${result.lcp} tbt ${result.tbt} | enter fps ${result.enter.fps} p95 ${result.enter.p95} | ` +
               `scroll fps ${result.scroll.fps} p95 ${result.scroll.p95} max ${result.scroll.max} dropped ${result.scroll.dropped} busy/s ${JSON.stringify(result.scroll.busy)} | ` +
-              `idle fps ${result.idle.fps} busy/s ${JSON.stringify(result.idle.busy)} | glass ${result.refracting}/${result.glass}`,
+              `idle fps ${result.idle.fps} busy/s ${JSON.stringify(result.idle.busy)} | offscreen busy/s ${JSON.stringify(result.offscreen?.busy)} | glass ${result.refracting}/${result.glass}`,
           )
         })
       }
