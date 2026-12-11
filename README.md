@@ -69,7 +69,7 @@ It registers the `data-glass` attributes and the `<tobi-*>` elements, and expose
 | `tobiglass/auto` | Turns every `data-glass` element in the document into glass. |
 | `tobiglass/elements` | Registers the `<tobi-*>` elements; exports `toast`. |
 | `tobiglass/react` | `<Glass>`, `useGlass` and the motion hooks. React 18 or later. Marked `"use client"`. |
-| `tobiglass/react/<name>` | One React component per entry: `switch`, `slider`, `checkbox`, `segmented-control`, `button`. React 19 and UI SDK. Marked `"use client"`. |
+| `tobiglass/react/<name>` | One React component per entry: `button`, `switch`, `slider`, `checkbox`, `segmented-control`, `toggle`, `badge`, `card`, `field`, `input`, `textarea`, `radio-group`, `accordion`, `dialog`, `drawer`, `toast`. React 19 and UI SDK. Marked `"use client"`. |
 | `tobiglass/elements/jsx` | Types only: declares the `<tobi-*>` tags for React's JSX. |
 
 ## Glass on any element
@@ -279,6 +279,24 @@ import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmente
 ```
 
 Props are UI SDK's (`checked`, `onCheckedChange`, `value`, `onValueChange`, `render`, …) plus `glass` (glass options, or `false`), `motion` (`false` for no springs) and, on `Button`, `press`. Each component puts its stylesheet in `<head>` once through React 19, so server-rendered markup is styled before it hydrates. Differences from the elements: the React `Switch` toggles by click and keyboard but not by dragging the thumb, `Slider` has one thumb and is horizontal, and UI SDK marks its segmented control as experimental.
+
+More components, drawn from the templates: `Toggle` and `ToggleGroup`, `Badge`, `Card`, `Field` with `Input` and `Textarea`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer` and `Toaster` with `toast()`. They share one set of colour tokens (`--tobi-accent`, `--tobi-panel`, `--tobi-ink`, … in `light-dark()`), so a page restyles them all by setting those on `:root`.
+
+```tsx
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from 'tobiglass/react/dialog'
+import { Toaster, toast } from 'tobiglass/react/toast'
+
+<Dialog>
+  <DialogTrigger>Delete</DialogTrigger>
+  <DialogContent>
+    <DialogTitle>Delete this file?</DialogTitle>
+    <DialogClose onClick={() => toast.success('Deleted')}>Delete</DialogClose>
+  </DialogContent>
+</Dialog>
+<Toaster />
+```
+
+Every component has a page with a live example, its props and what to use it for at [tobilife.github.io/tobiglass/components](https://tobilife.github.io/tobiglass/components/). The site is also a [shadcn](https://ui.shadcn.com/docs/registry) registry: `npx shadcn@latest add https://tobilife.github.io/tobiglass/r/dialog.json` adds `components/ui/glass-dialog.tsx`, which re-exports the component from the `tobiglass` package and installs it, so it works once tobiglass is on npm.
 
 The custom elements work in React 19 as plain tags. For their JSX types, add one line once in your project:
 

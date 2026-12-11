@@ -5,6 +5,10 @@
 - `tobiglass/react` starts with `"use client"`, so Next.js server components can import it. A build step adds the directive after bundling, and a test checks every React entry.
 - `tobiglass/elements/jsx` (types only) declares `<tobi-switch>`, `<tobi-checkbox>`, `<tobi-slider>`, `<tobi-segmented>`, `<tobi-dialog>` and `<tobi-toaster>` for React's JSX, with their attributes typed.
 - React components, one entry each: `tobiglass/react/switch`, `/slider`, `/checkbox`, `/segmented-control` and `/button`. Behaviour comes from UI SDK, the look from the same skins as the `<tobi-*>` elements. They need React 19 and `@ui-sdk/react` with `@ui-sdk/core` as optional peer dependencies; `<Glass>` and `useGlass` still work with React 18.
+- More React components drawn from the templates, one entry each: `/toggle` (`Toggle`, `ToggleGroup`), `/badge`, `/card`, `/field`, `/input`, `/textarea`, `/radio-group`, `/accordion`, `/dialog`, `/drawer` and `/toast` (`Toaster`, `toast()`). They share colour tokens (`--tobi-*`, in `light-dark()`) and stay under 3 kB gzip each.
+- Component docs on the site: a page per React component with a live example, install, props, and when to use it and when not.
+- The site is a shadcn registry: `npx shadcn@latest add https://tobilife.github.io/tobiglass/r/<name>.json`, with an index at `r/registry.json`. `llms.txt` lists the components.
+- `<tobi-dialog>` and `<tobi-toaster>` share their surface styles with the React `Dialog` and `Toaster`. They look as before.
 - Motion hooks in `tobiglass/react`: `useReveal`, `useTilt`, `usePress` and `useCountUp`.
 - The switch, slider, checkbox and segmented control elements now share their CSS and springs with the React components. They look and behave as before.
 - Fix: in Firefox, clicking a `<tobi-switch>` or `<tobi-checkbox>` inside a `<label>` toggled it twice, so it stayed as it was. Firefox sends the control a second click from the label in the same moment; the elements now ignore that echo.

@@ -52,7 +52,7 @@ tobiGlass는 이 일을 컴포지터에 맡깁니다. 테두리 단면에 스넬
 | `tobiglass/auto` | 문서의 모든 `data-glass` 요소를 유리로 만듭니다. |
 | `tobiglass/elements` | `<tobi-*>` 엘리먼트를 등록하고 `toast`를 내보냅니다. |
 | `tobiglass/react` | `<Glass>`, `useGlass`, 움직임 훅. React 18 이상. `"use client"`가 붙어 있습니다. |
-| `tobiglass/react/<name>` | 진입점 하나에 React 컴포넌트 하나: `switch`, `slider`, `checkbox`, `segmented-control`, `button`. React 19와 UI SDK. `"use client"`가 붙어 있습니다. |
+| `tobiglass/react/<name>` | 진입점 하나에 React 컴포넌트 하나: `button`, `switch`, `slider`, `checkbox`, `segmented-control`, `toggle`, `badge`, `card`, `field`, `input`, `textarea`, `radio-group`, `accordion`, `dialog`, `drawer`, `toast`. React 19와 UI SDK. `"use client"`가 붙어 있습니다. |
 | `tobiglass/elements/jsx` | 타입 전용: `<tobi-*>` 태그를 React JSX에 선언합니다. |
 
 ## 어떤 요소든 유리로
@@ -262,6 +262,24 @@ import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmente
 ```
 
 props는 UI SDK의 것(`checked`, `onCheckedChange`, `value`, `onValueChange`, `render` 등)에 `glass`(유리 옵션 또는 `false`), `motion`(`false`면 스프링 없음), `Button`에는 `press`를 더했습니다. 컴포넌트마다 스타일시트를 React 19를 통해 `<head>`에 한 번 넣으므로, 서버에서 렌더한 마크업도 수화 전부터 모양이 맞습니다. 엘리먼트와 다른 점: React `Switch`는 클릭과 키보드로 바뀌지만 손잡이를 끌어서 바꾸지는 않고, `Slider`는 손잡이 하나짜리 가로형이며, UI SDK는 세그먼트 컨트롤을 실험 단계로 표시합니다.
+
+템플릿에서 가져온 컴포넌트도 있습니다: `Toggle`과 `ToggleGroup`, `Badge`, `Card`, `Input`·`Textarea`와 함께 쓰는 `Field`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer`, `toast()`와 함께 쓰는 `Toaster`. 모두 같은 색 토큰(`--tobi-accent`, `--tobi-panel`, `--tobi-ink` 등, `light-dark()`)을 쓰므로 `:root`에 이 값만 바꾸면 한꺼번에 다시 꾸밀 수 있습니다.
+
+```tsx
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from 'tobiglass/react/dialog'
+import { Toaster, toast } from 'tobiglass/react/toast'
+
+<Dialog>
+  <DialogTrigger>삭제</DialogTrigger>
+  <DialogContent>
+    <DialogTitle>이 파일을 지울까요?</DialogTitle>
+    <DialogClose onClick={() => toast.success('지웠습니다')}>삭제</DialogClose>
+  </DialogContent>
+</Dialog>
+<Toaster />
+```
+
+컴포넌트마다 살아 있는 예제, props, 쓰기 좋은 곳과 피할 곳을 담은 페이지가 [tobilife.github.io/tobiglass/components](https://tobilife.github.io/tobiglass/components/)에 있습니다. 사이트는 [shadcn](https://ui.shadcn.com/docs/registry) 레지스트리이기도 합니다: `npx shadcn@latest add https://tobilife.github.io/tobiglass/r/dialog.json`은 `tobiglass` 패키지의 컴포넌트를 다시 내보내는 `components/ui/glass-dialog.tsx`를 만들고 패키지를 설치합니다. 그래서 tobiglass가 npm에 올라간 뒤부터 동작합니다.
 
 커스텀 엘리먼트는 React 19에서 일반 태그처럼 씁니다. JSX 타입이 필요하면 프로젝트 어디에든 한 번만 적습니다.
 
