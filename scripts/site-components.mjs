@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 import { build } from 'esbuild'
 
-import { COMPONENTS, GROUPS } from './components.mjs'
+import { COMPONENTS, GROUPS, sdkModules } from './components.mjs'
 import { TOP_CSS, topBar } from './site-chrome.mjs'
 import { ROOT, SITE } from './templates.mjs'
 
@@ -260,7 +260,7 @@ export async function buildComponents(out) {
   </div>
   <h2>Props</h2>
   <div class="table"><table><thead><tr><th>Prop</th><th>Type</th><th>What it does</th></tr></thead><tbody>${c.props.map(([name, type, text]) => `<tr><td><code>${esc(name)}</code></td><td><code>${esc(type)}</code></td><td>${prose(text)}</td></tr>`).join('')}</tbody></table></div>
-  <p class="muted" style="margin-top:14px">${c.sdk ? `Behaviour (roles, keyboard, focus, form value) comes from <a href="https://github.com/vercel-labs/ui">UI SDK</a> ${esc(c.sdk)}; every prop it takes passes through.` : 'It has no behaviour of its own, so it needs no UI SDK.'} Glass respects reduced transparency and forced colours; motion respects reduced motion.</p>
+  <p class="muted" style="margin-top:14px">${c.sdk ? `Behaviour (roles, keyboard, focus, form value) comes from <a href="https://github.com/vercel-labs/ui">UI SDK</a> ${esc(sdkModules(c).join(', '))}; every prop it takes passes through.` : 'It has no behaviour of its own, so it needs no UI SDK.'} Glass respects reduced transparency and forced colours; motion respects reduced motion.</p>
 </main>`,
         script: `<script type="module" src="../js/${c.name}.js"></script>`,
       }),
