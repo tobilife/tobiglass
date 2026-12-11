@@ -28,18 +28,49 @@ export async function findDeadControls(page) {
       return (root.host ?? (node.nodeType === 1 ? node : node.parentElement))?.closest?.('tobi-toaster') != null
     }
 
-    // 혼자 바뀌는 곳을 먼저 배운다: 1초 주기의 시계까지 잡히도록 1.2초 동안 지켜본다
-    const noisy = new Set()
+    // 혼자 바뀌는 곳을 먼저 배운다: 1초 주기의 시계까지 잡히도록 1.2초 동안 지켜본다.
+    // 속성만 바뀐 곳은 그 속성만 잡음이다: 다이얼로그가 닫히며 속성을 바꿨다고 그 안의 글까지 잡음으로 치면
+    // 다이얼로그를 여는 버튼이 죽은 것으로 보인다. 글이나 자식이 바뀐 곳만 그 안 전체가 잡음이다.
+    const noisyAttrs = new Set()
+    const noisyTrees = new Set()
     const learn = (list) => {
-      for (const r of list) if (!inToaster(r.target)) noisy.add(r.target)
+      for (const r of list) if (!inToaster(r.target)) (r.type === 'attributes' ? noisyAttrs : noisyTrees).add(r.target)
     }
     const isNoise = (r) => {
-      for (const n of noisy) if (n === r.target || (r.type !== 'attributes' && n.contains(r.target))) return true
+      if (noisyAttrs.has(r.target) || noisyTrees.has(r.target)) return true
+      if (r.type === 'attributes') return false
+      for (const n of noisyTrees) if (n.contains(r.target)) return true
       return false
+    }
+    // 처음 지켜보는 동안 새로 생긴 줄은 혼자 바뀌는 곳이 아니다 (한 번 붙고 끝나는 목록 줄).
+    // 그 안에서 바뀐 것과 덧붙이기만 한 기록은 두 번 이상 되풀이될 때만 잡음으로 배운다
+    const learnFirst = (list) => {
+      const fresh = new Set(list.flatMap((r) => [...r.addedNodes]))
+      const inFresh = (node) => {
+        for (const f of fresh) if (f.contains(node)) return true
+        return false
+      }
+      // 같은 곳의 같은 종류(속성이면 같은 속성)가 몇 번 바뀌었는지 센다
+      const seen = new Map()
+      const keep = []
+      for (const r of list) {
+        const oneOff = inFresh(r.target) || (r.type === 'childList' && r.removedNodes.length === 0)
+        if (!oneOff) {
+          keep.push(r)
+          continue
+        }
+        const kinds = seen.get(r.target) ?? new Map()
+        seen.set(r.target, kinds)
+        const kind = r.type + ':' + (r.attributeName ?? '')
+        const n = (kinds.get(kind) ?? 0) + 1
+        kinds.set(kind, n)
+        if (n === 2) keep.push(r)
+      }
+      learn(keep)
     }
     watch()
     await wait(1200)
-    learn(take())
+    learnFirst(take())
 
     // 앞선 클릭의 여운이 끝나기를 기다린다. 끝나지 않으면 그것도 혼자 바뀌는 곳이다
     const settle = async () => {
