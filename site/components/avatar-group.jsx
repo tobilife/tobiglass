@@ -5,9 +5,9 @@ const people = ['AL', 'GH', 'KJ', 'MH', 'BL']
 
 export default function Demo() {
   return (
-    <AvatarGroup label="Editors" max={4} total={12}>
+    <AvatarGroup label="Editors" size="lg" max={4} total={12}>
       {people.map((p) => (
-        <Avatar key={p} size="lg">
+        <Avatar key={p}>
           <AvatarFallback>{p}</AvatarFallback>
         </Avatar>
       ))}

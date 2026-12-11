@@ -44,12 +44,16 @@ export function SkeletonText({ lines = 3, ...props }: ComponentProps<'span'> & {
   )
 }
 
-/** 뼈대 묶음: 불러오는 중임을 한 번만 알린다 (`status`, `aria-busy`). */
+/**
+ * 뼈대 묶음: 불러오는 중임을 한 번만 알린다 (`status`).
+ * aria-busy는 걸지 않는다: 상태 영역에 걸면 읽기 프로그램이 그 알림을 미룬다.
+ * 다 불러온 뒤의 알림은 쓰는 쪽이 한다.
+ */
 export function SkeletonGroup({ label = 'Loading', children, ...props }: ComponentProps<'div'> & { label?: string }): ReactElement {
   return (
     <>
       <Style name="skeleton" css={CSS} />
-      <div role="status" aria-busy="true" {...props} data-tobi="skeleton-group">
+      <div role="status" {...props} data-tobi="skeleton-group">
         <span data-tobi="sr">{label}</span>
         {children}
       </div>

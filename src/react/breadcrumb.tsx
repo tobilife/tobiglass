@@ -7,9 +7,10 @@ import { Tokens } from './tokens'
 
 const N = '[data-tobi=breadcrumb]'
 const I = '[data-tobi=breadcrumb-item]'
+// 링크는 위아래로 넓힌 ::after로 44px 높이를 누를 수 있다. 목록 역할은 명시한다 (WebKit은 list-style:none이면 버린다)
 // 갈매기표는 그림(mask)이라 글자 방향에 따라 스스로 뒤집히지 않는다: RTL에서 우리가 뒤집는다
 const CHEVRON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m9 5 7 7-7 7' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat`
-const CSS = `${N}{color:var(--tobi-soft);font-size:14px;line-height:1.3}${N}[data-glass]{display:inline-block;padding:6px 14px;border-radius:999px;--glass-tint:var(--tobi-tint);--glass-bevel:10;--glass-depth:16;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--tobi-line);background-color:var(--glass-tint);box-shadow:var(--glass-shadow)}[data-tobi=breadcrumb-list]{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;padding:0;list-style:none}${I}{display:inline-flex;align-items:center;gap:4px;min-width:0}${I}+${I}::before{content:"";flex:none;width:12px;height:12px;background:currentColor;opacity:.55;-webkit-mask:${CHEVRON};mask:${CHEVRON}}${I}:dir(rtl)::before{transform:scaleX(-1)}[data-tobi=breadcrumb-link]{color:inherit;text-decoration:none;padding:2px 4px;margin:-2px -4px;border-radius:6px;transition:color .15s}[data-tobi=breadcrumb-link]:hover{color:var(--tobi-ink);text-decoration:underline;text-underline-offset:3px}[data-tobi=breadcrumb-link]:focus-visible{outline:2px solid var(--tobi-accent);outline-offset:1px}[data-tobi=breadcrumb-page]{color:var(--tobi-ink);font-weight:600}[data-tobi=breadcrumb-ellipsis]{letter-spacing:.05em}@media (prefers-reduced-motion:reduce){[data-tobi=breadcrumb-link]{transition:none}}@media (forced-colors:active){${I}+${I}::before{background:CanvasText}[data-tobi=breadcrumb-page]{color:CanvasText}}`
+const CSS = `${N}{color:var(--tobi-soft);font-size:14px;line-height:1.3}${N}[data-glass]{display:inline-block;padding:6px 14px;border-radius:999px;--glass-tint:var(--tobi-tint);--glass-bevel:10;--glass-depth:16;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--tobi-line);background-color:var(--glass-tint);box-shadow:var(--glass-shadow)}[data-tobi=breadcrumb-list]{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:0;padding:0;list-style:none}${I}{display:inline-flex;align-items:center;gap:4px;min-width:0}${I}+${I}::before{content:"";flex:none;width:12px;height:12px;background:currentColor;opacity:.55;-webkit-mask:${CHEVRON};mask:${CHEVRON}}${I}:dir(rtl)::before{transform:scaleX(-1)}[data-tobi=breadcrumb-link]{position:relative;color:inherit;text-decoration:none;padding:2px 4px;margin:-2px -4px;border-radius:6px;transition:color .15s}[data-tobi=breadcrumb-link]::after{content:"";position:absolute;inset:calc(50% - 22px) 0}[data-tobi=breadcrumb-link]:hover{color:var(--tobi-ink);text-decoration:underline;text-underline-offset:3px}[data-tobi=breadcrumb-link]:focus-visible{outline:2px solid var(--tobi-accent);outline-offset:1px}[data-tobi=breadcrumb-page]{color:var(--tobi-ink);font-weight:600}[data-tobi=breadcrumb-ellipsis]{letter-spacing:.05em}@media (prefers-reduced-motion:reduce){[data-tobi=breadcrumb-link]{transition:none}}@media (forced-colors:active){${I}+${I}::before{background:CanvasText}[data-tobi=breadcrumb-page]{color:CanvasText}}`
 
 export type BreadcrumbProps = ComponentProps<'nav'> & {
   /** 영역 이름. 기본 "Breadcrumb". */
@@ -28,7 +29,7 @@ export function Breadcrumb({ label = 'Breadcrumb', glass = false, children, ref,
       <Tokens />
       <Style name="breadcrumb" css={CSS} />
       <nav aria-label={label} {...props} data-tobi="breadcrumb" data-glass={glass ? '' : undefined} ref={glass ? merged : ref}>
-        <ol data-tobi="breadcrumb-list">{children}</ol>
+        <ol role="list" data-tobi="breadcrumb-list">{children}</ol>
       </nav>
     </>
   )

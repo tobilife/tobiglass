@@ -10,7 +10,7 @@ export type { Tone }
 
 const A = '[data-tobi=alert]'
 // 색조 하나(--_c)가 아이콘 색, 옅은 바탕, 테두리를 함께 정한다. 유리를 켜면 같은 바탕이 유리 틴트가 된다
-const CSS = `${toneCss(A)}${A}{box-sizing:border-box;display:flex;align-items:flex-start;gap:12px;min-width:0;padding:14px 16px;border-radius:var(--alert-radius,18px);color:var(--tobi-ink);font-size:15px;line-height:1.45;text-align:start;--glass-tint:color-mix(in srgb,var(--_c) 12%,var(--tobi-panel));--glass-blur:10;--glass-bevel:12;--glass-depth:18;--glass-shadow:inset 0 0 0 1px color-mix(in srgb,var(--_c) 32%,transparent),0 10px 28px -20px rgb(0 0 0/.45);background-color:var(--glass-tint);box-shadow:var(--glass-shadow)}[data-tobi=alert-icon]{flex:none;display:grid;width:22px;height:22px;margin-top:-.5px;color:color-mix(in srgb,var(--_c) 85%,var(--tobi-ink))}[data-tobi=alert-icon] svg{width:100%;height:100%}[data-tobi=alert-body]{flex:1;min-width:0;display:grid;gap:2px}[data-tobi=alert-title]{font-weight:650;letter-spacing:-.01em}[data-tobi=alert-description]{color:var(--tobi-soft)}[data-tobi=alert-actions]{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}${dismissCss('[data-tobi=alert-dismiss]')}@media (forced-colors:active){${A}{border:1px solid CanvasText}}`
+const CSS = `${toneCss(A)}${A}{box-sizing:border-box;display:flex;align-items:flex-start;gap:12px;min-width:0;padding:14px 16px;border-radius:var(--alert-radius,18px);color:var(--tobi-ink);font-size:15px;line-height:1.45;text-align:start;--glass-tint:color-mix(in srgb,var(--_c) 12%,var(--tobi-panel));--glass-blur:10;--glass-bevel:12;--glass-depth:18;--glass-shadow:inset 0 0 0 1px color-mix(in srgb,var(--_c) 32%,transparent),0 10px 28px -20px rgb(0 0 0/.45);background-color:var(--glass-tint);box-shadow:var(--glass-shadow)}[data-tobi=alert-icon]{flex:none;display:grid;width:22px;height:22px;margin-top:-.5px;color:color-mix(in srgb,var(--_c) 85%,var(--tobi-ink))}[data-tobi=alert-icon] svg{width:100%;height:100%}[data-tobi=alert-body]{flex:1;min-width:0;display:grid;gap:2px}[data-tobi=alert-title]{font-weight:650;letter-spacing:-.01em}[data-tobi=alert-description]{color:var(--tobi-soft)}[data-tobi=alert-actions]{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}${dismissCss('[data-tobi=alert-dismiss]')}@media (prefers-reduced-transparency:reduce){${A}{--glass-tint:color-mix(in srgb,var(--_c) 12%,Canvas)}}@media (forced-colors:active){${A}{border:1px solid CanvasText}}`
 
 export type AlertProps = ComponentProps<'div'> & {
   /** 색, 아이콘, 얼마나 급히 알릴지. 기본 `info`. */
@@ -19,7 +19,7 @@ export type AlertProps = ComponentProps<'div'> & {
   live?: boolean
   /** 직접 그린 아이콘, 또는 `false`로 없앤다. */
   icon?: ReactNode | false
-  /** 주면 닫기 단추가 생긴다. */
+  /** 주면 닫기 단추가 생긴다. 닫아서 이것을 지우면 초점을 받던 단추도 사라지므로, 다음 초점 자리로 옮겨 준다. */
   onDismiss?: () => void
   /** 닫기 단추 이름. 기본 "Dismiss". */
   dismissLabel?: string

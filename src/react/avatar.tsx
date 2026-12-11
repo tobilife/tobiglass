@@ -11,7 +11,7 @@ const A = '[data-tobi=avatar]'
 const CSS = `${A}{--_s:var(--avatar-size,32px);position:relative;display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:var(--_s);height:var(--_s);border-radius:50%;overflow:hidden;vertical-align:middle;font-size:calc(var(--_s)*.4);font-weight:600;line-height:1;letter-spacing:-.01em;color:var(--tobi-ink);background-color:color-mix(in srgb,var(--tobi-ink) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tobi-ink) 8%,transparent);user-select:none;--glass-tint:var(--tobi-tint);--glass-bevel:8;--glass-depth:14;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--tobi-line)}${A}[data-size=sm]{--avatar-size:24px}${A}[data-size=md]{--avatar-size:32px}${A}[data-size=lg]{--avatar-size:44px}${A}[data-size=xl]{--avatar-size:64px}${A}[data-tobiglass]{background-color:var(--glass-tint)}${A}[data-shape=square]{border-radius:calc(var(--_s)*.24)}${A}>*{grid-area:1/1}${A} img{width:100%;height:100%;object-fit:cover}@media (forced-colors:active){${A}{border:1px solid CanvasText}}`
 
 export type AvatarProps = ComponentProps<typeof Root> & {
-  /** 24, 32, 44, 64px (`sm`, `md`, `lg`, `xl`), 또는 픽셀 숫자. 기본 `md`. */
+  /** 24, 32, 44, 64px (`sm`, `md`, `lg`, `xl`), 또는 픽셀 숫자. 주지 않으면 둘레의 `--avatar-size`(AvatarGroup의 `size`)를 따르고, 그것도 없으면 32px. */
   size?: 'sm' | 'md' | 'lg' | 'xl' | number
   /** 기본 원. 팀이나 앱은 `square`. */
   shape?: 'circle' | 'square'
@@ -23,7 +23,7 @@ export type AvatarProps = ComponentProps<typeof Root> & {
  * 사람의 사진. 불러오는 동안이나 실패하면 머리글자(`AvatarFallback`)를 보인다.
  * 불러오기 상태(`data-loading-status`)와 사진 숨기기는 UI SDK의 Avatar.
  */
-export function Avatar({ size = 'md', shape = 'circle', glass = false, style, ref, ...props }: AvatarProps): ReactElement {
+export function Avatar({ size, shape = 'circle', glass = false, style, ref, ...props }: AvatarProps): ReactElement {
   const options = useMemo(() => (typeof glass === 'object' ? glass : {}), [glass])
   const local = useGlass<HTMLSpanElement>(options)
   const merged = useMergedRef(ref as never, local)
