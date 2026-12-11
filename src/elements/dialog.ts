@@ -1,12 +1,13 @@
 import { attachGlass, type GlassHandle } from '../dom/glass'
+import { DIALOG_AWAY, DIALOG_BOX, DIALOG_MOVE, DIALOG_SCRIM } from '../dom/skins/dialog'
 import { Base, define } from './shared'
 
 const TEMPLATE = `<style>
 :host{display:contents}
-dialog{box-sizing:border-box;border:0;padding:var(--dialog-padding,28px);margin:auto;color:inherit;font:inherit;border-radius:var(--dialog-radius,32px);width:min(var(--dialog-width,440px),calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain;--glass-tint:var(--dialog-tint,rgb(30 30 40/.5));--glass-shadow:0 30px 80px -20px rgb(0 0 0/.55),0 2px 6px rgb(0 0 0/.2);--glass-blur:var(--dialog-blur,14);--glass-bevel:20;--glass-depth:34;opacity:0;scale:.94;translate:0 12px;transition:opacity .22s ease-out,scale .32s cubic-bezier(.2,1.3,.4,1),translate .32s cubic-bezier(.2,1.3,.4,1),overlay .22s allow-discrete,display .22s allow-discrete}
+dialog{${DIALOG_BOX};margin:auto;color:inherit;font:inherit;--glass-tint:var(--dialog-tint,rgb(30 30 40/.5));${DIALOG_AWAY};transition:${DIALOG_MOVE},overlay .22s allow-discrete,display .22s allow-discrete}
 dialog[open]{opacity:1;scale:1;translate:0 0}
-@starting-style{dialog[open]{opacity:0;scale:.94;translate:0 12px}}
-dialog::backdrop{background:var(--dialog-scrim,rgb(0 0 0/.35));opacity:0;transition:opacity .22s ease-out,overlay .22s allow-discrete,display .22s allow-discrete}
+@starting-style{dialog[open]{${DIALOG_AWAY}}}
+dialog::backdrop{background:${DIALOG_SCRIM};opacity:0;transition:opacity .22s ease-out,overlay .22s allow-discrete,display .22s allow-discrete}
 dialog[open]::backdrop{opacity:1}
 @starting-style{dialog[open]::backdrop{opacity:0}}
 dialog:focus-visible{outline:none}

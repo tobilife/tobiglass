@@ -1,4 +1,5 @@
 import { attachGlass, type GlassHandle } from '../dom/glass'
+import { TOAST_AWAY, TOAST_BOX, TOAST_MOVE, toastDots } from '../dom/skins/toast'
 import { Base, define } from './shared'
 
 export type ToastType = 'default' | 'success' | 'error' | 'warning'
@@ -18,11 +19,10 @@ const TEMPLATE = `<style>
 :host([position^="top"]){inset:0 0 auto auto;flex-direction:column-reverse}
 :host([position$="left"]){right:auto;left:0}
 :host([position$="center"]){right:auto;left:50%;translate:-50% 0}
-.toast{pointer-events:auto;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;padding:14px 14px 14px 16px;border-radius:var(--toast-radius,22px);--glass-tint:var(--toast-tint,rgb(30 30 40/.55));--glass-blur:12;--glass-bevel:12;--glass-depth:20;--glass-shadow:0 14px 40px -12px rgb(0 0 0/.5),0 1px 3px rgb(0 0 0/.2);opacity:0;translate:0 16px;scale:.96;transition:opacity .2s ease-out,translate .32s cubic-bezier(.2,1.3,.4,1),scale .32s cubic-bezier(.2,1.3,.4,1)}
+.toast{${TOAST_BOX};display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:4px 12px;${TOAST_AWAY};transition:${TOAST_MOVE}}
 :host([position^="top"]) .toast{translate:0 -16px}
 .toast.in{opacity:1;translate:0 0;scale:1}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--toast-accent,rgb(255 255 255/.7))}
-.toast[data-type=success] .dot{background:#34c759}.toast[data-type=error] .dot{background:#ff453a}.toast[data-type=warning] .dot{background:#ffd60a}
+${toastDots('.toast')}
 .text{min-width:0}.title{font-weight:600;overflow-wrap:anywhere}.desc{opacity:.8;overflow-wrap:anywhere}
 .buttons{display:flex;gap:6px;align-items:center}
 button{appearance:none;border:0;font:inherit;color:inherit;cursor:pointer;border-radius:999px;background:rgb(255 255 255/.16);padding:6px 12px;font-weight:600}
