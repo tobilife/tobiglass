@@ -3,6 +3,8 @@ import { createElement } from 'react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
+import { COMPONENTS } from '../scripts/components.mjs'
+
 describe('server rendering (no DOM)', () => {
   it('every entry point imports without touching the DOM', async () => {
     expect(typeof document).toBe('undefined')
@@ -12,9 +14,9 @@ describe('server rendering (no DOM)', () => {
     await import('../src/global')
     // WebGL 경로도 DOM 없이 불러와져야 한다 (쓸 수 없다고만 답한다)
     expect((await import('../src/webgl/index')).supported()).toBe(false)
-    for (const entry of [import('../src/react/index'), import('../src/react/switch'), import('../src/react/slider'), import('../src/react/checkbox'), import('../src/react/segmented-control'), import('../src/react/button'), import('../src/react/toggle'), import('../src/react/badge'), import('../src/react/card'), import('../src/react/field'), import('../src/react/input'), import('../src/react/textarea'), import('../src/react/radio-group'), import('../src/react/accordion'), import('../src/react/dialog'), import('../src/react/drawer'), import('../src/react/toast'), import('../src/react/select'), import('../src/react/tag-input'), import('../src/react/stepper'), import('../src/react/kbd'), import('../src/react/menu'), import('../src/react/popover'), import('../src/react/progress'), import('../src/react/tabs'), import('../src/react/tooltip'), import('../src/react/combobox'), import('../src/react/date-picker'), import('../src/react/carousel')]) {
-      expect(Object.keys(await entry).length).toBeGreaterThan(0)
-    }
+    expect(Object.keys(await import('../src/react/index')).length).toBeGreaterThan(0)
+    // 컴포넌트 목록(scripts/components.mjs)의 모든 진입점
+    for (const { name } of COMPONENTS) expect(Object.keys(await import(`../src/react/${name}.tsx`)).length, name).toBeGreaterThan(0)
     expect(typeof elements.TobiSwitch).toBe('function')
     expect(core.supportsRefraction()).toBe(false)
     expect(core.supportsBackdropFilter()).toBe(false)

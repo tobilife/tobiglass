@@ -10,6 +10,7 @@ import { chromium } from 'playwright'
 
 import { findDeadControls } from './lib/dead.mjs'
 import { crop, decodePng, diffRatio } from './lib/png.mjs'
+import { COMPONENTS } from '../scripts/components.mjs'
 
 const SITE = fileURLToPath(new URL('../_site/', import.meta.url))
 // file:// 에서는 헤드리스 Chromium이 새로 고침 뒤 localStorage를 가끔 잃는다. 배포처럼 HTTP로 띄운다
@@ -438,8 +439,8 @@ describe('icons', () => {
 
 describe('React components', () => {
   const registry = JSON.parse(readFileSync(SITE + 'r/registry.json', 'utf8'))
-  // 입력칸 계열과 진행 막대는 유리가 아니라 오목한 칸(well)이고, 키캡은 기본으로 유리가 없다. 콤보박스는 목록을 열어야 유리가 보인다
-  const flat = new Set(['field', 'input', 'textarea', 'tag-input', 'progress', 'kbd', 'combobox'])
+  // 데모에 유리가 없는 것 (scripts/components.mjs의 flat): 입력칸 계열과 진행 막대는 오목한 칸(well), 키캡은 기본으로 유리가 없다, 콤보박스는 목록을 열어야 유리가 보인다
+  const flat = new Set(COMPONENTS.filter((c) => c.flat).map((c) => c.name))
 
   it('lists every component in the registry, the index and llms.txt', async () => {
     assert.equal(registry.$schema, 'https://ui.shadcn.com/schema/registry.json')
