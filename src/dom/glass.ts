@@ -1,7 +1,7 @@
-import { buildDisplacementMap, buildSpecularMap } from '../core/map'
+import { buildDisplacementMap, buildDisplacementTiles, buildSpecularMap, buildSpecularTiles, displacementCompact, span, specularCompact } from '../core/map'
 import { clamp, fitRadii, type Radii, type Shape } from '../core/math'
 import { displacementCurve, type Profile } from '../core/optics'
-import { acquireFilter, ensureStyles, rasterUrl, type FilterLease, type GlassRoot } from './filter'
+import { acquireFilter, ensureStyles, rasterUrl, tileUrls, type FilterLease, type GlassRoot, type TileUrls } from './filter'
 import { supportsBackdropFilter, supportsRefraction } from './support'
 
 /**
@@ -222,6 +222,7 @@ class Glass implements GlassHandle {
     this.key = ''
     const s = this.element.style
     s.removeProperty('--tobiglass-specular')
+    clearSpecularLayout(s)
     if (this.saved.backdrop) s.setProperty('backdrop-filter', this.saved.backdrop)
     else s.removeProperty('backdrop-filter')
     if (this.saved.webkit) s.setProperty('-webkit-backdrop-filter', this.saved.webkit)
@@ -305,30 +306,58 @@ class Glass implements GlassHandle {
 
     // 테두리 빛: 모든 엔진에서 같다
     if (o.specular > 0) {
-      // 선이 또렷하도록 기기 화소에 맞추되, 큰 면에서는 예산 안으로 낮춘다
+      // 선이 또렷하도록 기기 화소에 맞춘다
       const dpr = clamp(Math.ceil(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), 1, 2)
-      const res = round(Math.min(dpr, Math.sqrt(SPECULAR_BUDGET / (width * height))), 2)
-      const url = rasterUrl(`s|${shapeKey}|${o.specular}|${o.light}|${res}`, () =>
-        buildSpecularMap(shape, { angle: o.light, intensity: o.specular, width: 1.5 }, res),
-      )
-      if (typeof url === 'string') s.setProperty('--tobiglass-specular', url ? `url("${url}")` : 'none')
-      else this.wait(url)
-    } else s.removeProperty('--tobiglass-specular')
+      const specular = { angle: o.light, intensity: o.specular, width: 1.5 }
+      const compact = specularCompact(shape, specular, dpr)
+      if (compact) {
+        // 조각 맵: 크기가 바뀌어도 같은 그림이라 다시 만들 일이 없다. 배경 여러 겹으로 붙인다
+        const set = tileUrls(`s|${keyOf(compact)}|${o.specular}|${o.light}|${dpr}`, () => buildSpecularTiles(shape, specular, dpr)!)
+        s.setProperty('--tobiglass-specular', set.pieces.every((p) => p.href) ? set.pieces.map((p) => `url("${p.href}")`).join(',') : 'none')
+        // 자리는 지금 크기로 px에 둔다 (크기가 바뀌면 다시 그리며 맞춘다)
+        const at = (i: 0 | 1) => set.pieces.map((p) => `${span(p.x, width, set.size)[i]}px ${span(p.y, height, set.size)[i]}px`).join()
+        s.setProperty('--tobiglass-specular-position', at(0))
+        s.setProperty('--tobiglass-specular-size', at(1))
+      } else {
+        clearSpecularLayout(s)
+        // 큰 면에서는 예산 안으로 낮춘다
+        const res = round(Math.min(dpr, Math.sqrt(SPECULAR_BUDGET / (width * height))), 2)
+        const url = rasterUrl(`s|${shapeKey}|${o.specular}|${o.light}|${res}`, () => buildSpecularMap(shape, specular, res))
+        if (typeof url === 'string') s.setProperty('--tobiglass-specular', url ? `url("${url}")` : 'none')
+        else this.wait(url)
+      }
+    } else {
+      s.removeProperty('--tobiglass-specular')
+      clearSpecularLayout(s)
+    }
 
     const tail = `saturate(${o.saturate}) brightness(${o.brightness})`
     let chain: string
     const previous = this.lease
     if (refract) {
-      const resolution = Math.min(1, Math.sqrt(MAP_BUDGET / (width * height)))
-      const mapKey = `d|${shapeKey}|${opticsKey}|${round(resolution, 3)}`
       // scale은 곡선만으로 정해진다: 맵이 캐시에서 나와도 다시 그릴 필요가 없다
       const scale = scaleOf(shape, o)
-      const made = scale > 0 ? rasterUrl(mapKey, () => buildDisplacementMap(shape, o, resolution)) : ''
+      const compact = scale > 0 ? displacementCompact(shape, o) : null
+      let tiles: TileUrls | undefined
+      let made: string | Promise<string> = ''
+      let mapKey: string
+      if (compact) {
+        // 조각 맵: 모서리와 띠만 만들고 필터가 늘여 붙인다. 크기가 바뀌어도 맵은 캐시에서 나온다
+        mapKey = `d|${keyOf(compact)}|${opticsKey}`
+        const set = tileUrls(mapKey, () => buildDisplacementTiles(shape, o)!)
+        // 캔버스가 없으면 맵을 만들 수 없다: 굴절 없이 둔다
+        if (set.pieces.every((p) => p.href)) tiles = set
+        mapKey += `|${width}x${height}`
+      } else {
+        const resolution = Math.min(1, Math.sqrt(MAP_BUDGET / (width * height)))
+        mapKey = `d|${shapeKey}|${opticsKey}|${round(resolution, 3)}`
+        made = scale > 0 ? rasterUrl(mapKey, () => buildDisplacementMap(shape, o, resolution)) : ''
+      }
       // 맵이 아직 인코딩 중이면 굴절 없이 흐림·색만 먼저 건다
       const href = typeof made === 'string' ? made : ''
       if (typeof made !== 'string') this.wait(made)
-      if (href && scale > 0) {
-        this.lease = acquireFilter(root, { key: `${mapKey}|${o.dispersion}`, width, height, href, scale, dispersion: o.dispersion })
+      if ((href || tiles) && scale > 0) {
+        this.lease = acquireFilter(root, { key: `${mapKey}|${o.dispersion}`, width, height, href, tiles, scale, dispersion: o.dispersion })
         chain = `${o.blur > 0 ? `blur(${o.blur}px) ` : ''}url(#${this.lease.id}) ${tail}`
       } else {
         this.lease = null
@@ -356,6 +385,13 @@ class Glass implements GlassHandle {
     allocateSoon()
     this.clear()
   }
+}
+
+const keyOf = (shape: Shape): string => `${shape.width}x${shape.height}:${shape.radii.map((r) => round(r, 2)).join(',')}`
+
+function clearSpecularLayout(s: CSSStyleDeclaration): void {
+  s.removeProperty('--tobiglass-specular-position')
+  s.removeProperty('--tobiglass-specular-size')
 }
 
 function scaleOf(shape: Shape, o: GlassOptions): number {

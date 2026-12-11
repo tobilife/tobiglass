@@ -1,4 +1,4 @@
-import { clamp, fitRadii, sampleEdge, smoothstep, type EdgeSample, type Shape } from './math'
+import { clamp, fitRadii, sampleEdge, smoothstep, type EdgeSample, type Radii, type Shape } from './math'
 import { displacementCurve, sampleCurve, type Optics } from './optics'
 
 export interface RasterMap {
@@ -24,21 +24,34 @@ const NEUTRAL = LITTLE ? 0xff808080 : 0x808080ff
 const CLEAR_WHITE = LITTLE ? 0x00ffffff : 0xffffff00
 
 /**
- * 가장자리에서 `band`(CSS px) 안에 있는 칸만 돈다. 그 밖(안쪽)은 호출하지 않는다.
- * `band`는 모서리 반지름보다 작지 않아야 한다: 그래야 안쪽에 모서리 원호가 걸리지 않는다.
+ * 가장자리에서 `inset`(CSS px)보다 얕은 칸만 돈다. 그보다 깊은 칸(도형을 `inset`만큼 안으로 줄인 둥근 사각형 안)은
+ * 호출하지 않는다: 두 맵 모두 그곳은 채운 값 그대로다. 경계에서 반올림이 갈리지 않도록 한 칸씩 여유를 둔다.
  */
-function eachRimCell(w: number, h: number, width: number, height: number, band: number, visit: (x: number, y: number, px: number, py: number) => void): void {
+function eachRimCell(w: number, h: number, width: number, height: number, radii: Radii, inset: number, visit: (x: number, y: number, px: number, py: number) => void): void {
   const hx = width / 2
   const hy = height / 2
-  // 띠가 차지하는 칸 수 (한 칸 여유)
-  const bx = Math.min(w, Math.ceil((band / width) * w) + 1)
-  const by = Math.min(h, Math.ceil((band / height) * h) + 1)
+  // 줄인 도형의 반폭과 모서리 반지름 (반지름이 inset보다 작으면 모서리가 뾰족해진다)
+  const ax = hx - inset
+  const ay = hy - inset
+  const r = radii.map((v) => Math.max(v - inset, 0))
+  const cw = width / w
   for (let y = 0; y < h; y++) {
     const py = ((y + 0.5) / h) * height - hy
-    const whole = y < by || y >= h - by || bx * 2 >= w
+    // 이 줄에서 줄인 도형이 차지하는 [왼쪽, 오른쪽] (CSS px, 가운데가 0). 없으면 건너뛸 칸도 없다
+    let lo = 0
+    let hi = -1
+    if (ax > 0 && Math.abs(py) < ay) {
+      const half = (rr: number) => {
+        const q = Math.abs(py) - (ay - rr)
+        return q > 0 ? ax - rr + Math.sqrt(rr * rr - q * q) : ax
+      }
+      // 칸 중심이 안쪽에 있는 칸만, 양쪽에서 한 칸씩 덜 건너뛴다
+      lo = Math.ceil((hx - half(py < 0 ? r[0]! : r[3]!)) / cw - 0.5) + 1
+      hi = Math.floor((hx + half(py < 0 ? r[1]! : r[2]!)) / cw - 0.5) - 1
+    }
     for (let x = 0; x < w; x++) {
-      if (!whole && x === bx) x = w - bx
-      visit(x, y, ((x + 0.5) / w) * width - hx, py)
+      if (x === lo && hi >= lo) x = hi + 1
+      if (x < w) visit(x, y, ((x + 0.5) / w) * width - hx, py)
     }
   }
 }
@@ -62,8 +75,7 @@ export function buildDisplacementMap(shape: Shape, optics: Optics, resolution = 
   new Uint32Array(data.buffer).fill(NEUTRAL)
   if (active) {
     const edge: EdgeSample = { inside: 0, nx: 0, ny: 0 }
-    const band = Math.max(bevel, radii[0], radii[1], radii[2], radii[3])
-    eachRimCell(w, h, shape.width, shape.height, band, (x, y, px, py) => {
+    eachRimCell(w, h, shape.width, shape.height, radii, bevel, (x, y, px, py) => {
       sampleEdge(px, py, hx, hy, radii, edge)
       if (edge.inside > 0 && edge.inside < bevel) {
         const k = sampleCurve(curve, edge.inside / bevel) / curve.max
@@ -106,18 +118,113 @@ export function buildSpecularMap(shape: Shape, specular: Specular, resolution = 
   // 안쪽은 투명한 흰색이다: 한 번에 채우고 빛이 닿는 가장자리 띠만 계산한다
   new Uint32Array(data.buffer).fill(CLEAR_WHITE)
   const edge: EdgeSample = { inside: 0, nx: 0, ny: 0 }
-  const band = Math.max(line * 5 + aa, radii[0], radii[1], radii[2], radii[3])
-  eachRimCell(w, h, shape.width, shape.height, band, (x, y, px, py) => {
+  eachRimCell(w, h, shape.width, shape.height, radii, line * 5, (x, y, px, py) => {
     sampleEdge(px, py, hx, hy, radii, edge)
-    if (edge.inside <= -aa) return
+    // 선 폭의 다섯 배보다 안쪽은 광택도 0: 채운 값(투명) 그대로
+    if (edge.inside <= -aa || edge.inside >= line * 5) return
     // 바깥을 향한 법선과 빛 방향의 내적
     const facing = -(edge.nx * lx + edge.ny * ly)
     const lit = facing > 0 ? facing * facing : 0.45 * facing * facing
-    const rim = smoothstep(-aa, aa, edge.inside) * (1 - smoothstep(line - aa, line + aa, edge.inside))
+    const enter = smoothstep(-aa, aa, edge.inside)
+    const rim = enter * (1 - smoothstep(line - aa, line + aa, edge.inside))
     // 선 안쪽으로 번지는 부드러운 광택
-    const sheen = 0.22 * (1 - smoothstep(line, line * 5, edge.inside)) * smoothstep(-aa, aa, edge.inside)
+    const sheen = 0.22 * (1 - smoothstep(line, line * 5, edge.inside)) * enter
     const alpha = specular.intensity * (0.12 + 0.88 * lit) * Math.max(rim, sheen)
     data[(y * w + x) * 4 + 3] = Math.round(clamp(alpha, 0, 1) * 255)
   })
   return { data, width: w, height: h }
 }
+
+/**
+ * 조각 하나가 놓이는 자리 (가로, 세로 따로): 'start'는 앞 모서리에 `size`만큼, 'end'는 뒤 모서리에 `size`만큼,
+ * 'mid'는 두 모서리 사이를 늘여 채운다 (양쪽 모서리 밑으로 1 CSS px씩 들어간다), 'all'은 그 축을 자르지 않고 전체.
+ */
+export type Place = 'start' | 'end' | 'mid' | 'all'
+
+export interface Piece {
+  map: RasterMap
+  x: Place
+  y: Place
+}
+
+/**
+ * 조각 맵: 모서리와 늘여 쓰는 띠. 가운데는 비어 있다 (변위 맵은 중립, 빛 맵은 투명).
+ * 두 축을 다 자르면 여덟 조각(띠 넷, 모서리 넷), 한 축만 자르면 세 조각(띠와 양 끝)이다. 띠가 먼저 온다.
+ */
+export interface Tiles {
+  /** 모서리 조각이 그 축에서 차지하는 길이 (CSS px). */
+  size: number
+  /** CSS px 하나에 든 화소 수 (정수). */
+  resolution: number
+  pieces: Piece[]
+}
+
+/** 길이 `n`인 축에서 조각이 놓이는 [시작, 길이] (CSS px). `size`는 모서리 조각의 길이. */
+export const span = (place: Place, n: number, size: number): [number, number] =>
+  place === 'start' ? [0, size] : place === 'end' ? [n - size, size] : place === 'mid' ? [size - 1, n - 2 * size + 2] : [0, n]
+
+/**
+ * 가장자리에서 `band` CSS px 안쪽만 무늬가 있는 맵을 조각으로 만든다.
+ * 둥근 사각형에서 가장자리까지의 거리와 방향은 모서리 근처에서는 모서리 반지름에만,
+ * 곧은 변에서는 변까지의 거리에만 달렸다. 그래서 한 변이 2·band + 1인 작은 도형의 맵을 잘라
+ * 띠를 늘이면 어떤 크기에서도 큰 맵과 같은 화소가 된다 (두 변에서 꼭 같은 거리인 대각선 위의 화소는
+ * 부동소수점 반올림에 따라 어느 변을 따를지가 갈릴 수 있다: 어느 쪽이든 맞는 값이다).
+ * 그 축이 짧거나 길이가 정수가 아니면 자르지 않는다. 두 축 다 자르지 않으면 null: 그런 맵은 어차피 작다.
+ * 조각은 작은 도형만으로 정해지므로, 잘린 축으로 크기가 바뀌어도 다시 만들 필요가 없다.
+ */
+function compactOf(shape: Shape, band: number): (Shape & { b: number; sx: boolean; sy: boolean }) | null {
+  const b = Math.ceil(band)
+  const n = 2 * b + 1
+  const sx = shape.width >= n && Number.isInteger(shape.width)
+  const sy = shape.height >= n && Number.isInteger(shape.height)
+  // 이미 맞춘 반지름을 넘긴다: 작은 도형에서도 두 반지름의 합은 2b보다 크지 않으므로 다시 줄지 않는다
+  return sx || sy ? { width: sx ? n : shape.width, height: sy ? n : shape.height, radii: fitRadii(shape.width, shape.height, shape.radii), b, sx, sy } : null
+}
+
+function tiled(compact: ReturnType<typeof compactOf>, res: number, map: (compact: Shape) => RasterMap): Tiles | null {
+  if (!compact) return null
+  const { b, sx, sy } = compact
+  const full = map(compact)
+  const c = (b + 1) * res
+  // 그 축에서 조각을 잘라 낼 [시작 칸, 칸 수]: 띠는 가운데 한 칸
+  const at = (place: Place, n: number): [number, number] => (place === 'end' ? [n - c, c] : place === 'mid' ? [b * res, 1] : place === 'all' ? [0, n] : [0, c])
+  const xs: Place[] = sx ? ['start', 'end', 'mid'] : ['all']
+  const ys: Place[] = sy ? ['start', 'end', 'mid'] : ['all']
+  const all = xs.flatMap((x) => ys.map((y) => [x, y] as const)).filter(([x, y]) => x !== 'mid' || y !== 'mid')
+  // 띠가 먼저, 모서리가 나중 (모서리가 위에 놓인다)
+  const places = all.filter((p) => p.includes('mid')).concat(all.filter((p) => !p.includes('mid')))
+  const src = new Uint32Array(full.data.buffer, full.data.byteOffset, full.width * full.height)
+  const pieces = places.map(([x, y]) => {
+    const [x0, w] = at(x, full.width)
+    const [y0, h] = at(y, full.height)
+    const data = new Uint8ClampedArray(w * h * 4)
+    const out = new Uint32Array(data.buffer)
+    for (let row = 0; row < h; row++) out.set(src.subarray((y0 + row) * full.width + x0, (y0 + row) * full.width + x0 + w), row * w)
+    return { map: { data, width: w, height: h }, x, y }
+  })
+  return { size: b + 1, resolution: res, pieces }
+}
+
+const displacementShape = (shape: Shape, optics: Optics) => {
+  const bevel = clamp(optics.bevel, 0, Math.min(shape.width, shape.height) / 2)
+  return { compact: compactOf(shape, Math.max(bevel, ...fitRadii(shape.width, shape.height, shape.radii))), bevel }
+}
+// 빛 맵은 가장자리에서 선 폭의 다섯 배 안쪽까지 그린다 (buildSpecularMap)
+const specularShape = (shape: Shape, specular: Specular, res: number) =>
+  Number.isInteger(res) ? compactOf(shape, Math.max(Math.max(specular.width, 0.25) * 5 + 0.75 / res, ...fitRadii(shape.width, shape.height, shape.radii))) : null
+
+/** 변위 맵 조각이 달린 작은 도형 (캐시 키용). 조각을 쓸 수 없으면 null. */
+export const displacementCompact = (shape: Shape, optics: Optics): Shape | null => displacementShape(shape, optics).compact
+
+/** 빛 맵 조각이 달린 작은 도형 (캐시 키용). 조각을 쓸 수 없으면 null. */
+export const specularCompact = (shape: Shape, specular: Specular, resolution: number): Shape | null => specularShape(shape, specular, resolution)
+
+/** 변위 맵 조각 (해상도 1). `buildDisplacementMap`과 같은 화소를 크기와 상관없이 만든다. */
+export function buildDisplacementTiles(shape: Shape, optics: Optics): Tiles | null {
+  const { compact, bevel } = displacementShape(shape, optics)
+  return tiled(compact, 1, (small) => buildDisplacementMap(small, { ...optics, bevel }, 1))
+}
+
+/** 테두리 빛 맵 조각. `resolution`은 정수 (기기 화소 비율). */
+export const buildSpecularTiles = (shape: Shape, specular: Specular, resolution: number): Tiles | null =>
+  tiled(specularShape(shape, specular, resolution), resolution, (small) => buildSpecularMap(small, specular, resolution))

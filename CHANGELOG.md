@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Faster glass on large panels: refraction and rim-light maps are built from four corner pieces and stretched edge strips, so their size no longer depends on the panel. A 900x500 panel builds about 7,000 refraction pixels instead of about 360,000, and 27,000 rim-light pixels instead of 1.4 million; the pieces are encoded at once, so the glass refracts on the first frame, at full resolution, and resizing reuses them without making a new PNG. Round shapes too small to cut keep the whole map. Building any map is also faster: the corner distance no longer uses `Math.hypot`, the refraction curve is computed once per set of optics, and rim-light cells deep inside the edge are skipped. The global bundle budget is now 20 kB gzip (was 18).
+- `scripts/bench.mjs` and a Bench workflow measure attach and resize cost in Chromium for `main` and a pull request side by side.
 - `tobiglass/react` starts with `"use client"`, so Next.js server components can import it. A build step adds the directive after bundling, and a test checks every React entry.
 - `tobiglass/elements/jsx` (types only) declares `<tobi-switch>`, `<tobi-checkbox>`, `<tobi-slider>`, `<tobi-segmented>`, `<tobi-dialog>` and `<tobi-toaster>` for React's JSX, with their attributes typed.
 - React components, one entry each: `tobiglass/react/switch`, `/slider`, `/checkbox`, `/segmented-control` and `/button`. Behaviour comes from UI SDK, the look from the same skins as the `<tobi-*>` elements. They need React 19 and `@ui-sdk/react` with `@ui-sdk/core` as optional peer dependencies; `<Glass>` and `useGlass` still work with React 18.

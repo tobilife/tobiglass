@@ -760,18 +760,44 @@ describe('cost', () => {
     assert.deepEqual(state.back, { mode: 'refract', filter: '' })
   })
 
-  it('encodes a large map off the main thread and refracts once it arrives', async () => {
+  it('a large panel refracts at once from small corner and edge tiles', async () => {
     await open(FIXTURE)
     const state = await page.evaluate(async () => {
       const big = document.createElement('div')
       big.style.cssText = 'position:absolute;left:10px;top:10px;width:900px;height:500px;border-radius:40px'
       document.body.appendChild(big)
-      const t = performance.now()
       const handle = TobiGlass.attachGlass(big)
-      const blocked = performance.now() - t
+      const first = big.style.backdropFilter
+      const id = /#([\w-]+)/.exec(first)?.[1]
+      const images = [...document.getElementById(id).querySelectorAll('feImage')].map((i) => [+i.getAttribute('width'), +i.getAttribute('height')])
+      // 크기를 바꿔도 조각은 그대로: 새 필터는 같은 그림을 다시 쓴다
+      const hrefs = (f) => [...f.querySelectorAll('feImage')].map((i) => i.getAttribute('href')).join()
+      const before = hrefs(document.getElementById(id))
+      big.style.width = '700px'
+      handle.refresh()
+      await new Promise((r) => requestAnimationFrame(r))
+      const next = /#([\w-]+)/.exec(big.style.backdropFilter)[1]
+      return { first, images, layers: big.style.getPropertyValue('--tobiglass-specular').split('url(').length - 1, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
+    })
+    assert.match(state.first, /url\("?#tobiglass-/, 'refracts without waiting for an encoder')
+    assert.equal(state.images.length, 8)
+    // 모서리는 반지름(40)보다 조금 크고, 띠는 면을 가로지른다
+    assert.ok(state.images.every(([w, h]) => w <= 900 && h <= 500 && Math.min(w, h) <= 42), JSON.stringify(state.images))
+    assert.equal(state.layers, 8)
+    assert.deepEqual([state.same, state.moved], [true, true])
+  })
+
+  it('encodes a large round map off the main thread and refracts once it arrives', async () => {
+    await open(FIXTURE)
+    const state = await page.evaluate(async () => {
+      // 원은 모서리가 면 전체라 조각으로 나눌 수 없다
+      const big = document.createElement('div')
+      big.style.cssText = 'position:absolute;left:10px;top:10px;width:420px;height:420px;border-radius:50%'
+      document.body.appendChild(big)
+      const handle = TobiGlass.attachGlass(big)
       const first = big.style.backdropFilter
       await handle.ready
-      return { blocked, first, after: big.style.backdropFilter }
+      return { first, after: big.style.backdropFilter }
     })
     assert.doesNotMatch(state.first, /url\(/, 'no refraction before the map exists')
     assert.match(state.first, /saturate/)

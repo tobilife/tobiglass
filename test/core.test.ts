@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildDisplacementMap, buildSpecularMap, DEFAULT_SPECULAR } from '../src/core/map'
+import { buildDisplacementMap, buildDisplacementTiles, buildSpecularMap, buildSpecularTiles, DEFAULT_SPECULAR, span, type Place, type RasterMap, type Tiles } from '../src/core/map'
 import { fitRadii, sampleEdge, uniformRadii, type EdgeSample, type Shape } from '../src/core/math'
 import { DEFAULT_OPTICS, displacementCurve, heightAt, sampleCurve, type Profile } from '../src/core/optics'
 import * as slow from './reference/map-slow'
@@ -256,5 +256,98 @@ describe('maps skip the interior without changing a pixel', () => {
     const map = buildDisplacementMap({ width: 50, height: 30, radii: uniformRadii(8) }, { ...DEFAULT_OPTICS, bevel: 0 })
     expect(map.scale).toBe(0)
     for (let i = 0; i < map.data.length; i += 4) expect(Array.from(map.data.slice(i, i + 4))).toEqual([128, 128, 128, 255])
+  })
+})
+
+// 조각을 W×H로 다시 맞춘다: 'mid' 조각은 늘이고, 덮이지 않은 곳은 `fill`(RGBA를 한 32비트 값으로)
+function assemble(set: Tiles, width: number, height: number, fill: number): RasterMap {
+  const res = set.resolution
+  const w = Math.round(width * res)
+  const h = Math.round(height * res)
+  const c = set.size * res
+  const out = new Uint32Array(w * h).fill(fill)
+  // 필터와 CSS가 쓰는 자리 그대로 (띠는 모서리 밑으로 한 칸 들어가고, 모서리가 그 위를 덮는다)
+  for (const { map, x: px, y: py } of set.pieces) {
+    const src = new Uint32Array(map.data.buffer)
+    const [x0, xn] = span(px, w, c)
+    const [y0, yn] = span(py, h, c)
+    for (let y = y0; y < y0 + yn; y++) {
+      for (let x = x0; x < x0 + xn; x++) {
+        // 늘인 축은 한 칸뿐이다
+        const sx = map.width === 1 ? 0 : x - x0
+        const sy = map.height === 1 ? 0 : y - y0
+        out[y * w + x] = src[sy * map.width + sx]!
+      }
+    }
+  }
+  return { data: new Uint8ClampedArray(out.buffer), width: w, height: h }
+}
+
+// 다른 화소 가운데, 두 변에서 정확히 같은 거리에 있지 않은 것 (같은 거리면 어느 변을 고르든 맞다:
+// 부동소수점 반올림만으로 고르는 변이 갈린다)
+function offTies(got: Uint8ClampedArray, want: Uint8ClampedArray, shape: Shape, res = 1): string[] {
+  const w = shape.width * res
+  const out: string[] = []
+  const radii = fitRadii(shape.width, shape.height, shape.radii)
+  for (let i = 0; i < got.length; i += 4) {
+    if (got[i] === want[i] && got[i + 1] === want[i + 1] && got[i + 2] === want[i + 2] && got[i + 3] === want[i + 3]) continue
+    const x = (i >> 2) % w
+    const y = Math.floor((i >> 2) / w)
+    const px = (x + 0.5) / res - shape.width / 2
+    const py = (y + 0.5) / res - shape.height / 2
+    const r = px < 0 ? (py < 0 ? radii[0] : radii[3]) : py < 0 ? radii[1] : radii[2]
+    const qx = Math.abs(px) - (shape.width / 2 - r)
+    const qy = Math.abs(py) - (shape.height / 2 - r)
+    if (Math.abs(qx - qy) > 1e-6 || (qx > 0 && qy > 0)) out.push(`${x},${y}`)
+  }
+  return out.slice(0, 5)
+}
+
+describe('nine-slice maps', () => {
+  const NEUTRAL = new Uint32Array(new Uint8ClampedArray([128, 128, 128, 255]).buffer)[0]!
+  const CLEAR = new Uint32Array(new Uint8ClampedArray([255, 255, 255, 0]).buffer)[0]!
+  const shapes: Array<[string, Shape]> = [
+    ['a wide panel', { width: 900, height: 500, radii: uniformRadii(40) }],
+    ['a pill', { width: 160, height: 44, radii: uniformRadii(22) }],
+    ['a tall pill', { width: 44, height: 200, radii: uniformRadii(22) }],
+    ['corners that shrink to fit', { width: 400, height: 60, radii: uniformRadii(50) }],
+    ['a fractional height', { width: 300, height: 47.5, radii: uniformRadii(12) }],
+    ['a circle', { width: 97, height: 97, radii: uniformRadii(48) }],
+    ['uneven corners', { width: 300, height: 200, radii: [4, 60, 0, 90] }],
+    ['fractional radii', { width: 240, height: 120, radii: [12.5, 30.25, 7, 0] }],
+    ['square corners', { width: 200, height: 90, radii: uniformRadii(0) }],
+  ]
+  for (const [name, shape] of shapes) {
+    it(`put back together, they are the full map pixel for pixel: ${name}`, () => {
+      for (const bevel of [0, 6, 24, 40]) {
+        const optics = { ...DEFAULT_OPTICS, bevel }
+        const set = buildDisplacementTiles(shape, optics)
+        const full = buildDisplacementMap(shape, optics, 1)
+        expect(set).not.toBeNull()
+        const got = assemble(set!, shape.width, shape.height, NEUTRAL).data
+        expect(offTies(got, full.data, shape)).toEqual([])
+      }
+      for (const res of [1, 2]) {
+        for (const specular of [DEFAULT_SPECULAR, { angle: 120, intensity: 1, width: 4 }]) {
+          const set = buildSpecularTiles(shape, specular, res)
+          expect(set).not.toBeNull()
+          expect(offTies(assemble(set!, shape.width, shape.height, CLEAR).data, buildSpecularMap(shape, specular, res).data, shape, res)).toEqual([])
+        }
+      }
+    })
+  }
+
+  it('do not depend on the size, and are small', () => {
+    const a = buildDisplacementTiles({ width: 300, height: 200, radii: uniformRadii(24) }, { ...DEFAULT_OPTICS, bevel: 24 })!
+    const b = buildDisplacementTiles({ width: 1200, height: 900, radii: uniformRadii(24) }, { ...DEFAULT_OPTICS, bevel: 24 })!
+    expect(a.pieces.map((p) => Array.from(p.map.data))).toEqual(b.pieces.map((p) => Array.from(p.map.data)))
+    expect(a.pieces.reduce((sum, p) => sum + p.map.width * p.map.height, 0)).toBeLessThan(4 * 25 * 25 + 4 * 25 + 1)
+  })
+
+  it('cut only the long side of a pill, and give way to the full map when both sides are short', () => {
+    const pill = buildDisplacementTiles({ width: 160, height: 44, radii: uniformRadii(22) }, { ...DEFAULT_OPTICS, bevel: 16 })!
+    expect(pill.pieces.map((p) => [p.x, p.y])).toEqual([['mid', 'all'], ['start', 'all'], ['end', 'all']])
+    expect(buildDisplacementTiles({ width: 30, height: 30, radii: uniformRadii(20) }, { ...DEFAULT_OPTICS, bevel: 16 })).toBeNull()
+    expect(buildSpecularTiles({ width: 300, height: 200, radii: uniformRadii(8) }, DEFAULT_SPECULAR, 1.5)).toBeNull()
   })
 })

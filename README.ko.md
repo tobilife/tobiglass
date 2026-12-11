@@ -90,7 +90,7 @@ import { attachGlass, attachPress } from 'tobiglass'
 
 const glass = attachGlass(element, { depth: 40, dispersion: 0.1 })
 glass.update({ depth: 60 })
-await glass.ready // 큰 면의 맵은 메인 스레드 밖에서 인코딩됩니다. 굴절이 켜지면 풀립니다
+await glass.ready // 굴절이 켜지면 풀립니다 (대부분의 모양은 바로)
 glass.destroy()
 
 attachPress(button) // 젤 같은 누름: 부풀고, 끌면 따라오고, 놓으면 출렁이며 돌아옵니다
@@ -101,7 +101,7 @@ attachPress(button) // 젤 같은 누름: 부풀고, 끌면 따라오고, 놓으
 필터가 걸린 유리는 화면에 있는 동안 프레임마다 GPU 렌더 패스를 하나 더 씁니다(굴절이든 frost든 같습니다). tobiglass는 이 비용에 상한을 둡니다.
 
 - 화면에서 한 화면 이상 떨어진 유리는 필터를 내려놓고(틴트, 그림자, `data-tobiglass`는 유지) 다가오기 전에 다시 겁니다. 긴 페이지도 보이는 부분만큼만 듭니다.
-- 큰 면의 맵은 메인 스레드 밖에서 인코딩됩니다. 처음에는 흐림과 색만 보이고 곧 굴절이 더해집니다. `handle.ready`가 그때 풀립니다.
+- 맵은 작은 모서리와 변 조각으로 만들고 필터가 늘여 붙입니다. 그래서 큰 패널도 첫 프레임부터 굴절하고, 크기가 바뀌어도 같은 조각을 다시 씁니다. 자를 수 없는 둥근 모양은 맵 전체를 만들고, 큰 것은 메인 스레드 밖에서 인코딩하므로 처음에는 흐림과 색만 보이다가 곧 굴절이 더해집니다. `handle.ready`가 그때 풀립니다.
 - 한 화면에서 필터를 쓰는 유리 면적은 최대 1.5화면입니다(작은 것부터: 버튼·칩은 싸고 많고 굴절이 가장 잘 보입니다). 나머지는 틴트와 그림자만 남기고 `data-tobiglass-idle="budget"`을 받습니다. 프레임이 늦으면 상한이 내려가고, 회복하면 돌아옵니다. `setGlassBudget(viewports, { adaptive })`로 바꾸고 `glassBudget()`으로 읽습니다.
 - 함께 붙는 유리(페이지 로드, 삽입된 마크업, 컨트롤 업그레이드)는 한 번에 읽고 한 번에 써서, 요소마다가 아니라 한 번만 레이아웃을 계산합니다.
 
