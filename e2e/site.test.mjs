@@ -120,7 +120,8 @@ describe('home', () => {
   })
 })
 
-describe('templates', () => {
+// 템플릿마다 자기 컨텍스트를 연다: 넷씩 동시에 돌려 CI 시간을 줄인다 (하나씩이면 30분이 넘는다)
+describe('templates', { concurrency: 4 }, () => {
   it('there is at least one', () => assert.ok(templates.length >= 8))
 
   for (const file of templates) {
