@@ -42,6 +42,18 @@ async function open(path, options = {}) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await page.goto(url(path))
   await page.waitForTimeout(500)
+  // 여러 페이지를 동시에 돌리면 기계가 바쁘다: 글꼴, 끝이 있는 움직임, 유리 부착이 끝날 때까지 기다린다
+  // (끝나지 않으면 그대로 검사해 실패를 보인다)
+  await page
+    .waitForFunction(
+      () =>
+        document.fonts.status === 'loaded' &&
+        document.getAnimations().every((a) => a.playState !== 'running' || !Number.isFinite(a.effect?.getComputedTiming().endTime)) &&
+        [...document.querySelectorAll('[data-glass]')].every((e) => e.offsetWidth === 0 || e.hasAttribute('data-tobiglass')),
+      null,
+      { timeout: 5000 },
+    )
+    .catch(() => {})
   return { page, errors, close: () => context.close() }
 }
 
@@ -120,7 +132,8 @@ describe('home', () => {
   })
 })
 
-describe('templates', () => {
+// 템플릿마다 자기 컨텍스트를 연다: 넷씩 동시에 돌려 CI 시간을 줄인다 (하나씩이면 30분이 넘는다)
+describe('templates', { concurrency: 4 }, () => {
   it('there is at least one', () => assert.ok(templates.length >= 8))
 
   for (const file of templates) {
