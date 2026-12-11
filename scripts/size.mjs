@@ -7,8 +7,8 @@ const kb = (n) => `${(n / 1024).toFixed(2)} kB`
 let over = false
 
 // 0.2.0: checkbox, dialog, toast 가 들어오며 14 → 18 kB 로 올렸다
-// 아홉 조각 맵(크기와 상관없는 굴절·빛 맵)이 들어오며 18 → 20 kB 로 올렸다 (메인테이너 승인: 속도가 먼저)
-const GLOBAL = 20 * 1024
+// 아홉 조각 맵, 일괄 그리기, BMP 인코더가 들어오며 18 → 20 → 22 kB 로 올렸다 (메인테이너 승인: "19kb든 25kb든 예산에 막히지마", 속도가 먼저)
+const GLOBAL = 22 * 1024
 const global = gzipSync(readFileSync(new URL('tobiglass.global.js', dist))).length
 console.log(`tobiglass.global.js        ${kb(global)} gzip  (budget ${kb(GLOBAL)})`)
 if (global > GLOBAL) over = true

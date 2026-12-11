@@ -93,6 +93,42 @@ describe('refraction', () => {
     assert.equal(diffRatio(before, await shot({ x: 20, y: 20, width: 280, height: 160 })), 0)
   })
 
+  it('glass attached one by one in a loop is drawn together: all reads before any write', async () => {
+    const state = await page.evaluate(async () => {
+      const host = document.getElementById('host')
+      const els = []
+      for (let i = 0; i < 30; i++) {
+        const el = document.createElement('div')
+        el.style.cssText = `position:absolute;left:${i * 3}px;top:200px;width:${70 + i}px;height:40px;border-radius:12px`
+        host.appendChild(el)
+        els.push(el)
+      }
+      // 뒤따르는 유리를 읽을 때 이미 다른 유리에 쓴 것이 있으면 레이아웃을 다시 계산한다: 그런 읽기를 센다
+      let readsAfterWrite = 0
+      const rest = new Set(els.slice(1))
+      const desc = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth')
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+        configurable: true,
+        get() {
+          if (rest.has(this) && [...rest].some((el) => el.hasAttribute('data-tobiglass'))) readsAfterWrite++
+          return desc.get.call(this)
+        },
+      })
+      const handles = els.map((el) => TobiGlass.attachGlass(el))
+      const first = els[0].getAttribute('data-tobiglass')
+      const drawnInTask = els.filter((el) => el.hasAttribute('data-tobiglass')).length
+      await Promise.all(handles.map((h) => h.ready))
+      Object.defineProperty(HTMLElement.prototype, 'offsetWidth', desc)
+      const drawn = els.filter((el) => el.style.backdropFilter.includes('url(')).length
+      handles.forEach((h) => h.destroy())
+      return { first, drawnInTask, drawn, readsAfterWrite }
+    })
+    assert.equal(state.first, 'refract')
+    assert.equal(state.drawnInTask, 1)
+    assert.equal(state.drawn, 30)
+    assert.equal(state.readsAfterWrite, 0)
+  })
+
   it('follows a resize with a filter of the new size', async () => {
     const sizes = await page.evaluate(async () => {
       const g = document.getElementById('g')
@@ -777,13 +813,49 @@ describe('cost', () => {
       handle.refresh()
       await new Promise((r) => requestAnimationFrame(r))
       const next = /#([\w-]+)/.exec(big.style.backdropFilter)[1]
-      return { first, images, layers: big.style.getPropertyValue('--tobiglass-specular').split('url(').length - 1, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
+      const specular = big.style.getPropertyValue('--tobiglass-specular')
+      const bmp = [...document.getElementById(next).querySelectorAll('feImage')].every((i) => i.getAttribute('href').startsWith('data:image/bmp;base64,'))
+      // 빛 맵: 모서리 넷은 알파 BMP, 띠 넷은 그라디언트. 배경 위치·크기 목록도 여덟 개
+      const painted = getComputedStyle(big).backgroundImage
+      // 브라우저가 모서리 BMP의 알파를 그대로 읽는지: 그려서 읽은 알파와 파일에 적은 알파를 견준다
+      const corner = /url\("(data:image\/bmp;base64,[^"]+)"\)/.exec(specular)?.[1]
+      let alpha = null
+      if (corner) {
+        const img = new Image()
+        img.src = corner
+        await img.decode()
+        const canvas = document.createElement('canvas')
+        canvas.width = img.width
+        canvas.height = img.height
+        const ctx = canvas.getContext('2d')
+        ctx.drawImage(img, 0, 0)
+        const drawn = ctx.getImageData(0, 0, img.width, img.height).data
+        const bytes = Uint8Array.from(atob(corner.split(',')[1]), (c) => c.charCodeAt(0))
+        const offset = new DataView(bytes.buffer).getUint32(10, true)
+        let worst = 0
+        let lit = 0
+        for (let y = 0; y < img.height; y++) {
+          for (let x = 0; x < img.width; x++) {
+            const want = bytes[offset + ((img.height - 1 - y) * img.width + x) * 4 + 3]
+            if (want > 0) lit++
+            worst = Math.max(worst, Math.abs(drawn[(y * img.width + x) * 4 + 3] - want))
+          }
+        }
+        alpha = { worst, lit, size: img.width * img.height }
+      }
+      return { first, images, layers: [specular.split('url(').length - 1, specular.split('linear-gradient(').length - 1], sizes: getComputedStyle(big).backgroundSize.split(',').length, painted: painted.split('linear-gradient(').length - 1, bmp, alpha, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
     })
     assert.match(state.first, /url\("?#tobiglass-/, 'refracts without waiting for an encoder')
     assert.equal(state.images.length, 8)
     // 모서리는 반지름(40)보다 조금 크고, 띠는 면을 가로지른다
     assert.ok(state.images.every(([w, h]) => w <= 900 && h <= 500 && Math.min(w, h) <= 42), JSON.stringify(state.images))
-    assert.equal(state.layers, 8)
+    assert.deepEqual(state.layers, [4, 4])
+    assert.equal(state.painted, 4, 'the browser accepts the gradient layers')
+    assert.ok(state.sizes >= 8, String(state.sizes))
+    assert.equal(state.bmp, true, 'refraction pieces are BMP')
+    assert.ok(state.alpha, 'rim-light corners are BMP')
+    assert.ok(state.alpha.lit > 0 && state.alpha.lit < state.alpha.size, JSON.stringify(state.alpha))
+    assert.ok(state.alpha.worst <= 1, `the browser reads the corner alpha: ${JSON.stringify(state.alpha)}`)
     assert.deepEqual([state.same, state.moved], [true, true])
   })
 

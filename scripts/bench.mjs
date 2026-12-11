@@ -47,6 +47,41 @@ const SCENARIOS = {
     while (!/url\(/.test(el.style.backdropFilter)) await new Promise((r) => setTimeout(r, 1))
     return { ms: performance.now() - t, sync }
   },
+  // 두 번째 유리부터의 비용: 작은 유리 하나로 JIT·SVG 정의·첫 레이아웃을 데운 뒤, 처음 보는 모양의 큰 면을 붙인다
+  'attach 900x500 warm': async () => {
+    const warm = document.createElement('div')
+    warm.className = 'g'
+    warm.style.cssText += 'width:120px;height:44px;border-radius:22px'
+    document.body.appendChild(warm)
+    await TobiGlass.attachGlass(warm).ready
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)))
+    const el = document.createElement('div')
+    el.className = 'g'
+    el.style.cssText += 'top:100px;width:900px;height:500px;border-radius:40px'
+    document.body.appendChild(el)
+    const t = performance.now()
+    const handle = TobiGlass.attachGlass(el)
+    const sync = performance.now() - t
+    await handle.ready
+    while (!/url\(/.test(el.style.backdropFilter)) await new Promise((r) => setTimeout(r, 1))
+    return { ms: performance.now() - t, sync }
+  },
+  // 같은 모양의 버튼 100개: 맵 캐시가 맞을 때 유리 하나에 드는 시간 (ms·sync는 100개로 나눈 값)
+  'attach 100 same, per glass': async () => {
+    const els = []
+    for (let i = 0; i < 100; i++) {
+      const el = document.createElement('div')
+      el.className = 'g'
+      el.style.cssText += `left:${20 + (i % 10) * 130}px;top:${20 + Math.floor(i / 10) * 60}px;width:120px;height:44px;border-radius:22px`
+      document.body.appendChild(el)
+      els.push(el)
+    }
+    const t = performance.now()
+    const handles = els.map((el) => TobiGlass.attachGlass(el))
+    const sync = performance.now() - t
+    await Promise.all(handles.map((h) => h.ready))
+    return { ms: (performance.now() - t) / 100, sync: sync / 100 }
+  },
   // 크기가 모두 다른 버튼·카드 60개
   'attach 60 sizes': async () => {
     const els = []
@@ -113,9 +148,44 @@ const median = (values) => {
 }
 
 const browser = await chromium.launch()
+
+// BENCH_PROFILE=번들이름: 그 번들로 시나리오들을 V8 CPU 프로파일러로 찍어 자기 시간이 큰 함수를 보여 준다.
+// 이름을 읽으려면 압축하지 않은 번들을 넘긴다 (CI는 esbuild로 따로 만든다)
+async function profile(bundle, name, browser) {
+  const dir = mkdtempSync(join(tmpdir(), 'tobiglass-prof-'))
+  writeFileSync(join(dir, 'index.html'), page(bundle))
+  const self = new Map()
+  let total = 0
+  for (let i = 0; i < RUNS; i++) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const tab = await context.newPage()
+    await tab.goto(pathToFileURL(join(dir, 'index.html')).href)
+    const cdp = await context.newCDPSession(tab)
+    await cdp.send('Profiler.enable')
+    await cdp.send('Profiler.setSamplingInterval', { interval: 20 })
+    await cdp.send('Profiler.start')
+    await tab.evaluate(`(${SCENARIOS[name]})()`)
+    const { profile: p } = await cdp.send('Profiler.stop')
+    await context.close()
+    // 샘플 사이 간격(µs)을 그 샘플이 가리키는 노드의 자기 시간으로 더한다
+    const nodes = new Map(p.nodes.map((n) => [n.id, n]))
+    p.samples.forEach((id, k) => {
+      const n = nodes.get(id)
+      const f = n.callFrame
+      if (f.functionName === '(idle)' || f.functionName === '(program)') return
+      const key = `${f.functionName || '(anonymous)'} ${f.url ? f.url.split('/').pop() + ':' + (f.lineNumber + 1) : ''}`.trim()
+      const dt = (p.timeDeltas[k] ?? 0) / 1000
+      self.set(key, (self.get(key) ?? 0) + dt)
+      total += dt
+    })
+  }
+  const top = [...self].sort((a, b) => b[1] - a[1]).slice(0, 25)
+  return [`Profile of "${name}" (${RUNS} runs, self time per run, ms; total ${(total / RUNS).toFixed(2)})`, '', '| function | ms |', '| --- | ---: |', ...top.map(([k, v]) => `| ${k.replace(/\|/g, '/')} | ${(v / RUNS).toFixed(2)} |`)].join('\n')
+}
+
 const rows = []
 for (const scenario of Object.keys(SCENARIOS)) {
-  for (const target of targets) {
+  for (const target of targets.filter((t) => t.name !== process.env.BENCH_PROFILE)) {
     const runs = []
     // 번들을 번갈아 재지 않으면 기계의 열·캐시가 한쪽에 몰린다: 시나리오마다 새 컨텍스트
     for (let i = 0; i < RUNS; i++) runs.push(await measure(browser, target.path, scenario))
@@ -137,3 +207,14 @@ const table = lines.join('\n')
 console.log(table)
 writeFileSync('bench-result.json', JSON.stringify(rows, null, 2))
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Benchmark\n\n${table}\n`)
+
+const profiled = targets.find((t) => t.name === process.env.BENCH_PROFILE)
+if (profiled) {
+  const browser2 = await chromium.launch()
+  const out = []
+  for (const name of ['attach 900x500', 'attach 900x500 warm', 'attach 100 same, per glass']) out.push(await profile(profiled.path, name, browser2))
+  await browser2.close()
+  const text = out.join('\n\n')
+  console.log('\n' + text)
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${text}\n`)
+}

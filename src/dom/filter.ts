@@ -1,4 +1,5 @@
 import { span, type Place, type RasterMap, type Tiles } from '../core/map'
+import { supportsRefraction } from './support'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const XLINK_NS = 'http://www.w3.org/1999/xlink'
@@ -76,7 +77,88 @@ export function rasterUrl(key: string, make: () => RasterMap): string | Promise<
   return job
 }
 
-/** PNG data URL로 만든 조각 맵 한 벌. */
+/**
+ * 맵을 압축하지 않은 BMP data URL로 만든다 (32비트, 아래 줄부터). 캔버스도 PNG 압축도 거치지 않아
+ * 작은 조각에서는 PNG보다 훨씬 빠르다. `alpha`가 없으면 불투명(변위 맵), 있으면 알파 채널까지 적는다.
+ */
+export function bmpUrl(map: RasterMap, alpha = false): string {
+  const { width: w, height: h, data } = map
+  // 알파가 있으면 BITMAPV4HEADER(108)와 BI_BITFIELDS로 채널 마스크를 적는다. 없으면 BITMAPINFOHEADER(40), BI_RGB
+  const info = alpha ? 108 : 40
+  const offset = 14 + info
+  const size = offset + w * h * 4
+  const bytes = new Uint8Array(size)
+  const view = new DataView(bytes.buffer)
+  bytes[0] = 66
+  bytes[1] = 77
+  view.setUint32(2, size, true)
+  view.setUint32(10, offset, true)
+  view.setUint32(14, info, true)
+  view.setInt32(18, w, true)
+  view.setInt32(22, h, true)
+  view.setUint16(26, 1, true)
+  view.setUint16(28, 32, true)
+  if (alpha) {
+    view.setUint32(30, 3, true)
+    view.setUint32(54, 0x00ff0000, true)
+    view.setUint32(58, 0x0000ff00, true)
+    view.setUint32(62, 0x000000ff, true)
+    view.setUint32(66, 0xff000000, true)
+    // 색 공간: sRGB ('sRGB'를 리틀 엔디언으로)
+    view.setUint32(70, 0x73524742, true)
+  }
+  let o = offset
+  for (let y = h - 1; y >= 0; y--) {
+    for (let i = y * w * 4, end = i + w * 4; i < end; i += 4, o += 4) {
+      bytes[o] = data[i + 2]!
+      bytes[o + 1] = data[i + 1]!
+      bytes[o + 2] = data[i]!
+      if (alpha) bytes[o + 3] = data[i + 3]!
+    }
+  }
+  return `data:image/bmp;base64,${base64(bytes)}`
+}
+
+const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+
+// 브라우저 내장(Uint8Array.prototype.toBase64)이 있으면 그것을, 없으면 직접 (문자열 대신 바이트로 쌓아 한 번에 읽는다)
+function base64(bytes: Uint8Array): string {
+  const own = (bytes as Uint8Array & { toBase64?: () => string }).toBase64
+  if (own) return own.call(bytes)
+  const n = bytes.length
+  const out = new Uint8Array(Math.ceil(n / 3) * 4)
+  let o = 0
+  for (let i = 0; i < n; i += 3, o += 4) {
+    const v = (bytes[i]! << 16) | ((bytes[i + 1] ?? 0) << 8) | (bytes[i + 2] ?? 0)
+    out[o] = ABC.charCodeAt(v >> 18)
+    out[o + 1] = ABC.charCodeAt((v >> 12) & 63)
+    out[o + 2] = i + 1 < n ? ABC.charCodeAt((v >> 6) & 63) : 61
+    out[o + 3] = i + 2 < n ? ABC.charCodeAt(v & 63) : 61
+  }
+  return new TextDecoder().decode(out)
+}
+
+/**
+ * 빛 맵 조각 하나를 CSS 배경 이미지로: 띠(한 줄짜리)는 화소마다 멈춤점을 둔 선형 그라디언트로 그대로 옮기고
+ * (늘인 그림과 같은 보간이다, 인코딩이 없다), 모서리는 Chromium에서 알파 BMP, 그 밖에는 PNG로. 만들 수 없으면 ''.
+ */
+export function cssImage(map: RasterMap, x: Place, y: Place, resolution: number): string {
+  const across = x === 'mid' ? map.height : y === 'mid' ? map.width : 0
+  if (!across) {
+    // Chromium은 BMP의 알파 마스크를 따른다: 캔버스·PNG 압축 없이 바로 쓴다. 다만 알파가 전부 0인 그림은
+    // 불투명으로 읽으므로(옛 BMP 호환) 그런 모서리는 그림을 두지 않는다. 다른 엔진은 PNG로
+    if (supportsRefraction()) return map.data.some((v, i) => (i & 3) === 3 && v > 0) ? `url("${bmpUrl(map, true)}")` : 'none'
+    const url = encodeNow(map)
+    return url && `url("${url}")`
+  }
+  const stops: string[] = []
+  for (let i = 0; i < across; i++) stops.push(`rgb(255 255 255/${round3(map.data[i * 4 + 3]! / 255)}) ${round3((i + 0.5) / resolution)}px`)
+  return `linear-gradient(${x === 'mid' ? 'to bottom' : 'to right'},${stops.join()})`
+}
+
+const round3 = (v: number): number => Math.round(v * 1000) / 1000
+
+/** 만든 조각 맵 한 벌: `href`는 data URL(필터) 또는 CSS 이미지(빛 맵). */
 export interface TileUrls {
   /** 모서리 조각의 길이 (CSS px). */
   size: number
@@ -87,14 +169,14 @@ const TILE_CACHE_LIMIT = 64
 const tileSets = new Map<string, TileUrls>()
 
 /**
- * 조각 맵 한 벌을 PNG data URL로 만든다 (언제나 그 자리에서: 조각은 작다). 같은 `key`는 다시 만들지 않는다.
+ * 조각 맵 한 벌을 `encode`로 만든다 (언제나 그 자리에서: 조각은 작다). 같은 `key`는 다시 만들지 않는다.
  * 조각은 도형의 크기와 상관없으므로 크기가 바뀌는 동안에도 캐시에서 나온다.
  */
-export function tileUrls(key: string, make: () => Tiles): TileUrls {
+export function tileUrls(key: string, make: () => Tiles, encode: (map: RasterMap, x: Place, y: Place, resolution: number) => string): TileUrls {
   let set = tileSets.get(key)
   if (!set) {
     const tiles = make()
-    set = { size: tiles.size, pieces: tiles.pieces.map(({ map, x, y }) => ({ href: encodeNow(map), x, y })) }
+    set = { size: tiles.size, pieces: tiles.pieces.map(({ map, x, y }) => ({ href: encode(map, x, y, tiles.resolution), x, y })) }
   }
   return lru(tileSets, key, set, TILE_CACHE_LIMIT)
 }
