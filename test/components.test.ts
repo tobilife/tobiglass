@@ -142,15 +142,15 @@ describe('motion hooks on the server', () => {
 })
 
 describe('clickEcho', () => {
-  it('drops an untrusted click that follows a trusted one in the same task, and nothing else', async () => {
+  it('drops a second trusted click in the same task and never a script click', async () => {
     const { clickEcho } = await import('../src/elements/shared')
     const echo = clickEcho()
     const trusted = { isTrusted: true } as Event
-    const synthetic = { isTrusted: false } as Event
-    expect(echo(synthetic)).toBe(false)
+    const script = { isTrusted: false } as Event
     expect(echo(trusted)).toBe(false)
-    expect(echo(synthetic)).toBe(true)
+    expect(echo(script)).toBe(false)
+    expect(echo(trusted)).toBe(true)
     await new Promise((resolve) => setTimeout(resolve))
-    expect(echo(synthetic)).toBe(false)
+    expect(echo(trusted)).toBe(false)
   })
 })

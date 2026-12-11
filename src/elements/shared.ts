@@ -10,13 +10,15 @@ export function define(name: string, ctor: CustomElementConstructor): void {
 }
 
 /**
- * Firefox는 라벨 안 요소의 그림자 트리를 누른 click을 라벨 밖의 click으로 보고, 같은 작업 안에서 요소에 click을 한 번 더 보낸다.
- * 그 메아리(신뢰되지 않은 click)를 걸러서 한 번 누르면 한 번만 바뀌게 한다. 스크립트의 `click()`은 앞선 사용자 click이 없으니 그대로 지나간다.
+ * Firefox는 라벨 안 요소의 그림자 트리를 누른 click을 라벨 밖의 click으로 보고, 같은 작업 안에서 요소에 사용자 click을 한 번 더 보낸다.
+ * 사람이 한 작업 안에서 두 번 누를 수는 없으니, 같은 작업 안의 두 번째 사용자 click을 메아리로 보고 걸러낸다.
+ * 스크립트의 `click()`(신뢰되지 않은 click)은 언제나 지나간다.
  */
 export function clickEcho(): (e: Event) => boolean {
   let pending = false
   return (e) => {
-    if (!e.isTrusted) return pending
+    if (!e.isTrusted) return false
+    if (pending) return true
     pending = true
     setTimeout(() => (pending = false))
     return false
