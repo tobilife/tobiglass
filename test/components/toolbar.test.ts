@@ -67,8 +67,8 @@ describe('Toolbar', () => {
 
   it('ships styles for reduced motion, reduced transparency and forced colours', () => {
     const html = page(bar())
-    expect(html).toMatch(/<style[^>]*href="tobiglass-toolbar"/)
-    const css = html.match(/<style[^>]*href="tobiglass-toolbar"[^>]*>([\s\S]*?)<\/style>/)?.[1] ?? ''
+    expect(html).toMatch(/<style[^>]*href="(?:[^"]* )?tobiglass-toolbar(?: [^"]*)?"/)
+    const css = html.match(/<style[^>]*href="(?:[^"]* )?tobiglass-toolbar(?: [^"]*)?"[^>]*>([\s\S]*?)<\/style>/)?.[1] ?? ''
     expect(css).toContain('@media (prefers-reduced-motion:reduce)')
     expect(css).toContain('@media (prefers-reduced-transparency:reduce)')
     expect(css).toContain('@media (forced-colors:active)')

@@ -17,7 +17,8 @@ const isOpen = (page, s) => page.evaluate((s) => {
 }, s)
 const opened = (page, s) => page.waitForFunction((s) => {
   const el = document.querySelector(s)
-  return !!el && el.checkVisibility() && !el.hasAttribute('data-ending-style')
+  // 열리는 동안 판은 .88배로 작다: 줄어든 모습을 재지 않도록 움직임이 끝날 때까지 기다린다
+  return !!el && el.checkVisibility() && !el.hasAttribute('data-ending-style') && document.getAnimations().every((a) => a.playState !== 'running')
 }, s, { timeout: 5000 })
 const closed = (page, s) => page.waitForFunction((s) => {
   const el = document.querySelector(s)

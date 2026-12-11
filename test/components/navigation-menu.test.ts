@@ -55,7 +55,7 @@ describe('NavigationMenu', () => {
   })
 
   it('ships styles for reduced motion, reduced transparency, forced colours and right to left', () => {
-    const css = page(nav()).match(/<style[^>]*href="tobiglass-navigation-menu"[^>]*>([\s\S]*?)<\/style>/)?.[1] ?? ''
+    const css = page(nav()).match(/<style[^>]*href="(?:[^"]* )?tobiglass-navigation-menu(?: [^"]*)?"[^>]*>([\s\S]*?)<\/style>/)?.[1] ?? ''
     expect(css).toContain('@media (prefers-reduced-motion:reduce)')
     expect(css).toContain('@media (prefers-reduced-transparency:reduce)')
     expect(css).toContain('@media (forced-colors:active)')

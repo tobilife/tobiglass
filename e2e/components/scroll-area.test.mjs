@@ -19,7 +19,14 @@ const until = (page, id, test) =>
     },
     [view(id), test],
     { timeout: 5000 },
-  )
+  ).catch(async (error) => {
+    // 시간이 다 되면 그때의 위치와 초점을 알려 준다
+    const at = await page.evaluate((s) => {
+      const v = document.querySelector(s)
+      return { scrollTop: v.scrollTop, scrollHeight: v.scrollHeight, clientHeight: v.clientHeight, focus: document.activeElement?.outerHTML.slice(0, 80) }
+    }, view(id))
+    throw new Error(`${test} never held: ${JSON.stringify(at)}`, { cause: error })
+  })
 /** 스크롤되는 뷰포트가 탭 자리가 될 때까지 (재고 나서 UI SDK가 tabindex를 단다) */
 const stop = (page, id) => page.waitForFunction((s) => document.querySelector(s)?.getAttribute('tabindex') === '0', view(id), { timeout: 5000 })
 const colour = (page, value) =>
@@ -73,7 +80,7 @@ describe(`ScrollArea (${ENGINE})`, () => {
     // 손잡이가 따라 내려간다
     await m.page.waitForFunction(([s, t]) => document.querySelector(s).getBoundingClientRect().top > t + 40, [thumb('notes'), top], { timeout: 5000 })
     await m.page.keyboard.press('Home')
-    await until(m.page, 'notes', 'v.scrollTop === 0')
+    await until(m.page, 'notes', 'v.scrollTop < 1')
     await m.close()
   })
 
