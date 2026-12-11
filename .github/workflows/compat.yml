@@ -1,0 +1,33 @@
+name: UI SDK compatibility
+# 주 1회, peer 범위 안의 가장 새 UI SDK 베타로 React 쪽을 돌린다. 고정한 판(devDependencies)은 그대로 두고
+# 실패하면 다음 UI SDK 올림을 따로 커밋으로 준비한다 (CLAUDE.md 규칙).
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  latest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install the newest UI SDK in the peer range
+        run: |
+          range=$(node -p "require('./package.json').peerDependencies['@ui-sdk/react']")
+          npm install --no-save "@ui-sdk/react@$range" "@ui-sdk/core@$range"
+          {
+            echo "### UI SDK under test"
+            echo
+            npm ls @ui-sdk/react @ui-sdk/core --depth=0 | sed 's/^/    /'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - run: npx playwright install --with-deps chromium
+      - run: npm run typecheck
+      - run: npm run test
+      - run: npm run build
+      - run: node --test --test-reporter=spec e2e/react.test.mjs e2e/dist.test.mjs
