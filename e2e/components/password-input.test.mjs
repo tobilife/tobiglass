@@ -56,6 +56,9 @@ describe(`PasswordInput (${ENGINE})`, () => {
     await page.click(TOGGLE)
     assert.equal(await page.getAttribute(INPUT, 'type'), 'text')
     assert.ok(await focused(page, INPUT), 'focus stays in the field')
+    // Chromium과 WebKit은 형식을 바꾼 마우스 누름 뒤에 커서를 맨 앞으로 옮기고, UI SDK가 한 프레임 뒤에 되돌린다.
+    // 사람이 다음 글자를 치기 전에 일어나는 일이므로 커서가 끝에 돌아오기를 기다린 뒤 친다(못 돌아오면 아래 값이 틀린다)
+    await page.waitForFunction((s) => document.querySelector(s).selectionStart === 3, INPUT, { timeout: 1000 }).catch(() => {})
     await page.keyboard.type('d')
     assert.equal(await page.inputValue(INPUT), 'abcd')
     await m.close()
