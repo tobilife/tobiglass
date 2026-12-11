@@ -64,7 +64,14 @@ async function open(file, options, reducedTransparency = false) {
   const page = await context.newPage()
   if (reducedTransparency) {
     const cdp = await context.newCDPSession(page)
-    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] })
+    // 이 호출은 Playwright 가 맞춘 미디어 특성을 모두 덮어쓰므로, 색 구성과 움직임 줄이기도 다시 적는다
+    await cdp.send('Emulation.setEmulatedMedia', {
+      features: [
+        { name: 'prefers-reduced-transparency', value: 'reduce' },
+        { name: 'prefers-color-scheme', value: options.colorScheme ?? 'light' },
+        { name: 'prefers-reduced-motion', value: 'reduce' },
+      ],
+    })
   }
   await page.goto(`${origin}/templates/${file}`)
   // 글꼴, 유리 부착, 끝이 있는 움직임이 끝날 때까지

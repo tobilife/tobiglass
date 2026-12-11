@@ -55,6 +55,16 @@ export function textContrast(image, box, color) {
 export function collectText(page) {
   return page.evaluate(() => {
     const out = []
+    // 어떤 색 표기든(oklch, color-mix 결과 등) 캔버스에 칠해 sRGB 값으로 읽는다
+    const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+    const rgba = (color) => {
+      pen.clearRect(0, 0, 1, 1)
+      pen.fillStyle = color
+      pen.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = pen.getImageData(0, 0, 1, 1).data
+      // 반투명은 미리 곱해지지 않은 값으로 돌려받는다
+      return [r, g, b, a / 255]
+    }
     // 가림 검사 동안 모든 것이 눌리게 해서, 맨 위에 있는 것을 elementFromPoint 로 찾는다
     const probe = document.createElement('style')
     probe.textContent = '*{pointer-events:auto!important}'
@@ -67,9 +77,15 @@ export function collectText(page) {
       return null
     }
     // 스크롤 상자나 overflow 로 잘린 바깥의 글, 고정 막대에 가려진 글은 보이지 않으므로 재지 않는다
+    // 열린 모달 대화상자 밖의 글, 그리고 data-scrim 이 붙은 막(가운데 구멍이 그 상자다)으로 어둡게 덮인 글은 지금 쓰는 글이 아니다
+    const modal = [...document.querySelectorAll('dialog,[aria-modal="true"]')].find((d) => (d.matches('dialog') ? d.matches(':modal') : d.checkVisibility()))
+    const scrims = [...document.querySelectorAll('[data-scrim]')].filter((d) => d.checkVisibility()).map((d) => d.getBoundingClientRect())
     const hidden = (el, rect) => {
       const cx = rect.left + rect.width / 2
       const cy = rect.top + rect.height / 2
+      if (el.closest('[inert]')) return true
+      if (modal && !modal.contains(el)) return true
+      if (scrims.length && !el.closest('dialog,[role="dialog"],[role="alertdialog"]') && !scrims.some((r) => cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom)) return true
       for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
         if (getComputedStyle(e).overflow === 'visible') continue
         const r = e.getBoundingClientRect()
@@ -90,29 +106,27 @@ export function collectText(page) {
       if (el.closest('[disabled],[aria-disabled="true"]')) continue
       const style = getComputedStyle(el)
       if (style.visibility !== 'visible' || style.display === 'contents') continue
-      const range = document.createRange()
-      range.selectNodeContents(node)
-      const rect = range.getBoundingClientRect()
-      if (rect.width < 2 || rect.height < 2) continue
       // 화면 밖으로 감춘 글(스크린 리더 전용)은 건너뛴다
       if (style.position === 'absolute' && (style.clip === 'rect(0px, 0px, 0px, 0px)' || style.clipPath === 'inset(50%)')) continue
-      if (rect.width * rect.height <= 4) continue
       let alpha = 1
       for (let e = el; e && alpha > 0.05; e = e.parentElement) alpha *= Number(getComputedStyle(e).opacity)
       if (alpha <= 0.05) continue
-      if (hidden(el, rect)) continue
-      const m = style.color.match(/[\d.]+/g).map(Number)
-      // color(srgb …) 같은 표기는 0–1 값이다
-      const rgb = /color\(/.test(style.color) ? m.slice(0, 3).map((v) => v * 255) : m.slice(0, 3)
-      const a = (m.length > 3 ? m[3] : 1) * alpha
-      out.push({
-        text: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 40),
-        where: el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''),
-        box: { x: rect.left + scrollX, y: rect.top + scrollY, width: rect.width, height: rect.height },
-        color: [...rgb, a],
-        size: parseFloat(style.fontSize),
-        weight: Number(style.fontWeight) || 400,
-      })
+      const [r, g, b, a0] = rgba(style.color)
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      // 줄마다 따로 잰다: 여러 줄 문단 전체 상자는 화면 경계에 걸려 어느 화면에서도 안 재질 수 있다
+      for (const rect of range.getClientRects()) {
+        if (rect.width < 2 || rect.height < 2 || rect.width * rect.height <= 4) continue
+        if (hidden(el, rect)) continue
+        out.push({
+          text: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 40),
+          where: el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''),
+          box: { x: rect.left + scrollX, y: rect.top + scrollY, width: rect.width, height: rect.height },
+          color: [r, g, b, a0 * alpha],
+          size: parseFloat(style.fontSize),
+          weight: Number(style.fontWeight) || 400,
+        })
+      }
     }
     probe.remove()
     return out
