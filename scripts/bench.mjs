@@ -179,8 +179,37 @@ async function profile(bundle, name, browser) {
       total += dt
     })
   }
+  // 브라우저 쪽 시간: 스타일·레이아웃·GC·이미지 해석 등 Blink 이벤트별 합 (같은 시나리오를 한 번 더 돌린다)
+  const blink = new Map()
+  for (let i = 0; i < RUNS; i++) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
+    const tab = await context.newPage()
+    await tab.goto(pathToFileURL(join(dir, 'index.html')).href)
+    await browser.startTracing(tab, { categories: ['devtools.timeline', 'disabled-by-default-devtools.timeline', 'v8', 'blink'] })
+    await tab.evaluate(`(${SCENARIOS[name]})()`)
+    const trace = JSON.parse((await browser.stopTracing()).toString())
+    await context.close()
+    for (const e of trace.traceEvents ?? []) {
+      if (e.ph !== 'X' || !e.dur) continue
+      if (!/^(UpdateLayoutTree|Layout|RecalculateStyles|ParseAuthorStyleSheet|Decode|ImageDecodeTask|PaintImage|MinorGC|MajorGC|V8\.GC\w*|V8\.Compile\w*|v8\.compile|V8\.ParseFunctions|Paint|PrePaint|Layerize|UpdateLayer|HitTest|ResourceFetcher::requestResource|EvaluateScript|FunctionCall|v8\.callFunction|ScheduleStyleRecalculation|InvalidateLayout)$/.test(e.name)) continue
+      blink.set(e.name, (blink.get(e.name) ?? 0) + e.dur / 1000)
+    }
+  }
+  const blinkTop = [...blink].sort((a, b) => b[1] - a[1]).slice(0, 15)
   const top = [...self].sort((a, b) => b[1] - a[1]).slice(0, 25)
-  return [`Profile of "${name}" (${RUNS} runs, self time per run, ms; total ${(total / RUNS).toFixed(2)})`, '', '| function | ms |', '| --- | ---: |', ...top.map(([k, v]) => `| ${k.replace(/\|/g, '/')} | ${(v / RUNS).toFixed(2)} |`)].join('\n')
+  return [
+    `Profile of "${name}" (${RUNS} runs, self time per run, ms; total ${(total / RUNS).toFixed(2)})`,
+    '',
+    '| function | ms |',
+    '| --- | ---: |',
+    ...top.map(([k, v]) => `| ${k.replace(/\|/g, '/')} | ${(v / RUNS).toFixed(2)} |`),
+    '',
+    `Browser trace events of "${name}" (total duration per run, ms; nested events overlap)`,
+    '',
+    '| event | ms |',
+    '| --- | ---: |',
+    ...blinkTop.map(([k, v]) => `| ${k} | ${(v / RUNS).toFixed(2)} |`),
+  ].join('\n')
 }
 
 const rows = []
