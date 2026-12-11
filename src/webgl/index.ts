@@ -69,7 +69,7 @@ class Entry implements Tracked {
   readonly events: TrackEvents
   params: TrackParams
   readonly canvas: HTMLCanvasElement
-  private readonly output: ImageBitmapRenderingContext | null
+  private readonly output: CanvasRenderingContext2D | null
   private readonly saved: [string, string]
   drawn = false
   /** 마지막으로 그린 입력 (같으면 다시 그리지 않는다). */
@@ -85,7 +85,7 @@ class Entry implements Tracked {
     // 안쪽 상자를 덮는 맨 아래 층: 내용보다 아래, 유리 자신의 배경(틴트)보다 위다. 틴트와 테두리 빛은 셰이더가 함께 그린다
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:inherit;display:block;pointer-events:none;z-index:-1'
     this.canvas = canvas
-    this.output = canvas.getContext('bitmaprenderer')
+    this.output = canvas.getContext('2d')
     const s = host.style
     this.saved = [s.getPropertyValue('position'), s.getPropertyValue('isolation')]
     // 캔버스가 이 요소 기준으로 자리 잡고, z-index:-1이 이 요소 밖(페이지 뒤)으로 빠지지 않게 한다
@@ -112,12 +112,14 @@ class Entry implements Tracked {
     if (!entries.size) unwatch()
   }
 
-  /** 그린 비트맵을 캔버스에 넘긴다. */
-  show(bitmap: ImageBitmap): void {
-    if (this.canvas.width !== bitmap.width) this.canvas.width = bitmap.width
-    if (this.canvas.height !== bitmap.height) this.canvas.height = bitmap.height
-    if (this.output) this.output.transferFromImageBitmap(bitmap)
-    else bitmap.close()
+  /** 방금 그린 WebGL 그림을 이 캔버스로 옮긴다 (GPU 안에서 복사, 같은 화소 그대로). */
+  show(source: OffscreenCanvas): void {
+    const out = this.output
+    if (!out) return
+    if (this.canvas.width !== source.width) this.canvas.width = source.width
+    if (this.canvas.height !== source.height) this.canvas.height = source.height
+    out.globalCompositeOperation = 'copy'
+    out.drawImage(source, 0, 0)
     if (!this.drawn) {
       this.drawn = true
       this.events.drawn()
@@ -127,7 +129,7 @@ class Entry implements Tracked {
 
 /** 요소를 추적해 굴절을 그리기 시작한다. WebGL2가 없거나 캔버스를 넣을 수 없으면 null. */
 export function track(host: HTMLElement, params: TrackParams, events: TrackEvents): Tracked | null {
-  if (!context() || typeof ImageBitmapRenderingContext === 'undefined') return null
+  if (!context()) return null
   const entry = new Entry(host, params, events)
   entries.add(entry)
   schedule(true)
@@ -372,7 +374,7 @@ function tick(now: number): void {
     const h = Math.max(1, Math.round(inner[3] * scale))
     const key = [generation, rect.left, rect.top, rect.width, rect.height, width, height, w, h, job.radii.join(), job.tint.join(), p.bevel, p.depth, p.ior, p.profile, p.blur, p.saturate, p.brightness, p.dispersion, p.specular, p.light].join('|')
     if (key === entry.key) continue
-    const bitmap = r.draw({
+    const picture = r.draw({
       glass: [rect.left, rect.top, width, height],
       zoom,
       origin: [inner[0], inner[1]],
@@ -390,9 +392,9 @@ function tick(now: number): void {
       specular: p.specular,
       light: p.light,
     })
-    if (!bitmap) return
+    if (!picture) return
     entry.key = key
-    entry.show(bitmap)
+    entry.show(picture)
   }
   if (live()) schedule(true)
 }

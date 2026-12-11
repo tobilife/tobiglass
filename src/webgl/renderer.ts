@@ -30,8 +30,9 @@ const NAMES = ['uPage', 'uPageRect', 'uGlass', 'uRadii', 'uTint', 'uZoom', 'uOri
 type Name = (typeof NAMES)[number]
 
 /**
- * 공유 WebGL2 문맥 하나. 페이지 그림을 텍스처 하나로 올려 두고, 유리마다 셰이더로 그려 ImageBitmap으로 넘긴다.
- * 문맥은 OffscreenCanvas에 있어 DOM에 붙지 않는다.
+ * 공유 WebGL2 문맥 하나. 페이지 그림을 텍스처 하나로 올려 두고, 유리마다 셰이더로 그린다.
+ * 문맥은 OffscreenCanvas에 있어 DOM에 붙지 않는다. 그린 직후 유리의 2D 캔버스가 drawImage로 옮겨 간다:
+ * WebKit은 WebGL OffscreenCanvas의 transferToImageBitmap이 빈 그림을 준다 (CI에서 잼, drawImage는 된다).
  */
 export class Renderer {
   readonly canvas: OffscreenCanvas
@@ -105,8 +106,8 @@ export class Renderer {
     this.pageScale = scale
   }
 
-  /** 유리 하나를 그려 비트맵으로 돌려준다. 문맥을 잃었으면 null. */
-  draw(p: DrawParams): ImageBitmap | null {
+  /** 유리 하나를 그리고 그 캔버스를 돌려준다 (다음 그리기 전에 옮겨야 한다). 문맥을 잃었으면 null. */
+  draw(p: DrawParams): OffscreenCanvas | null {
     if (this.lost) return null
     const gl = this.gl
     const { loc } = this
@@ -137,6 +138,6 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0)
     gl.bindTexture(gl.TEXTURE_2D, this.texture)
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    return this.canvas.transferToImageBitmap()
+    return this.canvas
   }
 }
