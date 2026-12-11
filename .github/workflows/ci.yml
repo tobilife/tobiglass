@@ -17,7 +17,8 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check
-  # Chromium 밖의 엔진: 지금은 frost 대체와 컨트롤 동작, 헤드리스 WebGL2 지원 여부를 본다
+  # Chromium 밖의 엔진: frost 대체, 컨트롤 동작, WebGL2 굴절 경로.
+  # Firefox는 헤드리스에서 WebGL을 막으므로(bug 1375585) 가상 화면(Xvfb) 위에서 창을 띄워 돌린다
   engines:
     runs-on: ubuntu-latest
     strategy:
@@ -33,9 +34,12 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.engine }}
       - run: npm run build
-      - run: npm run test:engines
+      - if: matrix.engine == 'firefox'
+        run: sudo apt-get install -y xvfb
+      - run: ${{ matrix.engine == 'firefox' && 'xvfb-run -a ' || '' }}npm run test:engines
         env:
           ENGINE: ${{ matrix.engine }}
+          HEADED: ${{ matrix.engine == 'firefox' && '1' || '' }}
   # 사이트 스크린샷: main과 이 브랜치를 같은 기계에서 찍어 site-shots 아티팩트로 남긴다 (디자인 리뷰용)
   shots:
     if: github.event_name == 'pull_request'

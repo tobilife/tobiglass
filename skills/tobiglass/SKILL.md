@@ -46,7 +46,7 @@ Tune with CSS custom properties on the element: `--glass-bevel`, `--glass-depth`
 3. Glass inside glass only bends its glass parent's contents. Put glass buttons beside a glass card, not inside it, when they should bend the page.
 4. Glass needs something behind it. On a flat background it looks like a tinted box: give the page a backdrop (image, gradient, shapes) or do not use glass there.
 5. Text over glass must stay readable: raise `--glass-tint` or `--glass-blur` until it does, in both themes.
-6. The bend is Chromium-only. Tell the user that Safari, Firefox and iOS show a frosted fallback; do not promise otherwise.
+6. Chromium bends the real backdrop. Safari, Firefox and iOS bend a redrawn picture of the page in WebGL2, which leaves out shadows, pseudo-elements, rotation, masks, inline SVG, iframes and cross-origin images without CORS; without WebGL2, or with reduced transparency, they show a frosted fallback. Mark a playing `<canvas>` behind glass with `data-glass-source`.
 7. Every control needs a name: visible text, a wrapping `<label>`, `aria-label` or `aria-labelledby`.
 8. When porting a template, keep its `light-dark()` colours, the `data-theme` override and the reduced-motion rules, and replace the sample text and data.
 

@@ -5,7 +5,7 @@
 [![CI](https://github.com/tobilife/tobiglass/actions/workflows/ci.yml/badge.svg)](https://github.com/tobilife/tobiglass/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-프레임워크를 가리지 않는 리퀴드 글래스. 요소 뒤에 있는 화면을 브라우저 컴포지터가 직접, 실시간으로 굴절시킵니다. WebGL도, 페이지 스냅샷도, 런타임 의존성도 없습니다.
+프레임워크를 가리지 않는 리퀴드 글래스. 요소 뒤에 있는 화면을 브라우저 컴포지터가 직접, 실시간으로 굴절시킵니다. Chromium에서는 페이지 스냅샷이 없고, 런타임 의존성도 없습니다. Safari와 Firefox에서는 다시 그린 페이지 그림을 WebGL2로 굽히며, 이 코드는 그 엔진에서만 불러옵니다.
 
 [![tobiGlass 데모](docs/demo.png)](https://tobilife.github.io/tobiglass/)
 
@@ -29,14 +29,19 @@ tobiGlass는 이 일을 컴포지터에 맡깁니다. 테두리 단면에 스넬
 | 엔진 | 결과 |
 | --- | --- |
 | Chromium (Chrome, Edge, Android) | 실시간 굴절, 색 분산(선택) |
-| Safari, Firefox, iOS의 모든 브라우저 | frost 폴백: 흐림, 채도, 같은 테두리 빛. 굴절은 없습니다. |
+| Safari 17+, Firefox 105+, iOS의 모든 브라우저 | 다시 그린 페이지 그림 위의 WebGL2 굴절. 흐림, 색, 테두리 빛도 같습니다. |
+| WebGL2 없음, 컨텍스트 잃음, 투명도 줄이기, 강제 색상 | frost 폴백: 흐림, 채도, 같은 테두리 빛. 굴절은 없습니다. |
 | `backdrop-filter` 미지원 | 색과 테두리 빛만 |
 
-다른 엔진은 `backdrop-filter`에서 SVG 필터를 그리지 않아서, 지금 굴절은 Chromium에서만 됩니다. 감지는 보수적으로 합니다(`CSS.supports`만 믿지 않습니다). 다른 엔진이 지원하게 되면 `setRefractionSupport(true)`로 켤 수 있습니다.
+다른 엔진은 `backdrop-filter`에서 SVG 필터를 그리지 않아서, 네이티브 굴절은 Chromium에서만 됩니다. 감지는 보수적으로 합니다(`CSS.supports`만 믿지 않습니다). 다른 엔진이 지원하게 되면 `setRefractionSupport(true)`로 켤 수 있습니다.
+
+**WebGL 경로.** 다른 엔진에서 유리는 frost로 시작하고, 첫 유리에서 별도 조각(gzip 약 11 kB, 스크립트 태그 번들 옆의 `tobiglass.webgl.global.js`, ESM에서는 나뉜 청크)을 불러옵니다. 유리 뒤 영역을 Canvas 2D로 다시 그려 하나뿐인 WebGL2 컨텍스트에 한 번 올리고, 각 유리를 같은 광학 계산으로 셰이더에서 그려 유리 내용 뒤의 `<canvas>`에 넣습니다. 다시 그리는 때는 그림이 바뀔 수 있을 때뿐입니다: 붙이기와 크기 변경, 스크롤, DOM·스타일 변경, 이미지·폰트 로드, 전환·애니메이션 끝, 테마 변경. 재생 중인 `<video>`나 `data-glass-source`를 단 `<canvas>`는 매 프레임 다시 그립니다. `--glass-mode: webgl`로 이 경로를 강제할 수 있습니다(테스트용으로 Chromium에서도).
+
+다시 그린 그림은 근사입니다. 배경(색, 이미지, linear·radial·conic 그라디언트), 테두리, 글자, 이미지, 같은 출처이거나 CORS인 비디오와 캔버스, 불투명도, overflow 자르기, 쌓임 순서, 열린 shadow root를 그립니다. 박스·글자 그림자, `::before`와 `::after`, 회전과 기울이기, 마스크와 `clip-path`, 인라인 SVG, iframe, CORS 없는 다른 출처 이미지, 혼합 모드, 폼 컨트롤의 기본 모양, 다른 유리는 빠집니다.
 
 ## 설치
 
-**스크립트 태그.** 파일 하나, gzip 약 14 kB, 전부 포함:
+**스크립트 태그.** 파일 하나, gzip 약 21 kB, 전부 포함 (Safari와 Firefox는 같은 폴더의 `tobiglass.webgl.global.js`도 받습니다):
 
 ```html
 <script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
@@ -79,7 +84,7 @@ tobiGlass는 이 일을 컴포지터에 맡깁니다. 테두리 단면에 스넬
 | `--glass-light` | `315` | 빛 방향 (도, 위에서 시계 방향) |
 | `--glass-tint` | `rgb(255 255 255 / .1)` | 유리 몸체의 색 |
 | `--glass-shadow` | 부드러운 그림자 | 임의의 `box-shadow` |
-| `--glass-mode` | `auto` | `auto`, `refract`, `frost`, `off` |
+| `--glass-mode` | `auto` | `auto`, `refract`, `webgl`, `frost`, `off` |
 
 `--glass-*` 값을 실행 중에 바꾸면 스크립트가 알 수 없으므로 `glassOf(element)?.refresh()`를 불러 주세요. 크기 변화는 자동으로 따라갑니다.
 

@@ -19,6 +19,7 @@ for (const dir of ['', 'templates', 'icons', 'themes', 'api/v1/t', 'api/v1/icons
 writeFileSync(out + '.nojekyll', '')
 cpSync(ROOT + 'dist/tobiglass.global.js', out + 'tobiglass.global.js')
 cpSync(ROOT + 'dist/tobiglass-icons.global.js', out + 'tobiglass-icons.global.js')
+cpSync(ROOT + 'dist/tobiglass.webgl.global.js', out + 'tobiglass.webgl.global.js')
 
 // React 컴포넌트: 문서 페이지마다 살아 있는 데모, 그리고 shadcn 레지스트리 (_site/r/)
 const components = await buildComponents(out)

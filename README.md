@@ -5,7 +5,7 @@
 [![CI](https://github.com/tobilife/tobiglass/actions/workflows/ci.yml/badge.svg)](https://github.com/tobilife/tobiglass/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Liquid glass for any framework. The browser's compositor bends whatever is behind the element, live, from a physically derived displacement map. No WebGL, no snapshot of the page, no runtime dependencies.
+Liquid glass for any framework. The browser's compositor bends whatever is behind the element, live, from a physically derived displacement map. No snapshot of the page in Chromium, no runtime dependencies. Safari and Firefox bend a redrawn picture of the page in WebGL2, loaded only there.
 
 [![tobiGlass demo](docs/demo.png)](https://tobilife.github.io/tobiglass/)
 
@@ -46,14 +46,19 @@ tobiGlass hands the job to the compositor instead: `backdrop-filter: url(#filter
 | Engine | What you get |
 | --- | --- |
 | Chromium (Chrome, Edge, Android) | Live refraction, optional chromatic dispersion |
-| Safari, Firefox, every iOS browser | Frosted fallback: blur, saturation and the same rim light. No bend. |
+| Safari 17+, Firefox 105+, every iOS browser | Refraction in WebGL2 over a redrawn picture of the page, with the same blur, tint and rim light |
+| WebGL2 missing, context lost, reduced transparency or forced colours | Frosted fallback: blur, saturation and the same rim light. No bend. |
 | No `backdrop-filter` at all | Tint and rim light only |
 
-Refraction is Chromium-only today because other engines do not draw SVG filters in `backdrop-filter`. Detection is conservative (it does not trust `CSS.supports` alone); call `setRefractionSupport(true)` to opt an engine in once it ships.
+Native refraction is Chromium-only because other engines do not draw SVG filters in `backdrop-filter`. Detection is conservative (it does not trust `CSS.supports` alone); call `setRefractionSupport(true)` to opt an engine in once it ships.
+
+**The WebGL path.** In other engines a glass starts frosted, and a separate chunk (about 11 kB gzipped, `tobiglass.webgl.global.js` next to the script-tag bundle, a split chunk in ESM) loads on the first glass. It redraws the area behind the glass with Canvas 2D, uploads it once to one shared WebGL2 context, and draws each glass with the same optics in a shader, into a `<canvas>` behind the glass's content. It redraws only when something can change the picture: attach and resize, scroll, a DOM or style change, a loaded image or font, the end of a transition or animation, a theme change. A playing `<video>` or a `<canvas>` marked `data-glass-source` is redrawn every frame. Force the path with `--glass-mode: webgl` (Chromium too, for testing).
+
+The redrawn picture is an approximation. It has backgrounds (colours, images, linear, radial and conic gradients), borders, text, images, same-origin or CORS video and canvas, opacity, overflow clipping and stacking order, including open shadow roots. It leaves out box and text shadows, `::before` and `::after`, rotation and skew, masks and `clip-path`, inline SVG, iframes, cross-origin images without CORS, blend modes, the native look of form controls and other glass.
 
 ## Install
 
-**Script tag.** One file, about 14 kB gzipped, everything included:
+**Script tag.** One file, about 21 kB gzipped, everything included (Safari and Firefox also fetch `tobiglass.webgl.global.js` from the same folder):
 
 ```html
 <script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
@@ -96,7 +101,7 @@ Elements added or removed later are picked up. The element stays what it is: a n
 | `--glass-light` | `315` | Light direction, degrees clockwise from up |
 | `--glass-tint` | `rgb(255 255 255 / .1)` | Colour of the glass body |
 | `--glass-shadow` | a soft drop shadow | Any `box-shadow` |
-| `--glass-mode` | `auto` | `auto`, `refract`, `frost` or `off` |
+| `--glass-mode` | `auto` | `auto`, `refract`, `webgl`, `frost` or `off` |
 
 A change to a `--glass-*` property is not observable from script: call `glassOf(element)?.refresh()` after changing one at runtime. Size changes are followed automatically.
 
