@@ -22,7 +22,8 @@ export const body = (...nodes: ReactElement[]): string => page(...nodes).replace
 export function attrsOf(html: string, marker: string): Record<string, string> {
   const tag = html.match(new RegExp(`<[a-z0-9-]+[^>]*${marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}[^>]*>`))
   if (!tag) throw new Error(`no tag with ${marker} in ${html}`)
-  return Object.fromEntries([...tag[0].matchAll(/([a-zA-Z:-]+)(?:="([^"]*)")?/g)].slice(1).map((m) => [m[1]!, m[2] ?? '']))
+  // HTML 속성 이름은 대소문자를 가리지 않는다. React는 autoComplete, maxLength처럼 낙타 표기로 쓰므로 브라우저처럼 소문자로 읽는다
+  return Object.fromEntries([...tag[0].matchAll(/([a-zA-Z:-]+)(?:="([^"]*)")?/g)].slice(1).map((m) => [m[1]!.toLowerCase(), m[2] ?? '']))
 }
 
 /** 태그 이름 */
