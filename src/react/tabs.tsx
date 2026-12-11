@@ -8,7 +8,7 @@ import { Tokens } from './tokens'
 
 const NAME = 'tabs-list'
 // 탭 줄은 세그먼트 컨트롤과 같은 스킨: 고른 탭 위로 유리 렌즈가 건너간다. 세로 줄은 렌즈 없이 고른 탭만 칠한다
-const CSS = `${lightCss(SEGMENTED_CSS, NAME, '[data-slot=tabs-tab]')}[data-tobi=${NAME}]{--segmented-ring:var(--tobi-accent);color:var(--tobi-ink)}[data-tobi=${NAME}] .lens:not([data-placed]){display:none}[data-tobi=${NAME}][data-orientation=vertical]{flex-direction:column;border-radius:22px}[data-tobi=${NAME}][data-orientation=vertical] [data-slot=tabs-tab]{text-align:start}[data-tobi=${NAME}][data-orientation=vertical] [data-slot=tabs-tab][data-selected]{background:var(--tobi-well)}[data-tobi=${NAME}] [data-slot=tabs-tab][data-selected]{font-weight:650}[data-tobi=tabs-panel]{padding:14px 4px;color:var(--tobi-ink)}[data-tobi=tabs-panel]:focus-visible{outline:2px solid var(--tobi-accent);outline-offset:2px;border-radius:12px}[data-tobi=tabs]{display:grid;gap:4px;justify-items:start}[data-tobi=tabs][data-orientation=vertical]{grid-template-columns:auto 1fr;align-items:start}@media (forced-colors:active){[data-tobi=${NAME}] [data-slot=tabs-tab][data-selected]{outline:2px solid Highlight}}`
+const CSS = `${lightCss(SEGMENTED_CSS, NAME, '[data-slot=tabs-tab]')}[data-tobi=${NAME}]{color:var(--tobi-ink)}[data-tobi=${NAME}] .lens:not([data-placed]){display:none}[data-tobi=${NAME}][data-orientation=vertical]{flex-direction:column;border-radius:22px}[data-tobi=${NAME}][data-orientation=vertical] [data-slot=tabs-tab][data-selected]{background:var(--tobi-well)}[data-tobi=tabs-panel]{padding:14px 4px;color:var(--tobi-ink)}[data-tobi=tabs]{display:flex;flex-direction:column;gap:4px;align-items:flex-start}[data-tobi=tabs][data-orientation=vertical]{flex-direction:row}@media (forced-colors:active){[data-tobi=${NAME}] [data-slot=tabs-tab][data-selected]{outline:2px solid Highlight}}`
 
 export type TabsProps<T extends string = string> = Parameters<typeof Root<T>>[0]
 
@@ -17,13 +17,8 @@ export type TabsProps<T extends string = string> = Parameters<typeof Root<T>>[0]
  * 겉모습은 세그먼트 컨트롤과 같은 유리 렌즈. 탭은 `TabsTab`, 내용은 `TabsPanel`을 같은 `value`로 짝짓는다.
  */
 export function Tabs<T extends string = string>(props: TabsProps<T>): ReactElement {
-  return (
-    <>
-      <Tokens />
-      <Style name="tabs" css={CSS} />
-      <Root<T> {...props} data-tobi="tabs" />
-    </>
-  )
+  // 토큰과 스타일은 TabsList가 싣는다 (탭 줄 없는 탭은 없다)
+  return <Root<T> {...props} data-tobi="tabs" />
 }
 
 export type TabsListProps = ComponentProps<typeof List> & {
@@ -48,21 +43,19 @@ export function TabsList({ glass, motion = true, children, ref, ...props }: Tabs
     const read = (instant: boolean): void => {
       const tab = host.querySelector<HTMLElement>('[data-slot=tabs-tab][data-selected]')
       // 세로 줄은 렌즈 없이 칠한다
-      if (!tab || host.getAttribute('data-orientation') === 'vertical' || !tab.offsetWidth) {
-        el.removeAttribute('data-placed')
-        return skin.hide()
-      }
-      el.setAttribute('data-placed', '')
-      skin.place(tab.offsetLeft, tab.offsetWidth, instant)
+      const on = !!tab?.offsetWidth && host.getAttribute('data-orientation') !== 'vertical'
+      el.toggleAttribute('data-placed', on)
+      if (tab && on) skin.place(tab.offsetLeft, tab.offsetWidth, instant)
+      else skin.hide()
     }
     read(true)
     const watch = new MutationObserver(() => read(false))
-    watch.observe(host, { subtree: true, attributes: true, attributeFilter: ['data-selected', 'data-orientation'], childList: true })
-    const size = typeof ResizeObserver === 'function' ? new ResizeObserver(() => read(true)) : null
-    size?.observe(host)
+    watch.observe(host, { subtree: true, attributeFilter: ['data-selected', 'data-orientation'], childList: true })
+    const size = new ResizeObserver(() => read(true))
+    size.observe(host)
     return () => {
       watch.disconnect()
-      size?.disconnect()
+      size.disconnect()
       skin.destroy()
       el.hidden = false
     }
@@ -70,6 +63,7 @@ export function TabsList({ glass, motion = true, children, ref, ...props }: Tabs
 
   return (
     <>
+      <Tokens />
       <Style name="tabs" css={CSS} />
       <List {...props} data-tobi={NAME} ref={merged}>
         {withParts(<span className="lens" aria-hidden="true" ref={lens} />, children)}
