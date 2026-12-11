@@ -81,6 +81,7 @@ const DYNAMIC = {
   tinyText: { weight: 6, note: 'text drawn below 11px' },
   targets: { weight: 8, note: 'touch targets below 24px that crowd each other' },
   contrast: { weight: 16, note: 'text under 4.5:1 (3:1 large) against what is drawn behind it' },
+  solid: { weight: 10, note: 'text unreadable when reduced transparency turns glass solid' },
   focus: { weight: 12, note: 'keyboard focus missing or off screen' },
 }
 

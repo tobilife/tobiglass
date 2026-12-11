@@ -25,6 +25,9 @@ const RECORD = process.env.TEMPLATE_DEBT === 'record'
 const ONLY = process.env.TEMPLATES?.split(',').filter(Boolean)
 const MIN_TEXT = 11
 const FOCUS_STOPS = 20
+// 휴대폰 화면 높이와, 대비를 재는 화면 수의 상한
+const VIEW_H = 760
+const SCREENS = 12
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp' }
 let origin = ''
@@ -54,9 +57,13 @@ after(async () => {
   writeFileSync(ROOT + 'template-quality.json', JSON.stringify(results, null, 1) + '\n')
 })
 
-async function open(file, options) {
+async function open(file, options, reducedTransparency = false) {
   const context = await browser.newContext({ deviceScaleFactor: 1, reducedMotion: 'reduce', ...options })
   const page = await context.newPage()
+  if (reducedTransparency) {
+    const cdp = await context.newCDPSession(page)
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] })
+  }
   await page.goto(`${origin}/templates/${file}`)
   // 글꼴, 유리 부착, 끝이 있는 움직임이 끝날 때까지
   await page
@@ -79,20 +86,50 @@ async function phone(file, colorScheme, issues) {
   if (over > 0) issues.overflow320.push(`${colorScheme}: ${over}px wider than a 320px phone`)
   await at320.close()
 
-  const { page, close } = await open(file, { colorScheme, viewport: { width: 375, height: 760 } })
-  const texts = await collectText(page)
-  for (const t of texts) if (t.size < MIN_TEXT) issues.tinyText.push(`${colorScheme}: ${t.size}px "${t.text}" (${t.where})`)
+  const { page, close } = await open(file, { colorScheme, viewport: { width: 375, height: VIEW_H } })
   for (const s of await collectSmallTargets(page)) issues.targets.push(`${colorScheme}: ${s}`)
-  // 글자만 지운 화면을 통째로 찍는다 (잘라 찍으면 높은 배율에서 필터가 빠진다)
-  await page.addStyleTag({ content: HIDE_TEXT })
-  await page.waitForTimeout(150)
-  const shot = decodePng(await page.screenshot({ fullPage: true, animations: 'disabled' }))
-  for (const t of texts) {
-    const c = textContrast(shot, t.box, t.color)
-    const need = required(t.size, t.weight)
-    if (c !== null && c < need) issues.contrast.push(`${colorScheme}: ${c.toFixed(2)}:1 < ${need} "${t.text}" (${t.where})`)
-  }
+  await screens(page, colorScheme, issues, 'contrast', SCREENS)
   await close()
+
+  // 투명도 줄이기: 유리가 단색으로 바뀌어도 글자가 읽혀야 한다 (첫 화면만)
+  const solid = await open(file, { colorScheme, viewport: { width: 375, height: VIEW_H } }, true)
+  await screens(solid.page, colorScheme, issues, 'solid', 1)
+  await solid.close()
+}
+
+async function screens(page, colorScheme, issues, key, limit) {
+  // 색 전환이 글자 지우기를 늦추지 않게
+  await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' })
+  // 휴대폰 화면 높이만큼씩 내려가며 그 화면 그대로 찍는다.
+  // 통째로 찍으면 창이 늘어나며 100vh 배치가 바뀌어 글자 자리가 어긋난다.
+  const seen = new Set()
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  for (let y = 0, n = 0; y < height && n < limit; y += VIEW_H - 60, n++) {
+    const top = await page.evaluate((y) => (scrollTo(0, y), scrollY), y)
+    await page.waitForTimeout(n ? 250 : 0)
+    const texts = (await collectText(page)).filter((t) => {
+      const key = `${t.text}|${Math.round(t.box.x)}|${Math.round(t.box.y)}`
+      const inside = t.box.y >= top && t.box.y + t.box.height <= top + VIEW_H
+      if (!inside || seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+    for (const t of texts) {
+      const line = `${colorScheme}: ${t.size}px "${t.text}" (${t.where})`
+      if (t.size < MIN_TEXT && !issues.tinyText.includes(line)) issues.tinyText.push(line)
+    }
+    const hide = await page.addStyleTag({ content: HIDE_TEXT })
+    await page.waitForTimeout(100)
+    const shot = decodePng(await page.screenshot({ animations: 'disabled' }))
+    await hide.evaluate((e) => e.remove())
+    for (const t of texts) {
+      const c = textContrast(shot, { ...t.box, y: t.box.y - top }, t.color)
+      const need = required(t.size, t.weight)
+      const line = `${colorScheme}: ${c?.toFixed(2)}:1 < ${need} "${t.text}" (${t.where})`
+      if (c !== null && c < need && !issues[key].includes(line)) issues[key].push(line)
+    }
+    if (top + VIEW_H >= height) break
+  }
 }
 
 async function keyboard(file, colorScheme, issues) {
@@ -130,7 +167,7 @@ async function keyboard(file, colorScheme, issues) {
 describe('template quality', { concurrency: 4 }, () => {
   for (const file of templates) {
     it(file, async () => {
-      const issues = { overflow320: [], tinyText: [], targets: [], contrast: [], focus: [] }
+      const issues = { overflow320: [], tinyText: [], targets: [], contrast: [], solid: [], focus: [] }
       for (const colorScheme of ['light', 'dark']) {
         await phone(file, colorScheme, issues)
         await keyboard(file, colorScheme, issues)
