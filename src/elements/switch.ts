@@ -1,16 +1,9 @@
-import { animate, prefersReducedMotion, Spring, SPRING_SNAPPY } from '../core/spring'
-import { attachGlass, type GlassHandle } from '../dom/glass'
-import { Base, defaultAttr, define, emit, internalsOf, THUMB_GLASS } from './shared'
+import { shadowCss } from '../dom/skins/css'
+import { SWITCH_CSS } from '../dom/skins/switch'
+import { thumbSkin, type ThumbSkin } from '../dom/skins/thumb'
+import { Base, clickEcho, defaultAttr, define, emit, internalsOf } from './shared'
 
-const TEMPLATE = `<style>
-:host{display:inline-block;position:relative;box-sizing:border-box;width:var(--switch-width,64px);height:var(--switch-height,28px);border-radius:999px;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;vertical-align:middle;--_p:0;--_a:0;--_thumb:calc(var(--switch-height,28px)*1.36)}
-:host([hidden]){display:none}
-:host([disabled]){opacity:.45;cursor:not-allowed}
-:host(:focus-visible){outline:2px solid var(--switch-ring,Highlight);outline-offset:2px}
-.track{position:absolute;inset:0;border-radius:inherit;background:color-mix(in srgb,var(--switch-on,#34c759) clamp(0%,calc(var(--_p)*100%),100%),var(--switch-off,rgb(120 120 128/.36)));box-shadow:inset 0 0 0 .5px rgb(0 0 0/.06)}
-.thumb{position:absolute;box-sizing:border-box;top:2px;bottom:2px;width:var(--_thumb);left:calc(2px + var(--_p)*(100% - var(--_thumb) - 4px));border-radius:999px;scale:calc(1 + var(--_a)*.36);--glass-tint:rgb(255 255 255/calc(1 - var(--_a)*.94));--glass-shadow:0 1px 3px rgb(0 0 0/.22),0 4px 10px rgb(0 0 0/.14)}
-@media (forced-colors:active){.track{border:1px solid CanvasText;background:Canvas}:host([checked]) .track{background:Highlight}.thumb{background:CanvasText!important}}
-</style><span class="track" part="track"></span><span class="thumb" part="thumb"></span>`
+const TEMPLATE = `<style>${shadowCss(SWITCH_CSS)}</style><span class="track" part="track"></span><span class="thumb" part="thumb"></span>`
 
 /**
  * `<tobi-switch>` — 켜고 끄는 스위치. 손잡이는 쉬는 동안 흰 알약이고, 잡거나 움직이는 동안 맑은 유리로 부풀어 트랙을 굴절시킨다.
@@ -22,10 +15,7 @@ export class TobiSwitch extends Base {
 
   private internals: ElementInternals | null = null
   private thumb: HTMLElement | null = null
-  private glass: GlassHandle | null = null
-  // 살짝만 넘쳤다 돌아온다: 스위치는 버튼보다 덜 출렁인다
-  private pos = new Spring(0, { stiffness: 380, damping: 24, mass: 1 })
-  private active = new Spring(0, SPRING_SNAPPY)
+  private skin: ThumbSkin | null = null
   private pointer = -1
   private startX = 0
   private startPos = 0
@@ -77,8 +67,9 @@ export class TobiSwitch extends Base {
       this.seen = true
       this.initial = this.checked
     }
+    // 살짝만 넘쳤다 돌아온다: 스위치는 버튼보다 덜 출렁인다. 끝까지 가는 동안에도 부푼다
+    this.skin = thumbSkin(this, this.thumb, { property: '--_p', spring: { stiffness: 380, damping: 24, mass: 1 }, swellGap: 0.06 })
     this.sync(true)
-    if (this.thumb) this.glass = attachGlass(this.thumb, THUMB_GLASS)
     this.abort = new AbortController()
     const signal = this.abort.signal
     this.addEventListener('click', this.onClick, { signal })
@@ -92,8 +83,8 @@ export class TobiSwitch extends Base {
   disconnectedCallback(): void {
     this.abort?.abort()
     this.abort = null
-    this.glass?.destroy()
-    this.glass = null
+    this.skin?.destroy()
+    this.skin = null
   }
 
   attributeChangedCallback(): void {
@@ -124,32 +115,13 @@ export class TobiSwitch extends Base {
       defaultAttr(this, 'tabindex', '0')
     }
     this.internals?.setFormValue(on ? this.value : null)
-    if (this.pointer < 0 || !this.dragged) this.pos.target = on ? 1 : 0
-    if (instant || prefersReducedMotion()) {
-      this.pos.snap()
-      this.active.snap(0)
-      this.paint()
-    } else animate(this.tick)
-  }
-
-  private paint(): void {
-    this.style.setProperty('--_p', this.pos.value.toFixed(4))
-    this.style.setProperty('--_a', Math.max(0, this.active.value).toFixed(4))
-  }
-
-  private tick = (dt: number): boolean => {
-    const moving = this.pos.step(dt)
-    // 잡고 있거나 아직 가는 중이면 유리로 부푼다
-    this.active.target = this.pointer >= 0 || Math.abs(this.pos.target - this.pos.value) > 0.06 ? 1 : 0
-    const swelling = this.active.step(dt)
-    this.paint()
-    return moving || swelling || this.active.target !== this.active.value
+    // 끄는 중에는 손가락이 위치를 정한다
+    if (this.pointer < 0 || !this.dragged) this.skin?.to(on ? 1 : 0, instant)
   }
 
   private commit(next: boolean): void {
     if (next === this.checked) {
-      this.pos.target = next ? 1 : 0
-      animate(this.tick)
+      this.skin?.to(next ? 1 : 0)
       return
     }
     this.checked = next
@@ -157,7 +129,10 @@ export class TobiSwitch extends Base {
     emit(this, 'change')
   }
 
-  private onClick = (): void => {
+  private echo = clickEcho()
+
+  private onClick = (e: MouseEvent): void => {
+    if (this.echo(e)) return
     if (this.swallowClick) {
       this.swallowClick = false
       return
@@ -175,11 +150,11 @@ export class TobiSwitch extends Base {
     if (this.blocked || e.button !== 0) return
     this.pointer = e.pointerId
     this.startX = e.clientX
-    this.startPos = this.pos.value
+    this.startPos = this.skin?.value ?? (this.checked ? 1 : 0)
     this.dragged = false
     this.swallowClick = false
     this.setPointerCapture?.(e.pointerId)
-    animate(this.tick)
+    this.skin?.hold(true)
   }
 
   private onMove = (e: PointerEvent): void => {
@@ -192,21 +167,20 @@ export class TobiSwitch extends Base {
     // 끝을 넘으면 고무줄처럼 조금만 따라간다
     const raw = this.startPos + (delta * rtl) / travel
     const over = raw < 0 ? raw : raw > 1 ? raw - 1 : 0
-    this.pos.target = Math.min(1, Math.max(0, raw)) + over * 0.15
-    animate(this.tick)
+    this.skin?.to(Math.min(1, Math.max(0, raw)) + over * 0.15)
   }
 
   private onUp = (e: PointerEvent): void => {
     if (e.pointerId !== this.pointer) return
     this.pointer = -1
+    this.skin?.hold(false)
     if (this.dragged) {
       // 끌어서 놓았다: 뒤따르는 click은 무시하고 놓은 자리로 정한다
       this.swallowClick = e.type === 'pointerup'
       this.dragged = false
-      if (e.type === 'pointerup') this.commit(this.pos.target > 0.5)
-      else this.pos.target = this.checked ? 1 : 0
+      if (e.type === 'pointerup') this.commit((this.skin?.target ?? 0) > 0.5)
+      else this.skin?.to(this.checked ? 1 : 0)
     }
-    animate(this.tick)
   }
 }
 

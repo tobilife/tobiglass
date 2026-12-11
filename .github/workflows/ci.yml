@@ -17,3 +17,22 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run check
+  # Chromium 밖의 엔진: 지금은 frost 대체와 컨트롤 동작, 헤드리스 WebGL2 지원 여부를 본다
+  engines:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [webkit, firefox]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npm run build
+      - run: npm run test:engines
+        env:
+          ENGINE: ${{ matrix.engine }}

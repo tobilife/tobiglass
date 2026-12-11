@@ -1,17 +1,8 @@
-import { animate, prefersReducedMotion, Spring, SPRING_SNAPPY, SPRING_WOBBLY } from '../core/spring'
-import { attachGlass, type GlassHandle } from '../dom/glass'
+import { shadowCss } from '../dom/skins/css'
+import { lensSkin, SEGMENTED_CSS, type LensSkin } from '../dom/skins/segmented'
 import { Base, defaultAttr, define, emit, internalsOf } from './shared'
 
-const TEMPLATE = `<style>
-:host{display:inline-flex;position:relative;box-sizing:border-box;padding:4px;border-radius:999px;background:var(--segmented-bg,rgb(120 120 128/.2));isolation:isolate;user-select:none;-webkit-user-select:none;vertical-align:middle;--_x:0px;--_w:0px;--_a:0}
-:host([hidden]){display:none}
-::slotted(*){appearance:none;border:0;margin:0;background:none;font:inherit;color:inherit;position:relative;z-index:1;padding:8px 18px;border-radius:999px;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
-::slotted([disabled]){opacity:.4;cursor:not-allowed}
-::slotted(:focus-visible){outline:2px solid var(--segmented-ring,Highlight);outline-offset:1px}
-.lens{position:absolute;z-index:0;box-sizing:border-box;top:4px;bottom:4px;left:0;width:var(--_w);translate:var(--_x) 0;scale:calc(1 + var(--_a)*.1);border-radius:999px;pointer-events:none;--glass-tint:rgb(255 255 255/calc(.3 - var(--_a)*.22));--glass-shadow:0 1px 3px rgb(0 0 0/.16),0 4px 12px rgb(0 0 0/.12)}
-.lens[hidden]{display:none}
-@media (forced-colors:active){.lens{background:none!important;border:2px solid Highlight}}
-</style><slot></slot><span class="lens" part="lens" hidden></span>`
+const TEMPLATE = `<style>${shadowCss(SEGMENTED_CSS)}</style><slot></slot><span class="lens" part="lens" hidden></span>`
 
 const valueOf = (item: HTMLElement): string =>
   item.getAttribute('value') ?? item.dataset.value ?? (item.textContent ?? '').trim()
@@ -30,11 +21,7 @@ export class TobiSegmented extends Base {
 
   private internals: ElementInternals | null = null
   private lens: HTMLElement | null = null
-  private glass: GlassHandle | null = null
-  private x = new Spring(0, SPRING_WOBBLY)
-  private w = new Spring(0, SPRING_SNAPPY)
-  private active = new Spring(0, SPRING_SNAPPY)
-  private placed = false
+  private skin: LensSkin | null = null
   private resize: ResizeObserver | null = null
   private abort: AbortController | null = null
 
@@ -77,7 +64,7 @@ export class TobiSegmented extends Base {
     this.addEventListener('click', this.onClick, { signal })
     this.addEventListener('keydown', this.onKey, { signal })
     this.shadowRoot!.querySelector('slot')!.addEventListener('slotchange', () => this.sync(true), { signal })
-    if (this.lens) this.glass = attachGlass(this.lens, { bevel: 12, depth: 22, blur: 0, saturate: 1.3, specular: 0.7, fallbackBlur: 0 })
+    if (this.lens) this.skin = lensSkin(this, this.lens)
     if (typeof ResizeObserver === 'function') {
       // 글꼴 로딩이나 레이아웃 변화로 자리가 바뀌면 렌즈를 그 자리로 옮긴다
       this.resize = new ResizeObserver(() => this.sync(true))
@@ -91,8 +78,8 @@ export class TobiSegmented extends Base {
     this.abort = null
     this.resize?.disconnect()
     this.resize = null
-    this.glass?.destroy()
-    this.glass = null
+    this.skin?.destroy()
+    this.skin = null
   }
 
   attributeChangedCallback(): void {
@@ -124,38 +111,9 @@ export class TobiSegmented extends Base {
       else if (!item.hasAttribute('disabled')) item.removeAttribute('aria-disabled')
     }
     this.internals?.setFormValue(chosen ? valueOf(chosen) : null)
-    if (!this.lens) return
-    if (!chosen || chosen.offsetWidth === 0) {
-      this.lens.hidden = true
-      this.placed = false
-      return
-    }
-    this.lens.hidden = false
-    this.x.target = chosen.offsetLeft
-    this.w.target = chosen.offsetWidth
-    if (instant || !this.placed || prefersReducedMotion()) {
-      this.placed = true
-      this.x.snap()
-      this.w.snap()
-      this.active.snap(0)
-      this.paint()
-    } else animate(this.tick)
-  }
-
-  private paint(): void {
-    this.style.setProperty('--_x', `${this.x.value.toFixed(2)}px`)
-    // 정수 px: 같은 너비의 유리 맵을 다시 쓴다
-    this.style.setProperty('--_w', `${Math.max(0, Math.round(this.w.value))}px`)
-    this.style.setProperty('--_a', Math.max(0, this.active.value).toFixed(4))
-  }
-
-  private tick = (dt: number): boolean => {
-    const a = this.x.step(dt)
-    const b = this.w.step(dt)
-    this.active.target = Math.abs(this.x.target - this.x.value) > 3 ? 1 : 0
-    const c = this.active.step(dt)
-    this.paint()
-    return a || b || c || this.active.target !== this.active.value
+    if (!this.skin) return
+    if (!chosen || chosen.offsetWidth === 0) this.skin.hide()
+    else this.skin.place(chosen.offsetLeft, chosen.offsetWidth, instant)
   }
 
   private choose(item: HTMLElement, focus: boolean): void {

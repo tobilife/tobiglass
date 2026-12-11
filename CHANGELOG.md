@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Faster glass on large panels: refraction and rim-light maps are built from four corner pieces and stretched edge strips, so their size no longer depends on the panel. A 900x500 panel builds about 7,000 refraction pixels instead of about 360,000, and 27,000 rim-light pixels instead of 1.4 million; the pieces are encoded at once, so the glass refracts on the first frame, at full resolution, and resizing reuses them without making a new PNG. Round shapes too small to cut keep the whole map. Building any map is also faster: the corner distance no longer uses `Math.hypot`, the refraction curve is computed once per set of optics, and rim-light cells deep inside the edge are skipped. The global bundle budget is now 20 kB gzip (was 18).
+- `scripts/bench.mjs` and a Bench workflow measure attach and resize cost in Chromium for `main` and a pull request side by side.
+- `tobiglass/react` starts with `"use client"`, so Next.js server components can import it. A build step adds the directive after bundling, and a test checks every React entry.
+- `tobiglass/elements/jsx` (types only) declares `<tobi-switch>`, `<tobi-checkbox>`, `<tobi-slider>`, `<tobi-segmented>`, `<tobi-dialog>` and `<tobi-toaster>` for React's JSX, with their attributes typed.
+- React components, one entry each: `tobiglass/react/switch`, `/slider`, `/checkbox`, `/segmented-control` and `/button`. Behaviour comes from UI SDK, the look from the same skins as the `<tobi-*>` elements. They need React 19 and `@ui-sdk/react` with `@ui-sdk/core` as optional peer dependencies; `<Glass>` and `useGlass` still work with React 18.
+- More React components drawn from the templates, one entry each: `/toggle` (`Toggle`, `ToggleGroup`), `/badge`, `/card`, `/field`, `/input`, `/textarea`, `/radio-group`, `/accordion`, `/dialog`, `/drawer` and `/toast` (`Toaster`, `toast()`). They share colour tokens (`--tobi-*`, in `light-dark()`) and stay under 3 kB gzip each.
+- Seven more React components: `/select` (a glass pill and a glass list), `/tag-input` (words become pills on Enter or comma, one form value per tag), `/stepper`, `/kbd`, `/menu` (check items, radio groups, submenus), `/popover` and `/progress` (with an indeterminate sweep). Popups open in the top layer and share `--popup-tint`.
+- Component docs on the site: a page per React component with a live example, install, props, and when to use it and when not.
+- The site is a shadcn registry: `npx shadcn@latest add https://tobilife.github.io/tobiglass/r/<name>.json`, with an index at `r/registry.json`. `llms.txt` lists the components.
+- `<tobi-dialog>` and `<tobi-toaster>` share their surface styles with the React `Dialog` and `Toaster`. They look as before.
+- Motion hooks in `tobiglass/react`: `useReveal`, `useTilt`, `usePress` and `useCountUp`.
+- The switch, slider, checkbox and segmented control elements now share their CSS and springs with the React components. They look and behave as before.
+- Fix: in Firefox, clicking a `<tobi-switch>` or `<tobi-checkbox>` inside a `<label>` toggled it twice, so it stayed as it was. Firefox sends the control a second click from the label in the same moment; the elements now ignore that echo.
+- CI runs WebKit and Firefox: the global bundle loads without errors, glass falls back to frost, and a switch works by click, keyboard and form. It also records whether headless WebGL2 can draw in each engine.
+
 ## 0.2.0
 
 - Fix: `useGlass` and `<Glass>` attached the glass only to the element present at mount, so an element that appeared later or changed with `as` got no glass, or the glass stayed on the old node. `useGlass` now returns a callback ref (still readable through `.current`) that follows the element.

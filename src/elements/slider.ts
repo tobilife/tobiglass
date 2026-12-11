@@ -1,19 +1,10 @@
 import { clamp } from '../core/math'
-import { animate, prefersReducedMotion, Spring, SPRING_SNAPPY } from '../core/spring'
-import { attachGlass, type GlassHandle } from '../dom/glass'
-import { Base, defaultAttr, define, emit, internalsOf, THUMB_GLASS } from './shared'
+import { shadowCss } from '../dom/skins/css'
+import { SLIDER_CSS } from '../dom/skins/slider'
+import { thumbSkin, type ThumbSkin } from '../dom/skins/thumb'
+import { Base, defaultAttr, define, emit, internalsOf } from './shared'
 
-const TEMPLATE = `<style>
-:host{display:inline-block;position:relative;box-sizing:border-box;width:var(--slider-width,220px);height:28px;cursor:pointer;touch-action:pan-y;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;vertical-align:middle;border-radius:999px;--_f:0;--_a:0;--_thumb:38px}
-:host([hidden]){display:none}
-:host([disabled]){opacity:.45;cursor:not-allowed}
-:host(:focus-visible){outline:2px solid var(--slider-ring,Highlight);outline-offset:4px}
-.rail{position:absolute;left:0;right:0;top:50%;height:6px;margin-top:-3px;border-radius:999px;background:var(--slider-rail,rgb(120 120 128/.3));overflow:hidden}
-.fill{position:absolute;inset:0 auto 0 0;width:calc(var(--_f)*(100% - var(--_thumb)) + var(--_thumb)/2);background:var(--slider-fill,#0a84ff)}
-:host(:dir(rtl)) .fill{inset:0 0 0 auto}
-.thumb{position:absolute;box-sizing:border-box;top:2px;bottom:2px;width:var(--_thumb);inset-inline-start:calc(var(--_f)*(100% - var(--_thumb)));border-radius:999px;scale:calc(1 + var(--_a)*.34);--glass-tint:rgb(255 255 255/calc(1 - var(--_a)*.94));--glass-shadow:0 1px 3px rgb(0 0 0/.22),0 4px 10px rgb(0 0 0/.14)}
-@media (forced-colors:active){.rail{border:1px solid CanvasText}.fill{background:Highlight}.thumb{background:CanvasText!important}}
-</style><span class="rail" part="rail"><span class="fill" part="fill"></span></span><span class="thumb" part="thumb"></span>`
+const TEMPLATE = `<style>${shadowCss(SLIDER_CSS)}</style><span class="rail" part="rail"><span class="fill" part="fill"></span></span><span class="thumb" part="thumb"></span>`
 
 const num = (raw: string | null, fallback: number): number => {
   if (raw === null || raw.trim() === '') return fallback
@@ -38,9 +29,7 @@ export class TobiSlider extends Base {
 
   private internals: ElementInternals | null = null
   private thumb: HTMLElement | null = null
-  private glass: GlassHandle | null = null
-  private frac = new Spring(0, SPRING_SNAPPY)
-  private active = new Spring(0, SPRING_SNAPPY)
+  private skin: ThumbSkin | null = null
   private current = 0
   private atGrab = 0
   private pointer = -1
@@ -100,8 +89,8 @@ export class TobiSlider extends Base {
     defaultAttr(this, 'role', 'slider')
     this.ready = true
     this.current = this.snap(num(this.getAttribute('value'), (this.min + this.max) / 2))
+    this.skin = thumbSkin(this, this.thumb, { property: '--_f', clamp: true })
     this.sync(true)
-    if (this.thumb) this.glass = attachGlass(this.thumb, THUMB_GLASS)
     this.abort = new AbortController()
     const signal = this.abort.signal
     this.addEventListener('keydown', this.onKey, { signal })
@@ -114,8 +103,8 @@ export class TobiSlider extends Base {
   disconnectedCallback(): void {
     this.abort?.abort()
     this.abort = null
-    this.glass?.destroy()
-    this.glass = null
+    this.skin?.destroy()
+    this.skin = null
   }
 
   attributeChangedCallback(name: string, _old: string | null, next: string | null): void {
@@ -168,25 +157,7 @@ export class TobiSlider extends Base {
       defaultAttr(this, 'tabindex', '0')
     }
     this.internals?.setFormValue(String(this.current))
-    this.frac.target = max > min ? (this.current - min) / (max - min) : 0
-    if (instant || prefersReducedMotion()) {
-      this.frac.snap()
-      this.active.snap(0)
-      this.paint()
-    } else animate(this.tick)
-  }
-
-  private paint(): void {
-    this.style.setProperty('--_f', clamp(this.frac.value, 0, 1).toFixed(4))
-    this.style.setProperty('--_a', Math.max(0, this.active.value).toFixed(4))
-  }
-
-  private tick = (dt: number): boolean => {
-    const moving = this.frac.step(dt)
-    this.active.target = this.pointer >= 0 ? 1 : 0
-    const swelling = this.active.step(dt)
-    this.paint()
-    return moving || swelling || this.active.target !== this.active.value
+    this.skin?.to(max > min ? (this.current - min) / (max - min) : 0, instant)
   }
 
   private onKey = (e: KeyboardEvent): void => {
@@ -242,8 +213,8 @@ export class TobiSlider extends Base {
     this.atGrab = this.current
     this.setPointerCapture?.(e.pointerId)
     this.focus({ preventScroll: true })
+    this.skin?.hold(true)
     this.set(this.valueAt(e.clientX), true)
-    animate(this.tick)
   }
 
   private onMove = (e: PointerEvent): void => {
@@ -254,8 +225,8 @@ export class TobiSlider extends Base {
   private onUp = (e: PointerEvent): void => {
     if (e.pointerId !== this.pointer) return
     this.pointer = -1
+    this.skin?.hold(false)
     if (this.current !== this.atGrab) emit(this, 'change')
-    animate(this.tick)
   }
 }
 

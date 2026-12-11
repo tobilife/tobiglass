@@ -51,7 +51,9 @@ tobiGlass는 이 일을 컴포지터에 맡깁니다. 테두리 단면에 스넬
 | `tobiglass` | `attachGlass`, `attachPress`, `observeGlass`, 광학·스프링 도우미. 부수 효과 없음. |
 | `tobiglass/auto` | 문서의 모든 `data-glass` 요소를 유리로 만듭니다. |
 | `tobiglass/elements` | `<tobi-*>` 엘리먼트를 등록하고 `toast`를 내보냅니다. |
-| `tobiglass/react` | `<Glass>`와 `useGlass`. |
+| `tobiglass/react` | `<Glass>`, `useGlass`, 움직임 훅. React 18 이상. `"use client"`가 붙어 있습니다. |
+| `tobiglass/react/<name>` | 진입점 하나에 React 컴포넌트 하나: `button`, `switch`, `slider`, `checkbox`, `segmented-control`, `toggle`, `badge`, `card`, `field`, `input`, `textarea`, `radio-group`, `accordion`, `dialog`, `drawer`, `toast`, `select`, `tag-input`, `stepper`, `kbd`, `menu`, `popover`, `progress`. React 19와 UI SDK. `"use client"`가 붙어 있습니다. |
+| `tobiglass/elements/jsx` | 타입 전용: `<tobi-*>` 태그를 React JSX에 선언합니다. |
 
 ## 어떤 요소든 유리로
 
@@ -88,7 +90,7 @@ import { attachGlass, attachPress } from 'tobiglass'
 
 const glass = attachGlass(element, { depth: 40, dispersion: 0.1 })
 glass.update({ depth: 60 })
-await glass.ready // 큰 면의 맵은 메인 스레드 밖에서 인코딩됩니다. 굴절이 켜지면 풀립니다
+await glass.ready // 굴절이 켜지면 풀립니다 (대부분의 모양은 바로)
 glass.destroy()
 
 attachPress(button) // 젤 같은 누름: 부풀고, 끌면 따라오고, 놓으면 출렁이며 돌아옵니다
@@ -99,7 +101,7 @@ attachPress(button) // 젤 같은 누름: 부풀고, 끌면 따라오고, 놓으
 필터가 걸린 유리는 화면에 있는 동안 프레임마다 GPU 렌더 패스를 하나 더 씁니다(굴절이든 frost든 같습니다). tobiglass는 이 비용에 상한을 둡니다.
 
 - 화면에서 한 화면 이상 떨어진 유리는 필터를 내려놓고(틴트, 그림자, `data-tobiglass`는 유지) 다가오기 전에 다시 겁니다. 긴 페이지도 보이는 부분만큼만 듭니다.
-- 큰 면의 맵은 메인 스레드 밖에서 인코딩됩니다. 처음에는 흐림과 색만 보이고 곧 굴절이 더해집니다. `handle.ready`가 그때 풀립니다.
+- 맵은 작은 모서리와 변 조각으로 만들고 필터가 늘여 붙입니다. 그래서 큰 패널도 첫 프레임부터 굴절하고, 크기가 바뀌어도 같은 조각을 다시 씁니다. 자를 수 없는 둥근 모양은 맵 전체를 만들고, 큰 것은 메인 스레드 밖에서 인코딩하므로 처음에는 흐림과 색만 보이다가 곧 굴절이 더해집니다. `handle.ready`가 그때 풀립니다.
 - 한 화면에서 필터를 쓰는 유리 면적은 최대 1.5화면입니다(작은 것부터: 버튼·칩은 싸고 많고 굴절이 가장 잘 보입니다). 나머지는 틴트와 그림자만 남기고 `data-tobiglass-idle="budget"`을 받습니다. 프레임이 늦으면 상한이 내려가고, 회복하면 돌아옵니다. `setGlassBudget(viewports, { adaptive })`로 바꾸고 `glassBudget()`으로 읽습니다.
 - 함께 붙는 유리(페이지 로드, 삽입된 마크업, 컨트롤 업그레이드)는 한 번에 읽고 한 번에 써서, 요소마다가 아니라 한 번만 레이아웃을 계산합니다.
 
@@ -238,7 +240,52 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 <div ref={ref} className="rounded-3xl p-6" />
 ```
 
-서버 렌더링에 안전합니다. 유리는 요소가 마운트될 때 붙고, 요소가 바뀌면 새 요소로 옮겨 갑니다. 커스텀 엘리먼트는 React 19에서 일반 태그처럼 씁니다.
+서버 렌더링에 안전합니다. 유리는 요소가 마운트될 때 붙고, 요소가 바뀌면 새 요소로 옮겨 갑니다. 진입점이 `"use client"`로 시작하므로 Next.js 서버 컴포넌트에서 바로 import할 수 있습니다.
+
+움직임 속성은 훅으로도 씁니다. `useReveal('up', { delay })`이나 `useTilt(8)`을 요소에 펼쳐 넣고(속성이 서버 마크업에도 들어갑니다), `usePress()`는 ref를 돌려주고, `useCountUp(1280)`은 요소가 화면에 들어오면 세기 시작하는 `{ ref, value }`를 돌려줍니다. `prefers-reduced-motion`이면 아무것도 숨기거나 움직이지 않습니다.
+
+### 컴포넌트
+
+`Switch`, `Slider`, `Checkbox`, `SegmentedControl`, `Button`은 동작(역할, 키보드, 폼 값, 라벨, RTL, 제어·비제어 상태)을 [UI SDK](https://www.npmjs.com/package/@ui-sdk/react)에서, 겉모습은 `<tobi-*>` 엘리먼트와 같은 스킨에서 가져옵니다. React 19와 `@ui-sdk/react`, `@ui-sdk/core`(`>=0.1.0-beta.25 <0.2.0`)가 필요하며, 둘은 선택 피어 의존성이라 이 진입점을 쓸 때만 설치하면 됩니다.
+
+```tsx
+import { Switch } from 'tobiglass/react/switch'
+import { Slider } from 'tobiglass/react/slider'
+import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmented-control'
+
+<label>Wi-Fi <Switch name="wifi" checked={on} onCheckedChange={setOn} /></label>
+<Slider name="volume" defaultValue={40} aria-label="음량" />
+<SegmentedControl name="view" defaultValue="list" aria-label="보기">
+  <SegmentedControlItem value="list">목록</SegmentedControlItem>
+  <SegmentedControlItem value="grid">격자</SegmentedControlItem>
+</SegmentedControl>
+```
+
+props는 UI SDK의 것(`checked`, `onCheckedChange`, `value`, `onValueChange`, `render` 등)에 `glass`(유리 옵션 또는 `false`), `motion`(`false`면 스프링 없음), `Button`에는 `press`를 더했습니다. 컴포넌트마다 스타일시트를 React 19를 통해 `<head>`에 한 번 넣으므로, 서버에서 렌더한 마크업도 수화 전부터 모양이 맞습니다. 엘리먼트와 다른 점: React `Switch`는 클릭과 키보드로 바뀌지만 손잡이를 끌어서 바꾸지는 않고, `Slider`는 손잡이 하나짜리 가로형이며, UI SDK는 세그먼트 컨트롤을 실험 단계로 표시합니다.
+
+템플릿에서 가져온 컴포넌트도 있습니다: `Toggle`과 `ToggleGroup`, `Badge`, `Card`, `Input`·`Textarea`와 함께 쓰는 `Field`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer`, `toast()`와 함께 쓰는 `Toaster`, `Select`, `TagInput`, `Stepper`, `Kbd`, `Menu`, `Popover`, `Progress`. 선택 목록, 메뉴, 팝오버는 최상위 레이어(top layer)에 유리 패널로 열리고, `--popup-tint` 하나로 함께 색을 바꿉니다. 모두 같은 색 토큰(`--tobi-accent`, `--tobi-panel`, `--tobi-ink` 등, `light-dark()`)을 쓰므로 `:root`에 이 값만 바꾸면 한꺼번에 다시 꾸밀 수 있습니다.
+
+```tsx
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from 'tobiglass/react/dialog'
+import { Toaster, toast } from 'tobiglass/react/toast'
+
+<Dialog>
+  <DialogTrigger>삭제</DialogTrigger>
+  <DialogContent>
+    <DialogTitle>이 파일을 지울까요?</DialogTitle>
+    <DialogClose onClick={() => toast.success('지웠습니다')}>삭제</DialogClose>
+  </DialogContent>
+</Dialog>
+<Toaster />
+```
+
+컴포넌트마다 살아 있는 예제, props, 쓰기 좋은 곳과 피할 곳을 담은 페이지가 [tobilife.github.io/tobiglass/components](https://tobilife.github.io/tobiglass/components/)에 있습니다. 사이트는 [shadcn](https://ui.shadcn.com/docs/registry) 레지스트리이기도 합니다: `npx shadcn@latest add https://tobilife.github.io/tobiglass/r/dialog.json`은 `tobiglass` 패키지의 컴포넌트를 다시 내보내는 `components/ui/glass-dialog.tsx`를 만들고 패키지를 설치합니다. 그래서 tobiglass가 npm에 올라간 뒤부터 동작합니다.
+
+커스텀 엘리먼트는 React 19에서 일반 태그처럼 씁니다. JSX 타입이 필요하면 프로젝트 어디에든 한 번만 적습니다.
+
+```ts
+import type {} from 'tobiglass/elements/jsx'
+```
 
 ## 템플릿
 

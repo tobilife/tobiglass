@@ -1,4 +1,4 @@
-import type { RasterMap } from '../core/map'
+import { span, type Place, type RasterMap, type Tiles } from '../core/map'
 
 const SVG_NS = 'http://www.w3.org/2000/svg'
 const XLINK_NS = 'http://www.w3.org/1999/xlink'
@@ -12,14 +12,14 @@ const urls = new Map<string, string>()
 const pending = new Map<string, Promise<string>>()
 let scratch: HTMLCanvasElement | null = null
 
-const remember = (key: string, url: string): string => {
-  urls.set(key, url)
-  if (urls.size > URL_CACHE_LIMIT) {
-    const oldest = urls.keys().next().value
-    if (oldest !== undefined) urls.delete(oldest)
-  }
-  return url
+// 오래 안 쓴 것부터 버린다 (Map은 넣은 순서를 지킨다)
+function lru<T>(cache: Map<string, T>, key: string, value: T, limit: number): T {
+  cache.delete(key)
+  cache.set(key, value)
+  if (cache.size > limit) cache.delete(cache.keys().next().value!)
+  return value
 }
+const remember = (key: string, url: string): string => lru(urls, key, url, URL_CACHE_LIMIT)
 
 // 맵의 버퍼를 그대로 쓴다 (복사하지 않는다)
 const toImageData = (map: RasterMap): ImageData => new ImageData(map.data as Uint8ClampedArray<ArrayBuffer>, map.width, map.height)
@@ -59,11 +59,7 @@ const SYNC_PIXELS = 24_000
  */
 export function rasterUrl(key: string, make: () => RasterMap): string | Promise<string> {
   const hit = urls.get(key)
-  if (hit !== undefined) {
-    urls.delete(key)
-    urls.set(key, hit)
-    return hit
-  }
+  if (hit !== undefined) return remember(key, hit)
   const waiting = pending.get(key)
   if (waiting) return waiting
   const map = make()
@@ -80,6 +76,29 @@ export function rasterUrl(key: string, make: () => RasterMap): string | Promise<
   return job
 }
 
+/** PNG data URL로 만든 조각 맵 한 벌. */
+export interface TileUrls {
+  /** 모서리 조각의 길이 (CSS px). */
+  size: number
+  pieces: { href: string; x: Place; y: Place }[]
+}
+
+const TILE_CACHE_LIMIT = 64
+const tileSets = new Map<string, TileUrls>()
+
+/**
+ * 조각 맵 한 벌을 PNG data URL로 만든다 (언제나 그 자리에서: 조각은 작다). 같은 `key`는 다시 만들지 않는다.
+ * 조각은 도형의 크기와 상관없으므로 크기가 바뀌는 동안에도 캐시에서 나온다.
+ */
+export function tileUrls(key: string, make: () => Tiles): TileUrls {
+  let set = tileSets.get(key)
+  if (!set) {
+    const tiles = make()
+    set = { size: tiles.size, pieces: tiles.pieces.map(({ map, x, y }) => ({ href: encodeNow(map), x, y })) }
+  }
+  return lru(tileSets, key, set, TILE_CACHE_LIMIT)
+}
+
 // ── 루트(문서 또는 섀도 루트)마다 하나의 <svg>에 필터를 모은다 ───────────────────
 
 export interface FilterSpec {
@@ -87,8 +106,10 @@ export interface FilterSpec {
   key: string
   width: number
   height: number
-  /** 변위 맵 PNG. */
+  /** 변위 맵 PNG (도형 크기 그대로). `tiles`가 있으면 쓰지 않는다. */
   href: string
+  /** 조각 변위 맵: 모서리는 `size` CSS px, 띠는 늘인다, 가운데는 중립. */
+  tiles?: TileUrls
   /** feDisplacementMap scale (CSS px). */
   scale: number
   /** 색 분산: 빨강과 파랑 채널의 굴절을 ±이 비율만큼 달리한다. 0이면 한 번만 굴절한다. */
@@ -143,10 +164,28 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
     // 맵 값은 선형 변환 없이 그대로 읽혀야 한다
     'color-interpolation-filters': 'sRGB',
   })
-  const image = el('feImage', { x: 0, y: 0, width, height, preserveAspectRatio: 'none', result: 'map' })
-  image.setAttribute('href', spec.href)
-  image.setAttributeNS(XLINK_NS, 'xlink:href', spec.href)
-  filter.appendChild(image)
+  const image = (href: string, x: number, y: number, w: number, h: number, result: string) => {
+    const node = el('feImage', { x, y, width: w, height: h, preserveAspectRatio: 'none', result })
+    node.setAttribute('href', href)
+    node.setAttributeNS(XLINK_NS, 'xlink:href', href)
+    filter.appendChild(node)
+  }
+  if (spec.tiles) {
+    // 가운데는 중립(변위 0) 바탕, 그 위에 띠, 그 위에 모서리. 띠는 모서리 밑으로 1px 들어가 이음매를 덮는다
+    // (모서리의 맨 안쪽 줄은 띠와 같은 값이다)
+    const { size: c, pieces } = spec.tiles
+    filter.appendChild(el('feFlood', { 'flood-color': 'rgb(128,128,128)', 'flood-opacity': 1, result: 'flat' }))
+    const merge = el('feMerge', { result: 'map' })
+    merge.appendChild(el('feMergeNode', { in: 'flat' }))
+    // 조각은 띠가 먼저 온다: 모서리가 위에 놓인다
+    pieces.forEach((piece, i) => {
+      const [x, w] = span(piece.x, width, c)
+      const [y, h] = span(piece.y, height, c)
+      image(piece.href, x, y, w, h, `t${i}`)
+      merge.appendChild(el('feMergeNode', { in: `t${i}` }))
+    })
+    filter.appendChild(merge)
+  } else image(spec.href, 0, 0, width, height, 'map')
   const displace = (s: number, result?: string) => {
     const node = el('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: s, xChannelSelector: 'R', yChannelSelector: 'G' })
     if (result) node.setAttribute('result', result)
@@ -221,7 +260,8 @@ const CSS_TEXT = `
 @layer base{[data-tobiglass]{
   background-color:var(--glass-tint,rgb(255 255 255/.1));
   background-image:var(--tobiglass-specular,none);
-  background-size:100% 100%;
+  background-size:var(--tobiglass-specular-size,100% 100%);
+  background-position:var(--tobiglass-specular-position,0 0);
   background-repeat:no-repeat;
   background-origin:border-box;
   box-shadow:var(--glass-shadow,0 1px 2px rgb(0 0 0/.1),0 12px 32px -10px rgb(0 0 0/.3));

@@ -10,6 +10,9 @@ describe('server rendering (no DOM)', () => {
     await import('../src/auto')
     const elements = await import('../src/elements/index')
     await import('../src/global')
+    for (const entry of [import('../src/react/index'), import('../src/react/switch'), import('../src/react/slider'), import('../src/react/checkbox'), import('../src/react/segmented-control'), import('../src/react/button'), import('../src/react/toggle'), import('../src/react/badge'), import('../src/react/card'), import('../src/react/field'), import('../src/react/input'), import('../src/react/textarea'), import('../src/react/radio-group'), import('../src/react/accordion'), import('../src/react/dialog'), import('../src/react/drawer'), import('../src/react/toast'), import('../src/react/select'), import('../src/react/tag-input'), import('../src/react/stepper'), import('../src/react/kbd'), import('../src/react/menu'), import('../src/react/popover'), import('../src/react/progress')]) {
+      expect(Object.keys(await entry).length).toBeGreaterThan(0)
+    }
     expect(typeof elements.TobiSwitch).toBe('function')
     expect(core.supportsRefraction()).toBe(false)
     expect(core.supportsBackdropFilter()).toBe(false)

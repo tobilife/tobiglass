@@ -51,6 +51,19 @@ export interface DisplacementCurve {
  * 화면에 수직으로 들어온 광선이 기울어진 표면에서 꺾이고, 그 지점의 유리 두께만큼 진행하며 옆으로 밀린 거리.
  */
 export function displacementCurve(optics: Optics, samples = 128): DisplacementCurve {
+  // 같은 광학 값은 다시 계산하지 않는다: 유리마다, 그릴 때마다 불린다 (돌려준 곡선은 고치지 말 것)
+  const key = `${optics.bevel}|${optics.depth}|${optics.ior}|${optics.profile}|${samples}`
+  const hit = curves.get(key)
+  if (hit) return hit
+  const curve = computeCurve(optics, samples)
+  curves.set(key, curve)
+  if (curves.size > 32) curves.delete(curves.keys().next().value!)
+  return curve
+}
+
+const curves = new Map<string, DisplacementCurve>()
+
+function computeCurve(optics: Optics, samples: number): DisplacementCurve {
   const n = Math.max(2, Math.floor(samples))
   const bevel = Math.max(optics.bevel, 1e-3)
   const depth = Math.max(optics.depth, 0)

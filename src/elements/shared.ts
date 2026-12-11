@@ -9,6 +9,22 @@ export function define(name: string, ctor: CustomElementConstructor): void {
   batchGlass(() => customElements.define(name, ctor))
 }
 
+/**
+ * Firefox는 라벨 안 요소의 그림자 트리를 누른 click을 라벨 밖의 click으로 보고, 같은 작업 안에서 요소에 사용자 click을 한 번 더 보낸다.
+ * 사람이 한 작업 안에서 두 번 누를 수는 없으니, 같은 작업 안의 두 번째 사용자 click을 메아리로 보고 걸러낸다.
+ * 스크립트의 `click()`(신뢰되지 않은 click)은 언제나 지나간다.
+ */
+export function clickEcho(): (e: Event) => boolean {
+  let pending = false
+  return (e) => {
+    if (!e.isTrusted) return false
+    if (pending) return true
+    pending = true
+    setTimeout(() => (pending = false))
+    return false
+  }
+}
+
 /** 사용자가 직접 준 속성은 덮어쓰지 않는다. */
 export function defaultAttr(element: HTMLElement, name: string, value: string): void {
   if (!element.hasAttribute(name)) element.setAttribute(name, value)
@@ -27,4 +43,3 @@ export function internalsOf(element: HTMLElement): ElementInternals | null {
   }
 }
 
-export const THUMB_GLASS = { bevel: 9, depth: 18, blur: 0, saturate: 1.25, specular: 0.7, fallbackBlur: 1.5 } as const

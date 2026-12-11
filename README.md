@@ -68,7 +68,9 @@ It registers the `data-glass` attributes and the `<tobi-*>` elements, and expose
 | `tobiglass` | `attachGlass`, `attachPress`, `observeGlass`, the optics and spring helpers. No side effects. |
 | `tobiglass/auto` | Turns every `data-glass` element in the document into glass. |
 | `tobiglass/elements` | Registers the `<tobi-*>` elements; exports `toast`. |
-| `tobiglass/react` | `<Glass>` and `useGlass`. |
+| `tobiglass/react` | `<Glass>`, `useGlass` and the motion hooks. React 18 or later. Marked `"use client"`. |
+| `tobiglass/react/<name>` | One React component per entry: `button`, `switch`, `slider`, `checkbox`, `segmented-control`, `toggle`, `badge`, `card`, `field`, `input`, `textarea`, `radio-group`, `accordion`, `dialog`, `drawer`, `toast`, `select`, `tag-input`, `stepper`, `kbd`, `menu`, `popover`, `progress`. React 19 and UI SDK. Marked `"use client"`. |
+| `tobiglass/elements/jsx` | Types only: declares the `<tobi-*>` tags for React's JSX. |
 
 ## Glass on any element
 
@@ -105,7 +107,7 @@ import { attachGlass, attachPress } from 'tobiglass'
 
 const glass = attachGlass(element, { depth: 40, dispersion: 0.1 })
 glass.update({ depth: 60 })
-await glass.ready // large maps are encoded off the main thread; this resolves when refraction is on
+await glass.ready // resolves when refraction is on (at once for most shapes)
 glass.destroy()
 
 attachPress(button) // gel press: swells, follows a drag, springs back
@@ -116,7 +118,7 @@ attachPress(button) // gel press: swells, follows a drag, springs back
 Every glass element with a filter costs the GPU one extra render pass each frame it is on screen, whether it refracts or frosts. tobiglass keeps that bounded:
 
 - Glass more than one viewport away from the screen drops its filter (tint, shadow and `data-tobiglass` stay) and takes it back before it scrolls in, so a long page costs what its visible part costs.
-- Maps for large surfaces are encoded off the main thread; the surface shows blur and colour first and refracts a moment later. `handle.ready` resolves when it does.
+- Maps are built from small corner and edge pieces that the filter stretches, so a large panel refracts on its first frame and resizing reuses the same pieces. Round shapes too small to cut get a whole map; a large one is encoded off the main thread, so it shows blur and colour first and refracts a moment later. `handle.ready` resolves when it does.
 - At most 1.5 viewports of glass area filter at once (smallest surfaces first: buttons and chips are cheap, many and where the bend shows most). The rest keep tint and shadow and get `data-tobiglass-idle="budget"`. If frames run late the limit drops; when they recover it returns. `setGlassBudget(viewports, { adaptive })` changes it, `glassBudget()` reads it.
 - Glass attached together (page load, inserted markup, controls upgrading) is measured in one pass and written in one pass, so the page lays out once instead of once per element.
 
@@ -255,7 +257,52 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 <div ref={ref} className="rounded-3xl p-6" />
 ```
 
-Safe to render on the server; the glass attaches when the element mounts, and follows it if the element is replaced. The custom elements work in React 19 as plain tags.
+Safe to render on the server; the glass attaches when the element mounts, and follows it if the element is replaced. The entry starts with `"use client"`, so it can be imported from a Next.js server component.
+
+The motion attributes come as hooks: spread `useReveal('up', { delay })` or `useTilt(8)` onto an element (the attributes are in the server markup too), `usePress()` returns a ref, and `useCountUp(1280)` returns `{ ref, value }` that counts up once the element is seen. With `prefers-reduced-motion` nothing is hidden or moved.
+
+### Components
+
+`Switch`, `Slider`, `Checkbox`, `SegmentedControl` and `Button` take their behaviour from [UI SDK](https://www.npmjs.com/package/@ui-sdk/react) (roles, keyboard, form values, labels, RTL, controlled and uncontrolled state) and their look from the same skins as the `<tobi-*>` elements. They need React 19 and `@ui-sdk/react` with `@ui-sdk/core` (`>=0.1.0-beta.25 <0.2.0`), which are optional peer dependencies: install them only if you use these entries.
+
+```tsx
+import { Switch } from 'tobiglass/react/switch'
+import { Slider } from 'tobiglass/react/slider'
+import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmented-control'
+
+<label>Wi-Fi <Switch name="wifi" checked={on} onCheckedChange={setOn} /></label>
+<Slider name="volume" defaultValue={40} aria-label="Volume" />
+<SegmentedControl name="view" defaultValue="list" aria-label="View">
+  <SegmentedControlItem value="list">List</SegmentedControlItem>
+  <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
+</SegmentedControl>
+```
+
+Props are UI SDK's (`checked`, `onCheckedChange`, `value`, `onValueChange`, `render`, …) plus `glass` (glass options, or `false`), `motion` (`false` for no springs) and, on `Button`, `press`. Each component puts its stylesheet in `<head>` once through React 19, so server-rendered markup is styled before it hydrates. Differences from the elements: the React `Switch` toggles by click and keyboard but not by dragging the thumb, `Slider` has one thumb and is horizontal, and UI SDK marks its segmented control as experimental.
+
+More components, drawn from the templates: `Toggle` and `ToggleGroup`, `Badge`, `Card`, `Field` with `Input` and `Textarea`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer`, `Toaster` with `toast()`, `Select`, `TagInput`, `Stepper`, `Kbd`, `Menu`, `Popover` and `Progress`. Select lists, menus and popovers open in the top layer as glass panels, tinted together by `--popup-tint`. They share one set of colour tokens (`--tobi-accent`, `--tobi-panel`, `--tobi-ink`, … in `light-dark()`), so a page restyles them all by setting those on `:root`.
+
+```tsx
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from 'tobiglass/react/dialog'
+import { Toaster, toast } from 'tobiglass/react/toast'
+
+<Dialog>
+  <DialogTrigger>Delete</DialogTrigger>
+  <DialogContent>
+    <DialogTitle>Delete this file?</DialogTitle>
+    <DialogClose onClick={() => toast.success('Deleted')}>Delete</DialogClose>
+  </DialogContent>
+</Dialog>
+<Toaster />
+```
+
+Every component has a page with a live example, its props and what to use it for at [tobilife.github.io/tobiglass/components](https://tobilife.github.io/tobiglass/components/). The site is also a [shadcn](https://ui.shadcn.com/docs/registry) registry: `npx shadcn@latest add https://tobilife.github.io/tobiglass/r/dialog.json` adds `components/ui/glass-dialog.tsx`, which re-exports the component from the `tobiglass` package and installs it, so it works once tobiglass is on npm.
+
+The custom elements work in React 19 as plain tags. For their JSX types, add one line once in your project:
+
+```ts
+import type {} from 'tobiglass/elements/jsx'
+```
 
 ## Templates
 

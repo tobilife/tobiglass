@@ -7,8 +7,34 @@ export default defineConfig([
       auto: 'src/auto.ts',
       elements: 'src/elements/index.ts',
       react: 'src/react/index.ts',
+      // 컴포넌트 하나에 진입점 하나: 쓰지 않는 컴포넌트의 UI SDK 모듈은 불러오지 않는다 (React 19+)
+      'react/switch': 'src/react/switch.tsx',
+      'react/slider': 'src/react/slider.tsx',
+      'react/checkbox': 'src/react/checkbox.tsx',
+      'react/segmented-control': 'src/react/segmented-control.tsx',
+      'react/button': 'src/react/button.tsx',
+      'react/toggle': 'src/react/toggle.tsx',
+      'react/badge': 'src/react/badge.tsx',
+      'react/card': 'src/react/card.tsx',
+      'react/field': 'src/react/field.tsx',
+      'react/input': 'src/react/input.tsx',
+      'react/textarea': 'src/react/textarea.tsx',
+      'react/radio-group': 'src/react/radio-group.tsx',
+      'react/accordion': 'src/react/accordion.tsx',
+      'react/dialog': 'src/react/dialog.tsx',
+      'react/drawer': 'src/react/drawer.tsx',
+      'react/toast': 'src/react/toast.tsx',
+      'react/select': 'src/react/select.tsx',
+      'react/tag-input': 'src/react/tag-input.tsx',
+      'react/stepper': 'src/react/stepper.tsx',
+      'react/kbd': 'src/react/kbd.tsx',
+      'react/menu': 'src/react/menu.tsx',
+      'react/popover': 'src/react/popover.tsx',
+      'react/progress': 'src/react/progress.tsx',
       tailwind: 'src/tailwind/plugin.ts',
       icons: 'src/icons/index.ts',
+      // 타입만 쓰는 진입점: <tobi-*> 태그를 React JSX에 선언한다
+      'elements-jsx': 'src/elements/jsx.ts',
     },
     format: ['esm'],
     target: 'es2022',
@@ -16,9 +42,10 @@ export default defineConfig([
     clean: true,
     splitting: true,
     treeshake: true,
-    external: ['react'],
-    // Tailwind v4 용 CSS 는 그대로 복사한다
-    onSuccess: `node -e "require('fs').copyFileSync('src/tailwind/tailwind.css','dist/tailwind.css')"`,
+    // React와 UI SDK는 쓰는 쪽의 것을 쓴다 (react/jsx-runtime, @ui-sdk/react/switch 같은 하위 경로 포함)
+    external: [/^react($|\/)/, /^react-dom($|\/)/, /^@ui-sdk\//],
+    // Tailwind v4 CSS 복사와 React 진입점의 "use client" (scripts/after-build.mjs)
+    onSuccess: 'node scripts/after-build.mjs',
   },
   {
     // 단일 HTML / CDN 용 전역 번들: window.TobiGlass

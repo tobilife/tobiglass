@@ -51,7 +51,7 @@ export function sampleEdge(px: number, py: number, hx: number, hy: number, radii
   const qy = Math.abs(py) - (hy - r)
   if (qx > 0 && qy > 0) {
     // 모서리 원호 구간
-    const len = Math.hypot(qx, qy)
+    const len = Math.sqrt(qx * qx + qy * qy)
     out.inside = r - len
     out.nx = len > 1e-6 ? (-sx * qx) / len : 0
     out.ny = len > 1e-6 ? (-sy * qy) / len : 0
