@@ -376,6 +376,13 @@ describe('template components after hydration', () => {
     assert.equal((await lensAt()).w, (await at('Packing list')).w)
     await page.keyboard.press('End')
     assert.equal(await tab('Go').getAttribute('aria-selected'), 'true')
+    // 패널은 따로 그린 테두리가 없다: 키보드로 들어가면 브라우저 기본 포커스 링이 보여야 한다
+    await page.keyboard.press('Tab')
+    const ring = await page.evaluate(() => {
+      const el = document.activeElement
+      return el?.getAttribute('role') === 'tabpanel' ? getComputedStyle(el).outlineStyle : 'not a panel'
+    })
+    if (ring !== 'not a panel') assert.notEqual(ring, 'none')
   })
 
   it('Tooltip: shows a glass note on hover, describes the trigger, and hides on Escape', async () => {
