@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { chromium } from 'playwright'
 
 import { findDeadControls } from './lib/dead.mjs'
+import { crop, decodePng, diffRatio } from './lib/png.mjs'
 
 const SITE = fileURLToPath(new URL('../_site/', import.meta.url))
 // file:// 에서는 헤드리스 Chromium이 새로 고침 뒤 localStorage를 가끔 잃는다. 배포처럼 HTTP로 띄운다
@@ -123,6 +124,54 @@ describe('home', () => {
     assert.deepEqual(errors, [])
     await close()
   })
+
+  // 배포 사이트 그대로 굴절하는지 화소로 본다. 줄무늬를 무대 뒤에 깔아 굽은 것이 화소에 드러나게 한다.
+  // 전체 페이지 캡처는 화면에서 먼 유리(필터를 떼어 둔 상태)를 찍으므로 무대를 화면에 올린 뒤 화면만 찍는다
+  for (const deviceScaleFactor of [1, 2]) {
+    it(`bends the page behind the stage at device pixel ratio ${deviceScaleFactor}`, async () => {
+      const { page, errors, close } = await open('index.html', { viewport: { width: 1280, height: 900 }, deviceScaleFactor, reducedMotion: 'reduce' })
+      await page.addStyleTag({ content: '.scene{background:repeating-linear-gradient(45deg,#e11d48 0 10px,#fff 10px 20px,#2563eb 20px 30px)!important}' })
+      const card = await page.evaluate(async () => {
+        document.getElementById('try').scrollIntoView({ block: 'start' })
+        const el = document.querySelector('#stage .card')
+        await new Promise((r) => setTimeout(r, 300))
+        await TobiGlass.glassOf(el).ready
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        const r = el.getBoundingClientRect()
+        return { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) }
+      })
+      // 화면에 보이는 유리는 전부 굴절 필터를 건다 (강제로 frost인 패널만 빼고)
+      const flat = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-glass]')]
+          .filter((e) => {
+            const r = e.getBoundingClientRect()
+            return e.offsetWidth > 0 && e.getAttribute('data-glass') !== 'frost' && r.bottom > 0 && r.top < innerHeight
+          })
+          .filter((e) => e.getAttribute('data-tobiglass') !== 'refract' || !getComputedStyle(e).backdropFilter.includes('url('))
+          .map((e) => `${e.className || e.tagName}: ${e.getAttribute('data-tobiglass')} ${getComputedStyle(e).backdropFilter}`),
+      )
+      assert.deepEqual(flat, [])
+      const shot = async () => {
+        const image = decodePng(await page.screenshot())
+        const d = deviceScaleFactor
+        // 왼쪽 테두리 띠 (bevel 30, 글자는 안쪽 여백 너머에 있다)
+        return { rim: crop(image, (card.x + 3) * d, Math.round(card.y + card.height / 2 - 20) * d, 22 * d, 40 * d) }
+      }
+      const bent = await shot()
+      await page.evaluate(async () => {
+        const glass = TobiGlass.glassOf(document.querySelector('#stage .card'))
+        glass.update({ depth: 0 })
+        await glass.ready
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+      })
+      const straight = await shot()
+      const moved = diffRatio(bent.rim, straight.rim)
+      console.log(`site stage at dpr ${deviceScaleFactor}: ${(moved * 100).toFixed(1)}% of rim pixels move with refraction`)
+      assert.ok(moved > 0.25, `rim pixels should move (${moved})`)
+      assert.deepEqual(errors, [])
+      await close()
+    })
+  }
 
   it('fits a phone', async () => {
     const { page, errors, close } = await open('index.html', { viewport: { width: 375, height: 800 } })

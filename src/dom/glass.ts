@@ -3,14 +3,17 @@ import { clamp, fitRadii, type Radii, type Shape } from '../core/math'
 import { displacementCurve, type Profile } from '../core/optics'
 import { acquireFilter, bmpUrl, cssImage, ensureStyles, rasterUrl, tileUrls, type FilterLease, type GlassRoot, type TileUrls } from './filter'
 import { supportsBackdropFilter, supportsRefraction } from './support'
+import { loadWebGL, webglCandidate, webglModule } from './webgl'
+import type { Tracked } from '../webgl/index'
 
 /**
- * - `auto`: 엔진이 지원하면 굴절, 아니면 frost.
+ * - `auto`: 엔진이 굴절 필터를 그리면(Chromium) 굴절, 아니면 WebGL2 굴절, 그것도 안 되면 frost.
  * - `refract`: 지원 여부와 무관하게 굴절 필터를 건다.
+ * - `webgl`: 굴절 필터를 그리는 엔진에서도 WebGL2 경로를 쓴다 (비교·시험용).
  * - `frost`: 굴절 없이 흐림 + 채도 + 테두리 빛.
  * - `off`: 유리를 걷어 낸다.
  */
-export type GlassMode = 'auto' | 'refract' | 'frost' | 'off'
+export type GlassMode = 'auto' | 'refract' | 'webgl' | 'frost' | 'off'
 
 export interface GlassOptions {
   mode: GlassMode
@@ -54,8 +57,11 @@ export const DEFAULT_GLASS: GlassOptions = {
 
 export interface GlassHandle {
   readonly element: HTMLElement
-  /** 지금 그리고 있는 방식. */
-  readonly mode: 'refract' | 'frost' | 'off'
+  /**
+   * 지금 그리고 있는 방식. `webgl`은 페이지를 다시 그린 어림 그림을 굽힌다. 그 경로는 따로 불러오므로
+   * 붙인 직후에는 `frost`였다가 첫 그림이 나오면 `webgl`이 된다 (`ready`가 그때 풀린다).
+   */
+  readonly mode: 'refract' | 'webgl' | 'frost' | 'off'
   /**
    * 지금 상태가 다 그려지면 풀린다. 큰 면의 굴절 맵은 메인 스레드 밖에서 인코딩되므로
    * 붙인 직후에는 굴절 없이 흐림·색만 걸려 있다가 맵이 오면 굴절이 더해진다.
@@ -76,7 +82,7 @@ const SPECULAR_BUDGET = 1_400_000
 
 const NUMERIC: readonly (keyof GlassOptions)[] = ['bevel', 'depth', 'ior', 'blur', 'saturate', 'brightness', 'dispersion', 'specular', 'light']
 const PROFILES: readonly Profile[] = ['convex', 'circle', 'lip']
-const MODES: readonly GlassMode[] = ['auto', 'refract', 'frost', 'off']
+const MODES: readonly GlassMode[] = ['auto', 'refract', 'webgl', 'frost', 'off']
 
 const round = (v: number, digits = 2) => {
   const f = 10 ** digits
@@ -136,7 +142,11 @@ function radiiOf(style: CSSStyleDeclaration, width: number, height: number): Rad
 
 class Glass implements GlassHandle {
   readonly element: HTMLElement
-  mode: 'refract' | 'frost' | 'off' = 'off'
+  mode: 'refract' | 'webgl' | 'frost' | 'off' = 'off'
+  /** WebGL 경로로 그리는 중이면 그 추적. */
+  private tracked: Tracked | null = null
+  /** WebGL 첫 그림이 나왔는지. */
+  private drawn = false
   private options: Partial<GlassOptions>
   private lease: FilterLease | null = null
   private root: GlassRoot | null = null
@@ -191,7 +201,7 @@ class Glass implements GlassHandle {
   }
 
   /** 인코딩 중인 맵을 기다린다. 오면 다시 그린다 (그사이 모양이 바뀌었으면 새 맵을 쓴다). */
-  private wait(job: Promise<string>): void {
+  private wait(job: Promise<unknown>): void {
     if (this.waiting++ === 0) this.readyPromise = new Promise((done) => (this.settle = done))
     job.then(
       () => this.arrived(),
@@ -226,7 +236,14 @@ class Glass implements GlassHandle {
     this.queued = false
   }
 
+  private stopGL(): void {
+    this.tracked?.stop()
+    this.tracked = null
+    this.drawn = false
+  }
+
   private clear(): void {
+    this.stopGL()
     this.lease?.release()
     this.lease = null
     this.key = ''
@@ -278,10 +295,12 @@ class Glass implements GlassHandle {
       return
     }
     const refract = o.mode === 'refract' || (o.mode === 'auto' && supportsRefraction())
+    // 굴절 필터를 그리지 못하는 엔진: WebGL2로 굽힌다 (크로뮴은 `webgl`로 시킬 때만)
+    const gl = !refract && (o.mode === 'webgl' || o.mode === 'auto') && webglCandidate(element)
     const shape: Shape = { width, height, radii: m.radii }
     const shapeKey = `${width}x${height}:${shape.radii.map((r) => round(r, 1)).join(',')}`
     const opticsKey = `${round(o.bevel)}:${round(o.depth)}:${round(o.ior, 3)}:${o.profile}`
-    const key = [refract ? 'r' : 'f', shapeKey, opticsKey, o.blur, o.saturate, o.brightness, o.dispersion, o.specular, o.light, o.fallbackBlur].join('|')
+    const key = [refract ? 'r' : gl ? `g${+this.drawn}` : 'f', shapeKey, opticsKey, o.blur, o.saturate, o.brightness, o.dispersion, o.specular, o.light, o.fallbackBlur].join('|')
     // 쉬는 이유(멀다/예산)가 바뀌어도 필터는 같다: 표시는 키와 상관없이 맞춘다
     const idle = near ? null : m.near ? 'budget' : 'far'
     if (element.getAttribute('data-tobiglass-idle') !== idle) {
@@ -301,6 +320,7 @@ class Glass implements GlassHandle {
     ensureStyles(root)
 
     const s = element.style
+    if (!near || !gl) this.stopGL()
     if (!near) {
       // 틴트·그림자·속성은 그대로 두고 비싼 것만 뗀다: 다가오면 다시 붙는다
       this.lease?.release()
@@ -309,13 +329,19 @@ class Glass implements GlassHandle {
       else s.removeProperty('backdrop-filter')
       if (this.saved.webkit) s.setProperty('-webkit-backdrop-filter', this.saved.webkit)
       else s.removeProperty('-webkit-backdrop-filter')
-      this.mode = refract ? 'refract' : 'frost'
+      this.mode = refract ? 'refract' : gl && webglModule() ? 'webgl' : 'frost'
       element.setAttribute('data-tobiglass', this.mode)
       return
     }
 
-    // 테두리 빛: 모든 엔진에서 같다
-    if (o.specular > 0) {
+    if (gl) this.follow(element, o)
+    const glOn = gl && this.drawn
+
+    // 테두리 빛: 모든 엔진에서 같다 (WebGL 경로는 셰이더가 함께 그린다)
+    if (glOn) {
+      s.setProperty('--tobiglass-specular', 'none')
+      clearSpecularLayout(s)
+    } else if (o.specular > 0) {
       // 선이 또렷하도록 기기 화소에 맞춘다
       const dpr = clamp(Math.ceil(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1), 1, 2)
       const specular = { angle: o.light, intensity: o.specular, width: 1.5 }
@@ -374,6 +400,11 @@ class Glass implements GlassHandle {
         chain = `${o.blur > 0 ? `blur(${o.blur}px) ` : ''}${tail}`
       }
       this.mode = 'refract'
+    } else if (glOn) {
+      // 캔버스가 뒤를 다 덮는다: 브라우저의 흐림은 쓸모없는 GPU 일이다
+      this.lease = null
+      chain = 'none'
+      this.mode = 'webgl'
     } else {
       this.lease = null
       chain = supportsBackdropFilter() ? `blur(${Math.max(o.blur, o.fallbackBlur)}px) ${tail}` : 'none'
@@ -383,6 +414,38 @@ class Glass implements GlassHandle {
     s.setProperty('-webkit-backdrop-filter', chain)
     s.setProperty('backdrop-filter', chain)
     element.setAttribute('data-tobiglass', this.mode)
+  }
+
+  /** WebGL 경로: 모듈을 불러오고, 추적을 시작하거나 값을 넘긴다. 첫 그림이 나오면 다시 그린다. */
+  private follow(element: HTMLElement, o: GlassOptions): void {
+    const params = { bevel: o.bevel, depth: o.depth, ior: o.ior, profile: o.profile, blur: o.blur, saturate: o.saturate, brightness: o.brightness, dispersion: o.dispersion, specular: o.specular, light: o.light }
+    if (this.tracked) return this.tracked.update(params)
+    const module = webglModule()
+    // 불러온 뒤 바로 다시 그려 추적을 시작한다: ready는 첫 그림까지 기다린다
+    if (module === undefined)
+      return this.wait(
+        loadWebGL().then(() => {
+          this.key = ''
+          this.render()
+        }),
+      )
+    if (!module) return
+    let settle!: () => void
+    const first = new Promise<void>((done) => (settle = done))
+    this.tracked = module.track(element, params, {
+      drawn: () => {
+        this.drawn = true
+        settle()
+      },
+      lost: () => {
+        this.tracked = null
+        this.drawn = false
+        settle()
+        this.key = ''
+        this.refresh()
+      },
+    })
+    if (this.tracked) this.wait(first)
   }
 
   destroy(): void {
