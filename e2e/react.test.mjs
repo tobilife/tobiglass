@@ -402,7 +402,7 @@ describe('template components after hydration', () => {
     await input.fill('ch')
     await page.locator('[data-tobi=combobox-list]').waitFor()
     await glassed('[data-tobi=combobox-list]')
-    await page.waitForFunction(() => [...document.querySelectorAll('[data-tobi=combobox-list] [role=option]')].map((o) => o.textContent).join() === 'Cherry')
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-tobi=combobox-list] [role=option]')].filter((o) => o.getClientRects().length).map((o) => o.textContent).join() === 'Cherry')
     await page.keyboard.press('ArrowDown')
     await page.keyboard.press('Enter')
     await page.waitForFunction(() => document.getElementById('fruit').textContent === 'cherry')
