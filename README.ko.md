@@ -59,7 +59,7 @@ tobiGlass는 이 일을 컴포지터에 맡깁니다. 테두리 단면에 스넬
 | `tobiglass/auto` | 문서의 모든 `data-glass` 요소를 유리로 만듭니다. |
 | `tobiglass/elements` | `<tobi-*>` 엘리먼트를 등록하고 `toast`를 내보냅니다. |
 | `tobiglass/react` | `<Glass>`, `useGlass`, 움직임 훅. React 18 이상. `"use client"`가 붙어 있습니다. |
-| `tobiglass/react/<name>` | 진입점 하나에 React 컴포넌트 하나: `button`, `switch`, `slider`, `checkbox`, `segmented-control`, `toggle`, `badge`, `card`, `field`, `input`, `textarea`, `radio-group`, `accordion`, `dialog`, `drawer`, `toast`, `select`, `tag-input`, `stepper`, `kbd`, `menu`, `popover`, `progress`. React 19와 UI SDK. `"use client"`가 붙어 있습니다. |
+| `tobiglass/react/<name>` | 진입점 하나에 React 컴포넌트 하나: `button`, `switch`, `slider`, `checkbox`, `segmented-control`, `toggle`, `badge`, `card`, `field`, `input`, `textarea`, `radio-group`, `accordion`, `dialog`, `drawer`, `toast`, `select`, `tag-input`, `stepper`, `kbd`, `menu`, `popover`, `progress`, `tabs`, `tooltip`. React 19와 UI SDK. `"use client"`가 붙어 있습니다. |
 | `tobiglass/elements/jsx` | 타입 전용: `<tobi-*>` 태그를 React JSX에 선언합니다. |
 
 ## 어떤 요소든 유리로
@@ -253,7 +253,7 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 
 ### 컴포넌트
 
-`Switch`, `Slider`, `Checkbox`, `SegmentedControl`, `Button`은 동작(역할, 키보드, 폼 값, 라벨, RTL, 제어·비제어 상태)을 [UI SDK](https://www.npmjs.com/package/@ui-sdk/react)에서, 겉모습은 `<tobi-*>` 엘리먼트와 같은 스킨에서 가져옵니다. React 19와 `@ui-sdk/react`, `@ui-sdk/core`(`>=0.1.0-beta.25 <0.2.0`)가 필요하며, 둘은 선택 피어 의존성이라 이 진입점을 쓸 때만 설치하면 됩니다.
+`Switch`, `Slider`, `Checkbox`, `SegmentedControl`, `Button`은 동작(역할, 키보드, 폼 값, 라벨, RTL, 제어·비제어 상태)을 [UI SDK](https://www.npmjs.com/package/@ui-sdk/react)에서, 겉모습은 `<tobi-*>` 엘리먼트와 같은 스킨에서 가져옵니다. React 19와 `@ui-sdk/react`, `@ui-sdk/core`(`>=0.1.0-beta.25 <0.2.0`)가 필요하며, 둘은 선택 피어 의존성이라 이 진입점을 쓸 때만 설치하면 됩니다. UI SDK가 세그먼트 컨트롤을 아직 실험 단계로 두므로 `SegmentedControl`은 UI SDK 판에 따라 바뀔 수 있고, 문서 페이지에도 그렇게 적혀 있습니다.
 
 ```tsx
 import { Switch } from 'tobiglass/react/switch'
@@ -270,7 +270,7 @@ import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmente
 
 props는 UI SDK의 것(`checked`, `onCheckedChange`, `value`, `onValueChange`, `render` 등)에 `glass`(유리 옵션 또는 `false`), `motion`(`false`면 스프링 없음), `Button`에는 `press`를 더했습니다. 컴포넌트마다 스타일시트를 React 19를 통해 `<head>`에 한 번 넣으므로, 서버에서 렌더한 마크업도 수화 전부터 모양이 맞습니다. 엘리먼트와 다른 점: React `Switch`는 클릭과 키보드로 바뀌지만 손잡이를 끌어서 바꾸지는 않고, `Slider`는 손잡이 하나짜리 가로형이며, UI SDK는 세그먼트 컨트롤을 실험 단계로 표시합니다.
 
-템플릿에서 가져온 컴포넌트도 있습니다: `Toggle`과 `ToggleGroup`, `Badge`, `Card`, `Input`·`Textarea`와 함께 쓰는 `Field`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer`, `toast()`와 함께 쓰는 `Toaster`, `Select`, `TagInput`, `Stepper`, `Kbd`, `Menu`, `Popover`, `Progress`. 선택 목록, 메뉴, 팝오버는 최상위 레이어(top layer)에 유리 패널로 열리고, `--popup-tint` 하나로 함께 색을 바꿉니다. 모두 같은 색 토큰(`--tobi-accent`, `--tobi-panel`, `--tobi-ink` 등, `light-dark()`)을 쓰므로 `:root`에 이 값만 바꾸면 한꺼번에 다시 꾸밀 수 있습니다. 움직임도 같은 방식입니다: 체크박스, 라디오, 글자 입력 칸은 페이지가 `--tobi-dur-1`, `--tobi-dur-2`, `--tobi-ease-out`, `--tobi-ease-spring`을 정하면 그 값을 쓰고, 정하지 않으면 원래 타이밍을 지킵니다.
+템플릿에서 가져온 컴포넌트도 있습니다: `Toggle`과 `ToggleGroup`, `Badge`, `Card`, `Input`·`Textarea`와 함께 쓰는 `Field`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer`, `toast()`와 함께 쓰는 `Toaster`, `Select`, `TagInput`, `Stepper`, `Kbd`, `Menu`, `Popover`, `Progress`, `Tabs`(고른 탭 아래로 유리 렌즈가 미끄러집니다), `Tooltip`. 선택 목록, 메뉴, 팝오버, 툴팁은 최상위 레이어(top layer)에 유리 패널로 열리고, `--popup-tint` 하나로 함께 색을 바꿉니다. 모두 같은 색 토큰(`--tobi-accent`, `--tobi-panel`, `--tobi-ink` 등, `light-dark()`)을 쓰므로 `:root`에 이 값만 바꾸면 한꺼번에 다시 꾸밀 수 있습니다. 움직임도 같은 방식입니다: 체크박스, 라디오, 글자 입력 칸은 페이지가 `--tobi-dur-1`, `--tobi-dur-2`, `--tobi-ease-out`, `--tobi-ease-spring`을 정하면 그 값을 쓰고, 정하지 않으면 원래 타이밍을 지킵니다.
 
 ```tsx
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from 'tobiglass/react/dialog'

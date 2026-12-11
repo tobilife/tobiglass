@@ -1,7 +1,8 @@
 // React 컴포넌트 목록: 문서 페이지, shadcn 레지스트리, llms.txt가 모두 여기서 나온다.
 // 데모 코드는 site/components/<name>.jsx (페이지에 그대로 보여 준다).
 
-/** @typedef {{ name: string, group: Group, title: string, summary: string, sdk: string | null, exports: string[], useFor: string[], notFor: string[], props: [string, string, string][] }} Component */
+/** @typedef {{ name: string, group: Group, title: string, summary: string, sdk: string | null, exports: string[], useFor: string[], notFor: string[], props: [string, string, string][], experimental?: boolean }} Component */
+// experimental: UI SDK가 이 부분을 @experimental로 둔다 (다음 판에서 바뀔 수 있다). 문서와 목록에 표시한다
 
 const GLASS = ['glass', 'Partial<GlassOptions>', 'Glass options: bevel, depth, blur, tint and the rest. CSS `--glass-*` properties work too.']
 const PRESS = ['press', 'boolean | Partial<PressOptions>', 'Gel press while held. On by default; `false` turns it off.']
@@ -69,6 +70,7 @@ export const COMPONENTS = [
     title: 'Segmented control',
     summary: 'Pick one of a few options; a glass lens slides across to the chosen one.',
     sdk: 'segmented-control',
+    experimental: true,
     exports: ['SegmentedControl', 'SegmentedControlItem'],
     useFor: ['Two to five short options: views, periods, units.'],
     notFor: ['Long labels or many options: use Radio group.'],
@@ -271,5 +273,27 @@ export const COMPONENTS = [
     useFor: ['Uploads, imports and other work with a known end.', '`value={null}` for work whose length is unknown.'],
     notFor: ['Levels that go up and down, like a battery: a meter fits better.'],
     props: [['value, min, max', 'UI SDK Progress', '`null` shows the sweeping bar.'], ['children', 'ReactNode', 'Label and value parts. The bar is added after them unless you place a ProgressTrack yourself.']],
+  },
+  {
+    name: 'tabs',
+    group: 'selection',
+    title: 'Tabs',
+    summary: 'Tabs whose glass lens slides under the chosen tab, with one panel for each. Roles, arrows, Home and End come from UI SDK Tabs.',
+    sdk: 'tabs',
+    exports: ['Tabs', 'TabsList', 'TabsTab', 'TabsPanel'],
+    useFor: ['A few views of one thing: details, reviews, specs.', '`orientation="vertical"` for a settings sidebar; the chosen tab is filled instead of lensed.'],
+    notFor: ['Moving between pages: use links.', 'A choice that is a form value: use Segmented control.'],
+    props: [['value, defaultValue, onValueChange, orientation, activation', 'UI SDK Tabs', 'On the Tabs root. `activation="manual"` waits for Enter or Space.'], ['glass (on TabsList)', 'Partial<GlassOptions> | false', 'Lens glass. `false` keeps a pale pill.'], ['motion (on TabsList)', 'boolean', 'Spring motion. Reduced motion is always respected.']],
+  },
+  {
+    name: 'tooltip',
+    group: 'overlays',
+    title: 'Tooltip',
+    summary: 'A short glass note on hover or focus that describes its trigger. Delays, Escape and `aria-describedby` come from UI SDK Tooltip.',
+    sdk: 'tooltip',
+    exports: ['Tooltip', 'TooltipTrigger', 'TooltipContent', 'TooltipArrow'],
+    useFor: ['Naming an icon button.', 'A keyboard shortcut or a one-line hint.'],
+    notFor: ['Anything to click or read at length: use Popover.', 'Text that must be seen on touch screens, which have no hover: put it on the page.'],
+    props: [['delay, closeDelay, disabled, open, defaultOpen', 'UI SDK Tooltip', 'On the Tooltip root.'], ['glass, sideOffset (on TooltipContent)', 'Partial<GlassOptions>, number', 'The note and its gap, 8 px by default.']],
   },
 ]

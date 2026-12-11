@@ -31,6 +31,8 @@ export default defineConfig([
       'react/menu': 'src/react/menu.tsx',
       'react/popover': 'src/react/popover.tsx',
       'react/progress': 'src/react/progress.tsx',
+      'react/tabs': 'src/react/tabs.tsx',
+      'react/tooltip': 'src/react/tooltip.tsx',
       tailwind: 'src/tailwind/plugin.ts',
       icons: 'src/icons/index.ts',
       // 타입만 쓰는 진입점: <tobi-*> 태그를 React JSX에 선언한다

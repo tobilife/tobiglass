@@ -355,6 +355,40 @@ describe('template components after hydration', () => {
     await page.waitForFunction(() => !document.querySelector('[data-tobi=popover]:popover-open'))
   })
 
+  it('Tabs: arrows move the selection, the panel follows, and the glass lens slides to the tab', async () => {
+    const tab = (name) => page.getByRole('tab', { name, exact: true })
+    await glassed('[data-tobi=tabs-list] .lens')
+    const lensAt = () => page.evaluate(() => {
+      const list = document.querySelector('[data-tobi=tabs-list]')
+      return { x: parseFloat(list.style.getPropertyValue('--_x')), w: parseFloat(list.style.getPropertyValue('--_w')) }
+    })
+    const at = (name) => page.evaluate((n) => { const t = [...document.querySelectorAll('[role=tab]')].find((el) => el.textContent === n); return { x: t.offsetLeft, w: t.offsetWidth } }, name)
+    assert.deepEqual(await lensAt(), await at('Plan'))
+    await tab('Plan').focus()
+    await page.keyboard.press('ArrowRight')
+    assert.equal(await tab('Packing list').getAttribute('aria-selected'), 'true')
+    await page.getByRole('tabpanel', { name: 'Packing list' }).waitFor()
+    await page.waitForFunction(() => {
+      const list = document.querySelector('[data-tobi=tabs-list]')
+      const t = list.querySelector('[data-selected]')
+      return Math.abs(parseFloat(list.style.getPropertyValue('--_x')) - t.offsetLeft) < 0.5
+    })
+    assert.equal((await lensAt()).w, (await at('Packing list')).w)
+    await page.keyboard.press('End')
+    assert.equal(await tab('Go').getAttribute('aria-selected'), 'true')
+  })
+
+  it('Tooltip: shows a glass note on hover, describes the trigger, and hides on Escape', async () => {
+    const trigger = page.getByRole('button', { name: 'Archive', exact: true })
+    await trigger.hover()
+    await page.locator('[data-tobi=tooltip]').waitFor()
+    await glassed('[data-tobi=tooltip]')
+    const described = await trigger.getAttribute('aria-describedby')
+    assert.ok(described && (await page.evaluate((id) => document.getElementById(id)?.textContent, described.split(' ')[0])).includes('Moves it out'))
+    await page.keyboard.press('Escape')
+    await page.locator('[data-tobi=tooltip]').waitFor({ state: 'hidden' })
+  })
+
   it('Stepper: done steps are buttons that go back, the current step is marked, the bar is glass', async () => {
     const current = () => page.locator('#steps [aria-current=step]').textContent()
     assert.match(await current(), /Payment/)

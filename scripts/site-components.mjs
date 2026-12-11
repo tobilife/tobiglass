@@ -240,7 +240,7 @@ export async function buildComponents(out) {
         up: '../../',
         body: `  <p class="crumb"><a href="../">Components</a> / ${esc(groupTitle(c.group))}</p>
   <h1>${esc(c.title)}</h1>
-  <p class="lede">${prose(c.summary)}</p>
+  <p class="lede">${prose(c.summary)}</p>${c.experimental ? `\n  <p class="muted"><strong>Experimental.</strong> UI SDK marks ${esc(c.title)} as experimental, so its props may change in a later UI SDK release.</p>` : ''}
 </header>
 <main>
   <div class="stage" aria-label="Live example"><div id="demo"></div></div>
@@ -298,7 +298,7 @@ export async function buildComponents(out) {
 </header>
 <main>
   <fieldset class="filters"><legend>Show</legend><label>All <small>${COMPONENTS.length}</small><input type="radio" name="group" value="all" checked></label>${GROUPS.map(([id, title]) => `<label>${esc(title)} <small>${COMPONENTS.filter((c) => c.group === id).length}</small><input type="radio" name="group" value="${id}"></label>`).join('')}</fieldset>
-  <div class="grid">${COMPONENTS.map((c) => `<a href="${c.name}/" data-group="${c.group}"><span class="group">${esc(groupTitle(c.group))}</span><strong>${esc(c.title)}</strong><span class="muted">${prose(c.summary)}</span></a>`).join('')}</div>
+  <div class="grid">${COMPONENTS.map((c) => `<a href="${c.name}/" data-group="${c.group}"><span class="group">${esc(groupTitle(c.group))}</span><strong>${esc(c.title)}${c.experimental ? ' <small>experimental</small>' : ''}</strong><span class="muted">${prose(c.summary)}</span></a>`).join('')}</div>
 </main>`,
     }),
   )

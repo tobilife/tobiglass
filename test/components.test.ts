@@ -28,10 +28,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '../src/react/s
 import { Slider } from '../src/react/slider'
 import { Step, Stepper } from '../src/react/stepper'
 import { Switch } from '../src/react/switch'
+import { Tabs, TabsList, TabsPanel, TabsTab } from '../src/react/tabs'
 import { TagInput } from '../src/react/tag-input'
 import { Textarea } from '../src/react/textarea'
 import { Toaster } from '../src/react/toast'
 import { Toggle, ToggleGroup } from '../src/react/toggle'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../src/react/tooltip'
 
 // 서버 렌더에서 React가 내는 경고(키, 잘못된 속성, 수화 불일치 원인)를 실패로 본다
 const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -228,6 +230,23 @@ describe('popup, form and status components on the server', () => {
     const popover = page(h(Popover, { defaultOpen: true }, h(PopoverTrigger, null, 'Share'), h(PopoverContent, null, h(PopoverTitle, null, 'Share it'))))
     expect(popover).toMatch(/data-tobi="popover" data-slot="popover-content" role="dialog"/)
     expect(popover.slice(0, popover.indexOf('</head>'))).toContain('--popup-tint,var(--tobi-panel)')
+  })
+
+  it('Tabs renders a tablist with the lens and the selected panel', () => {
+    const html = page(h(Tabs, { defaultValue: 'b' }, h(TabsList, { 'aria-label': 'Sections' }, h(TabsTab, { value: 'a' }, 'One'), h(TabsTab, { value: 'b' }, 'Two')), h(TabsPanel, { value: 'a' }, 'First'), h(TabsPanel, { value: 'b' }, 'Second')))
+    expect(html).toMatch(/data-tobi="tabs-list"[^>]*role="tablist"|role="tablist"[^>]*data-tobi="tabs-list"/)
+    expect(html).toContain('<span class="lens" aria-hidden="true"></span>')
+    expect(html).toMatch(/role="tab"[^>]*aria-selected="true"[^>]*>Two</)
+    expect(html).toMatch(/data-tobi="tabs-panel"/)
+    expect(html).toContain('Second')
+    expect(html.slice(0, html.indexOf('</head>'))).toContain('[data-tobi=tabs-list] .lens:not([data-placed]){display:none}')
+  })
+
+  it('Tooltip renders a glass note tied to its trigger', () => {
+    const html = page(h(Tooltip, { defaultOpen: true }, h(TooltipTrigger, null, 'Save'), h(TooltipContent, null, 'Saves the draft')))
+    expect(html).toMatch(/data-tobi="tooltip"/)
+    expect(html).toContain('Saves the draft')
+    expect(html.slice(0, html.indexOf('</head>'))).toContain('[data-slot=tooltip-content][data-tobi=tooltip]')
   })
 
   it('TagInput renders tokens in a textbox and one hidden input per tag', () => {

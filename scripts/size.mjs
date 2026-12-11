@@ -38,7 +38,7 @@ const reach = (entry) => {
   return seen
 }
 const core = reach('index.js')
-for (const name of ['switch', 'slider', 'checkbox', 'segmented-control', 'button', 'toggle', 'badge', 'card', 'field', 'input', 'textarea', 'radio-group', 'accordion', 'dialog', 'drawer', 'toast', 'select', 'tag-input', 'stepper', 'kbd', 'menu', 'popover', 'progress']) {
+for (const name of ['switch', 'slider', 'checkbox', 'segmented-control', 'button', 'toggle', 'badge', 'card', 'field', 'input', 'textarea', 'radio-group', 'accordion', 'dialog', 'drawer', 'toast', 'select', 'tag-input', 'stepper', 'kbd', 'menu', 'popover', 'progress', 'tabs', 'tooltip']) {
   const own = [...reach(`react/${name}.js`)].filter((file) => !core.has(file))
   const size = gzipSync(own.map((file) => readFileSync(new URL(file, dist), 'utf8')).join('\n')).length
   console.log(`tobiglass/react/${name.padEnd(18)} ${kb(size)} gzip  (budget ${kb(COMPONENT)}; without the core, React and UI SDK)`)

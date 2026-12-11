@@ -24,6 +24,8 @@ const px = (lens: HTMLElement, name: string): number => parseFloat(lens.style.ge
  * 하나를 고르는 세그먼트 컨트롤. 동작(라디오 그룹, 화살표, 폼 값, RTL)은 UI SDK의 SegmentedControl(실험 단계),
  * 겉모습은 `<tobi-segmented>`와 같은 스킨: 선택은 유리 렌즈가 라벨 위를 건너가며 옮겨진다.
  * 선택지는 `SegmentedControlItem`.
+ *
+ * @experimental UI SDK가 SegmentedControl을 실험 단계로 둔다: 다음 UI SDK 판에서 props가 바뀔 수 있다.
  */
 export function SegmentedControl<T extends string = string>({ glass, motion = true, children, ref, ...props }: SegmentedControlProps<T>): ReactElement {
   const root = useRef<HTMLDivElement | null>(null)

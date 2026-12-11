@@ -20,10 +20,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger } from '../../src/reac
 import { Slider } from '../../src/react/slider.tsx'
 import { Step, Stepper } from '../../src/react/stepper.tsx'
 import { Switch } from '../../src/react/switch.tsx'
+import { Tabs, TabsList, TabsPanel, TabsTab } from '../../src/react/tabs.tsx'
 import { TagInput } from '../../src/react/tag-input.tsx'
 import { Textarea } from '../../src/react/textarea.tsx'
 import { toast, Toaster } from '../../src/react/toast.tsx'
 import { Toggle, ToggleGroup } from '../../src/react/toggle.tsx'
+import { Tooltip, TooltipContent, TooltipTrigger } from '../../src/react/tooltip.tsx'
 
 // 템플릿에서 온 컴포넌트들: 폼 밖에서 동작만 본다 (폼에 드는 것은 위 form 안에)
 function Kit() {
@@ -66,6 +68,8 @@ function Popups() {
     h(Progress, { id: 'upload', value: 40 }, h(ProgressLabel, null, 'Upload'), h(ProgressValue)),
     h(Progress, { id: 'busy', value: null, 'aria-label': 'Loading' }),
     h(KbdGroup, { id: 'keys' }, h(Kbd, null, 'Ctrl'), h(Kbd, null, 'K')),
+    h(Tabs, { id: 'tabs', defaultValue: 'plan' }, h(TabsList, { 'aria-label': 'Trip' }, h(TabsTab, { value: 'plan' }, 'Plan'), h(TabsTab, { value: 'pack' }, 'Packing list'), h(TabsTab, { value: 'go' }, 'Go')), h(TabsPanel, { value: 'plan' }, 'Three days by the sea.'), h(TabsPanel, { value: 'pack' }, 'Towel, hat, book.'), h(TabsPanel, { value: 'go' }, 'Train at nine.')),
+    h(Tooltip, { delay: 0 }, h(TooltipTrigger, null, 'Archive'), h(TooltipContent, null, 'Moves it out of the inbox')),
   )
 }
 
