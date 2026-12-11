@@ -51,7 +51,8 @@ tobiGlass는 이 일을 컴포지터에 맡깁니다. 테두리 단면에 스넬
 | `tobiglass` | `attachGlass`, `attachPress`, `observeGlass`, 광학·스프링 도우미. 부수 효과 없음. |
 | `tobiglass/auto` | 문서의 모든 `data-glass` 요소를 유리로 만듭니다. |
 | `tobiglass/elements` | `<tobi-*>` 엘리먼트를 등록하고 `toast`를 내보냅니다. |
-| `tobiglass/react` | `<Glass>`와 `useGlass`. |
+| `tobiglass/react` | `<Glass>`와 `useGlass`. `"use client"`가 붙어 있습니다. |
+| `tobiglass/elements/jsx` | 타입 전용: `<tobi-*>` 태그를 React JSX에 선언합니다. |
 
 ## 어떤 요소든 유리로
 
@@ -238,7 +239,13 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 <div ref={ref} className="rounded-3xl p-6" />
 ```
 
-서버 렌더링에 안전합니다. 유리는 요소가 마운트될 때 붙고, 요소가 바뀌면 새 요소로 옮겨 갑니다. 커스텀 엘리먼트는 React 19에서 일반 태그처럼 씁니다.
+서버 렌더링에 안전합니다. 유리는 요소가 마운트될 때 붙고, 요소가 바뀌면 새 요소로 옮겨 갑니다. 진입점이 `"use client"`로 시작하므로 Next.js 서버 컴포넌트에서 바로 import할 수 있습니다.
+
+커스텀 엘리먼트는 React 19에서 일반 태그처럼 씁니다. JSX 타입이 필요하면 프로젝트 어디에든 한 번만 적습니다.
+
+```ts
+import type {} from 'tobiglass/elements/jsx'
+```
 
 ## 템플릿
 

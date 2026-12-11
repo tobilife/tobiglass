@@ -68,7 +68,8 @@ It registers the `data-glass` attributes and the `<tobi-*>` elements, and expose
 | `tobiglass` | `attachGlass`, `attachPress`, `observeGlass`, the optics and spring helpers. No side effects. |
 | `tobiglass/auto` | Turns every `data-glass` element in the document into glass. |
 | `tobiglass/elements` | Registers the `<tobi-*>` elements; exports `toast`. |
-| `tobiglass/react` | `<Glass>` and `useGlass`. |
+| `tobiglass/react` | `<Glass>` and `useGlass`. Marked `"use client"`. |
+| `tobiglass/elements/jsx` | Types only: declares the `<tobi-*>` tags for React's JSX. |
 
 ## Glass on any element
 
@@ -255,7 +256,13 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 <div ref={ref} className="rounded-3xl p-6" />
 ```
 
-Safe to render on the server; the glass attaches when the element mounts, and follows it if the element is replaced. The custom elements work in React 19 as plain tags.
+Safe to render on the server; the glass attaches when the element mounts, and follows it if the element is replaced. The entry starts with `"use client"`, so it can be imported from a Next.js server component.
+
+The custom elements work in React 19 as plain tags. For their JSX types, add one line once in your project:
+
+```ts
+import type {} from 'tobiglass/elements/jsx'
+```
 
 ## Templates
 

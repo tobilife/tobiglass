@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `tobiglass/react` starts with `"use client"`, so Next.js server components can import it. A build step adds the directive after bundling, and a test checks every React entry.
+- `tobiglass/elements/jsx` (types only) declares `<tobi-switch>`, `<tobi-checkbox>`, `<tobi-slider>`, `<tobi-segmented>`, `<tobi-dialog>` and `<tobi-toaster>` for React's JSX, with their attributes typed.
+- CI runs WebKit and Firefox: the global bundle loads without errors, glass falls back to frost, and a switch works by click, keyboard and form. It also records whether headless WebGL2 can draw in each engine.
+
 ## 0.2.0
 
 - Fix: `useGlass` and `<Glass>` attached the glass only to the element present at mount, so an element that appeared later or changed with `as` got no glass, or the glass stayed on the old node. `useGlass` now returns a callback ref (still readable through `.current`) that follows the element.
