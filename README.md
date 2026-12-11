@@ -255,7 +255,7 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 <div ref={ref} className="rounded-3xl p-6" />
 ```
 
-Safe to render on the server; the glass attaches in an effect. The custom elements work in React 19 as plain tags.
+Safe to render on the server; the glass attaches when the element mounts, and follows it if the element is replaced. The custom elements work in React 19 as plain tags.
 
 ## Templates
 
