@@ -352,6 +352,8 @@ export const COMPONENTS = [
     group: 'feedback',
     title: 'Alert',
     summary: 'A message inside the page about something that happened: a tone icon, a title, a sentence and actions. Warnings and errors interrupt as an alert; the rest speak politely as a status.',
+    // 네 가지 톤 아이콘(그림)과 44pt 닫기 단추, 줄인 투명도 규칙
+    budget: 3.25,
     sdk: null,
     exports: ['Alert', 'AlertTitle', 'AlertDescription', 'AlertActions'],
     useFor: ['A failed payment, a saved draft, a form that needs attention.', 'Messages that stay until the problem is fixed.'],
@@ -363,6 +365,8 @@ export const COMPONENTS = [
     group: 'feedback',
     title: 'Banner',
     summary: 'A full-width notice about the whole app: new plans, maintenance, an expiring trial. A named region that can stick to the top.',
+    // 네 가지 톤 아이콘(그림)과 44pt 닫기 단추, 줄인 투명도 규칙
+    budget: 3.25,
     sdk: null,
     exports: ['Banner'],
     useFor: ['Notices that apply everywhere and stay until dismissed.'],
