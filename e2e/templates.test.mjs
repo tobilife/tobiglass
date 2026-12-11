@@ -7,7 +7,7 @@
 // 결과는 늘 template-quality.json 에 적는다. TEMPLATE_DEBT=record 로 돌리면 실패하지 않는다.
 // TEMPLATES=03,105 로 몇 개만 돌릴 수 있다.
 import assert from 'node:assert/strict'
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join, normalize } from 'node:path'
 import { after, before, describe, it } from 'node:test'
@@ -27,6 +27,8 @@ const MIN_TEXT = 11
 const FOCUS_STOPS = 20
 // 휴대폰 화면 높이와, 대비를 재는 화면 수의 상한
 const VIEW_H = 760
+// 대비 실패 화면을 남길 폴더 (없으면 남기지 않는다)
+const SHOTS = process.env.TEMPLATE_SHOTS
 const SCREENS = 12
 
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp' }
@@ -88,16 +90,35 @@ async function phone(file, colorScheme, issues) {
 
   const { page, close } = await open(file, { colorScheme, viewport: { width: 375, height: VIEW_H } })
   for (const s of await collectSmallTargets(page)) issues.targets.push(`${colorScheme}: ${s}`)
-  await screens(page, colorScheme, issues, 'contrast', SCREENS)
+  await screens(page, file, colorScheme, issues, 'contrast', SCREENS)
   await close()
 
   // 투명도 줄이기: 유리가 단색으로 바뀌어도 글자가 읽혀야 한다 (첫 화면만)
   const solid = await open(file, { colorScheme, viewport: { width: 375, height: VIEW_H } }, true)
-  await screens(solid.page, colorScheme, issues, 'solid', 1)
+  await screens(solid.page, file, colorScheme, issues, 'solid', 1)
   await solid.close()
 }
 
-async function screens(page, colorScheme, issues, key, limit) {
+// 실패한 화면을 글자째 찍고, 잰 상자를 빨간 테두리로 그려 남긴다 (CI 산출물로 올라간다)
+async function markShot(page, boxes, name) {
+  mkdirSync(SHOTS, { recursive: true })
+  const marks = await page.evaluate((boxes) => {
+    const layer = document.createElement('div')
+    layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none'
+    for (const b of boxes) {
+      const d = document.createElement('div')
+      d.style.cssText = `position:absolute;left:${b.x - 2}px;top:${b.y - 2}px;width:${b.width + 4}px;height:${b.height + 4}px;outline:2px solid red`
+      layer.append(d)
+    }
+    layer.id = 'quality-marks'
+    document.documentElement.append(layer)
+    return true
+  }, boxes)
+  if (marks) await page.screenshot({ path: join(SHOTS, name), animations: 'disabled' })
+  await page.evaluate(() => document.getElementById('quality-marks')?.remove())
+}
+
+async function screens(page, file, colorScheme, issues, key, limit) {
   // 색 전환이 글자 지우기를 늦추지 않게
   await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important}' })
   // 휴대폰 화면 높이만큼씩 내려가며 그 화면 그대로 찍는다.
@@ -122,12 +143,17 @@ async function screens(page, colorScheme, issues, key, limit) {
     await page.waitForTimeout(100)
     const shot = decodePng(await page.screenshot({ animations: 'disabled' }))
     await hide.evaluate((e) => e.remove())
+    const failed = []
     for (const t of texts) {
       const c = textContrast(shot, { ...t.box, y: t.box.y - top }, t.color)
       const need = required(t.size, t.weight)
       const line = `${colorScheme}: ${c?.toFixed(2)}:1 < ${need} "${t.text}" (${t.where})`
-      if (c !== null && c < need && !issues[key].includes(line)) issues[key].push(line)
+      if (c !== null && c < need) {
+        failed.push(t.box)
+        if (!issues[key].includes(line)) issues[key].push(line)
+      }
     }
+    if (failed.length && SHOTS) await markShot(page, failed, `${file.replace(/\.html$/, '')}-${key}-${colorScheme}-${n}.png`)
     if (top + VIEW_H >= height) break
   }
 }

@@ -41,8 +41,15 @@ jobs:
       - run: node --test --test-reporter=spec e2e/templates.test.mjs
         env:
           TEMPLATE_DEBT: record
+          TEMPLATE_SHOTS: contrast-shots
       - if: always()
         run: node scripts/template-quality-report.mjs
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: contrast-shots
+          path: contrast-shots/
+          if-no-files-found: ignore
   # Chromium 밖의 엔진: frost 대체, 컨트롤 동작, WebGL2 굴절 경로.
   # Firefox는 헤드리스에서 WebGL을 막으므로(bug 1375585) 가상 화면(Xvfb) 위에서 창을 띄워 돌린다
   engines:

@@ -31,7 +31,7 @@ Copy the `<head>` of `templates/01-hero.html`: the token line, the `data-theme` 
 
 - No horizontal overflow at 320px either.
 - Text contrast of at least 4.5:1 (3:1 at 24px, or 18.66px bold), read from the pixels drawn behind each piece of text with the text hidden, one phone screen at a time down the page. Text you cannot see there is skipped: outside its scroll box, or under a fixed or sticky bar. Glass and the backdrop count, and on an uneven backdrop the worst fifth of the pixels decides, so busy shapes behind text fail.
-- The same contrast on the first screen with reduced transparency, where glass turns solid (`--glass-solid`, `Canvas` by default). A filled button with white text sets `--glass-solid` to its fill.
+- The same contrast on the first screen with reduced transparency, where glass turns solid (`--glass-solid`, `Canvas` by default). A filled button with white text sets `--glass-solid` to its fill and `--glass-solid-text` to white: the solid rule sets its own text colour, and a one-class selector in the template does not outrank it.
 - No text drawn below 11px.
 - Touch targets of at least 24×24px, unless a 24px circle around a smaller one touches no other target (WCAG 2.5.8). Links inside a sentence are exempt.
 - Every keyboard stop shows a visible change when it takes focus, and focus never lands on something off screen.
