@@ -20,6 +20,8 @@ for (const [template, checks] of Object.entries(results)) {
 const clean = Object.values(results).filter((c) => !Object.keys(c).length).length
 const head = `${clean}/${Object.keys(results).length} templates pass every check. Failing per check: ${JSON.stringify(totals)}`
 console.log(head)
+// 전체 결과를 한 줄로도 남긴다: 작업 로그(API)에서 그대로 읽어 빚 목록과 감사 문서를 만든다
+console.log('TEMPLATE_QUALITY_JSON ' + JSON.stringify(results))
 // 주석 하나는 64 KB 까지, 한 단계에 notice 10 개까지
 const escape = (s) => s.replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A')
 const chunks = [[head]]
