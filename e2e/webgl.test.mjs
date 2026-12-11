@@ -89,6 +89,23 @@ describe(`WebGL2 refraction in ${ENGINE}`, () => {
     }
     assert.deepEqual(result, { sync: 'frost', mode: 'webgl', canvas: true, filter: 'none' })
     const moved = diffRatio(rim, await shot(RIM))
+    if (moved <= 0.25) {
+      // 진단: 유리 캔버스에 실제로 무엇이 들어 있는지
+      const seen = await page.evaluate(() => {
+        const canvas = document.querySelector('#g > canvas[data-tobiglass-canvas]')
+        const c = document.createElement('canvas')
+        c.width = canvas.width
+        c.height = canvas.height
+        const ctx = c.getContext('2d')
+        ctx.drawImage(canvas, 0, 0)
+        const data = ctx.getImageData(0, 0, c.width, c.height).data
+        let opaque = 0
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 0) opaque++
+        const style = getComputedStyle(canvas)
+        return { width: canvas.width, height: canvas.height, opaque: opaque / (data.length / 4), display: style.display, z: style.zIndex, box: canvas.getBoundingClientRect().toJSON() }
+      })
+      console.log('glass canvas:', JSON.stringify(seen))
+    }
     const kept = diffRatio(centre, await shot(CENTRE))
     assert.ok(moved > 0.25, `rim pixels should move (${moved})`)
     // 가운데는 다시 그린 페이지 그림 그대로다: 줄무늬 가장자리의 안티에일리어싱만 다를 수 있다
