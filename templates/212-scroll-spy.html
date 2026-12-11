@@ -7,7 +7,7 @@
 <title>Scroll spy guide</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#0c1c2e,#fff);--soft:light-dark(rgb(12 28 46/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.58),rgb(6 20 40/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#0f5f9e,#8cc8ff);--solid:#0f5f9e;--coral:light-dark(#c2452d,#ffa08a);--rule:light-dark(rgb(12 28 46/.1),rgb(255 255 255/.12));--hover:light-dark(rgb(12 28 46/.06),rgb(255 255 255/.09));--bg:linear-gradient(180deg,light-dark(#fdf0e4,#0b0f2a),light-dark(#e4f1fb,#031428))}
+  :root{color-scheme:light dark;--ink:light-dark(#0c1c2e,#fff);--soft:light-dark(rgb(12 28 46/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.58),rgb(6 20 40/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#0f5f9e,#8cc8ff);--solid:#0f5f9e;--coral:light-dark(#ad3119,#ffa08a);--rule:light-dark(rgb(12 28 46/.1),rgb(255 255 255/.12));--hover:light-dark(rgb(12 28 46/.06),rgb(255 255 255/.09));--bg:linear-gradient(180deg,light-dark(#fdf0e4,#0b0f2a),light-dark(#e4f1fb,#031428))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
@@ -16,18 +16,21 @@
   body{min-height:100vh;font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#c4e2fb,#0c2f63)}.scene .m2{fill:light-dark(#ffcdb9,#6b2216)}.scene .m3{fill:light-dark(#fff0c8,#4a3208)}
-  .scene .sun{fill:light-dark(#ffc69e,#b8452a)}
+  .scene .sun{fill:light-dark(#ffc69e,#b24b33)}
   .scene .cut{fill:light-dark(#fdf0e4,#0b0f2a)}
   .scene .cliff{stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14));stroke-width:3}
   .scene .c1{fill:light-dark(rgb(150 120 170/.38),rgb(40 30 80/.9))}.scene .c2{fill:light-dark(rgb(120 150 180/.4),rgb(20 40 80/.9))}
   .scene .wave{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.16));stroke-width:3}
-  .scene .w1{fill:light-dark(rgb(140 200 240/.45),rgb(10 70 130/.6))}.scene .w2{fill:light-dark(rgb(90 170 225/.4),rgb(8 50 110/.6))}.scene .w3{fill:light-dark(rgb(200 230 250/.55),rgb(14 90 150/.5))}
+  .scene .w1{fill:light-dark(rgb(140 200 240/.45),rgb(10 70 130/.6))}.scene .w2{fill:light-dark(rgb(100 169 218/.4),rgb(8 50 110/.6))}.scene .w3{fill:light-dark(rgb(200 230 250/.55),rgb(14 90 150/.5))}
   .scene .gull{fill:none;stroke:light-dark(rgb(12 28 46/.45),rgb(255 255 255/.55));stroke-width:3;stroke-linecap:round}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
   .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   button:focus-visible,section:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   button{font:inherit}
@@ -45,11 +48,11 @@
   .facts span{font-size:14px;color:var(--soft)}
   .row{display:flex;gap:12px;flex-wrap:wrap}
 
-  .spy{position:sticky;top:12px;z-index:5;width:min(980px,calc(100% - 24px));margin:0 auto;border-radius:999px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:14px;overflow:hidden}
+  .spy{position:sticky;top:12px;z-index:5;width:min(980px,calc(100% - 24px));margin:0 auto;border-radius:999px;padding:6px 6px 6px 18px;display:flex;align-items:center;gap:14px;overflow:hidden;--glass-tint:light-dark(rgb(255 255 255/.58),rgb(6 20 40/.75))}
   .spy b{font:600 17px/1 ui-serif,Georgia,serif;white-space:nowrap;margin-right:auto}
   .rail{position:relative;overflow-x:auto;scrollbar-width:none;min-width:0;flex:0 1 auto;border-radius:999px}
   .rail::-webkit-scrollbar{display:none}
-  tobi-segmented{--segmented-bg:light-dark(rgb(12 28 46/.07),rgb(255 255 255/.08));display:flex;width:max-content}
+  tobi-segmented{--segmented-bg:light-dark(rgb(12 28 46/.07),rgb(0 0 0/.35));display:flex;width:max-content}
   tobi-segmented button{font-size:14px;font-weight:650;padding:9px 15px;white-space:nowrap;color:var(--ink)}
   .prog{position:absolute;left:24px;right:24px;bottom:0;height:3px;border-radius:3px;background:var(--coral);transform-origin:left;transform:scaleX(0)}
 
@@ -84,7 +87,7 @@
   .stay h3{font-size:18px;letter-spacing:-.01em}
   .stay .p{font-weight:700;margin-top:6px}
   .stay .btn{margin-top:12px;height:38px;font-size:14px;padding:0 16px;justify-self:start;position:relative;z-index:1}
-  .stay .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--coral) 80%,transparent)}
+  .stay .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#b73a23,#ae5844) 92%,transparent);--glass-solid:light-dark(#b73a23,#ae5844);--glass-solid-text:#fff}
   .eats{list-style:none;margin:0;padding:0}
   .eats li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;padding:16px 0;border-top:1px solid var(--rule)}
   .eats li:first-child{border-top:0}

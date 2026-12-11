@@ -7,22 +7,25 @@
 <title>Coupon wallet with stacking rules</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#22101c,#fbf2f8);--soft:light-dark(rgb(34 16 28/.7),rgb(251 242 248/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#a3166a,#ff8ccc);--fill:light-dark(#ad1c73,#b0236f);--teal:light-dark(#0f6e68,#6fe0d4);--warn:light-dark(#a3470b,#ffb27a);--err:light-dark(#b42318,#ff9d8f);--rule:light-dark(rgb(34 16 28/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--paper:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.09));--bg:linear-gradient(160deg,light-dark(#fbeef5,#1b0715),light-dark(#e6f4f2,#051514))}
+  :root{color-scheme:light dark;--ink:light-dark(#22101c,#fbf2f8);--soft:light-dark(rgb(34 16 28/.7),rgb(251 242 248/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#a3166a,#ff8ccc);--fill:light-dark(#ad1c73,#b0236f);--teal:light-dark(#046a64,#6fe0d4);--warn:light-dark(#9e4202,#ffb27a);--err:light-dark(#b42318,#ff9d8f);--rule:light-dark(rgb(34 16 28/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--paper:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.09));--bg:linear-gradient(160deg,light-dark(#fbeef5,#1b0715),light-dark(#e6f4f2,#051514))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#f8c0dc,#5e0f42)}.scene .m2{fill:light-dark(#b8e6df,#0b4a45)}.scene .m3{fill:light-dark(#fde2c4,#4a2810)}
-  .scene .edge{stroke-width:2;stroke:light-dark(rgb(163 22 106/.3),rgb(255 140 204/.25))}
+  .scene .edge{stroke-width:2;stroke:light-dark(rgb(135 68 100/.3),rgb(248 146 202/.25))}
   .scene .t1{fill:light-dark(#fbd3e6,#4a0f36)}.scene .t2{fill:light-dark(#c9ece6,#0d3d39)}.scene .t3{fill:light-dark(#fde6cc,#3d2410)}
   .scene .pf{fill:none;stroke:light-dark(rgb(34 16 28/.28),rgb(255 255 255/.22));stroke-width:2;stroke-dasharray:3 8;stroke-linecap:round}
-  .scene .hole{fill:light-dark(#fbeef5,#1b0715)}
+  .scene .hole{fill:light-dark(#fbeef5,#1e0917)}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
   .btn{white-space:nowrap;transition:opacity .2s ease}
   button,input{font-family:inherit}
   .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -50,7 +53,7 @@
   .wallet{padding:22px;border-radius:32px;display:grid;gap:16px}
   .wbar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}
   .wbar h2{font-size:20px;letter-spacing:-.02em}
-  tobi-segmented{--segmented-bg:light-dark(rgb(34 16 28/.08),rgb(255 255 255/.1));max-width:100%}
+  tobi-segmented{--segmented-bg:light-dark(rgb(34 16 28/.08),rgb(0 0 0/.25));max-width:100%}
   .add{display:flex;gap:8px;flex-wrap:wrap}
   .add input{flex:1 1 180px;min-width:0;height:46px;border:0;border-radius:999px;padding:0 18px;font:inherit;text-transform:uppercase;letter-spacing:.06em;color:inherit;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s ease}
   .add input::placeholder{text-transform:none;letter-spacing:0;color:var(--soft)}
@@ -73,7 +76,7 @@
   .exp.soon{color:var(--warn)}
   .why{font-size:12px;font-weight:600;color:var(--warn)}
   .body .btn{height:34px;padding:0 13px;font-size:13px;justify-self:start}
-  .body .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--teal) 85%,transparent)}
+  .body .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0f6e68,#147e74) 92%,transparent);--glass-solid:light-dark(#0f6e68,#147e74);--glass-solid-text:#fff}
   .side{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;position:sticky;top:16px}
   .bag{padding:22px;border-radius:30px;display:grid;gap:14px}
   .bag h2{font-size:18px;letter-spacing:-.02em}

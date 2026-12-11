@@ -7,23 +7,26 @@
 <title>Shipment tracker</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#0a2224,#fff);--soft:light-dark(rgb(10 34 36/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.16));--accent:light-dark(#0b676b,#8fe3e0);--fill:light-dark(#0e777b,#0f7c80);--hot:light-dark(#b8520c,#ffb476);--bad:light-dark(#b3261e,#ff9d94);--rule:light-dark(rgb(10 34 36/.14),rgb(255 255 255/.17));--bg:linear-gradient(160deg,light-dark(#e4f4f3,#05201f),light-dark(#fdf1e2,#221405))}
+  :root{color-scheme:light dark;--ink:light-dark(#0a2224,#fff);--soft:light-dark(rgb(10 34 36/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.16));--accent:light-dark(#0b676b,#8fe3e0);--fill:light-dark(#0e777b,#0f7c80);--hot:light-dark(#9d4200,#ffb476);--bad:light-dark(#b3261e,#ff9d94);--rule:light-dark(rgb(10 34 36/.14),rgb(255 255 255/.17));--bg:linear-gradient(160deg,light-dark(#e4f4f3,#05201f),light-dark(#fdf1e2,#221405))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#a6e2de,#0c5c5a)}.scene .m2{fill:light-dark(#ffd2a2,#7a420c)}.scene .m3{fill:light-dark(#cfe6b8,#2c4c14)}
   .scene .ct{fill:none;stroke:light-dark(rgb(11 103 107/.26),rgb(143 227 224/.2));stroke-width:1.5}
-  .scene .ct2{fill:none;stroke:light-dark(rgb(184 82 12/.26),rgb(255 180 118/.2));stroke-width:1.5}
-  .scene .peak{fill:light-dark(rgb(11 103 107/.16),rgb(143 227 224/.12))}.scene .peak2{fill:light-dark(rgb(240 150 70/.22),rgb(255 180 118/.14))}
+  .scene .ct2{fill:none;stroke:light-dark(rgb(164 97 62/.26),rgb(255 180 118/.2));stroke-width:1.5}
+  .scene .peak{fill:light-dark(rgb(11 103 107/.16),rgb(143 227 224/.12))}.scene .peak2{fill:light-dark(rgb(222 159 108/.22),rgb(255 180 118/.14))}
   .scene .way{fill:none;stroke:light-dark(rgb(10 34 36/.4),rgb(255 255 255/.4));stroke-width:2.5;stroke-dasharray:3 12;stroke-linecap:round}
-  .scene .box{fill:light-dark(#e3a25e,#b9762e)}.scene .tape{fill:light-dark(#fff3de,#f2d3a2)}.scene .pinr{fill:light-dark(#0e777b,#8fe3e0)}.scene .pinh{fill:light-dark(#fff,#05201f)}
+  .scene .box{fill:light-dark(#e3aa71,#b16f25)}.scene .tape{fill:light-dark(#fff3de,#987b4d)}.scene .pinr{fill:light-dark(#70c8cc,#3a908d)}.scene .pinh{fill:light-dark(#ffffff,#05201f)}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#156f73,#0f7c80) 92%,transparent);--glass-solid:light-dark(#156f73,#0f7c80);--glass-solid-text:#fff}
   .btn{white-space:nowrap}
   button,input{font-family:inherit}
   .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,h2:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -103,9 +106,9 @@
   .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
   .opt input{appearance:none;margin:0;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px light-dark(rgb(10 34 36/.4),rgb(255 255 255/.5));cursor:pointer;transition:box-shadow .2s ease}
   .opt input:checked{box-shadow:inset 0 0 0 7px var(--accent)}
-  .opt input:focus-visible{outline:0}
+  .opt input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .opt strong{display:block;line-height:1.3}
-  .opt small{font-size:13px;color:var(--soft);display:block;line-height:1.35}
+  .opt small{font-size:13px;color:light-dark(rgb(10 34 36/.72),rgb(255 255 255/.86));display:block;line-height:1.35}
   .sub{padding:2px 0 6px 8px;display:grid;gap:6px;animation:in .3s ease}
   @keyframes in{from{opacity:0}}
   .sub .l{font-size:13px;font-weight:600}

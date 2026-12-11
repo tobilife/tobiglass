@@ -7,17 +7,20 @@
 <title>Sale banner</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#26100a,#fff);--soft:light-dark(rgb(38 16 10/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#c8321a,#ffab85);--fill:light-dark(#d0371c,#c9401f);--bg:linear-gradient(160deg,light-dark(#fff0e4,#1b0a06),light-dark(#ffe8f0,#17061a))}
+  :root{color-scheme:light dark;--ink:light-dark(#26100a,#fff);--soft:light-dark(rgb(38 16 10/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#b81f03,#ffc3a8);--fill:light-dark(#d0371c,#c9401f);--bg:linear-gradient(160deg,light-dark(#fff0e4,#1b0a06),light-dark(#ffe8f0,#17061a))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#c62c0f,#c9401f) 92%,transparent);--glass-solid:light-dark(#c62c0f,#c9401f);--glass-solid-text:#fff}
   button{font-family:inherit}.btn{font-family:inherit;font-size:15px;font-weight:600;line-height:1}
   .btn[disabled]{opacity:.5;cursor:default}
   .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -28,9 +31,9 @@
   svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
   [hidden]{display:none!important}
   .scene .m1{fill:light-dark(#ffc7a0,#8a2f10)}.scene .m2{fill:light-dark(#ffc4dc,#7a1650)}.scene .m3{fill:light-dark(#ffe9b0,#6a4a0a)}
-  .scene .q{fill:none;stroke-width:48}.scene .q1{stroke:light-dark(#ffb48f,#a83a16)}.scene .q2{stroke:light-dark(#ffd0e0,#7d1d55)}.scene .q3{stroke:light-dark(#ffe2a6,#8a6410)}
-  .scene .sl1{fill:light-dark(#ff9a7a,#d9532c)}.scene .sl2{fill:light-dark(#ffc1d6,#a32a6c)}
-  .scene .d1{fill:light-dark(#ffcf70,#e0a021)}.scene .d2{fill:light-dark(#ff8fb0,#d2407f)}
+  .scene .q{fill:none;stroke-width:48}.scene .q1{stroke:light-dark(#ffb490,#a33f20)}.scene .q2{stroke:light-dark(#ffd0e0,#7d1e55)}.scene .q3{stroke:light-dark(#ffe2a6,#8a6410)}
+  .scene .sl1{fill:light-dark(#f0a289,#c55d40)}.scene .sl2{fill:light-dark(#ffc1d6,#9a396a)}
+  .scene .d1{fill:light-dark(#f7d189,#a67616)}.scene .d2{fill:light-dark(#ed9cb2,#c0577f)}
   .bar{margin:14px auto 0;width:min(1080px,calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
   .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px}
   .brand svg{width:22px;height:22px;color:var(--accent)}
@@ -67,6 +70,7 @@
   @media (max-width:900px){.tiles{grid-template-columns:1fr;gap:12px}}
   @media (max-width:560px){main{padding-top:18px}.hero{border-radius:30px;gap:18px}.clock svg{display:none}.coupon{width:100%;justify-content:space-between}.coupon code{margin-right:auto}.deal .btn{width:100%}.tile{grid-template-columns:84px minmax(0,1fr)}}
   html{scroll-behavior:smooth}
+  @media (max-width:360px){.coupon{gap:6px;padding:6px 6px 6px 12px;height:auto;min-height:54px;flex-wrap:wrap}.coupon code{font-size:17px;letter-spacing:.06em}.coupon button{padding:0 10px}}
   .bar a.link,.brand{transition:opacity .2s ease}
   .brand:hover{opacity:.78}
   .coupon button{transition:opacity .2s ease}

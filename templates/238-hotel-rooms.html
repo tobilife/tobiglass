@@ -7,23 +7,28 @@
 <title>Hotel rooms</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#1b2a22,#f6f1e4);--soft:light-dark(rgb(27 42 34/.7),rgb(246 241 228/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(14 28 22/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(27 42 34/.14),rgb(255 255 255/.14));--accent:light-dark(#1f5a44,#d8b56a);--abtn:light-dark(#1f5a44,#1f6048);--gold:light-dark(#9a7120,#e6c57c);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07));--bg:linear-gradient(170deg,light-dark(#fbf5e8,#0b1a14),light-dark(#edf2ea,#191309))}
+  :root{color-scheme:light dark;--ink:light-dark(#1b2a22,#f6f1e4);--soft:light-dark(rgb(27 42 34/.7),rgb(246 241 228/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(14 28 22/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(27 42 34/.14),rgb(255 255 255/.14));--accent:light-dark(#1f5a44,#d8b56a);--abtn:light-dark(#1f5a44,#1f6048);--gold:light-dark(#7c5806,#e6c57c);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07));--bg:linear-gradient(170deg,light-dark(#fbf5e8,#0b1a14),light-dark(#edf2ea,#191309))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#f3dfb0,#4a3910)}.scene .m2{fill:light-dark(#c8e0cf,#123d2c)}.scene .m3{fill:light-dark(#f5d3c4,#3a1a14)}
   .scene .f1{fill:light-dark(rgb(255 255 255/.55),rgb(31 96 72/.28))}.scene .f2{fill:light-dark(rgb(230 197 124/.4),rgb(216 181 106/.16))}
   .scene use{stroke:light-dark(rgb(154 113 32/.38),rgb(216 181 106/.28));stroke-width:1.5}
-  .scene .ar{fill:none;stroke:light-dark(rgb(154 113 32/.45),rgb(216 181 106/.32));stroke-width:2}
+  .scene .ar{fill:none;stroke:light-dark(rgb(152 114 42/.45),rgb(216 181 106/.32));stroke-width:2}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 88%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
   .btn.sm{height:38px;padding:0 16px;font-size:14px}
   .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  /* 날짜 입력은 안쪽 칸이 포커스를 받으므로 :focus-within으로 테두리를 그린다 */
+  input[type=date]:focus-within{outline:2px solid var(--accent);outline-offset:3px}
   button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   h1,h2,h3,p,ul{margin:0}
   [hidden]{display:none!important}
@@ -75,9 +80,9 @@
   .am svg{color:var(--accent)}
   .room-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
   .room-f .note{margin-right:auto;font-size:13px;font-weight:600;color:var(--gold)}
-  tobi-segmented{--segmented-bg:var(--card);font-size:13px}
+  tobi-segmented{--segmented-bg:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.25));font-size:13px}
   tobi-segmented button{padding:7px 13px}
-  .room-f .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 88%,transparent)}
+  .room-f .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
   .room-f .btn:disabled{opacity:.45;cursor:default}
   .sum{position:sticky;top:16px;border-radius:30px;padding:24px;display:grid;gap:14px;scroll-margin-top:16px;--glass-bevel:24;--glass-depth:36}
   .sum h2{font-family:Georgia,serif;font-weight:400;font-size:24px}

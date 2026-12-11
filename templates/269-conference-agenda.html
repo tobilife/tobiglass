@@ -7,7 +7,7 @@
 <title>Conference agenda builder</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#1d140c,#fbf3ea);--soft:light-dark(rgb(29 20 12/.68),rgb(251 243 234/.72));--tint:light-dark(rgb(255 255 255/.52),rgb(34 26 20/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 230 210/.14));--accent:light-dark(#a6420a,#ffb37a);--solid:#b4480a;--warn:light-dark(#9a5a00,#ffcf5a);--rule:light-dark(rgb(29 20 12/.12),rgb(251 243 234/.13));--hover:light-dark(rgb(29 20 12/.06),rgb(251 243 234/.08));--t0:#12857a;--t1:#d4620e;--t2:#7a4fd0;--bg:linear-gradient(160deg,light-dark(#fdf5ec,#12100e),light-dark(#eef6f4,#0a1414))}
+  :root{color-scheme:light dark;--ink:light-dark(#1d140c,#fbf3ea);--soft:light-dark(rgb(29 20 12/.68),rgb(251 243 234/.72));--tint:light-dark(rgb(255 255 255/.52),rgb(34 26 20/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 230 210/.14));--accent:light-dark(#a13d01,#ffb37a);--solid:#b4480a;--warn:light-dark(#8a5104,#ffcf5a);--rule:light-dark(rgb(29 20 12/.12),rgb(251 243 234/.13));--hover:light-dark(rgb(29 20 12/.06),rgb(251 243 234/.08));--t0:#12857a;--t1:#d4620e;--t2:#7a4fd0;--bg:linear-gradient(160deg,light-dark(#fdf5ec,#12100e),light-dark(#eef6f4,#0a1414))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
@@ -15,14 +15,17 @@
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#ffc89a,#7a3410)}.scene .m2{fill:light-dark(#a8e0d8,#0e4e48)}.scene .m3{fill:light-dark(#f6c6d0,#5a1a30)}
-  .scene .q1{fill:light-dark(#ffb27a,#8a3a0c)}.scene .q2{fill:light-dark(#7fd0c4,#0f5a52)}.scene .q3{fill:light-dark(#fff4e4,#2a2018)}.scene .q4{fill:light-dark(#c7b2f2,#3e2a7a)}
+  .scene .q1{fill:light-dark(#f8b585,#8a3a0c)}.scene .q2{fill:light-dark(#7fd0c4,#0f5a52)}.scene .q3{fill:light-dark(#fff4e4,#2a2018)}.scene .q4{fill:light-dark(#c7b2f2,#3e2a7a)}
   .scene .ring{fill:none;stroke:light-dark(rgb(29 20 12/.22),rgb(251 243 234/.18));stroke-width:3}
   .scene .str{stroke:light-dark(rgb(29 20 12/.2),rgb(251 243 234/.14));stroke-width:10}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 88%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#af4300,#b4480a) 92%,transparent);--glass-solid:light-dark(#af4300,#b4480a);--glass-solid-text:#fff}
   .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   button:focus-visible,tobi-switch:focus-visible,tobi-segmented:focus-within{outline:2px solid var(--accent);outline-offset:3px}
   button{font:inherit;color:inherit}
@@ -38,7 +41,7 @@
   .bar a.link{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;transition:background-color .2s}
   .bar a.link:hover{background-color:var(--hover)}
   .badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--solid);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center;transition:background-color .3s}
-  .badge.warn{background:#b07000}
+  .badge.warn{background:#8a5600}
   .bar .btn{height:40px;padding:0 16px;font-size:14px}
 
   main{width:min(1200px,calc(100% - 28px));margin:0 auto;padding:44px 0 90px}
@@ -55,6 +58,7 @@
 
   .tools{margin-top:40px;border-radius:26px;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
   tobi-segmented{--segmented-bg:var(--hover)}
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(14 14 44/.14))}
   tobi-switch{--switch-on:var(--solid)}
   .tracks{display:flex;flex-wrap:wrap;gap:6px;margin-right:auto}
   .tracks button{appearance:none;border:0;height:34px;padding:0 12px 0 10px;border-radius:999px;font-size:13.5px;font-weight:600;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);display:inline-flex;align-items:center;gap:7px;cursor:pointer;transition:background-color .2s,opacity .2s}

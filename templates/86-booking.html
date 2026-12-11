@@ -7,7 +7,7 @@
 <title>Book a workshop slot</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#046c76,#7fe3dc);--on-accent:light-dark(#fff,#02292d);--bg:linear-gradient(160deg,light-dark(#e2f8f5,#04191c),light-dark(#fbf6d5,#191603))}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#126770,#7fe3dc);--on-accent:light-dark(#fff,#02292d);--bg:linear-gradient(160deg,light-dark(#e2f8f5,#04191c),light-dark(#fbf6d5,#191603))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html{scroll-behavior:smooth}
@@ -16,10 +16,13 @@
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 86%,transparent)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
   .btn:disabled{opacity:.6;cursor:default}
   .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   h1,h2,h3,p{margin:0}
@@ -27,7 +30,7 @@
   .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
   .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
   .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
-  .field small{font-weight:400;color:var(--soft)}
+  .field small{font-size:12px;font-weight:400;color:var(--soft)}
   .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
   .input::placeholder{color:var(--soft)}
   .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
@@ -41,8 +44,8 @@
   .scene .tyre{fill:none;stroke:light-dark(rgb(4 108 118/.3),rgb(127 227 220/.24))}
   .scene .rim{fill:none;stroke:light-dark(rgb(4 108 118/.5),rgb(127 227 220/.4));stroke-width:2.5}
   .scene .spoke{fill:none;stroke:light-dark(rgb(2 41 45/.22),rgb(255 255 255/.2));stroke-width:1.5}
-  .scene .hub{fill:light-dark(#046c76,#7fe3dc)}
-  .scene .cog{fill:light-dark(#f2df5e,#7a6c0c)}.scene .cogh{fill:light-dark(#fbf6d5,#191603)}
+  .scene .hub{fill:light-dark(#74c7d1,#24928c)}
+  .scene .cog{fill:light-dark(#ebdf90,#7a6c0c)}.scene .cogh{fill:light-dark(#fbf6d5,#191603)}
   .scene .chain{stroke:light-dark(rgb(2 41 45/.4),rgb(255 255 255/.36));stroke-width:9;stroke-dasharray:14 7;fill:none}
   .scene .ball{fill:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.24));stroke:light-dark(rgb(4 108 118/.4),transparent);stroke-width:2}
   fieldset{border:0;margin:0;padding:0;min-width:0}
@@ -61,7 +64,8 @@
   .opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
   .opt:has(input:checked){background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
   .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
-  .opt:has(input:disabled){opacity:.5;cursor:default;background:none}
+  /* 지난 칸은 opacity 대신 흐린 글자색으로: 읽을 수 있는 대비를 지킨다 */
+  .opt:has(input:disabled){color:var(--soft);cursor:default;background:none;box-shadow:inset 0 0 0 1px light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12))}
   .opt:has(input:disabled) input{cursor:default}
   .opt:has(input:disabled) b{text-decoration:line-through}
   .opt b{font-size:15px}

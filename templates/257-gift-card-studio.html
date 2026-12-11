@@ -14,18 +14,23 @@
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#ffc3c9,#6e1340)}.scene .m2{fill:light-dark(#ffe1a3,#5a3a0c)}.scene .m3{fill:light-dark(#dccbff,#33186e)}
   .scene .rb{fill:none;stroke-width:34;stroke-linecap:round}
   .scene .r1{stroke:light-dark(#ffb4b8,#6c1a3e)}.scene .r2{stroke:light-dark(#f8d58c,#5c4013)}.scene .r3{stroke:light-dark(#c9b6f6,#3a1f76)}
   .scene .rl{fill:none;stroke:light-dark(rgb(42 16 32/.16),rgb(255 255 255/.16));stroke-width:1.5}
-  .scene .cf1{fill:light-dark(#f08aa3,#c33a6c)}.scene .cf2{fill:light-dark(#f2be55,#c48a1e)}.scene .cf3{fill:light-dark(#a58ae8,#7a55d8)}
+  .scene .cf1{fill:light-dark(#ee9caf,#b54c6e)}.scene .cf2{fill:light-dark(#e7c179,#a9750d)}.scene .cf3{fill:light-dark(#bdaaf1,#7761be)}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
   .btn{white-space:nowrap;transition:opacity .2s ease}
   button,input,select,textarea{font-family:inherit}
   .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  /* 날짜 입력은 안쪽 칸이 포커스를 받으므로 :focus-within으로 테두리를 그린다 */
+  input[type=date]:focus-within{outline:2px solid var(--accent);outline-offset:3px}
   h1,h2,h3,p{margin:0}
   .muted{color:var(--soft)}
   .num{font-variant-numeric:tabular-nums}
@@ -57,7 +62,7 @@
   .design .sw{aspect-ratio:1.55;border-radius:14px;overflow:hidden;box-shadow:inset 0 0 0 1px rgb(0 0 0/.08);transition:box-shadow .2s ease}
   .design .sw svg{width:100%;height:100%;display:block}
   .design input:checked~.sw{box-shadow:0 0 0 2.5px var(--accent)}
-  .design input:focus-visible~.sw{outline:2px solid var(--accent);outline-offset:4px}
+  .design input:focus-visible~.sw{outline:2px solid var(--accent);outline-offset:3px}
   .design:hover .sw{box-shadow:0 0 0 2px var(--rule)}
   .design:hover input:checked~.sw{box-shadow:0 0 0 2.5px var(--accent)}
   .amounts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -69,7 +74,7 @@
   .chip:hover input:not(:checked)+span{background:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.14))}
   .own{display:flex;align-items:center;gap:6px;height:44px;padding:0 12px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--rule);background:var(--field);transition:box-shadow .2s ease}
   .own:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
-  .own input{width:72px;border:0;background:none;color:inherit;font:inherit;font-weight:650;padding:0}
+  .own input{width:72px;height:100%;border:0;background:none;color:inherit;font:inherit;font-weight:650;padding:0}
   .own input:focus-visible{outline:none}
   ::placeholder{color:var(--soft);opacity:.8}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
@@ -97,7 +102,7 @@
   .gc .txt{position:absolute;inset:0;padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between}
   .gc .top{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;letter-spacing:.08em}
   .gc .amt{font-size:clamp(34px,8vw,46px);font-weight:750;letter-spacing:-.04em;line-height:1}
-  .gc .for{font-size:14px;font-weight:600;opacity:.9}
+  .gc .for{font-size:14px;font-weight:600}
   .pop{animation:pop .4s cubic-bezier(.2,.7,.2,1)}
   @keyframes pop{40%{scale:1.08}}
   .mail{padding:20px 22px;border-radius:28px;display:grid;gap:10px;font-size:14px}
@@ -145,7 +150,7 @@
       <fieldset>
         <legend class="step"><b>01</b>Design</legend>
         <div class="designs">
-          <label class="design"><input type="radio" name="design" value="meadow" data-label="Meadow" checked><span class="sw"><svg viewBox="0 0 155 100" aria-hidden="true" focusable="false"><rect width="155" height="100" style="fill:#f7cf8b"/><circle cx="112" cy="34" r="16" style="fill:#fff3d6"/><path d="M0 70q40-30 80-4t75-8V100H0z" style="fill:#e88763"/><path d="M0 84q50-22 100 0t55-6V100H0z" style="fill:#c4563f"/></svg></span>Meadow</label>
+          <label class="design"><input type="radio" name="design" value="meadow" data-label="Meadow" checked><span class="sw"><svg viewBox="0 0 155 100" aria-hidden="true" focusable="false"><rect width="155" height="100" style="fill:#f7cf8b"/><circle cx="112" cy="34" r="16" style="fill:#fff3d6"/><path d="M0 70q40-30 80-4t75-8V100H0z" style="fill:#e88763"/><path d="M0 84q50-22 100 0t55-6V100H0z" style="fill:#f0a07e"/></svg></span>Meadow</label>
           <label class="design"><input type="radio" name="design" value="confetti" data-label="Confetti"><span class="sw"><svg viewBox="0 0 155 100" aria-hidden="true" focusable="false"><rect width="155" height="100" style="fill:#8d63f0"/><path d="M0 100L155 0V100z" style="fill:#e46a9c"/><circle cx="30" cy="28" r="6" style="fill:#ffd36b"/><rect x="96" y="56" width="12" height="7" rx="2" transform="rotate(30 102 60)" style="fill:#fff"/><circle cx="120" cy="22" r="4" style="fill:#fff"/><rect x="50" y="70" width="12" height="7" rx="2" transform="rotate(-20 56 73)" style="fill:#ffd36b"/></svg></span>Confetti</label>
           <label class="design"><input type="radio" name="design" value="night" data-label="Night market"><span class="sw"><svg viewBox="0 0 155 100" aria-hidden="true" focusable="false"><rect width="155" height="100" style="fill:#1c2160"/><circle cx="114" cy="30" r="14" style="fill:#ffe9a8"/><circle cx="121" cy="25" r="12" style="fill:#1c2160"/><circle cx="30" cy="22" r="1.6" style="fill:#fff"/><circle cx="62" cy="38" r="1.2" style="fill:#fff"/><circle cx="84" cy="16" r="1.4" style="fill:#fff"/><path d="M0 84h22V64h16v20h14V54h20v30h18V70h14v14h51v16H0z" style="fill:#0c0f33"/></svg></span>Night market</label>
           <label class="design"><input type="radio" name="design" value="ribbon" data-label="Ribbon"><span class="sw"><svg viewBox="0 0 155 100" aria-hidden="true" focusable="false"><rect width="155" height="100" style="fill:#efe7d8"/><rect x="0" y="44" width="155" height="12" style="fill:#c8324f"/><rect x="98" y="0" width="12" height="100" style="fill:#c8324f"/><path d="M104 50c-20-18-30-8-22 0 8 8 18 2 22 0zm0 0c20-18 30-8 22 0-8 8-18 2-22 0z" style="fill:#a0213b"/></svg></span>Ribbon</label>
@@ -195,7 +200,7 @@
         <h2 id="pv-h">Live preview</h2>
         <div class="gc" id="card" data-design="meadow" role="img" aria-label="Gift card preview">
           <svg viewBox="0 0 340 214" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-            <g class="art meadow"><rect width="340" height="214" style="fill:#f7cf8b"/><circle cx="250" cy="66" r="34" style="fill:#fff3d6"/><path d="M0 150q90-64 176-8t164-18V214H0z" style="fill:#e88763"/><path d="M0 182q110-46 220 0t120-12V214H0z" style="fill:#c4563f"/></g>
+            <g class="art meadow"><rect width="340" height="214" style="fill:#f7cf8b"/><circle cx="250" cy="66" r="34" style="fill:#fff3d6"/><path d="M0 150q90-64 176-8t164-18V214H0z" style="fill:#e88763"/><path d="M0 182q110-46 220 0t120-12V214H0z" style="fill:#f0a07e"/></g>
             <g class="art confetti"><rect width="340" height="214" style="fill:#8d63f0"/><path d="M0 214L340 0V214z" style="fill:#e46a9c"/><circle cx="60" cy="60" r="12" style="fill:#ffd36b"/><rect x="210" y="120" width="26" height="14" rx="4" transform="rotate(30 223 127)" style="fill:#fff"/><circle cx="270" cy="46" r="8" style="fill:#fff"/><rect x="120" y="160" width="24" height="13" rx="4" transform="rotate(-20 132 166)" style="fill:#ffd36b"/><circle cx="300" cy="170" r="10" style="fill:#ffd36b"/></g>
             <g class="art night"><rect width="340" height="214" style="fill:#1c2160"/><circle cx="252" cy="62" r="30" style="fill:#ffe9a8"/><circle cx="266" cy="52" r="26" style="fill:#1c2160"/><circle cx="60" cy="44" r="2.5" style="fill:#fff"/><circle cx="130" cy="80" r="2" style="fill:#fff"/><circle cx="180" cy="34" r="2.4" style="fill:#fff"/><circle cx="310" cy="120" r="2" style="fill:#fff"/><path d="M0 180h48V138h34v42h30V116h44v64h40V150h30v30h114v34H0z" style="fill:#0c0f33"/></g>
             <g class="art ribbon"><rect width="340" height="214" style="fill:#efe7d8"/><rect y="94" width="340" height="26" style="fill:#c8324f"/><rect x="214" width="26" height="214" style="fill:#c8324f"/><path d="M227 107c-44-38-66-16-48 0 18 18 40 4 48 0zm0 0c44-38 66-16 48 0-18 18-40 4-48 0z" style="fill:#a0213b"/></g>

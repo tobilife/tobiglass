@@ -7,22 +7,25 @@
 <title>Book landing page</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#201a0e,#fbf4e2);--soft:light-dark(rgb(32 26 14/.72),rgb(251 244 226/.76));--tint:light-dark(rgb(255 252 242/.56),rgb(40 32 14/.5));--line:light-dark(rgb(255 255 255/.75),rgb(255 226 160/.17));--accent:light-dark(#8f5200,#ffc861);--fill:light-dark(#9c5a00,#a3610a);--hair:light-dark(rgb(32 26 14/.14),rgb(251 244 226/.15));--paper:light-dark(rgb(255 253 246/.95),rgb(24 20 12/.93));--bg:linear-gradient(165deg,light-dark(#fbf2d8,#17130b),light-dark(#efece6,#0b0c10))}
+  :root{color-scheme:light dark;--ink:light-dark(#201a0e,#fbf4e2);--soft:light-dark(rgb(32 26 14/.72),rgb(251 244 226/.76));--tint:light-dark(rgb(255 252 242/.56),rgb(40 32 14/.5));--line:light-dark(rgb(255 255 255/.75),rgb(255 226 160/.17));--accent:light-dark(#895110,#ffc861);--fill:light-dark(#9c5a00,#a3610a);--hair:light-dark(rgb(32 26 14/.14),rgb(251 244 226/.15));--paper:light-dark(rgb(255 253 246/.95),rgb(24 20 12/.93));--bg:linear-gradient(165deg,light-dark(#fbf2d8,#17130b),light-dark(#efece6,#0b0c10))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#ffdd8c,#6b4a06)}.scene .m2{fill:light-dark(#d9d4c6,#2a2c3a)}.scene .m3{fill:light-dark(#f7c9a2,#5c2c10)}
   .scene .shelf{fill:light-dark(#c9b68f,#3a2f1a)}.scene .shade{fill:light-dark(rgb(32 26 14/.12),rgb(0 0 0/.4))}
-  .scene .b1{fill:light-dark(#e9a820,#9a6c08)}.scene .b2{fill:light-dark(#3a3528,#55503f)}.scene .b3{fill:light-dark(#f4ecd6,#2b2718)}.scene .b4{fill:light-dark(#c2552b,#7d3214)}.scene .b5{fill:light-dark(#7d8a6a,#3d4a32)}
+  .scene .b1{fill:light-dark(#dab06b,#9a6c08)}.scene .b2{fill:light-dark(#3a3528,#55503f)}.scene .b3{fill:light-dark(#f4ecd6,#2b2718)}.scene .b4{fill:light-dark(#efa286,#7d3214)}.scene .b5{fill:light-dark(#b0bd9c,#3d4a32)}
   .scene .sp{stroke:light-dark(rgb(32 26 14/.3),rgb(251 244 226/.22));stroke-width:2;fill:none}
   .scene .lbl{fill:light-dark(rgb(255 255 255/.7),rgb(251 244 226/.3))}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 90%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#92560d,#a3610a) 92%,transparent);--glass-solid:light-dark(#92560d,#a3610a);--glass-solid-text:#fff}
   .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   h1,h2,h3,p{margin:0}
   .muted{color:var(--soft)}
@@ -66,7 +69,9 @@
   .ch[aria-expanded=true] svg{rotate:180deg}
   .fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
   .fold.open{grid-template-rows:1fr}
-  .fold>div{overflow:hidden;min-height:0}
+  .fold>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .35s}
+  /* 접힌 글은 숨겨 둔다: 잘린 글이 뒤 내용 위에 겹쳐 읽히지 않게. 닫히는 동안은 보인다 */
+  .fold.open>div{visibility:visible;transition-delay:0s}
   .chapters .fold p{padding:0 44px 16px 68px;font-size:15px;line-height:1.6;color:var(--soft);max-width:74ch}
   .reader{border-radius:30px;background:var(--paper);box-shadow:inset 0 1px 0 light-dark(rgb(255 255 255/.9),rgb(255 226 160/.08)),0 30px 70px -40px rgb(0 0 0/.55)}
   .reader .in{padding:clamp(24px,6vw,60px)}

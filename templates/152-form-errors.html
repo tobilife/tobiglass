@@ -7,7 +7,7 @@
 <title>Form with error summary</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#2b1a12,#fff);--soft:light-dark(rgb(43 26 18/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.62),rgb(26 15 9/.54));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#1a6470,#8fdbe6);--solid:#1a6470;--danger:light-dark(#b3261a,#ffa598);--dsolid:#cf3a2d;--ok:light-dark(#17703c,#86e0a8);--rule:light-dark(rgb(43 26 18/.12),rgb(255 255 255/.13));--hover:light-dark(rgb(43 26 18/.06),rgb(255 255 255/.09));--field:light-dark(rgb(255 255 255/.74),rgb(0 0 0/.3));--bg:linear-gradient(165deg,light-dark(#f8efe5,#1b1009),light-dark(#e8f1f0,#07151a))}
+  :root{color-scheme:light dark;--ink:light-dark(#2b1a12,#fff);--soft:light-dark(rgb(43 26 18/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.62),rgb(26 15 9/.54));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#1a6470,#8fdbe6);--solid:#1a6470;--danger:light-dark(#b3261a,#ffa598);--dsolid:#cf3a2d;--ok:light-dark(#0f6c38,#86e0a8);--rule:light-dark(rgb(43 26 18/.12),rgb(255 255 255/.13));--hover:light-dark(rgb(43 26 18/.06),rgb(255 255 255/.09));--field:light-dark(rgb(255 255 255/.74),rgb(0 0 0/.3));--bg:linear-gradient(165deg,light-dark(#f8efe5,#1b1009),light-dark(#e8f1f0,#07151a))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
@@ -16,17 +16,22 @@
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#f5cfae,#6a3210)}.scene .m2{fill:light-dark(#c4e2e2,#0f4750)}.scene .m3{fill:light-dark(#f3e2b4,#4f3e0a)}
   .scene .shelf{stroke:light-dark(rgb(43 26 18/.3),rgb(255 255 255/.26));stroke-width:5;stroke-linecap:round}
   .scene .peg{stroke:light-dark(rgb(43 26 18/.18),rgb(255 255 255/.14));stroke-width:3;stroke-linecap:round}
   .scene .pot{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.24));stroke-width:3;stroke-linejoin:round}
-  .scene .k1{fill:light-dark(rgb(214 132 88/.62),rgb(150 70 34/.7))}.scene .k2{fill:light-dark(rgb(112 178 184/.55),rgb(22 100 112/.7))}.scene .k3{fill:light-dark(rgb(236 204 140/.7),rgb(130 100 24/.66))}.scene .k4{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.06))}
+  .scene .k1{fill:light-dark(rgb(236 164 126/.62),rgb(150 70 34/.7))}.scene .k2{fill:light-dark(rgb(130 197 203/.55),rgb(22 100 112/.7))}.scene .k3{fill:light-dark(rgb(236 204 140/.7),rgb(130 100 24/.66))}.scene .k4{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.06))}
   .scene .band{fill:none;stroke:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.3));stroke-width:2.5;stroke-linecap:round}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 86%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
   .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  /* 날짜 입력은 안쪽 칸이 포커스를 받으므로 :focus-within으로 테두리를 그린다 */
+  input[type=date]:focus-within{outline:2px solid var(--accent);outline-offset:3px}
   button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   button,input,select,textarea{font:inherit}
   h1,h2,h3,p{margin:0}
@@ -79,7 +84,7 @@
   .link{appearance:none;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--accent);font-weight:600;font-size:14.5px;cursor:pointer;transition:background-color .2s}
   .link:hover{background-color:var(--hover)}
   .done{animation:in .3s ease-out}
-  .done .tick{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#1c8a4a}
+  .done .tick{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#0a8142}
   .done .tick .ic{width:28px;height:28px;stroke-width:2.4}
   .done h2{font-size:clamp(24px,4vw,32px);letter-spacing:-.03em;margin-top:16px;border-radius:6px}
   .done>p{margin-top:6px;color:var(--soft);max-width:50ch}

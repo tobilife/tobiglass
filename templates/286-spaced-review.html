@@ -7,22 +7,25 @@
 <title>Spaced review</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#2a0c16,#fff);--soft:light-dark(rgb(42 12 22/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.52),rgb(30 10 20/.55));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.15));--accent:light-dark(#be123c,#d61f4c);--hi:light-dark(#9f1239,#ffb1c3);--rule:light-dark(rgb(42 12 22/.11),rgb(255 255 255/.13));--again:light-dark(#c2410c,#ff9b6b);--hard:light-dark(#a16207,#f5c84c);--good:light-dark(#15803d,#6ee79a);--easy:light-dark(#1d6fc2,#8cc4ff);--bg:linear-gradient(160deg,light-dark(#fff1f3,#170810),light-dark(#e9f3fd,#08111d))}
+  :root{color-scheme:light dark;--ink:light-dark(#2a0c16,#fff);--soft:light-dark(rgb(42 12 22/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.52),rgb(30 10 20/.55));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.15));--accent:light-dark(#ba0a39,#fc8993);--hi:light-dark(#9f1239,#ffb1c3);--rule:light-dark(rgb(42 12 22/.11),rgb(255 255 255/.13));--again:light-dark(#c2410c,#ff9b6b);--hard:light-dark(#a16207,#f5c84c);--good:light-dark(#15803d,#6ee79a);--easy:light-dark(#1d6fc2,#8cc4ff);--bg:linear-gradient(160deg,light-dark(#fff1f3,#170810),light-dark(#e9f3fd,#08111d))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#ffc6d3,#5c1028)}.scene .m2{fill:light-dark(#bfe0ff,#0d3560)}.scene .m3{fill:light-dark(#ffe3c2,#4a2a0c)}
   .scene .ix{fill:light-dark(rgb(255 255 255/.78),rgb(255 255 255/.05));stroke:light-dark(rgb(42 12 22/.16),rgb(255 255 255/.14));stroke-width:2}
-  .scene .ixr{stroke:light-dark(rgb(29 111 194/.22),rgb(140 196 255/.14));stroke-width:2}
-  .scene .ixh{stroke:light-dark(rgb(214 31 76/.42),rgb(255 120 150/.3));stroke-width:3}
+  .scene .ixr{stroke:light-dark(rgb(66 113 167/.22),rgb(140 196 255/.14));stroke-width:2}
+  .scene .ixh{stroke:light-dark(rgb(169 93 99/.42),rgb(243 130 153/.3));stroke-width:3}
   .scene .box{fill:none;stroke:light-dark(rgb(42 12 22/.18),rgb(255 255 255/.12));stroke-width:3;stroke-dasharray:14 10}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 82%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#ba0a39,#b84c59) 92%,transparent);--glass-solid:light-dark(#ba0a39,#b84c59);--glass-solid-text:#fff}
   .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
   h1,h2,h3,p{margin:0}
@@ -34,7 +37,7 @@
   a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
   .pop{animation:pop .4s}
   @keyframes pop{from{opacity:.25}}
-  kbd{font:inherit;font-size:11.5px;font-weight:650;padding:1px 6px;border-radius:6px;background:rgb(120 120 128/.2)}
+  kbd{font:inherit;font-size:11.5px;font-weight:650;padding:1px 6px;border-radius:6px;background:light-dark(rgb(120 120 128/.12),rgb(120 120 128/.2))}
   .app{width:min(980px,calc(100% - 32px));margin:0 auto;padding:24px 0 64px;display:grid;gap:18px}
   .top{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
   .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;border-radius:8px}
@@ -124,7 +127,7 @@
           <section class="face back" id="back" aria-hidden="true"><span class="tag">English</span><span class="boxn" id="b-box"></span><h2 id="b-word"></h2><p class="ex" id="b-ex"></p></section>
         </div>
       </div>
-      <div class="acts" id="show-w" style="margin-top:18px"><button class="btn primary" data-glass data-glass-press type="button" id="show">Show answer <kbd style="background:rgb(255 255 255/.22)">Space</kbd></button></div>
+      <div class="acts" id="show-w" style="margin-top:18px"><button class="btn primary" data-glass data-glass-press type="button" id="show">Show answer <kbd style="background:rgb(0 0 0/.22)">Space</kbd></button></div>
       <div class="rate" id="rate" hidden style="margin-top:18px">
         <button class="btn r-again" data-glass data-glass-press type="button" data-r="again">Again<small>1 · back to box 1</small></button>
         <button class="btn r-hard" data-glass data-glass-press type="button" data-r="hard">Hard<small>2 · stays put</small></button>

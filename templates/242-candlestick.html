@@ -7,7 +7,7 @@
 <title>Candlestick price chart</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#0f1b22,#ecf3f6);--soft:light-dark(rgb(15 27 34/.72),rgb(236 243 246/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(8 18 24/.46));--panel:light-dark(rgb(252 254 255/.82),rgb(8 17 22/.78));--line:light-dark(rgb(255 255 255/.78),rgb(190 235 255/.16));--rule:light-dark(rgb(15 27 34/.12),rgb(236 243 246/.13));--accent:light-dark(#1d5fa8,#7ab8ff);--primary:#1d5fa8;--bg:linear-gradient(170deg,light-dark(#eaf1f4,#061017),light-dark(#f4eef0,#120b12));--up:light-dark(#0b7d5f,#3fd3a6);--down:light-dark(#c23c33,#ff8a7a);--ma:light-dark(#7a4bc9,#c3a6ff);--tag:light-dark(#0f1b22,#ecf3f6);--tagink:light-dark(#fff,#0f1b22)}
+  :root{color-scheme:light dark;--ink:light-dark(#0f1b22,#ecf3f6);--soft:light-dark(rgb(15 27 34/.72),rgb(236 243 246/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(8 18 24/.46));--panel:light-dark(rgb(252 254 255/.82),rgb(8 17 22/.78));--line:light-dark(rgb(255 255 255/.78),rgb(190 235 255/.16));--rule:light-dark(rgb(15 27 34/.12),rgb(236 243 246/.13));--accent:light-dark(#1d5fa8,#7ab8ff);--primary:#1d5fa8;--bg:linear-gradient(170deg,light-dark(#eaf1f4,#061017),light-dark(#f4eef0,#120b12));--up:light-dark(#006c50,#3fd3a6);--down:light-dark(#b12a24,#ff8a7a);--ma:light-dark(#7a4bc9,#c3a6ff);--tag:light-dark(#0f1b22,#ecf3f6);--tagink:light-dark(#fff,#0f1b22)}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
@@ -16,6 +16,9 @@
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#b9e4d6,#0c4a3a)}.scene .m2{fill:light-dark(#c9d8f6,#14306b)}.scene .m3{fill:light-dark(#f6cfd4,#5a1a26)}
   .scene .cu{fill:light-dark(#d4efe5,#0d3a2f)}.scene .cd{fill:light-dark(#f8dfe1,#3d1520)}
@@ -25,7 +28,7 @@
   .scene .tr{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(190 235 255/.25));stroke-width:3;stroke-linejoin:round}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 86%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
   .btn.small{height:38px;padding:0 16px;font-size:14px}
   .btn{transition:color .2s,box-shadow .2s}
   .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
@@ -44,8 +47,8 @@
   .px{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px}
   .px b{font-size:clamp(40px,7vw,64px);letter-spacing:-.04em;line-height:1}
   .chg{font-weight:700;font-size:16px;padding:4px 10px;border-radius:999px;transition:color .3s,background-color .3s}
-  .chg.up{color:var(--up);background:color-mix(in srgb,var(--up) 14%,transparent)}
-  .chg.down{color:var(--down);background:color-mix(in srgb,var(--down) 14%,transparent)}
+  .chg.up{color:light-dark(#004f3a,var(--up));background:color-mix(in srgb,var(--up) 14%,transparent)}
+  .chg.down{color:light-dark(#97201b,var(--down));background:color-mix(in srgb,var(--down) 14%,transparent)}
   .panel{border-radius:30px;padding:clamp(14px,2.6vw,24px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
   .panel>*{min-width:0}
   .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
@@ -59,7 +62,7 @@
   .ohlc .u{color:var(--up)}.ohlc .n{color:var(--down)}
   .plot{position:relative;border-radius:12px;touch-action:pan-y;cursor:crosshair}
   .plot svg{display:block;width:100%;overflow:visible}
-  .plot:focus-visible{outline-offset:6px}
+  .plot:focus-visible{outline-width:3px;outline-offset:3px}
   .plot text{font:11.5px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
   .plot .grid{stroke:var(--rule);stroke-width:1}
   .plot .cu{fill:var(--up);stroke:var(--up)}
@@ -110,6 +113,8 @@
   summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
   summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
   details .tablewrap{margin-top:8px}
+  /* 닫힌 표는 상자를 만들지 않는다: 보이지 않는 행이 다른 내용 위에서 읽히지 않게 */
+  details:not([open]) .tablewrap{display:none}
   .src{font-size:12.5px}
   @media (max-width:920px){main{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
   @media (max-width:520px){.ohlc{gap:2px 12px;font-size:13px}.btn{padding:0 18px}th,td{padding:8px 6px}}

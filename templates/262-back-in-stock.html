@@ -7,22 +7,25 @@
 <title>Back in stock and pre-order</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#121a24,#f2f5f9);--soft:light-dark(rgb(18 26 36/.7),rgb(242 245 249/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#2a5b8f,#9cc4ee);--fill:light-dark(#22303f,#e7b923);--on-fill:light-dark(#fff,#1a1404);--in:light-dark(#1f7a48,#7fdca6);--low:light-dark(#a35a00,#ffc46b);--pre:light-dark(#3a55b8,#a8b8ff);--out:light-dark(#8a8f98,#8d96a3);--err:light-dark(#b42318,#ff9d8f);--rule:light-dark(rgb(18 26 36/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(165deg,light-dark(#e6edf4,#091019),light-dark(#f5f1e4,#15120a))}
+  :root{color-scheme:light dark;--ink:light-dark(#121a24,#f2f5f9);--soft:light-dark(rgb(18 26 36/.7),rgb(242 245 249/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#2a5b8f,#9cc4ee);--fill:light-dark(#22303f,#e7b923);--on-fill:light-dark(#fff,#1a1404);--in:light-dark(#1f7a48,#7fdca6);--low:light-dark(#a35a00,#ffc46b);--pre:light-dark(#3a55b8,#a8b8ff);--out:light-dark(#565d67,#b4bcc7);--err:light-dark(#b42318,#ff9d8f);--rule:light-dark(rgb(18 26 36/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(165deg,light-dark(#e6edf4,#091019),light-dark(#f5f1e4,#15120a))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#b9cde3,#163456)}.scene .m2{fill:light-dark(#f6e3a0,#4f400c)}.scene .m3{fill:light-dark(#d3dde8,#1d2533)}
   .scene .rain{fill:none;stroke:light-dark(rgb(42 91 143/.34),rgb(156 196 238/.3));stroke-width:2.4;stroke-linecap:round}
   .scene .rip{fill:none;stroke:light-dark(rgb(42 91 143/.26),rgb(156 196 238/.22));stroke-width:1.6}
   .scene .cl{fill:light-dark(rgb(255 255 255/.75),rgb(40 52 70/.8))}
-  .scene .drop{fill:light-dark(#e7b923,#b78c12)}
+  .scene .drop{fill:light-dark(#d9bc71,#a07a06)}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:var(--on-fill);--glass-tint:color-mix(in srgb,var(--fill) 90%,transparent)}
+  .btn.primary{color:var(--on-fill);--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:var(--on-fill)}
   .btn{white-space:nowrap;transition:opacity .2s ease}
   button,input{font-family:inherit}
   .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -64,7 +67,7 @@
   .sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
   .sz{appearance:none;border:0;cursor:pointer;color:inherit;font:inherit;border-radius:14px;padding:9px 4px;display:grid;gap:3px;justify-items:center;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s ease,box-shadow .2s ease,color .2s ease}
   .sz b{font-size:15px}
-  .sz small{font-size:11px;font-weight:600;color:var(--c);display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .sz small{font-size:12px;line-height:1.15;font-weight:600;color:var(--c);display:flex;align-items:center;gap:4px;white-space:nowrap}
   .sz.st-out b{text-decoration:line-through;text-decoration-color:var(--out);opacity:.7}
   .sz:hover{box-shadow:inset 0 0 0 1px var(--accent)}
   .sz[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--accent);background:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14))}
@@ -111,7 +114,7 @@
   .pop{animation:pop .35s ease}
   @keyframes pop{40%{scale:1.2}}
   @media (max-width:880px){main{grid-template-columns:minmax(0,1fr)}.pic{position:static}.lower{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:1/.8}}
-  @media (max-width:520px){.info,.grid,.alerts,.batches{padding:18px}.sizes{gap:5px}.sz{padding:8px 2px}.sz small{font-size:10.5px}.bar{padding-left:16px}}
+  @media (max-width:520px){.info,.grid,.alerts,.batches{padding:18px}.sizes{gap:5px}.sz{padding:8px 2px}.sz small{white-space:normal;text-align:center}.sz small .dot{display:none}.bar{padding-left:16px}}
   html{scroll-behavior:smooth}
   @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.brand,.bar a.link,.stage,.stage svg *,.col span,.sz,.say,.f input,.cell,.rm{transition:none}.notify,.alist li,.pop{animation:none}}
 </style>

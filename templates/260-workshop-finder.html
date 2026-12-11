@@ -7,22 +7,25 @@
 <title>Workshop finder</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#10201a,#f1f7f3);--soft:light-dark(rgb(16 32 26/.7),rgb(241 247 243/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#17694f,#8fe0b8);--fill:light-dark(#1b7357,#1f7a5c);--pin:light-dark(#d36f1c,#f09a4a);--ok:light-dark(#18794e,#7fe0ad);--shut:light-dark(#a4441c,#ffb08a);--rule:light-dark(rgb(16 32 26/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#ecf3ea,#08130e),light-dark(#f8efdf,#191107))}
+  :root{color-scheme:light dark;--ink:light-dark(#10201a,#f1f7f3);--soft:light-dark(rgb(16 32 26/.7),rgb(241 247 243/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#17694f,#8fe0b8);--fill:light-dark(#1b7357,#1f7a5c);--pin:light-dark(#934a0a,#f09a4a);--ok:light-dark(#126a44,#7fe0ad);--shut:light-dark(#9f3f16,#ffb08a);--rule:light-dark(rgb(16 32 26/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#ecf3ea,#08130e),light-dark(#f8efdf,#191107))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#c4e2c8,#0f4a33)}.scene .m2{fill:light-dark(#f6d9a8,#5a3a10)}.scene .m3{fill:light-dark(#d2e6dc,#163a40)}
   .scene .ct{fill:none;stroke:light-dark(rgb(23 105 79/.26),rgb(143 224 184/.2));stroke-width:1.6}
-  .scene .ct2{fill:none;stroke:light-dark(rgb(170 100 30/.28),rgb(240 154 74/.22));stroke-width:1.6}
+  .scene .ct2{fill:none;stroke:light-dark(rgb(162 104 53/.28),rgb(240 154 74/.22));stroke-width:1.6}
   .scene .pk{fill:light-dark(#f3c58a,#8a5418)}
   .scene .tr{fill:none;stroke:light-dark(rgb(16 32 26/.3),rgb(255 255 255/.22));stroke-width:2;stroke-dasharray:2 9;stroke-linecap:round}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#177155,#1f7a5c) 92%,transparent);--glass-solid:light-dark(#177155,#1f7a5c);--glass-solid-text:#fff}
   .btn{white-space:nowrap;transition:opacity .2s ease}
   button,input{font-family:inherit}
   .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -62,7 +65,7 @@
   .shop{width:100%;appearance:none;border:0;background:none;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:12px 14px;border-radius:20px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 12px;align-items:start;transition:background-color .2s ease,box-shadow .2s ease}
   .shop:hover{background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.06))}
   .shop[aria-current=true]{background:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.1));box-shadow:inset 0 0 0 2px var(--accent)}
-  .shop .no{width:30px;height:30px;border-radius:50% 50% 50% 4px;rotate:-45deg;display:grid;place-items:center;background:var(--pin);color:#fff;font-size:13px;font-weight:700}
+  .shop .no{width:30px;height:30px;border-radius:50% 50% 50% 4px;rotate:-45deg;display:grid;place-items:center;background:light-dark(#934a0a,#a85e02);color:#fff;font-size:13px;font-weight:700}
   .shop .no span{rotate:45deg}
   .shop h3{font-size:15.5px;letter-spacing:-.01em;line-height:1.3}
   .shop .d{font-size:13px;font-weight:600;white-space:nowrap}
@@ -84,7 +87,7 @@
   .map .blk{fill:light-dark(#e2dccd,#1d2822)}
   .map text{fill:light-dark(rgb(16 32 26/.5),rgb(241 247 243/.45));font-size:11px;font-weight:700;letter-spacing:.12em}
   .pin{position:absolute;width:34px;height:34px;margin:-34px 0 0 -17px;padding:0;border:0;background:none;cursor:pointer;transition:opacity .25s ease,transform .25s ease;transform-origin:50% 100%}
-  .pin span{position:absolute;inset:0;border-radius:50% 50% 50% 4px;rotate:-45deg;background:var(--pin);box-shadow:0 6px 14px -6px rgb(0 0 0/.6),inset 0 0 0 2px rgb(255 255 255/.85);transition:background-color .2s ease}
+  .pin span{position:absolute;inset:0;border-radius:50% 50% 50% 4px;rotate:-45deg;background:light-dark(#934a0a,#a84f0e);box-shadow:0 6px 14px -6px rgb(0 0 0/.6),inset 0 0 0 2px rgb(255 255 255/.85);transition:background-color .2s ease}
   .pin b{position:relative;color:#fff;font-size:13px}
   .pin[aria-pressed=true]{transform:scale(1.25);z-index:2}
   .pin[aria-pressed=true] span{background:var(--fill)}
@@ -98,7 +101,7 @@
   .svc span{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:light-dark(rgb(23 105 79/.1),rgb(143 224 184/.12));color:var(--accent)}
   .acts{display:flex;flex-wrap:wrap;gap:8px}
   .acts .btn{height:42px;padding:0 16px;font-size:14px}
-  .acts .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .acts .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#177155,#1f7a5c) 92%,transparent);--glass-solid:light-dark(#177155,#1f7a5c);--glass-solid-text:#fff}
   table{width:100%;border-collapse:collapse;font-size:14px}
   caption{text-align:left;font-weight:650;font-size:14px;padding-bottom:6px}
   th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left}

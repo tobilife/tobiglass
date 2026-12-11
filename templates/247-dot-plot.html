@@ -7,7 +7,7 @@
 <title>Dot plot, two years</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#26112a,#f7eef6);--soft:light-dark(rgb(38 17 42/.72),rgb(247 238 246/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(26 10 26/.46));--panel:light-dark(rgb(255 252 254/.82),rgb(22 9 22/.78));--line:light-dark(rgb(255 255 255/.8),rgb(255 210 245/.16));--rule:light-dark(rgb(38 17 42/.12),rgb(247 238 246/.13));--accent:light-dark(#8a2470,#f39ad8);--primary:#8a2470;--bg:linear-gradient(155deg,light-dark(#f7edf4,#150a14),light-dark(#e6f3f2,#071413));--old:light-dark(#857f99,#a29dbb);--new:light-dark(#0b7377,#45d0cf);--upc:light-dark(#0b7377,#45d0cf);--dnc:light-dark(#b23a3a,#ff8f8f);--halo:light-dark(#fffcfe,#160916)}
+  :root{color-scheme:light dark;--ink:light-dark(#26112a,#f7eef6);--soft:light-dark(rgb(38 17 42/.72),rgb(247 238 246/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(26 10 26/.46));--panel:light-dark(rgb(255 252 254/.82),rgb(22 9 22/.78));--line:light-dark(rgb(255 255 255/.8),rgb(255 210 245/.16));--rule:light-dark(rgb(38 17 42/.12),rgb(247 238 246/.13));--accent:light-dark(#8a2470,#f39ad8);--primary:#8a2470;--bg:linear-gradient(155deg,light-dark(#f7edf4,#150a14),light-dark(#e6f3f2,#071413));--old:light-dark(#857f99,#a29dbb);--new:light-dark(#0b7377,#45d0cf);--upc:light-dark(#0f696d,#45d0cf);--dnc:light-dark(#ab3334,#ff8f8f);--halo:light-dark(#fffcfe,#160916)}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
@@ -16,16 +16,19 @@
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#f2c4e3,#5a1450)}.scene .m2{fill:light-dark(#b9e5e1,#0d4a48)}.scene .m3{fill:light-dark(#f8dcc4,#4a2a10)}
   .scene .bar{stroke:light-dark(#f3dcec,#2c1229);stroke-width:20;stroke-linecap:round}
   .scene .bar2{stroke:light-dark(#d5eeeb,#0f2d2c);stroke-width:20;stroke-linecap:round}
-  .scene .d1{fill:light-dark(#fff,#3a1736);stroke:light-dark(#d9a8cb,rgb(255 210 245/.3));stroke-width:3}
-  .scene .d2{fill:light-dark(#bfe6e1,#155c5a);stroke:light-dark(#fff,rgb(200 255 250/.25));stroke-width:3}
+  .scene .d1{fill:light-dark(#ffffff,#3a1736);stroke:light-dark(#d9a8cb,rgb(255 210 245/.3));stroke-width:3}
+  .scene .d2{fill:light-dark(#bfe6e1,#155c5a);stroke:light-dark(#ffffff,rgb(200 255 250/.25));stroke-width:3}
   .scene .tk{stroke:light-dark(rgb(38 17 42/.14),rgb(247 238 246/.12));stroke-width:1.5}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 86%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
   .btn{transition:color .2s,box-shadow .2s}
   .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
   .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -58,7 +61,7 @@
   .legend svg{width:16px;height:16px;flex:none}
   .plot{position:relative;border-radius:12px;touch-action:pan-y}
   .plot svg{display:block;width:100%;overflow:visible}
-  .plot:focus-visible{outline-offset:6px}
+  .plot:focus-visible{outline-width:3px;outline-offset:3px}
   .plot text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
   .plot text.nm{fill:var(--ink);font-size:13.5px;font-weight:500}
   .plot text.dv{font-weight:700;font-size:12.5px}
@@ -87,6 +90,8 @@
   summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
   summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
   details .tablewrap{margin-top:10px}
+  /* 닫힌 표는 상자를 만들지 않는다: 보이지 않는 행이 다른 내용 위에서 읽히지 않게 */
+  details:not([open]) .tablewrap{display:none}
   .src{font-size:12.5px}
   .acts{display:flex;flex-wrap:wrap;gap:10px}
   @media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}.side{position:static}}

@@ -7,18 +7,21 @@
 <title>Subscription box customiser</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#241808,#fbf6ec);--soft:light-dark(rgb(36 24 8/.7),rgb(251 246 236/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#a24a08,#ffb46b);--fill:light-dark(#b8560e,#b5560f);--leaf:light-dark(#4b7a1c,#b6e07a);--rule:light-dark(rgb(36 24 8/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#fff4e4,#1a1006),light-dark(#f0f5e2,#0c1408))}
+  :root{color-scheme:light dark;--ink:light-dark(#241808,#fbf6ec);--soft:light-dark(rgb(36 24 8/.7),rgb(251 246 236/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#974711,#ffb46b);--fill:light-dark(#b8560e,#b5560f);--leaf:light-dark(#3b6a01,#b6e07a);--rule:light-dark(rgb(36 24 8/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#fff4e4,#1a1006),light-dark(#f0f5e2,#0c1408))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#ffd59e,#5c2e08)}.scene .m2{fill:light-dark(#dcebb0,#233d0e)}.scene .m3{fill:light-dark(#fff0a8,#4a3c08)}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#a44b09,#b4550c) 92%,transparent);--glass-solid:light-dark(#a44b09,#b4550c);--glass-solid-text:#fff}
   .btn{white-space:nowrap;transition:opacity .2s ease}.btn[disabled]{opacity:.45;cursor:default}
   button,input{font-family:inherit}
   .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -68,7 +71,7 @@
   .panel h2{font-size:18px;letter-spacing:-.02em}
   .months{list-style:none;margin:0;padding:0;display:grid;gap:8px}
   .mo{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:opacity .3s ease,background-color .3s ease}
-  .mo .d{display:grid;place-items:center;height:52px;border-radius:14px;background:light-dark(rgb(162 74 8/.1),rgb(255 180 107/.12));color:var(--accent);line-height:1.05;text-align:center}
+  .mo .d{display:grid;place-items:center;height:52px;border-radius:14px;background:light-dark(rgb(162 74 8/.1),rgb(255 180 107/.06));color:light-dark(var(--accent),#ffd6ae);line-height:1.05;text-align:center}
   .mo .d b{font-size:19px}.mo .d small{font-size:11px;font-weight:700;letter-spacing:.06em}
   .mo strong{display:block;font-size:14.5px}
   .mo span.s{font-size:12.5px}
@@ -81,7 +84,9 @@
   .maker strong{display:block;font-size:15.5px}
   .next{display:flex;gap:10px;align-items:center;font-size:14px;padding-top:12px;border-top:1px solid var(--rule)}
   .next b{transition:color .3s ease}
-  tobi-segmented{--segmented-bg:light-dark(rgb(36 24 8/.08),rgb(255 255 255/.1));justify-self:start;max-width:100%}
+  tobi-segmented{--segmented-bg:light-dark(rgb(36 24 8/.08),rgb(0 0 0/.26));justify-self:start;max-width:100%}
+  /* 어두운 테마: 선택 렌즈를 덜 밝게 해 글자 대비를 지킨다 */
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(255 255 255/.08))}
   tobi-dialog{--dialog-width:480px;--dialog-tint:light-dark(rgb(255 250 240/.55),rgb(36 24 10/.55));--dialog-scrim:rgb(30 18 4/.55)}
   .dlg{display:grid;gap:14px}
   .dlg h2{font-size:21px;letter-spacing:-.02em}
@@ -95,10 +100,11 @@
   .alt input:checked+span{box-shadow:inset 0 0 0 2px var(--accent)}
   .alt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
   .dlg .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
-  .dlg .btn.danger{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 88%,transparent)}
+  .dlg .btn.danger{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#a44b09,#b4550c) 92%,transparent);--glass-solid:light-dark(#a44b09,#b4550c);--glass-solid-text:#fff}
   @media (max-width:940px){.cols{grid-template-columns:minmax(0,1fr)}.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
   @media (max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.price{text-align:left}.boxp{padding:16px;border-radius:26px}.slots{gap:8px}.slot{padding:9px;border-radius:18px}.slot .row{flex-wrap:wrap}.panel{padding:18px}}
   html{scroll-behavior:smooth}
+  @media (max-width:360px){#len>button{padding-inline:10px;font-size:13px}}
   @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.brand,.top a.link,.boxp,.slot,.art svg *,.mo,.next b,.alt>span{transition:none}.banner{animation:none}}
 </style>
 </head>

@@ -7,26 +7,29 @@
 <title>Property listing</title>
 <style>
   *{box-sizing:border-box}
-  :root{color-scheme:light dark;--ink:light-dark(#1d2a20,#eef5ec);--soft:light-dark(rgb(29 42 32/.7),rgb(238 245 236/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(18 28 20/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(29 42 32/.14),rgb(255 255 255/.14));--accent:light-dark(#3a6a47,#9ed5a9);--abtn:light-dark(#3a6a47,#356b44);--clay:light-dark(#a9522e,#f0a27e);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07));--bg:linear-gradient(180deg,light-dark(#eef2e9,#0e1611),light-dark(#f7ece2,#1c120d))}
+  :root{color-scheme:light dark;--ink:light-dark(#1d2a20,#eef5ec);--soft:light-dark(rgb(29 42 32/.7),rgb(238 245 236/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(18 28 20/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(29 42 32/.14),rgb(255 255 255/.14));--accent:light-dark(#376744,#9ed5a9);--abtn:light-dark(#3a6a47,#356b44);--clay:light-dark(#99431e,#f0a27e);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07));--bg:linear-gradient(180deg,light-dark(#eef2e9,#0e1611),light-dark(#f7ece2,#1c120d))}
   /* data-theme on <html> overrides the system setting */
   :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
   html,body{margin:0;min-height:100%}
   body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
   .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
   .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
   .scene .grain{opacity:.16;mix-blend-mode:overlay}
   .scene .m1{fill:light-dark(#cfe3c4,#1f3d26)}.scene .m2{fill:light-dark(#f6cdb6,#4a2414)}.scene .m3{fill:light-dark(#fff0c9,#3a3216)}
-  .scene .sn{fill:light-dark(#ffd9a8,#c97a3c);opacity:.85}
+  .scene .sn{fill:light-dark(#ffd9a8,#b76a2a);opacity:.85}
   .scene .hl{fill:light-dark(rgb(170 200 160/.45),rgb(30 60 38/.6))}
   .scene .hw{fill:light-dark(rgb(255 255 255/.62),rgb(14 22 16/.8));stroke:light-dark(rgb(29 42 32/.3),rgb(158 213 169/.25));stroke-width:1.5;stroke-linejoin:round}
-  .scene .hr{fill:none;stroke:light-dark(#c2714a,#b0603a);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
-  .scene .hc{fill:light-dark(rgb(194 113 74/.5),rgb(176 96 58/.5))}
+  .scene .hr{fill:none;stroke:light-dark(#eda381,#b0603a);stroke-width:5;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+  .scene .hc{fill:light-dark(rgb(187 117 84/.5),rgb(176 96 58/.5))}
   .scene .hn{fill:light-dark(rgb(160 190 200/.4),rgb(255 205 120/.28))}
   .scene .gr{stroke:light-dark(rgb(29 42 32/.3),rgb(158 213 169/.25));stroke-width:2}
   .scene .cl{fill:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.06))}
   .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
   .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
-  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 88%,transparent)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
   .btn.sm{height:38px;padding:0 16px;font-size:14px}
   .btn.ico{width:46px;padding:0}
   .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
@@ -112,7 +115,8 @@
   .chip input:checked+span{background:var(--accent);color:light-dark(#fff,#0e1611)}
   .chip input:checked+span small{color:inherit}
   .chip input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
-  .chip input:disabled+span{opacity:.4;text-decoration:line-through;cursor:default}
+  /* 예약된 시간은 opacity 대신 흐린 글자색과 옅은 바탕으로: 글자 대비를 지킨다 */
+  .chip input:disabled+span{color:var(--soft);background:none;text-decoration:line-through;cursor:default}
   tobi-segmented{--segmented-bg:var(--card);display:flex;width:100%}
   tobi-segmented button{flex:1}
   .f{display:grid;gap:5px;font-size:13px;font-weight:600}
