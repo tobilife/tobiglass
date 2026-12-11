@@ -165,6 +165,35 @@
   tobi-dialog .btn.tinted{--glass-tint:rgb(10 132 255/.8)}
   [id]{scroll-margin-top:88px}
   #like{transition:color var(--dur-2)}#like[aria-pressed=true]{color:#ff5c8a}
+  /* ── Motion: buttons answer the pointer, tile pictures act out their component, the stage's backdrop drifts so the glass keeps bending. Only with no reduced-motion preference. ── */
+  @media (prefers-reduced-motion:no-preference){
+    .plain{transition:background-color var(--dur-1),scale .3s cubic-bezier(.3,1.6,.4,1),translate .3s cubic-bezier(.3,1.6,.4,1),box-shadow var(--dur-2)}
+    .plain:hover{translate:0 -2px}.plain.solid:hover{box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 12px 26px -10px rgb(0 0 0/.5)}
+    .plain:active,.copy-btn:active{scale:.94;translate:none}
+    .copy-btn{transition:color var(--dur-1),background-color var(--dur-1),scale .3s cubic-bezier(.3,1.6,.4,1)}
+    .copy-btn[data-state=done] svg{animation:pop .42s cubic-bezier(.3,1.6,.4,1)}
+    @keyframes pop{from{scale:.4;rotate:-20deg}}
+    .tile{transition:translate .35s cubic-bezier(.3,1.5,.4,1),border-color var(--dur-2),box-shadow var(--dur-2)}
+    .tile:hover{translate:0 -5px;box-shadow:0 22px 40px -24px rgb(0 0 0/.45)}
+    .tile:active{translate:0 -2px;scale:.99}
+    .pv *,.pv ::before,.pv ::after{transition:translate .45s cubic-bezier(.3,1.5,.4,1),scale .45s cubic-bezier(.3,1.5,.4,1),inset .45s cubic-bezier(.3,1.3,.4,1),left .45s cubic-bezier(.3,1.3,.4,1),width .6s cubic-bezier(.2,.8,.2,1),background-color .3s,box-shadow .3s,opacity .3s}
+    .tile:hover .pv .pill{scale:1.08}.tile:hover .pv .pill:nth-child(2){transition-delay:50ms}.tile:hover .pv .pill:nth-child(3){transition-delay:100ms}
+    .tile:hover .pv .sw{background:light-dark(#cfcfd6,#3a3a42)}.tile:hover .pv .sw::after{translate:-12px 0;scale:1.12 1.18}
+    .tile:hover .pv .track::before{inset:0 72% 0 0}.tile:hover .pv .track::after{left:28%;scale:1.25}
+    .tile:hover .pv .seg span:nth-child(2){background:transparent;box-shadow:none}.tile:hover .pv .seg span:nth-child(3){background:light-dark(#fff,rgb(255 255 255/.18));box-shadow:0 2px 6px rgb(0 0 0/.12)}
+    .tile:hover .pv .card-pv{translate:0 -6px;scale:1.04}
+    .tile:hover .pv .toast-pv:nth-child(1){translate:-50% 14px}.tile:hover .pv .toast-pv:nth-child(2){translate:-50% 6px}.tile:hover .pv .toast-pv:nth-child(3){translate:-50% -8px;scale:1.04}
+    .tile:hover .pv .bar::before{width:94%}
+    .tile:hover .pv .keys span{translate:0 2px;box-shadow:inset 0 -1px 0 light-dark(rgb(11 11 15/.12),rgb(0 0 0/.4))}.tile:hover .pv .keys span:nth-child(2){transition-delay:70ms}.tile:hover .pv .keys span:nth-child(3){transition-delay:140ms}
+    .scene i:nth-child(1){animation:drift 22s ease-in-out infinite alternate}
+    .scene i:nth-child(2){animation:float 14s ease-in-out infinite alternate}
+    .scene i:nth-child(3){animation:drift 26s ease-in-out -9s infinite alternate-reverse}
+    .scene b{animation:slide 30s ease-in-out infinite alternate}
+    .stage:not([data-live]) .scene *{animation-play-state:paused}
+    @keyframes drift{to{translate:60px 40px;scale:1.08}}
+    @keyframes float{50%{translate:-90px 70px}to{translate:-180px 20px;scale:.86}}
+    @keyframes slide{to{translate:-6% 0}}
+  }
   @media (forced-colors:active){.mark i,.tile .pv{forced-color-adjust:auto}.plain.solid{border-color:ButtonText}}
 </style>
 </head>
@@ -347,6 +376,10 @@
     label()
   })
   label()
+
+  // 무대가 화면에 있을 때만 뒤 배경을 움직인다: 안 보이는 동안 유리를 다시 그리지 않게
+  const stage = document.getElementById('stage')
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => stage.toggleAttribute('data-live', e.isIntersecting)).observe(stage)
 
   // 좋아요: 누른 상태를 알리고 색을 바꾼다
   const like = document.getElementById('like')

@@ -12,7 +12,7 @@ export interface PressOptions {
   spring: SpringConfig
 }
 
-export const DEFAULT_PRESS: PressOptions = { hover: 1.03, press: 1.08, pull: 0.14, maxPull: 14, spring: SPRING_WOBBLY }
+export const DEFAULT_PRESS: PressOptions = { hover: 1.05, press: 1.1, pull: 0.14, maxPull: 14, spring: SPRING_WOBBLY }
 
 export interface PressHandle {
   destroy(): void

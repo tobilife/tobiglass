@@ -80,6 +80,16 @@ td:first-child{white-space:nowrap}
 .grid a:hover{translate:0 -3px;border-color:color-mix(in srgb,var(--ink) 22%,var(--line))}
 .grid a::after{content:"→";position:absolute;right:20px;top:18px;color:var(--soft);transition:translate var(--dur-2) var(--ease)}
 .grid a:hover::after{translate:3px 0;color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+.grid a{transition:translate .35s cubic-bezier(.3,1.5,.4,1),scale .35s cubic-bezier(.3,1.5,.4,1),opacity .3s,border-color var(--dur-2),box-shadow var(--dur-2)}
+.grid a:hover{translate:0 -5px;box-shadow:0 22px 40px -24px rgb(0 0 0/.45)}
+.grid a:active{scale:.98}
+@starting-style{.grid a{opacity:0;scale:.94}}
+.copy-btn,.filters label,.pm label{transition:color var(--dur-1),background-color var(--dur-1),scale .3s cubic-bezier(.3,1.6,.4,1)}
+.copy-btn:active,.filters label:active,.pm label:active{scale:.93}
+.copy-btn[data-state=done] svg{animation:pop .42s cubic-bezier(.3,1.6,.4,1)}
+@keyframes pop{from{scale:.4;rotate:-20deg}}
+}
 .grid .group{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
 .grid strong{font-size:18px;letter-spacing:-.02em}
 details summary{cursor:pointer;color:var(--soft);font-weight:600;margin:12px 0}
