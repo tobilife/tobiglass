@@ -110,6 +110,25 @@ describe(`WebGL2 refraction in ${ENGINE}`, () => {
     assert.ok(moved > 0.25, `rim pixels should move (${moved})`)
     // 가운데는 다시 그린 페이지 그림 그대로다: 줄무늬 가장자리의 안티에일리어싱만 다를 수 있다
     assert.ok(kept < 0.04, `centre should match the page (${kept})`)
+    // 비용: 페이지를 바꿔 한 번 더 찍게 하고 그 시간을 적는다
+    const cost = await page.evaluate(async () => {
+      const m = globalThis.TobiGlassWebGL
+      const runs = []
+      for (let i = 0; i < 5; i++) {
+        document.body.style.backgroundPosition = `${i + 1}px 0`
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        await new Promise((r) => setTimeout(r, 30))
+        runs.push(m.stats())
+      }
+      document.body.style.backgroundPosition = ''
+      return runs
+    })
+    if (cost[0]) {
+      const med = (k) => cost.map((c) => c[k]).sort((a, b) => a - b)[2]
+      const line = `${ENGINE} ${browser.version()} WebGL path: capture ${med('capture').toFixed(2)} ms for ${(cost[0].pixels / 1e3).toFixed(0)}k page pixels, draw ${med('draw').toFixed(2)} ms for ${cost[0].glasses} glass (median of 5)`
+      console.log(line)
+      if (process.env.GITHUB_ACTIONS) console.log(`::notice title=WebGL cost::${line}`)
+    }
     assert.deepEqual(errors, [])
   })
 

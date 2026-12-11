@@ -325,8 +325,14 @@ function capture(jobs: Job[], now: number): boolean {
   // 찍기가 오래 걸리는 페이지에서는 그만큼 쉬었다 찍는다 (스크롤 중 메인 스레드를 다 쓰지 않게)
   const cost = performance.now() - started
   nextCapture = cost > 8 ? now + cost * 2 : 0
+  last.capture = cost
+  last.pixels = w * h
   return true
 }
+
+/** 마지막 찍기와 그리기에 든 시간 (ms)과 페이지 그림 화소 수. 측정과 테스트용. */
+const last = { capture: 0, draw: 0, glasses: 0, pixels: 0 }
+export const stats = (): Readonly<typeof last> => ({ ...last })
 
 /** 밝힌 원본(재생 중인 video, canvas)이 있으면 다음 프레임에도 찍는다. */
 function live(): boolean {
@@ -365,6 +371,8 @@ function tick(now: number): void {
   }
   if (!captured) return
   const dpr = Math.min(MAX_SCALE, typeof devicePixelRatio === 'number' ? devicePixelRatio : 1)
+  const drawStart = performance.now()
+  let drawn = 0
   for (const job of jobs) {
     const { entry, rect, width, height, inner } = job
     const p = entry.params
@@ -395,6 +403,11 @@ function tick(now: number): void {
     if (!picture) return
     entry.key = key
     entry.show(picture)
+    drawn++
+  }
+  if (drawn) {
+    last.draw = performance.now() - drawStart
+    last.glasses = drawn
   }
   if (live()) schedule(true)
 }
