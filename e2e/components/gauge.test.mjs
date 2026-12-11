@@ -22,6 +22,13 @@ const stroke = (page, id) => styleOf(page, arc(id), 'stroke')
 // 대시 길이(= 퍼센트). 처음 차오르는 애니메이션과 값이 바뀔 때의 전환이 끝난 뒤에 읽는다
 const settled = (page) => page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)).then(() => true))
 const dash = async (page, id) => parseFloat(await styleOf(page, arc(id), 'stroke-dasharray'))
+// 전환이 끝나 대시가 그 값에 닿을 때까지 기다렸다가 읽는다. WebKit은 바뀐 전환을 getAnimations에 늘 내놓지는 않는다
+const dashSettles = async (page, id, want) => {
+  await page
+    .waitForFunction(([s, w]) => parseFloat(getComputedStyle(document.querySelector(s)).strokeDasharray) === w, [arc(id), want], { timeout: 3000 })
+    .catch(() => {})
+  return dash(page, id)
+}
 const box = (page, s) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().toJSON(), s)
 const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
 
@@ -49,8 +56,8 @@ describe(`Gauge (${ENGINE})`, () => {
   it('draws an arc as long as the value, with the value written in the centre of the dial', async () => {
     const m = await mount('gauge')
     await settled(m.page)
-    assert.equal(await dash(m.page, 'cpu'), 40)
-    assert.equal(await dash(m.page, 'plain'), 25)
+    assert.equal(await dashSettles(m.page, 'cpu', 40), 40)
+    assert.equal(await dashSettles(m.page, 'plain', 25), 25)
     assert.equal(await m.page.textContent('#cpu [data-slot=meter-value]'), '40%')
     const dial = centre(await box(m.page, '#cpu svg'))
     const text = centre(await box(m.page, '#cpu [data-slot=meter-value]'))
@@ -80,8 +87,7 @@ describe(`Gauge (${ENGINE})`, () => {
     for (let i = 0; i < 3; i++) await m.page.keyboard.press('Enter')
     assert.equal(await m.page.getAttribute('#cpu', 'aria-valuenow'), '70')
     assert.equal(await m.page.getAttribute('#cpu', 'aria-valuetext'), '70%')
-    await settled(m.page)
-    assert.equal(await dash(m.page, 'cpu'), 70)
+    assert.equal(await dashSettles(m.page, 'cpu', 70), 70)
     assert.equal(await stroke(m.page, 'cpu'), await colour(m.page, 'var(--tobi-warning)'))
     await m.close()
   })

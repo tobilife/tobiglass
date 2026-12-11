@@ -67,15 +67,17 @@ describe(`OTPInput (${ENGINE})`, () => {
     const m = await mount('otp-input')
     const { page } = m
     await page.focus(input('split'))
-    await page.$eval(input('split'), (el) => {
+    const seen = await page.$eval(input('split'), (el) => {
       const data = new DataTransfer()
       data.setData('text/plain', '98 76-54')
-      const event = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
-      // 생성자에서 clipboardData를 받지 않는 엔진도 같은 붙여 넣기를 보게 한다
-      if (!event.clipboardData) Object.defineProperty(event, 'clipboardData', { value: data })
+      const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+      // 엔진마다 생성자가 clipboardData를 다르게 다룬다(Firefox는 스크립트가 만든 이벤트에서 빈 값을 돌려준다):
+      // 같은 DataTransfer를 직접 붙여 모든 엔진이 같은 붙여 넣기를 보게 한다
+      Object.defineProperty(event, 'clipboardData', { value: data })
       el.dispatchEvent(event)
+      return { read: event.clipboardData.getData('text/plain'), handled: event.defaultPrevented, value: el.value }
     })
-    assert.equal(await page.inputValue(input('split')), '987654')
+    assert.equal(await page.inputValue(input('split')), '987654', JSON.stringify(seen))
     assert.equal(await chars(page, 'split'), '9|8|7|6|5|4')
     await m.close()
   })

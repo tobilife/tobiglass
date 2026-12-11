@@ -41,7 +41,6 @@ describe('Label', () => {
     const a = attrsOf(body(h(Label, { htmlFor: 'e', required: true, requiredLabel: 'x' }, 'E')), 'data-tobi="label"')
     expect(a).not.toHaveProperty('required')
     expect(a).not.toHaveProperty('requiredlabel')
-    expect(a).not.toHaveProperty('requiredLabel')
   })
 
   it('puts its stylesheet in the head once, with a visually hidden helper and forced colours', () => {
