@@ -3,6 +3,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 
 import { LOCAL_SCRIPT, loadTemplates, prompt, ROOT, SITE, standalone } from './templates.mjs'
 import { iconCatalog } from './icons.mjs'
+import { buildComponents } from './site-components.mjs'
 import { staleThumbs, THUMBS } from './thumbs.mjs'
 
 const out = ROOT + '_site/'
@@ -17,6 +18,9 @@ for (const dir of ['', 'templates', 'icons', 'themes', 'api/v1/t', 'api/v1/icons
 writeFileSync(out + '.nojekyll', '')
 cpSync(ROOT + 'dist/tobiglass.global.js', out + 'tobiglass.global.js')
 cpSync(ROOT + 'dist/tobiglass-icons.global.js', out + 'tobiglass-icons.global.js')
+
+// React 컴포넌트: 문서 페이지마다 살아 있는 데모, 그리고 shadcn 레지스트리 (_site/r/)
+const components = await buildComponents(out)
 
 // 아이콘: 페이지, 검색용 목록, 아이콘마다 SVG 파일 (에이전트가 이름으로 바로 가져가게)
 const icons = iconCatalog()
@@ -86,6 +90,7 @@ Load: <script src="${SITE}/tobiglass.global.js"></script> (global TobiGlass), or
 - Script: TobiGlass.attachGlass(el, options), .attachPress(el), .glassOf(el)?.refresh() after changing a --glass-* property, .toast(title, options).
 - Icons: every Lucide icon (${icons.icons.length}) in the tobiglass style. import { ArrowRight, iconSvg, registerIcons } from 'tobiglass/icons' (tree-shaken), or <script src="${SITE}/tobiglass-icons.global.js"></script> then <tobi-icon name="arrow-right" variant="duo" size="20" label="…" tile>. List: ${SITE}/api/v1/icons.json, one file each: ${SITE}/api/v1/icons/<name>.svg. Browse: ${SITE}/icons/
 - Designing a new page in this style: the tobiglass-design skill (npx skills add tobilife/tobiglass --skill tobiglass-design) deals a theme, draws the page shape and lints the page in a browser: https://github.com/tobilife/tobiglass/tree/main/skills/tobiglass-design. Themes: ${SITE}/api/v1/themes.json, browse: ${SITE}/themes/
+- React (19+, behaviour from UI SDK): one entry per component, import { Toggle, ToggleGroup } from 'tobiglass/react/toggle'. Components: ${components.map((c) => c.name).join(', ')}. Docs with live examples: ${SITE}/components/. shadcn: npx shadcn@latest add ${SITE}/r/<name>.json (index: ${SITE}/r/registry.json).
 - Elements: <tobi-switch>, <tobi-slider>, <tobi-segmented>, <tobi-checkbox>, <tobi-dialog>, <tobi-toaster>. Form-associated, keyboard and screen reader behaviour built in.
 - Rules: keep glass elements as siblings (glass inside glass only bends its parent's contents); do not re-implement the glass; keep native elements native.
 
@@ -95,7 +100,8 @@ ${templates.map((t) => `- [${t.title}](${SITE}/api/v1/t/${t.id}.html): ${t.summa
 
 ## Docs
 - [README](https://github.com/tobilife/tobiglass#readme)
+- [React components](${SITE}/components/)
 - [Gallery](${SITE}/templates/)
 `,
 )
-console.log(`site: ${templates.length} templates, ${icons.icons.length} icons, ${themeIndex.length} themes → _site/`)
+console.log(`site: ${templates.length} templates, ${components.length} components, ${icons.icons.length} icons, ${themeIndex.length} themes → _site/`)

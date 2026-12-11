@@ -371,3 +371,58 @@ describe('icons', () => {
     await close()
   })
 })
+
+describe('React components', () => {
+  const registry = JSON.parse(readFileSync(SITE + 'r/registry.json', 'utf8'))
+  // 입력칸 계열은 유리가 아니라 오목한 칸(well)이다
+  const flat = new Set(['field', 'input', 'textarea'])
+
+  it('lists every component in the registry, the index and llms.txt', async () => {
+    assert.equal(registry.$schema, 'https://ui.shadcn.com/schema/registry.json')
+    assert.ok(registry.items.length >= 16)
+    const llms = readFileSync(SITE + 'llms.txt', 'utf8')
+    for (const item of registry.items) {
+      const file = JSON.parse(readFileSync(SITE + `r/${item.name}.json`, 'utf8'))
+      assert.equal(file.$schema, 'https://ui.shadcn.com/schema/registry-item.json')
+      assert.equal(file.type, 'registry:ui')
+      assert.ok(file.dependencies.includes('tobiglass'))
+      assert.equal(file.files.length, 1)
+      assert.match(file.files[0].content, new RegExp(`export \\* from 'tobiglass/react/${item.name}'`))
+      assert.ok(existsSync(SITE + `components/${item.name}/index.html`), item.name)
+      assert.ok(llms.includes(item.name), item.name)
+    }
+    const { page, errors, close } = await open('components/')
+    const links = await page.$$eval('main a[href]', (a) => a.map((e) => e.getAttribute('href')))
+    for (const item of registry.items) assert.ok(links.some((href) => href.replace(/^\.\//, '') === `${item.name}/`), item.name)
+    assert.equal(await overflow(page), 0)
+    assert.deepEqual(errors, [])
+    await close()
+  })
+
+  for (const { name } of JSON.parse(readFileSync(SITE + 'r/registry.json', 'utf8')).items) {
+    it(`${name}: the live example renders`, async () => {
+      const { page, errors, close } = await open(`components/${name}/`)
+      await page.waitForFunction(() => document.querySelector('#demo')?.children.length > 0)
+      if (!flat.has(name)) await page.waitForFunction(() => document.querySelector('#demo [data-tobiglass]'))
+      assert.equal(await overflow(page), 0)
+      assert.deepEqual(errors, [])
+      await close()
+    })
+  }
+
+  it('fits a phone and follows the theme switch', async () => {
+    const { page, errors, close } = await open('components/dialog/', { viewport: { width: 375, height: 740 }, colorScheme: 'light' })
+    await page.waitForFunction(() => document.querySelector('#demo')?.children.length > 0)
+    assert.equal(await overflow(page), 0)
+    const before = await background(page)
+    await page.click('#theme')
+    assert.notEqual(await background(page), before)
+    // 대화상자가 열리고 Escape로 닫힌다
+    await page.click('#demo button')
+    await page.waitForSelector('[data-slot=dialog-content]')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('[data-slot=dialog-content]', { state: 'detached' })
+    assert.deepEqual(errors, [])
+    await close()
+  })
+})
