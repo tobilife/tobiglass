@@ -7,6 +7,12 @@ export default defineConfig([
       auto: 'src/auto.ts',
       elements: 'src/elements/index.ts',
       react: 'src/react/index.ts',
+      // 컴포넌트 하나에 진입점 하나: 쓰지 않는 컴포넌트의 UI SDK 모듈은 불러오지 않는다 (React 19+)
+      'react/switch': 'src/react/switch.tsx',
+      'react/slider': 'src/react/slider.tsx',
+      'react/checkbox': 'src/react/checkbox.tsx',
+      'react/segmented-control': 'src/react/segmented-control.tsx',
+      'react/button': 'src/react/button.tsx',
       tailwind: 'src/tailwind/plugin.ts',
       icons: 'src/icons/index.ts',
       // 타입만 쓰는 진입점: <tobi-*> 태그를 React JSX에 선언한다
@@ -18,7 +24,8 @@ export default defineConfig([
     clean: true,
     splitting: true,
     treeshake: true,
-    external: ['react'],
+    // React와 UI SDK는 쓰는 쪽의 것을 쓴다 (react/jsx-runtime, @ui-sdk/react/switch 같은 하위 경로 포함)
+    external: [/^react($|\/)/, /^react-dom($|\/)/, /^@ui-sdk\//],
     // Tailwind v4 CSS 복사와 React 진입점의 "use client" (scripts/after-build.mjs)
     onSuccess: 'node scripts/after-build.mjs',
   },
