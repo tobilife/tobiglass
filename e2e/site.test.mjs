@@ -42,6 +42,18 @@ async function open(path, options = {}) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await page.goto(url(path))
   await page.waitForTimeout(500)
+  // 여러 페이지를 동시에 돌리면 기계가 바쁘다: 글꼴, 끝이 있는 움직임, 유리 부착이 끝날 때까지 기다린다
+  // (끝나지 않으면 그대로 검사해 실패를 보인다)
+  await page
+    .waitForFunction(
+      () =>
+        document.fonts.status === 'loaded' &&
+        document.getAnimations().every((a) => a.playState !== 'running' || !Number.isFinite(a.effect?.getComputedTiming().endTime)) &&
+        [...document.querySelectorAll('[data-glass]')].every((e) => e.offsetWidth === 0 || e.hasAttribute('data-tobiglass')),
+      null,
+      { timeout: 5000 },
+    )
+    .catch(() => {})
   return { page, errors, close: () => context.close() }
 }
 
