@@ -9,6 +9,8 @@ export default defineConfig([
       react: 'src/react/index.ts',
       tailwind: 'src/tailwind/plugin.ts',
       icons: 'src/icons/index.ts',
+      // 타입만 쓰는 진입점: <tobi-*> 태그를 React JSX에 선언한다
+      'elements-jsx': 'src/elements/jsx.ts',
     },
     format: ['esm'],
     target: 'es2022',
@@ -17,8 +19,8 @@ export default defineConfig([
     splitting: true,
     treeshake: true,
     external: ['react'],
-    // Tailwind v4 용 CSS 는 그대로 복사한다
-    onSuccess: `node -e "require('fs').copyFileSync('src/tailwind/tailwind.css','dist/tailwind.css')"`,
+    // Tailwind v4 CSS 복사와 React 진입점의 "use client" (scripts/after-build.mjs)
+    onSuccess: 'node scripts/after-build.mjs',
   },
   {
     // 단일 HTML / CDN 용 전역 번들: window.TobiGlass

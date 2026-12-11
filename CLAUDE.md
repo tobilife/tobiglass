@@ -9,7 +9,11 @@ Liquid glass through the browser compositor: a displacement map from Snell's law
 | `src/core/` | Pure math, no DOM: `optics.ts` (profiles, refraction curve), `map.ts` (displacement and rim-light rasters), `math.ts` (rounded-rect distance), `spring.ts`. |
 | `src/dom/` | `glass.ts` (`attachGlass`), `filter.ts` (shared SVG filters per root, PNG cache, base styles), `press.ts`, `auto.ts` (attributes), `support.ts` (engine detection). |
 | `src/elements/` | Form-associated custom elements. |
-| `src/react/` | `Glass`, `useGlass`. React is an optional peer. |
+| `src/react/` | `Glass`, `useGlass`, motion hooks (React 18+). React is an optional peer. |
+| `src/react/<name>.tsx` | One component per entry (`tobiglass/react/<name>`), React 19+, behaviour from UI SDK. |
+| `src/react/sdk.ts` | The only file that imports `@ui-sdk/*`. |
+| `src/dom/skins/` | Framework-free visuals (lens thumbs, springs, press) shared by custom elements and React components. |
+| `src/webgl/` | Renderer, capture scheduler and DOM painter for engines without native refraction (phase 2; not written yet). |
 | `demo/index.html` | The site's home page. Plain chrome with a light/dark switch; glass only on the stages. |
 | `templates/NN-slug.html` | Copy-ready pages, one file each, first line `<!-- @meta {…} -->`. Rules are enforced by `scripts/templates.mjs`. |
 | `site/gallery.html` | The template gallery shell; `scripts/build-site.mjs` fills it and writes `_site/` (home, gallery, `api/v1/`, `llms.txt`), which `.github/workflows/pages.yml` pushes to `gh-pages`. |
@@ -19,13 +23,16 @@ Liquid glass through the browser compositor: a displacement map from Snell's law
 
 ## Rules
 
-- `npm run check` must pass before a push: typecheck, unit tests, build, browser tests, site build, size budget (18 kB gzip for the global bundle).
-- No runtime dependencies. No WebGL and no re-drawing of the page: the point of the project is that the compositor does the bending.
+- `npm run check` must pass before a push: typecheck, unit tests, build, browser tests, site build, size budgets (gzip: 18 kB global bundle, 14 kB WebGL chunk, 3 kB per React component excluding UI SDK).
+- The core (`tobiglass`, `/auto`, `/elements`, `/webgl`, the global bundles) has no runtime dependencies. `tobiglass/react/<name>` components take `@ui-sdk/react` and `@ui-sdk/core` as optional peer dependencies in a tested range, imported only through `src/react/sdk.ts`. Nothing else.
+- Chromium bends through the compositor (`backdrop-filter: url(#…)`); never switch Chromium to WebGL unless forced. Other engines may use `src/webgl/`: one shared WebGL2 context, loaded on demand, never in the core bundle. The page is captured only on the triggers in `src/webgl/schedule.ts`, never every frame except for a declared video or canvas source.
 - Every module must import without a DOM (`test/ssr.test.ts`).
 - Anything that moves respects `prefers-reduced-motion`; glass respects `prefers-reduced-transparency` and `forced-colors`.
-- Controls keep native semantics: role, keyboard, form value, label, RTL. A new control ships with browser tests for each.
+- Controls keep native semantics: role, keyboard, form value, label, RTL. React controls get behaviour from UI SDK, custom elements keep their own; both run the same browser tests. Visuals live in `src/dom/skins/` and are shared.
+- React entry files start with "use client". Components follow UI SDK prop names (`checked`, `onCheckedChange`, `render`) and add only `glass`, `press`, `motion`.
+- Pin `@ui-sdk/*` exactly in devDependencies; a UI SDK upgrade is its own commit with the scheduled compatibility run green.
 - Pixel tests capture the whole page and crop: a clipped capture at a device pixel ratio above 1 drops the filter in headless Chromium.
-- Refraction is Chromium-only. Do not claim otherwise in docs; the fallback is the product on other engines.
+- Native refraction is Chromium-only. On Safari and Firefox refraction comes from WebGL and, for arbitrary DOM, bends an approximate picture of the page. Docs say which path runs where and list what the picture leaves out. Frost stays the fallback when WebGL2 is missing, the context is lost, or reduced transparency is on. Until `src/webgl/` ships, docs keep describing the frost fallback as what Safari and Firefox get.
 - Code comments are Korean; README, changelog and commit messages are English.
 - A user-visible change gets a line in `CHANGELOG.md`. Docs exist in English (`README.md`) and Korean (`README.ko.md`): change both or neither.
 - Themes use `light-dark()` with `:root[data-theme=…]{color-scheme:…}`, never `prefers-color-scheme` for colours, so the switch can override the system.
