@@ -24,6 +24,13 @@ export default defineConfig([
       'react/dialog': 'src/react/dialog.tsx',
       'react/drawer': 'src/react/drawer.tsx',
       'react/toast': 'src/react/toast.tsx',
+      'react/select': 'src/react/select.tsx',
+      'react/tag-input': 'src/react/tag-input.tsx',
+      'react/stepper': 'src/react/stepper.tsx',
+      'react/kbd': 'src/react/kbd.tsx',
+      'react/menu': 'src/react/menu.tsx',
+      'react/popover': 'src/react/popover.tsx',
+      'react/progress': 'src/react/progress.tsx',
       tailwind: 'src/tailwind/plugin.ts',
       icons: 'src/icons/index.ts',
       // 타입만 쓰는 진입점: <tobi-*> 태그를 React JSX에 선언한다

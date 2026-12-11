@@ -10,10 +10,17 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, Di
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from '../../src/react/drawer.tsx'
 import { Field, FieldDescription, FieldLabel } from '../../src/react/field.tsx'
 import { Input } from '../../src/react/input.tsx'
+import { Kbd, KbdGroup } from '../../src/react/kbd.tsx'
+import { Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuSeparator, MenuShortcut, MenuTrigger } from '../../src/react/menu.tsx'
+import { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from '../../src/react/popover.tsx'
+import { Progress, ProgressLabel, ProgressValue } from '../../src/react/progress.tsx'
 import { Radio, RadioGroup } from '../../src/react/radio-group.tsx'
 import { SegmentedControl, SegmentedControlItem } from '../../src/react/segmented-control.tsx'
+import { Select, SelectContent, SelectItem, SelectTrigger } from '../../src/react/select.tsx'
 import { Slider } from '../../src/react/slider.tsx'
+import { Step, Stepper } from '../../src/react/stepper.tsx'
 import { Switch } from '../../src/react/switch.tsx'
+import { TagInput } from '../../src/react/tag-input.tsx'
 import { Textarea } from '../../src/react/textarea.tsx'
 import { toast, Toaster } from '../../src/react/toast.tsx'
 import { Toggle, ToggleGroup } from '../../src/react/toggle.tsx'
@@ -40,6 +47,28 @@ function Kit() {
   )
 }
 
+// 3단계: 팝업(메뉴, 팝오버), 단계, 진행, 키캡
+function Popups() {
+  const [step, setStep] = useState(2)
+  const [picked, setPicked] = useState('')
+  return h(
+    'section',
+    { id: 'popups' },
+    h(
+      Menu,
+      null,
+      h(MenuTrigger, null, 'Actions'),
+      h(MenuContent, null, h(MenuItem, { value: 'rename', onSelect: () => setPicked('rename') }, 'Rename', h(MenuShortcut, null, 'R')), h(MenuItem, { value: 'copy', onSelect: () => setPicked('copy') }, 'Duplicate'), h(MenuSeparator), h(MenuCheckboxItem, { value: 'grid' }, 'Show grid')),
+    ),
+    h('output', { id: 'picked' }, picked),
+    h(Popover, null, h(PopoverTrigger, null, 'Share'), h(PopoverContent, null, h(PopoverTitle, null, 'Share link'), h(PopoverDescription, null, 'Anyone with the link can view.'), h(PopoverClose, null, 'Copy link'))),
+    h(Stepper, { id: 'steps', value: step, onValueChange: setStep }, h(Step, null, 'Cart'), h(Step, null, 'Shipping'), h(Step, null, 'Payment'), h(Step, null, 'Review')),
+    h(Progress, { id: 'upload', value: 40 }, h(ProgressLabel, null, 'Upload'), h(ProgressValue)),
+    h(Progress, { id: 'busy', value: null, 'aria-label': 'Loading' }),
+    h(KbdGroup, { id: 'keys' }, h(Kbd, null, 'Ctrl'), h(Kbd, null, 'K')),
+  )
+}
+
 function Controlled() {
   const [on, setOn] = useState(false)
   return h('div', null, h(Switch, { id: 'ctl', checked: on, onCheckedChange: setOn, 'aria-label': 'Controlled' }), h('output', { id: 'ctl-out' }, String(on)))
@@ -62,11 +91,14 @@ export function App() {
       h(RadioGroup, { name: 'plan', defaultValue: 'basic', 'aria-label': 'Plan' }, h(Radio, { value: 'basic' }, 'Basic'), h(Radio, { value: 'pro' }, 'Pro'), h(Radio, { value: 'team' }, 'Team')),
       h(Field, { name: 'email' }, h(FieldLabel, null, 'Email'), h(Input, { type: 'email' }), h(FieldDescription, null, 'For receipts only.')),
       h(Textarea, { name: 'note', 'aria-label': 'Note' }),
+      h(Select, { name: 'role', defaultValue: 'viewer' }, h(SelectTrigger, { 'aria-label': 'Role' }), h(SelectContent, null, h(SelectItem, { value: 'viewer' }, 'Viewer'), h(SelectItem, { value: 'editor' }, 'Editor'), h(SelectItem, { value: 'owner', disabled: true }, 'Owner'))),
+      h(TagInput, { name: 'topics', defaultValue: ['design'], 'aria-label': 'Topics', placeholder: 'Add a topic' }),
       h(Button, { id: 'btn', className: 'btn' }, 'Save'),
       h('button', { type: 'reset', id: 'reset' }, 'Reset'),
     ),
     h('div', { dir: 'rtl' }, h(Slider, { id: 'rtl-sl', name: 'rtl', min: 0, max: 10, defaultValue: 5, 'aria-label': 'RTL volume' }), h(SegmentedControl, { id: 'rtl-seg', name: 'rtlview', defaultValue: 'a', 'aria-label': 'RTL view' }, h(SegmentedControlItem, { value: 'a' }, 'A'), h(SegmentedControlItem, { value: 'b' }, 'B'))),
     h(Controlled),
     h(Kit),
+    h(Popups),
   )
 }

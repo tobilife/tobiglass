@@ -17,11 +17,18 @@ import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '../src/react/
 import { Field, FieldDescription, FieldError, FieldLabel } from '../src/react/field'
 import { useCountUp, usePress, useReveal, useTilt } from '../src/react/index'
 import { Input } from '../src/react/input'
+import { Kbd, KbdGroup } from '../src/react/kbd'
+import { Menu, MenuCheckboxItem, MenuContent, MenuItem, MenuSeparator, MenuShortcut, MenuTrigger } from '../src/react/menu'
 import { lightCss } from '../src/react/parts'
+import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '../src/react/popover'
+import { Progress, ProgressIndicator, ProgressLabel, ProgressTrack, ProgressValue } from '../src/react/progress'
 import { Radio, RadioGroup } from '../src/react/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '../src/react/segmented-control'
+import { Select, SelectContent, SelectItem, SelectTrigger } from '../src/react/select'
 import { Slider } from '../src/react/slider'
+import { Step, Stepper } from '../src/react/stepper'
 import { Switch } from '../src/react/switch'
+import { TagInput } from '../src/react/tag-input'
 import { Textarea } from '../src/react/textarea'
 import { Toaster } from '../src/react/toast'
 import { Toggle, ToggleGroup } from '../src/react/toggle'
@@ -201,6 +208,54 @@ describe('template components on the server', () => {
     const html = page(h(Toaster, null))
     expect(html).toContain('<section data-tobi="toaster" data-slot="toast-region" data-side="bottom" data-align="end"><ol data-slot="toast-list"></ol></section>')
     expect(head(html)).toContain('--toast-tint,rgb(30 30 40/.55)')
+  })
+})
+
+describe('popup, form and status components on the server', () => {
+  it('Select shows the chosen label, a chevron, checked options and a form value', () => {
+    const html = page(h(Select, { defaultValue: 'b', name: 'role', defaultOpen: true }, h(SelectTrigger, { 'aria-label': 'Role' }), h(SelectContent, null, h(SelectItem, { value: 'a' }, 'A'), h(SelectItem, { value: 'b' }, 'B'))))
+    expect(html).toMatch(/<button aria-label="Role" data-tobi="select" data-slot="select-trigger" role="combobox"[^>]*><span data-slot="select-value"[^>]*>B<\/span><svg/)
+    expect(html).toMatch(/data-tobi="select-list" data-slot="select-content" role="listbox"/)
+    expect(html).toMatch(/aria-selected="true" data-selected="">B<span data-slot="select-item-indicator"/)
+    expect(html).not.toMatch(/aria-selected="false">A<span/)
+    expect(html).toMatch(/name="role"[^>]*>b<\/textarea>/)
+  })
+
+  it('Menu and Popover render glass popups with UI SDK roles', () => {
+    const menu = page(h(Menu, { defaultOpen: true }, h(MenuTrigger, null, 'Actions'), h(MenuContent, null, h(MenuItem, { value: 'a' }, 'Rename', h(MenuShortcut, null, 'R')), h(MenuSeparator), h(MenuCheckboxItem, { value: 'c', defaultChecked: true }, 'Pin'))))
+    expect(menu).toMatch(/data-tobi="menu" data-slot="menu-content" role="menu"/)
+    expect(menu).toMatch(/role="menuitemcheckbox"[^>]*aria-checked="true"[^>]*><span data-slot="menu-item-indicator" aria-hidden="true" data-checked=""><svg/)
+    const popover = page(h(Popover, { defaultOpen: true }, h(PopoverTrigger, null, 'Share'), h(PopoverContent, null, h(PopoverTitle, null, 'Share it'))))
+    expect(popover).toMatch(/data-tobi="popover" data-slot="popover-content" role="dialog"/)
+    expect(popover.slice(0, popover.indexOf('</head>'))).toContain('--popup-tint,var(--tobi-panel)')
+  })
+
+  it('TagInput renders tokens in a textbox and one hidden input per tag', () => {
+    const html = page(h(TagInput, { defaultValue: ['design', 'research'], name: 'topics', 'aria-label': 'Topics', placeholder: 'Add a topic' }))
+    expect(html).toMatch(/aria-label="Topics" data-tobi="tag-input" data-slot="token-input-editor" role="textbox"[^>]*aria-placeholder="Add a topic"/)
+    expect(html.match(/data-token-type="tag"/g)).toHaveLength(2)
+    expect(html).toContain('<input type="hidden" name="topics" value="design"/><input type="hidden" name="topics" value="research"/>')
+  })
+
+  it('Stepper marks done, current and upcoming steps; done steps are buttons only with onValueChange', () => {
+    const steps = ['Cart', 'Ship', 'Pay'].map((label) => h(Step, { key: label, children: label }))
+    const html = page(h(Stepper, { value: 1, onValueChange: () => {} }, ...steps))
+    expect(html).toMatch(/<nav aria-label="Progress" data-tobi="stepper"><ol><li data-state="complete"><button type="button" class="step">/)
+    expect(html).toMatch(/<li data-state="current"><span class="step" aria-current="step"><span class="n" aria-hidden="true">2<\/span>/)
+    expect(html).toMatch(/<li data-state="upcoming"><span class="step">/)
+    expect(page(h(Stepper, { value: 1, 'aria-label': 'Checkout' }, ...steps))).toMatch(/aria-label="Checkout"[^]*<li data-state="complete"><span class="step">/)
+  })
+
+  it('Kbd and Progress', () => {
+    expect(page(h(KbdGroup, null, h(Kbd, null, 'Ctrl'), h(Kbd, null, 'K')))).toContain('<kbd data-tobi="kbd-group"><kbd data-tobi="kbd">Ctrl</kbd><kbd data-tobi="kbd">K</kbd></kbd>')
+    const bar = page(h(Progress, { value: 40 }, h(ProgressLabel, null, 'Upload'), h(ProgressValue), h(ProgressTrack, null, h(ProgressIndicator))))
+    expect(bar).toMatch(/data-tobi="progress" data-slot="progress" role="progressbar"[^>]*aria-valuenow="40"/)
+    expect(bar).toContain('width:40%')
+    const labelled = page(h(Progress, { value: 40 }, h(ProgressLabel, null, 'Upload'), h(ProgressValue)))
+    expect(labelled.match(/data-slot="progress-track"/g)).toHaveLength(1)
+    expect(labelled.indexOf('progress-value')).toBeLessThan(labelled.indexOf('progress-track'))
+    const bare = page(h(Progress, { value: null, 'aria-label': 'Loading' }))
+    expect(bare).toMatch(/data-indeterminate=""><div data-slot="progress-track" data-indeterminate=""><div data-slot="progress-indicator"/)
   })
 })
 
