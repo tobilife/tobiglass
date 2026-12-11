@@ -18,7 +18,8 @@ export function App() {
     null,
     h(
       'form',
-      { id: 'form' },
+      // 제출은 세기만 한다: 페이지가 떠나지 않게
+      { id: 'form', onSubmit: (e) => { e.preventDefault(); window.submits = (window.submits ?? 0) + 1 } },
       h('label', { id: 'wifi-label' }, 'Wi-Fi ', h(Switch, { id: 'sw', name: 'wifi' })),
       h(Switch, { id: 'off', name: 'off', disabled: true, 'aria-label': 'Off' }),
       h(Slider, { id: 'sl', name: 'vol', min: 0, max: 10, step: 1, defaultValue: 4, 'aria-label': 'Volume' }),

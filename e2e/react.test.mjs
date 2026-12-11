@@ -65,8 +65,8 @@ describe('React components after hydration', () => {
     assert.equal(await page.locator('style[data-href*="tobiglass-switch"]').count(), 1)
   })
 
-  it('Switch: named by its label, toggles by click, Space and Enter, joins the form', async () => {
-    const sw = page.getByRole('switch', { name: 'Wi-Fi' })
+  it('Switch: named by its label, toggles by click and Space, submits on Enter, joins the form', async () => {
+    const sw = page.getByRole('switch', { name: 'Wi-Fi', exact: true })
     assert.equal(await sw.getAttribute('aria-checked'), 'false')
     await page.locator('#wifi-label').click({ position: { x: 4, y: 4 } })
     assert.equal(await sw.getAttribute('aria-checked'), 'true')
@@ -74,7 +74,11 @@ describe('React components after hydration', () => {
     await sw.focus()
     await page.keyboard.press('Space')
     assert.equal(await sw.getAttribute('aria-checked'), 'false')
+    // UI SDK는 네이티브 체크박스처럼 Enter를 폼 제출에 쓴다: 스위치는 그대로다
     await page.keyboard.press('Enter')
+    assert.equal(await sw.getAttribute('aria-checked'), 'false')
+    assert.equal(await page.evaluate(() => window.submits), 1)
+    await page.keyboard.press('Space')
     assert.equal(await sw.getAttribute('aria-checked'), 'true')
     await settle()
     assert.equal(await painted(SW, '--_p'), 1)
@@ -82,18 +86,18 @@ describe('React components after hydration', () => {
   })
 
   it('Switch: disabled does not toggle; controlled follows its state', async () => {
-    const off = page.getByRole('switch', { name: 'Off' })
+    const off = page.getByRole('switch', { name: 'Off', exact: true })
     await off.click({ force: true })
     assert.equal(await off.getAttribute('aria-checked'), 'false')
     assert.doesNotMatch(await formData(), /off=/)
-    await page.getByRole('switch', { name: 'Controlled' }).click()
+    await page.getByRole('switch', { name: 'Controlled', exact: true }).click()
     assert.equal(await page.locator('#ctl-out').textContent(), 'true')
     await settle()
     assert.equal(await painted('[aria-label=Controlled]', '--_p'), 1)
   })
 
   it('Slider: steps from the keyboard, joins the form, and the skin follows', async () => {
-    const input = page.getByRole('slider', { name: 'Volume' })
+    const input = page.getByRole('slider', { name: 'Volume', exact: true })
     await input.focus()
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('ArrowRight')
@@ -118,48 +122,50 @@ describe('React components after hydration', () => {
   })
 
   it('Slider: arrows follow the reading direction in RTL', async () => {
-    const input = page.getByRole('slider', { name: 'RTL volume' })
+    const input = page.getByRole('slider', { name: 'RTL volume', exact: true })
     await input.focus()
     await page.keyboard.press('ArrowRight')
     assert.equal(await input.inputValue(), '4')
   })
 
   it('SegmentedControl: one tab stop, arrows skip disabled items, the lens moves', async () => {
-    const group = page.getByRole('radiogroup', { name: 'View' })
+    const group = page.getByRole('radiogroup', { name: 'View', exact: true })
     assert.equal(await group.getByRole('radio', { checked: true }).textContent(), 'Beta')
-    await group.getByRole('radio', { name: 'Beta' }).focus()
+    await group.getByRole('radio', { name: 'Beta', exact: true }).focus()
     await page.keyboard.press('ArrowRight')
     assert.equal(await group.getByRole('radio', { checked: true }).textContent(), 'Delta')
     assert.match(await formData(), /view=d/)
     await settle()
     const lens = await page.locator(`${SEG} .lens`).boundingBox()
-    const item = await group.getByRole('radio', { name: 'Delta' }).boundingBox()
+    const item = await group.getByRole('radio', { name: 'Delta', exact: true }).boundingBox()
     assert.ok(Math.abs(lens.x - item.x) < 2 && Math.abs(lens.width - item.width) < 2, 'the lens sits on the chosen item')
   })
 
   it('SegmentedControl: arrows follow the reading direction in RTL', async () => {
-    const group = page.getByRole('radiogroup', { name: 'RTL view' })
-    await group.getByRole('radio', { name: 'A' }).focus()
+    const group = page.getByRole('radiogroup', { name: 'RTL view', exact: true })
+    await group.getByRole('radio', { name: 'A', exact: true }).focus()
     await page.keyboard.press('ArrowLeft')
     assert.equal(await group.getByRole('radio', { checked: true }).textContent(), 'B')
   })
 
   it('Checkbox: toggles, clears the mixed state, joins the form, and form reset restores it', async () => {
-    const cb = page.getByRole('checkbox', { name: 'Agree' })
+    const cb = page.getByRole('checkbox', { name: 'Agree', exact: true })
     await cb.click()
     assert.equal(await cb.getAttribute('aria-checked'), 'true')
     assert.match(await formData(), /agree=yes/)
-    const mixed = page.getByRole('checkbox', { name: 'All' })
+    const mixed = page.getByRole('checkbox', { name: 'All', exact: true })
     assert.equal(await mixed.getAttribute('aria-checked'), 'mixed')
     await mixed.focus()
     await page.keyboard.press('Space')
     assert.notEqual(await mixed.getAttribute('aria-checked'), 'mixed')
+    // 폼 reset은 reset 이벤트가 끝난 뒤에 적용된다
     await page.locator('#reset').click()
-    assert.equal(await cb.getAttribute('aria-checked'), 'false')
+    await page.waitForFunction(() => document.querySelector('[aria-label=Agree]').getAttribute('aria-checked') === 'false')
+    assert.equal(await mixed.getAttribute('aria-checked'), 'mixed')
   })
 
   it('Button: a real button with glass attached', async () => {
-    const button = page.getByRole('button', { name: 'Save' })
+    const button = page.getByRole('button', { name: 'Save', exact: true })
     assert.equal(await button.getAttribute('class'), 'btn')
     // 엔진에 따라 refract 또는 frost: 어느 쪽이든 유리가 붙었다는 표시
     await page.waitForFunction(() => document.querySelector('.btn').hasAttribute('data-tobiglass'))
@@ -167,7 +173,7 @@ describe('React components after hydration', () => {
 
   it('reduced motion: skins jump straight to their place', async () => {
     await open({ reducedMotion: 'reduce' })
-    await page.getByRole('switch', { name: 'Wi-Fi' }).click()
+    await page.getByRole('switch', { name: 'Wi-Fi', exact: true }).click()
     await page.waitForTimeout(50)
     assert.equal(await painted(SW, '--_p'), 1)
     assert.equal(await painted(SW, '--_a'), 0)
