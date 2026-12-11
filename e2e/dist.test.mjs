@@ -45,7 +45,7 @@ describe('built package', () => {
     const chunks = readdirSync(dist).filter((f) => f.startsWith('chunk-'))
     for (const chunk of chunks) assert.doesNotMatch(readFileSync(new URL(chunk, dist), 'utf8'), /@ui-sdk\//, `${chunk} must not import UI SDK`)
     // 컴포넌트 → 불러와도 되는 UI SDK 모듈 (배지와 카드는 동작이 없어 UI SDK를 쓰지 않는다)
-    const modules = { switch: 'switch', slider: 'slider', checkbox: 'checkbox', 'segmented-control': 'segmented-control', button: 'button', toggle: 'toggle', badge: null, card: null, field: 'field', input: 'input', textarea: 'textarea', 'radio-group': 'radio', accordion: 'accordion', dialog: 'dialog', drawer: 'drawer', toast: 'toast', select: 'select', 'tag-input': 'token-input', stepper: null, kbd: null, menu: 'menu', popover: 'popover', progress: 'progress' }
+    const modules = { switch: 'switch', slider: 'slider', checkbox: 'checkbox', 'segmented-control': 'segmented-control', button: 'button', toggle: 'toggle', badge: null, card: null, field: 'field', input: 'input', textarea: 'textarea', 'radio-group': 'radio', accordion: 'accordion', dialog: 'dialog', drawer: 'drawer', toast: 'toast', select: 'select', 'tag-input': 'token-input', stepper: null, kbd: null, menu: 'menu', popover: 'popover', progress: 'progress', tabs: 'tabs', tooltip: 'tooltip' }
     for (const [name, module] of Object.entries(modules)) {
       const code = readFileSync(new URL(`react/${name}.js`, dist), 'utf8')
       assert.match(code, /^"use client";/, name)
