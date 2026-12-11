@@ -83,14 +83,37 @@ export function collectText(page) {
     // 보이는 부분만 남긴 상자를 돌려준다. 보이지 않으면 null.
     // 스크롤 상자나 overflow 로 잘린 부분은 잘라 내고(잘린 바깥의 밝은 배경을 재지 않게),
     // 고정 막대에 가려졌거나, 열린 모달 밖이거나, data-scrim 막 아래인 글은 지금 보는 글이 아니다
-    const shown = (el, rect) => {
+    // 화면에 붙어 있는 막대들 (fixed, 그리고 지금 붙어 있을 수 있는 sticky)
+    const bars = [...document.querySelectorAll('body *')].filter((e) => {
+      const p = getComputedStyle(e).position
+      return (p === 'fixed' || p === 'sticky') && e.checkVisibility()
+    })
+    const shown = (el, rect, size) => {
       let l = rect.left, t = rect.top, r = rect.right, b = rect.bottom
       for (let e = el; e && e !== document.body; e = e.parentElement) {
         if (getComputedStyle(e).overflow === 'visible') continue
         const c = e.getBoundingClientRect()
         l = Math.max(l, c.left); t = Math.max(t, c.top); r = Math.min(r, c.right); b = Math.min(b, c.bottom)
       }
-      if (r - l < 2 || b - t < 2) return null
+      // 줄의 윗부분이나 아랫부분만 막대 밑에 들어가 있으면, 막대 밑 부분은 잘라 낸다 (막대 색을 글자 배경으로 재지 않게)
+      for (const bar of bars) {
+        if (bar.contains(el) || el.contains(bar)) continue
+        const c = bar.getBoundingClientRect()
+        const ol = Math.max(l, c.left), ot = Math.max(t, c.top), or = Math.min(r, c.right), ob = Math.min(b, c.bottom)
+        if (or - ol < 1 || ob - ot < 1) continue
+        const top = document.elementFromPoint((ol + or) / 2, (ot + ob) / 2)
+        if (!top || !(top === bar || bar.contains(top))) continue
+        if (c.left <= l && c.right >= r) {
+          if (c.top <= t) t = Math.max(t, c.bottom)
+          else if (c.bottom >= b) b = Math.min(b, c.top)
+        } else if (c.top <= t && c.bottom >= b) {
+          if (c.left <= l) l = Math.max(l, c.right)
+          else if (c.right >= r) r = Math.min(r, c.left)
+        }
+      }
+      // 글자 반쪽도 안 되는 조각(가로로 잘린 칩 끝, 막대 밑으로 들어간 줄 끝)은 읽는 글이 아니다
+      const least = 2 + size * 0.4
+      if (r - l < Math.max(2, Math.min(least, rect.width)) || b - t < Math.max(2, Math.min(least, rect.height))) return null
       const cx = (l + r) / 2
       const cy = (t + b) / 2
       if (el.closest('[inert]')) return null
@@ -123,7 +146,7 @@ export function collectText(page) {
       // 줄마다 따로 잰다: 여러 줄 문단 전체 상자는 화면 경계에 걸려 어느 화면에서도 안 재질 수 있다
       for (const line of range.getClientRects()) {
         if (line.width < 2 || line.height < 2 || line.width * line.height <= 4) continue
-        const rect = shown(el, line)
+        const rect = shown(el, line, parseFloat(style.fontSize))
         if (!rect) continue
         out.push({
           text: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 40),

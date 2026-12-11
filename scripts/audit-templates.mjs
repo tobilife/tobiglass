@@ -144,7 +144,7 @@ md.push('## Categories', '', '| Category | Templates | Average score |', '| --- 
 for (const [c, list] of cats) md.push(`| ${c} | ${list.length} | ${avg(list)} |`)
 md.push('')
 md.push('## Overlapping templates', '')
-md.push('Pairs in the same category whose title and tags mostly match. Each pair is kept only if the two show different patterns; otherwise the weaker one is merged into the stronger and moved to `templates/archive/`.', '')
+md.push('Pairs in the same category whose title and tags mostly match. These are candidates to review by hand: keep both when they show different patterns, otherwise fold the weaker into the stronger. None has been merged yet.', '')
 if (pairs.length) {
   md.push('| A | B | Overlap |', '| --- | --- | ---: |')
   for (const [a, b, j] of pairs.slice(0, 40)) md.push(`| ${a.id} ${a.title} | ${b.id} ${b.title} | ${(j * 100).toFixed(0)}% |`)
