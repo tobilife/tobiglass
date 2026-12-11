@@ -31,7 +31,7 @@ async function shot(dir, index) {
 async function open(path) {
   await page.goto(BASE + path, { waitUntil: 'networkidle' })
   await page.addStyleTag({ content: 'html{scrollbar-width:none}' })
-  await page.waitForSelector('[data-tobiglass]')
+  await page.waitForSelector('[data-tobiglass]', { state: 'attached' })
   await page.waitForTimeout(800)
 }
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New README in English and Korean: what tobiglass is today, a quick start for HTML and React, every component linked to its docs page, which engine bends how, and size and speed figures from CI. It opens with a short video of the live site, made with fframes by `scripts/tour` and rendered by the `Tour video` workflow. The old screenshots, which predated the redesign, are gone.
 - The templates gallery shows which engines bend through the compositor (Chromium) and which through WebGL2 (Safari, Firefox). A weekly workflow runs the React tests against the newest UI SDK beta in the peer range; the pinned version stays 0.1.0-beta.25 until an upgrade commit.
 - Three more React components: `/combobox` (a well input that narrows a glass list as you type), `/date-picker` (a well input, a round glass calendar button and a glass calendar) and `/carousel` (native scrolling slides with round glass arrows over them, hidden at the ends). Behaviour comes from UI SDK Combobox, DatePicker and Carousel.
 - Two more React components: `/tabs` (a glass lens slides under the chosen tab, like the segmented control; vertical tabs fill the chosen tab instead) and `/tooltip` (a small glass note on hover or focus, tinted with the other popups by `--popup-tint`). Behaviour comes from UI SDK Tabs and Tooltip. Components that UI SDK still marks experimental, for now only Segmented control, say so on their docs page and in the components index.

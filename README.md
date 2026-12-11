@@ -5,79 +5,96 @@
 [![CI](https://github.com/tobilife/tobiglass/actions/workflows/ci.yml/badge.svg)](https://github.com/tobilife/tobiglass/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Liquid glass for any framework. The browser's compositor bends whatever is behind the element, live, from a physically derived displacement map. No snapshot of the page in Chromium, no runtime dependencies. Safari and Firefox bend a redrawn picture of the page in WebGL2, loaded only there.
+**Real liquid glass for the web.** The glass bends whatever is behind it, live, through a displacement map worked out from Snell's law. React components, custom elements and plain HTML attributes, with no runtime dependencies.
 
-[![tobiGlass demo](docs/demo.png)](https://tobilife.github.io/tobiglass/)
+[![A tour of the tobiGlass site: the glass lens bending the live page, the component docs and the template gallery](docs/tour.webp)](https://tobilife.github.io/tobiglass/)
 
-**[Live demo](https://tobilife.github.io/tobiglass/)** · **[Templates](https://tobilife.github.io/tobiglass/templates/)** · **[For AI: llms.txt](https://tobilife.github.io/tobiglass/llms.txt)**
+**[Website](https://tobilife.github.io/tobiglass/)** · **[Components](https://tobilife.github.io/tobiglass/components/)** · **[Templates](https://tobilife.github.io/tobiglass/templates/)** · **[Icons](https://tobilife.github.io/tobiglass/icons/)** · **[llms.txt](https://tobilife.github.io/tobiglass/llms.txt)**
+
+## What you get
+
+- **Glass that refracts.** In Chromium the compositor bends the real backdrop through `backdrop-filter: url(#filter)`, so video, canvas, iframes and animation bend too. Safari and Firefox get the same optics from a small WebGL2 chunk that loads only there.
+- **28 React components** with behaviour from [UI SDK](https://www.npmjs.com/package/@ui-sdk/react): keyboard, roles, form values, labels and RTL. One import per component, each about 1 to 3.5 kB gzipped of its own code.
+- **No framework needed.** `data-glass` on any element, and `<tobi-*>` custom elements that work in a form.
+- **296 copy-ready pages** in a [template gallery](https://tobilife.github.io/tobiglass/templates/), each one HTML file with light and dark themes.
+- **Every Lucide icon**, drawn with a lighter line and an optional glow, plus Tailwind utilities and motion attributes.
+- **Accessible by default.** Reduced motion, reduced transparency and forced colours are all respected.
+
+## Quick start
+
+### HTML, no build step
 
 ```html
 <script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
 
+<nav data-glass style="border-radius: 999px">…</nav>
 <button data-glass data-glass-press style="border-radius: 999px">Get started</button>
 <tobi-switch name="wifi" checked></tobi-switch>
 ```
 
-## Contents
+One file, about 21 kB gzipped. It turns every `data-glass` element into glass, registers the `<tobi-*>` elements and exposes the API as `window.TobiGlass`.
 
-- [Why](#why)
-- [Browser support](#browser-support)
-- [Install](#install)
-- [Glass on any element](#glass-on-any-element)
-- [Tailwind CSS](#tailwind-css)
-- [Icons](#icons)
-- [Controls](#controls)
-- [Motion](#motion)
-- [React](#react)
-- [Templates](#templates)
-- [Use it from an AI coding agent](#use-it-from-an-ai-coding-agent)
-- [Accessibility](#accessibility)
-- [Limitations](#limitations)
-- [Develop](#develop)
+### React
 
-## Why
+```tsx
+import { Glass } from 'tobiglass/react'
+import { Switch } from 'tobiglass/react/switch'
+import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from 'tobiglass/react/dialog'
+import { Toaster, toast } from 'tobiglass/react/toast'
 
-Glass that refracts needs the pixels behind it, and a page cannot read its own pixels. Kits usually work around that by re-drawing the DOM into a canvas and bending that picture in WebGL. The re-draw is a second, partial browser renderer: it misses whatever it was not taught (shadows, masks, rotation, pseudo-elements, cross-origin images, video), and it costs a re-paint whenever the page changes.
+export function Example() {
+  return (
+    <>
+      <Glass as="button" press className="rounded-full px-6 h-12">Save</Glass>
+      <label>Wi-Fi <Switch name="wifi" defaultChecked /></label>
 
-tobiGlass hands the job to the compositor instead: `backdrop-filter: url(#filter)` with an `feDisplacementMap` whose map is computed from Snell's law over the bevel's cross-section. The backdrop is the real one, so video, canvas, iframes, transforms and animation all bend, and nothing is re-drawn in script while the page moves.
+      <Dialog>
+        <DialogTrigger>Delete</DialogTrigger>
+        <DialogContent>
+          <DialogTitle>Delete this file?</DialogTitle>
+          <DialogClose onClick={() => toast.success('Deleted')}>Delete</DialogClose>
+        </DialogContent>
+      </Dialog>
+      <Toaster />
+    </>
+  )
+}
+```
 
-## Browser support
-
-| Engine | What you get |
-| --- | --- |
-| Chromium (Chrome, Edge, Android) | Live refraction, optional chromatic dispersion |
-| Safari 17+, Firefox 105+, every iOS browser | Refraction in WebGL2 over a redrawn picture of the page, with the same blur, tint and rim light |
-| WebGL2 missing, context lost, reduced transparency or forced colours | Frosted fallback: blur, saturation and the same rim light. No bend. |
-| No `backdrop-filter` at all | Tint and rim light only |
-
-Native refraction is Chromium-only because other engines do not draw SVG filters in `backdrop-filter`. Detection is conservative (it does not trust `CSS.supports` alone); call `setRefractionSupport(true)` to opt an engine in once it ships.
-
-**The WebGL path.** In other engines a glass starts frosted, and a separate chunk (about 11 kB gzipped, `tobiglass.webgl.global.js` next to the script-tag bundle, a split chunk in ESM) loads on the first glass. It redraws the area behind the glass with Canvas 2D, uploads it once to one shared WebGL2 context, and draws each glass with the same optics in a shader, into a `<canvas>` behind the glass's content. It redraws only when something can change the picture: attach and resize, a scroll inside a scrolling box, a DOM or style change, a loaded image or font, the end of a transition or animation, a theme change. A playing `<video>` or a `<canvas>` marked `data-glass-source` is redrawn every frame. Scrolling the page itself does not redraw: the picture is kept in page coordinates and only moves, and while the page scrolls under fixed glass the next redraw takes one extra screen in the scroll direction, so the glass keeps bending without redrawing until that runs out. A picture that holds a fixed or sticky element, or a fixed background, changes as the page scrolls, so it is redrawn on scroll. Force the path with `--glass-mode: webgl` (Chromium too, for testing).
-
-`setRefractionBackend('frost')` turns the WebGL path off everywhere (the chunk is never loaded) and `'webgl'` sends `mode: 'auto'` glass through it in Chromium too; `'auto'` is the default. With the script-tag bundle, `<script src="…/tobiglass.global.js" data-webgl="off">` does the same as `'frost'`, for pages whose CSP or budget rules out a second script. Chromium's native refraction is not affected by either.
-
-The redrawn picture is an approximation. It has backgrounds (colours, images, linear, radial and conic gradients), borders, text, images, same-origin or CORS video and canvas, opacity, overflow clipping and stacking order, including open shadow roots. It leaves out box and text shadows, `::before` and `::after`, rotation and skew, masks and `clip-path`, inline SVG, iframes, cross-origin images without CORS, blend modes, the native look of form controls and other glass.
+Every entry starts with `"use client"` and renders safely on the server, so it works from a Next.js server component.
 
 ## Install
 
-**Script tag.** One file, about 21 kB gzipped, everything included (Safari and Firefox also fetch `tobiglass.webgl.global.js` from the same folder):
+tobiglass is **not on npm yet**, so `npm install tobiglass` and `npx shadcn add` do not work today. Until it is published:
 
-```html
-<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
-```
+- **Script tag:** use `https://tobilife.github.io/tobiglass/tobiglass.global.js` as above.
+- **Package:** clone this repository, run `npm install && npm run build`, and use `dist/`.
 
-It registers the `data-glass` attributes and the `<tobi-*>` elements, and exposes the API as `window.TobiGlass`.
-
-**Package.** Not on npm yet. Until it is, clone this repository, run `npm install && npm run build`, and use `dist/`. The entry points are:
-
-| Import | What it does |
+| Import | What it gives you |
 | --- | --- |
-| `tobiglass` | `attachGlass`, `attachPress`, `observeGlass`, the optics and spring helpers. No side effects. |
-| `tobiglass/auto` | Turns every `data-glass` element in the document into glass. |
-| `tobiglass/elements` | Registers the `<tobi-*>` elements; exports `toast`. |
-| `tobiglass/react` | `<Glass>`, `useGlass` and the motion hooks. React 18 or later. Marked `"use client"`. |
-| `tobiglass/react/<name>` | One React component per entry: `button`, `switch`, `slider`, `checkbox`, `segmented-control`, `toggle`, `badge`, `card`, `field`, `input`, `textarea`, `radio-group`, `accordion`, `dialog`, `drawer`, `toast`, `select`, `tag-input`, `stepper`, `kbd`, `menu`, `popover`, `progress`, `tabs`, `tooltip`, `combobox`, `date-picker`, `carousel`. React 19 and UI SDK. Marked `"use client"`. |
-| `tobiglass/elements/jsx` | Types only: declares the `<tobi-*>` tags for React's JSX. |
+| `tobiglass` | `attachGlass`, `attachPress`, `observeGlass`, `setRefractionBackend`, the optics and spring helpers. No side effects. |
+| `tobiglass/auto` | Turns every `data-glass` element in the document into glass, now and later. |
+| `tobiglass/elements` | Registers the `<tobi-*>` elements and exports `toast`. |
+| `tobiglass/react` | `Glass`, `useGlass` and the motion hooks `usePress`, `useReveal`, `useTilt`, `useCountUp`. React 18 or later. |
+| `tobiglass/react/<name>` | One component per entry ([list below](#components)). React 19 with `@ui-sdk/react` and `@ui-sdk/core` `>=0.1.0-beta.25 <0.2.0`, optional peer dependencies. |
+| `tobiglass/tailwind`, `tobiglass/tailwind.css` | Tailwind v3 plugin and v4 stylesheet. |
+| `tobiglass/icons` | Lucide icons as tree-shaken named exports. |
+| `tobiglass/elements/jsx` | Types only: the `<tobi-*>` tags for React's JSX. |
+
+## Components
+
+Each name links to its page on the website, with a live example, its props and what to use it for.
+
+| Group | Components |
+| --- | --- |
+| Actions | [Button](https://tobilife.github.io/tobiglass/components/button/), [Toggle and toggle group](https://tobilife.github.io/tobiglass/components/toggle/) |
+| Selection | [Switch](https://tobilife.github.io/tobiglass/components/switch/), [Checkbox](https://tobilife.github.io/tobiglass/components/checkbox/), [Radio group](https://tobilife.github.io/tobiglass/components/radio-group/), [Segmented control](https://tobilife.github.io/tobiglass/components/segmented-control/) (experimental), [Select](https://tobilife.github.io/tobiglass/components/select/), [Tabs](https://tobilife.github.io/tobiglass/components/tabs/) |
+| Inputs | [Slider](https://tobilife.github.io/tobiglass/components/slider/), [Field](https://tobilife.github.io/tobiglass/components/field/), [Input](https://tobilife.github.io/tobiglass/components/input/), [Textarea](https://tobilife.github.io/tobiglass/components/textarea/), [Tag input](https://tobilife.github.io/tobiglass/components/tag-input/), [Stepper](https://tobilife.github.io/tobiglass/components/stepper/), [Combobox](https://tobilife.github.io/tobiglass/components/combobox/), [Date picker](https://tobilife.github.io/tobiglass/components/date-picker/) |
+| Overlays | [Dialog](https://tobilife.github.io/tobiglass/components/dialog/), [Drawer](https://tobilife.github.io/tobiglass/components/drawer/), [Menu](https://tobilife.github.io/tobiglass/components/menu/), [Popover](https://tobilife.github.io/tobiglass/components/popover/), [Tooltip](https://tobilife.github.io/tobiglass/components/tooltip/) |
+| Feedback | [Toast](https://tobilife.github.io/tobiglass/components/toast/), [Progress](https://tobilife.github.io/tobiglass/components/progress/) |
+| Display | [Badge](https://tobilife.github.io/tobiglass/components/badge/), [Card](https://tobilife.github.io/tobiglass/components/card/), [Accordion](https://tobilife.github.io/tobiglass/components/accordion/), [Kbd](https://tobilife.github.io/tobiglass/components/kbd/), [Carousel](https://tobilife.github.io/tobiglass/components/carousel/) |
+
+Props follow UI SDK (`checked`, `onCheckedChange`, `value`, `onValueChange`, `render`, …). tobiglass adds only `glass` (glass options, or `false`), `motion` (`false` turns the springs off) and `press`. All components share colour tokens in `light-dark()` (`--tobi-accent`, `--tobi-panel`, `--tobi-ink`, …), so setting them on `:root` restyles everything. Popups open in the top layer and share `--popup-tint`.
 
 ## Glass on any element
 
@@ -87,7 +104,7 @@ It registers the `data-glass` attributes and the `<tobi-*>` elements, and expose
 <div data-glass="frost">Always frosted</div>
 ```
 
-Elements added or removed later are picked up. The element stays what it is: a native `<button>` keeps its keyboard, focus, form and screen reader behaviour. Glass follows the element's size and `border-radius`; everything else is CSS:
+The element stays what it is: a `<button>` keeps its keyboard, focus and form behaviour. Glass follows the element's size and `border-radius`, and everything else is a CSS property:
 
 | Property | Default | What it is |
 | --- | --- | --- |
@@ -95,124 +112,62 @@ Elements added or removed later are picked up. The element stays what it is: a n
 | `--glass-depth` | `24` | Thickness of the glass, px. More bends more. |
 | `--glass-ior` | `1.5` | Index of refraction |
 | `--glass-profile` | `convex` | `convex`, `circle` or `lip` |
-| `--glass-dispersion` | `0` | 0–0.5, splits colours at the rim |
+| `--glass-dispersion` | `0` | 0 to 0.5, splits colours at the rim |
 | `--glass-blur` | `0.5` | Frost, px |
 | `--glass-saturate` | `1.4` | Saturation of the backdrop |
 | `--glass-brightness` | `1.03` | Brightness of the backdrop |
-| `--glass-specular` | `0.6` | Rim light, 0–1 |
+| `--glass-specular` | `0.6` | Rim light, 0 to 1 |
 | `--glass-light` | `315` | Light direction, degrees clockwise from up |
 | `--glass-tint` | `rgb(255 255 255 / .1)` | Colour of the glass body |
 | `--glass-shadow` | a soft drop shadow | Any `box-shadow` |
 | `--glass-mode` | `auto` | `auto`, `refract`, `webgl`, `frost` or `off` |
 
-A change to a `--glass-*` property is not observable from script: call `glassOf(element)?.refresh()` after changing one at runtime. Size changes are followed automatically.
-
-From script, with the same options (script wins over CSS, CSS over the defaults):
+After changing a `--glass-*` property at runtime, call `glassOf(element)?.refresh()`; size changes are followed on their own. From script, the same options apply (script wins over CSS, CSS over the defaults):
 
 ```ts
 import { attachGlass, attachPress } from 'tobiglass'
 
 const glass = attachGlass(element, { depth: 40, dispersion: 0.1 })
 glass.update({ depth: 60 })
-await glass.ready // resolves when refraction is on (at once for most shapes)
+await glass.ready // resolves when refraction is on
 glass.destroy()
 
 attachPress(button) // gel press: swells, follows a drag, springs back
 ```
 
-### Cost
+## Browser support
 
-Every glass element with a filter costs the GPU one extra render pass each frame it is on screen, whether it refracts or frosts. tobiglass keeps that bounded:
-
-- Glass more than one viewport away from the screen drops its filter (tint, shadow and `data-tobiglass` stay) and takes it back before it scrolls in, so a long page costs what its visible part costs.
-- Maps are built from small corner and edge pieces that the filter stretches, so a large panel refracts on its first frame and resizing reuses the same pieces. Round shapes too small to cut get a whole map; a large one is encoded off the main thread, so it shows blur and colour first and refracts a moment later. `handle.ready` resolves when it does.
-- At most 1.5 viewports of glass area filter at once (smallest surfaces first: buttons and chips are cheap, many and where the bend shows most). The rest keep tint and shadow and get `data-tobiglass-idle="budget"`. If frames run late the limit drops; when they recover it returns. `setGlassBudget(viewports, { adaptive })` changes it, `glassBudget()` reads it.
-- Glass attached together (page load, inserted markup, controls upgrading) is measured in one pass and written in one pass, so the page lays out once instead of once per element.
-
-Keep the number of glass surfaces on one screen modest (a few dozen, not hundreds), and do not show many live pages at once: the template gallery uses pictures and opens one live preview at a time for this reason.
-
-## Tailwind CSS
-
-tobiglass is built to sit next to Tailwind. Its base styles live in `@layer base`, so every utility (`bg-*`, `shadow-*`, `rounded-*`, `border-*`) wins over them, and the glass reads its shape from whatever `rounded-*` gives it.
-
-Tailwind v4:
-
-```css
-@import "tailwindcss";
-@import "tobiglass/tailwind.css";
-/* or, the same utilities as a plugin: @plugin "tobiglass/tailwind"; */
-```
-
-Tailwind v3 (`tailwind.config.js`):
-
-```js
-import tobiglass from 'tobiglass/tailwind'
-export default { content: ['./src/**/*.{html,js,tsx}'], plugins: [tobiglass] }
-```
-
-Then load the library once (`import 'tobiglass/auto'` or the `<script>` tag) and use classes:
-
-```html
-<nav class="tobi-glass glass-depth-32 glass-tint-white/10 rounded-full px-6 py-3 shadow-lg">…</nav>
-<button class="tobi-glass tobi-press glass-ior-[1.6] rounded-2xl px-5 py-2.5 dark:glass-tint-black/20">Save</button>
-```
-
-| Class | Sets |
+| Engine | What you get |
 | --- | --- |
-| `tobi-glass`, `tobi-press` | Same as `data-glass`, `data-glass-press` |
-| `glass-depth-32`, `glass-bevel-16`, `glass-ior-1.5`, `glass-blur-2`, `glass-dispersion-0.25`, `glass-light-315` | The matching `--glass-*` number; any value with brackets: `glass-ior-[1.6]` |
-| `glass-saturate-140`, `glass-brightness-103`, `glass-specular-60` | Percent, as in Tailwind's `saturate-150` |
-| `glass-tint-white/10`, `glass-tint-sky-500/20`, `glass-solid-zinc-900` | Colours from your theme, with opacity |
-| `glass-profile-{convex,circle,lip}`, `glass-{auto,refract,frost,off}` | Profile and mode |
+| Chromium (Chrome, Edge, Android) | Live refraction of the real backdrop, optional chromatic dispersion |
+| Safari 17+, Firefox 105+, every iOS browser | Refraction in WebGL2 over a redrawn picture of the page, with the same blur, tint and rim light |
+| WebGL2 missing, context lost, reduced transparency or forced colours | Frosted glass: blur, saturation and rim light, no bend |
+| No `backdrop-filter` at all | Tint and rim light only |
 
-Changing classes is followed: adding `glass-frost` to an element, or `dark` to `<html>` with `dark:glass-off` on the glass, re-reads the options. Tint and shadow are plain CSS, so `hover:` and other state variants work on them directly; a state variant on a map option (`hover:glass-depth-40`) is not seen until the next `refresh()`. Do not put `backdrop-blur-*` or `backdrop-*` on glass: the library owns `backdrop-filter`. Use `glass-blur-*`.
+Only Chromium draws SVG filters inside `backdrop-filter`, so only Chromium bends the real page. Elsewhere a glass starts frosted while a separate chunk (`tobiglass.webgl.global.js`, about 12 kB gzipped) loads on the first glass. It redraws the area behind the glass with Canvas 2D and bends it in one shared WebGL2 context. It redraws only when the picture can change, such as on resize, a DOM or style change, a loaded image or font, or the end of an animation, and not when the page scrolls. A playing `<video>`, or a `<canvas>` marked `data-glass-source`, is redrawn every frame.
 
-## Icons
+The redrawn picture is an approximation. It has backgrounds and gradients, borders, text, images, same-origin or CORS video and canvas, opacity, clipping and stacking order. It leaves out box and text shadows, `::before` and `::after`, rotation and skew, masks and `clip-path`, inline SVG, iframes, cross-origin images without CORS, blend modes, the native look of form controls and other glass.
 
-Every [Lucide](https://lucide.dev) icon (2,181, ISC License), drawn the tobiglass way: a lighter 1.75 line, an optional **duo** glow (a soft, wide layer of the same line behind it, like light inside glass), and **tiles** that sit on real glass. [Browse and copy them.](https://tobilife.github.io/tobiglass/icons/)
+`setRefractionBackend('frost')` turns the WebGL path off everywhere, and `'webgl'` uses it in Chromium too, for testing. On the script tag, `data-webgl="off"` does the same as `'frost'`.
 
-From the package, only what you import is bundled:
+## Performance
 
-```ts
-import { ArrowRight, Check, icon, iconSvg, registerIcons } from 'tobiglass/icons'
+These numbers come from this repository's CI, measured in headless Chromium.
 
-button.append(icon(ArrowRight, { size: 20 }))             // an <svg> element
-const html = iconSvg(Check, { variant: 'duo', label: 'Done' }) // a string, for server rendering
-registerIcons({ ArrowRight, Check })                       // makes <tobi-icon name="check"> work
-```
-
-From a script tag, all of them (about 120 kB gzip):
-
-```html
-<script src="https://tobilife.github.io/tobiglass/tobiglass-icons.global.js"></script>
-<tobi-icon name="sparkles"></tobi-icon>
-<tobi-icon name="bell" variant="duo" size="20" label="Notifications"></tobi-icon>
-<tobi-icon name="sun" tile data-glass-press></tobi-icon>
-```
-
-| `<tobi-icon>` attribute | Does |
+| Measure | Result |
 | --- | --- |
-| `name` | Lucide name in kebab-case; old Lucide names still work |
-| `size` | px or any CSS length; default `1em`, so it follows the text |
-| `stroke`, `absolute` | Line width (default 1.75); `absolute` keeps it the same on screen at any size |
-| `variant="duo"` | Adds the glow layer |
-| `label` | Gives it `role="img"` and a name; without it the icon is hidden from screen readers |
-| `tile` | A rounded tile twice the icon's size, with `data-glass` (glass if `tobiglass/auto` or the main script is loaded) |
+| Script-tag bundle | 20.7 kB gzipped (budget 22 kB) |
+| WebGL chunk, other engines only | 11.8 kB gzipped (budget 14 kB) |
+| One React component, its own code | 1.3 to 3.3 kB gzipped (budget 3 kB, 3.5 kB for Date picker) |
+| A 900×500 panel, from attach to refracting | 7.8 ms (median of 15 runs) |
+| Its refraction map | About 7,000 pixels instead of about 360,000, from corner and edge pieces |
+| Gallery compositor time per scrolling frame | 4 ms, down from 29 ms (1600×1000, device pixel ratio 2) |
 
-Colour is `currentColor`. Every icon is also a file: `api/v1/icons/<name>.svg`, with the list in `api/v1/icons.json`.
+Every filtered glass costs the GPU one extra pass per frame, so tobiglass keeps the total bounded. Glass more than a viewport away from the screen drops its filter until it comes back. At most 1.5 viewports of glass area filter at once, smallest surfaces first, and the limit drops when frames run late (`setGlassBudget`). Glass attached together is measured in one pass and written in one pass. Keep the glass on one screen to a few dozen surfaces, not hundreds.
 
-## Controls
+## More in the box
 
-| Element | Role | Keyboard | Form value |
-| --- | --- | --- | --- |
-| `<tobi-switch checked name value disabled>` | `switch` | Space, Enter | `value` (default `on`) when checked |
-| `<tobi-checkbox checked indeterminate name value disabled>` | `checkbox` | Space | `value` (default `on`) when checked |
-| `<tobi-slider min max step value name disabled>` | `slider` | Arrows, PageUp/PageDown, Home/End | the number |
-| `<tobi-segmented value name disabled>` with `<button value>` children | `radiogroup` | Arrows, Home/End, one tab stop | the selected value |
-| `<tobi-dialog open label no-light-dismiss>` | native `<dialog>` | Escape, focus trap | – |
-| `<tobi-toaster position max>` and `toast()` | `status` / `alert` | Tab to its buttons | – |
-
-The four inputs are form-associated: they appear in `FormData`, reset with the form, respond to their `<label>`, and fire `input` / `change`.
+**Custom elements.** `<tobi-switch>`, `<tobi-checkbox>`, `<tobi-slider>` and `<tobi-segmented>` are form-associated: they appear in `FormData`, reset with the form and respond to their `<label>`. `<tobi-dialog>` wraps a native `<dialog>`, and `<tobi-toaster>` with `toast()` shows notices.
 
 ```html
 <tobi-dialog id="confirm" label="Delete file?">
@@ -222,167 +177,50 @@ The four inputs are form-associated: they appear in `FormData`, reset with the f
 </tobi-dialog>
 ```
 
-```js
-confirm.show()
-confirm.addEventListener('close', () => {
-  if (confirm.returnValue === 'delete') TobiGlass.toast('Deleted', { action: { label: 'Undo', onClick: restore } })
-})
+**Tailwind CSS.** Base styles sit in `@layer base`, so your utilities always win, and the glass takes its shape from `rounded-*`.
+
+```css
+@import "tailwindcss";
+@import "tobiglass/tailwind.css";
 ```
-
-`toast(title, options)` takes `description`, `type` (`success`, `error`, `warning`), `duration` in ms (0 stays until dismissed) and `action`. Text is always inserted as text, never as HTML. Style everything with `--switch-on`, `--switch-off`, `--checkbox-on`, `--slider-fill`, `--slider-rail`, `--segmented-bg`, `--dialog-tint`, `--dialog-width`, `--toast-tint` and `::part()`.
-
-## Motion
-
-Attributes, like the glass. With `prefers-reduced-motion` nothing is hidden and nothing moves; without the script the content is simply there.
 
 ```html
-<section data-reveal>Rises in when it scrolls into view</section>
-<ul data-reveal-stagger="70"><li>One</li><li>after</li><li>another</li></ul>
-<article data-glass data-tilt="6">Tips toward the pointer</article>
-<strong data-count>$48,210</strong>
-<a href="#" data-toast="Opens the docs">Docs</a>
+<nav class="tobi-glass glass-depth-32 glass-tint-white/10 rounded-full px-6 py-3">…</nav>
 ```
 
-| Attribute | What it does |
-| --- | --- |
-| `data-reveal` | Enters once when it reaches the viewport. `up` (default), `down`, `left`, `right`, `scale`, `fade`; `data-reveal-delay="ms"`; `--reveal-duration`. |
-| `data-reveal-stagger="ms"` | Reveals the children in turn. |
-| `data-tilt="degrees"` | Follows the pointer on a spring; sets `--pointer-x` and `--pointer-y` for a highlight. Mouse and pen only. |
-| `data-count="ms"` | Counts up to the number in its text, keeping prefix, suffix, decimals and separators. |
-| `data-toast="text"` | Shows a toast on click (`data-toast-type`, `data-toast-description`); needs the elements bundle. |
+**Icons.** Every [Lucide](https://lucide.dev) icon (ISC License) with a 1.75 line, an optional `duo` glow and glass tiles. Import only what you use from `tobiglass/icons`, or load `tobiglass-icons.global.js` and write `<tobi-icon name="sparkles">`. [Browse them](https://tobilife.github.io/tobiglass/icons/).
 
-A container that holds glass is moved but never faded: an ancestor with opacity below 1 would cut the glass off from the page behind it. From script: `observeMotion()` (called for you by `tobiglass/auto` and the global bundle).
+**Motion.** `data-reveal`, `data-reveal-stagger`, `data-tilt`, `data-count` and `data-toast` add entrances, pointer tilt, count-up numbers and toasts without script. In React the same come as `useReveal`, `useTilt`, `useCountUp` and `usePress`.
 
-## React
+**Templates.** 296 pages in nine categories: marketing, auth, forms, app, navigation, feedback, commerce, content and data. Each has light and dark themes, a phone layout, keyboard support and controls that respond. On each card in the [gallery](https://tobilife.github.io/tobiglass/templates/), **Copy code** gives you the file and **Copy prompt** gives you the code with instructions for an AI coding tool.
 
-```tsx
-import { Glass, useGlass } from 'tobiglass/react'
-
-<Glass as="button" press glass={{ depth: 40 }} className="rounded-full px-6 h-12">Save</Glass>
-
-const ref = useGlass<HTMLDivElement>({ bevel: 20 })
-<div ref={ref} className="rounded-3xl p-6" />
-```
-
-Safe to render on the server; the glass attaches when the element mounts, and follows it if the element is replaced. The entry starts with `"use client"`, so it can be imported from a Next.js server component.
-
-The motion attributes come as hooks: spread `useReveal('up', { delay })` or `useTilt(8)` onto an element (the attributes are in the server markup too), `usePress()` returns a ref, and `useCountUp(1280)` returns `{ ref, value }` that counts up once the element is seen. With `prefers-reduced-motion` nothing is hidden or moved.
-
-### Components
-
-`Switch`, `Slider`, `Checkbox`, `SegmentedControl` and `Button` take their behaviour from [UI SDK](https://www.npmjs.com/package/@ui-sdk/react) (roles, keyboard, form values, labels, RTL, controlled and uncontrolled state) and their look from the same skins as the `<tobi-*>` elements. They need React 19 and `@ui-sdk/react` with `@ui-sdk/core` (`>=0.1.0-beta.25 <0.2.0`), which are optional peer dependencies: install them only if you use these entries. UI SDK still marks its segmented control experimental, so `SegmentedControl` may change with a UI SDK release; its docs page says so.
-
-```tsx
-import { Switch } from 'tobiglass/react/switch'
-import { Slider } from 'tobiglass/react/slider'
-import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmented-control'
-
-<label>Wi-Fi <Switch name="wifi" checked={on} onCheckedChange={setOn} /></label>
-<Slider name="volume" defaultValue={40} aria-label="Volume" />
-<SegmentedControl name="view" defaultValue="list" aria-label="View">
-  <SegmentedControlItem value="list">List</SegmentedControlItem>
-  <SegmentedControlItem value="grid">Grid</SegmentedControlItem>
-</SegmentedControl>
-```
-
-Props are UI SDK's (`checked`, `onCheckedChange`, `value`, `onValueChange`, `render`, …) plus `glass` (glass options, or `false`), `motion` (`false` for no springs) and, on `Button`, `press`. Each component puts its stylesheet in `<head>` once through React 19, so server-rendered markup is styled before it hydrates. Differences from the elements: the React `Switch` toggles by click and keyboard but not by dragging the thumb, `Slider` has one thumb and is horizontal, and UI SDK marks its segmented control as experimental.
-
-More components, drawn from the templates: `Toggle` and `ToggleGroup`, `Badge`, `Card`, `Field` with `Input` and `Textarea`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer`, `Toaster` with `toast()`, `Select`, `TagInput`, `Stepper`, `Kbd`, `Menu`, `Popover`, `Progress`, `Tabs` (a glass lens slides under the selected tab), `Tooltip`, `Combobox`, `DatePicker` and `Carousel` (round glass arrows over the slides). Select and combobox lists, menus, popovers, tooltips and the date picker's calendar open in the top layer as glass panels, tinted together by `--popup-tint`. They share one set of colour tokens (`--tobi-accent`, `--tobi-panel`, `--tobi-ink`, … in `light-dark()`), so a page restyles them all by setting those on `:root`. Motion is tokenised the same way: checkboxes, radios and text fields read `--tobi-dur-1`, `--tobi-dur-2`, `--tobi-ease-out` and `--tobi-ease-spring` when a page sets them, and keep their own timing when it does not.
-
-```tsx
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from 'tobiglass/react/dialog'
-import { Toaster, toast } from 'tobiglass/react/toast'
-
-<Dialog>
-  <DialogTrigger>Delete</DialogTrigger>
-  <DialogContent>
-    <DialogTitle>Delete this file?</DialogTitle>
-    <DialogClose onClick={() => toast.success('Deleted')}>Delete</DialogClose>
-  </DialogContent>
-</Dialog>
-<Toaster />
-```
-
-Every component has a page with a live example, its props and what to use it for at [tobilife.github.io/tobiglass/components](https://tobilife.github.io/tobiglass/components/). The site is also a [shadcn](https://ui.shadcn.com/docs/registry) registry: `npx shadcn@latest add https://tobilife.github.io/tobiglass/r/dialog.json` adds `components/ui/glass-dialog.tsx`, which re-exports the component from the `tobiglass` package and installs it, so it works once tobiglass is on npm.
-
-The custom elements work in React 19 as plain tags. For their JSX types, add one line once in your project:
-
-```ts
-import type {} from 'tobiglass/elements/jsx'
-```
-
-## Templates
-
-[![Template gallery](docs/templates.png)](https://tobilife.github.io/tobiglass/templates/)
-
-Copy-ready pages in the [gallery](https://tobilife.github.io/tobiglass/templates/). Each is one self-contained HTML file with light and dark themes, a phone layout, keyboard support, entrance and hover motion that respects reduced motion, and controls that all do something when pressed.
-
-| Category | What is in it |
-| --- | --- |
-| Marketing | heroes, features, testimonials, pricing, FAQ, waitlist, footer, changelog |
-| Auth, Forms | sign-in and sign-up, one-time code, reset, address, contact, wizard, survey |
-| App | chat, inbox, calendar, kanban, notes, files, weather, player, dashboard |
-| Navigation, Feedback | command palette, sidebar, tabs, sheets, toasts, alerts, empty and error states |
-| Commerce, Content, Data | storefront pages, articles, galleries, charts, tables, status pages |
-
-The gallery lists every template with search and a category filter; [`catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json) is the same list for machines.
-
-On a card, **Copy code** gives you the file. **Copy prompt** gives you the same code with porting instructions for an AI coding tool: paste it, fill in `[where it goes in my app]`, send.
-
-A template is `templates/NN-slug.html`, starting with one line of metadata:
-
-```html
-<!-- @meta {"id":"01","slug":"hero","title":"Landing hero","category":"Marketing","summary":"…","tags":["hero"]} -->
-<!doctype html>
-```
-
-`npm run build:site` rejects a template that loads an outside resource, lacks either theme (`light-dark()` colours with the `data-theme` override), animates without a reduced-motion rule, has no entrance motion, uses inline event handlers, or has an image without `alt`. The browser tests then open every template in both themes on a phone-sized screen, repeat the width check with a wider font, and press every button and link: one that does nothing fails the build. [`docs/templates-authoring.md`](docs/templates-authoring.md) has the full rules, and `node scripts/check-template.mjs templates/<file>` checks one file.
-
-## Use it from an AI coding agent
-
-- [`llms.txt`](https://tobilife.github.io/tobiglass/llms.txt) describes the API and lists every template.
-- [`api/v1/catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json) is the catalog; each entry links its code (`api/v1/t/NN.html`) and its prompt (`api/v1/t/NN.prompt.txt`).
-- [`skills/tobiglass/SKILL.md`](skills/tobiglass/SKILL.md) is a skill for agents that support them: when to use which piece, and what not to do.
-
-### Design new pages: `tobiglass-design`
-
-[`skills/tobiglass-design/`](skills/tobiglass-design/SKILL.md) is a design skill in the spirit of [hallmark](https://github.com/Nutlope/hallmark): it lets an agent build a new page in this style without converging on the same page every time.
-
-```sh
-npx skills add tobilife/tobiglass --skill tobiglass-design
-```
-
-- **Themes** are materials, not layouts: tokens in `light-dark()`, a scene (an inline SVG with sharp detail for the glass to bend), glass settings, type, controls, motion and voice. `theme.mjs deal` offers three that fit the prompt and differ from the last builds; each has a light and dark picture.
-- **Shape**: `theme.mjs draw` deals the page shape, hero, nav, footer, where glass goes and two sections to leave out.
-- **Floor**: fourteen rules every page keeps (tokens only, both themes, glass over a scene, real controls that respond, no sideways scroll, facts are given, not made). `lint.mjs <page> --render` checks them from source and in Chromium at eight widths and both themes, including controls that do nothing.
-- **Gates**: Reflex checks (eyebrows, three icon cards, invented figures, glass everywhere) to fix or waive in the stamp, and Finish checks to answer before handing back.
-
-[`examples/tidal`](skills/tobiglass-design/examples/tidal/index.html) is a page built with it; it passes the lint and is in the unit tests.
+**For AI coding agents.** [`llms.txt`](https://tobilife.github.io/tobiglass/llms.txt) describes the API, [`api/v1/catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json) lists every template, and two skills ship in this repository: [`skills/tobiglass`](skills/tobiglass/SKILL.md) for using the library and [`skills/tobiglass-design`](skills/tobiglass-design/SKILL.md) for designing new pages in this style.
 
 ## Accessibility
 
-- `prefers-reduced-motion`: springs do not run; state changes are instant.
-- `prefers-reduced-transparency`: the glass becomes a solid surface (`--glass-solid`, default `Canvas`).
-- `forced-colors`: system colours and a real border replace the glass.
-- Controls use native roles, a roving tab stop where it applies, and follow `dir="rtl"`.
+- With `prefers-reduced-motion`, springs and entrances do not run.
+- With `prefers-reduced-transparency`, glass becomes a solid surface (`--glass-solid`, default `Canvas`).
+- With `forced-colors`, system colours and a real border replace the glass.
+- Controls keep native roles, a roving tab stop where it applies, and follow `dir="rtl"`.
 - Glass does not check contrast for you: text over a busy backdrop needs a tint or frost strong enough to stay readable.
 
-## Limitations
+## Known limits
 
-- **No bend outside Chromium.** See the table above. If the bend is essential on iOS, this is the wrong tool.
-- **Glass inside glass** only sees its glass parent's contents, not the page: `backdrop-filter` makes the parent a backdrop root. Make such elements siblings.
+- **Glass inside glass** sees only its glass parent's content, not the page, because `backdrop-filter` makes the parent a backdrop root. Make them siblings.
 - **The bend reads only what is under the element.** A rim cannot pull in pixels from outside its own box.
 - **Elliptical corners** (`border-radius: 40px / 20px`) are treated as circular, using the first value.
-- **Headless screenshots** taken with a `clip` at a device pixel ratio above 1 omit the filter in Chromium; capture the page and crop.
+- **Outside Chromium** the bend shows a redrawn picture of the page, with the gaps listed under [Browser support](#browser-support).
+- **Headless screenshots** clipped at a device pixel ratio above 1 lose the filter in Chromium. Capture the whole page and crop.
 
-## Develop
+## Contributing
 
 ```sh
 npm install
-npm run check   # typecheck, unit tests, build, site build, browser tests, size budget
+npx playwright install chromium
+npm run check   # typecheck, unit tests, build, site build, browser tests, size budgets
 ```
 
-`src/core` is pure math with no DOM (optics, map generation, springs). `src/dom` attaches it to elements. `src/elements` and `src/react` are thin layers on top. `templates/` and `site/` become the public site in `_site/`. See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [changelog](CHANGELOG.md).
+`src/core` is pure math with no DOM, `src/dom` attaches it to elements, `src/webgl` is the renderer for other engines, and `src/elements` and `src/react` sit on top. `templates/` and `site/` build the website. The video above is made by [`scripts/tour`](scripts/tour) with [fframes](https://github.com/dmtrKovalenko/fframes) from footage of the live site. Read [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md) and the [changelog](CHANGELOG.md).
 
 ## License
 
