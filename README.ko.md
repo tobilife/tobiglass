@@ -14,7 +14,7 @@
 ## 무엇이 들어 있나
 
 - **굴절하는 유리.** Chromium에서는 `backdrop-filter: url(#filter)`로 컴포지터가 실제 배경을 굽히므로 비디오, 캔버스, iframe, 애니메이션까지 함께 굽습니다. Safari와 Firefox는 그 엔진에서만 불러오는 작은 WebGL2 청크로 같은 광학을 그립니다.
-- **React 컴포넌트 28개.** 키보드, 역할, 폼 값, 라벨, RTL 같은 동작은 [UI SDK](https://www.npmjs.com/package/@ui-sdk/react)에서 가져옵니다. 컴포넌트마다 import가 하나이고, 자체 코드는 gzip 기준 약 1~3.5 kB입니다.
+- **React 컴포넌트 40개.** 키보드, 역할, 폼 값, 라벨, RTL 같은 동작은 [UI SDK](https://www.npmjs.com/package/@ui-sdk/react)에서 가져옵니다. 컴포넌트마다 import가 하나이고, 자체 코드는 gzip 기준 3 kB 안팎입니다.
 - **프레임워크 없이도.** 아무 요소에나 `data-glass`를 붙이면 되고, `<tobi-*>` 커스텀 엘리먼트는 폼 안에서 그대로 동작합니다.
 - **바로 복사해 쓰는 페이지 296개.** [템플릿 갤러리](https://tobilife.github.io/tobiglass/templates/)에 있고, 각각 라이트·다크 테마를 갖춘 HTML 파일 하나입니다.
 - **Lucide 아이콘 전부.** 조금 가는 선과 선택형 번짐으로 그렸고, Tailwind 유틸리티와 모션 속성도 들어 있습니다.
@@ -87,12 +87,14 @@ tobiglass는 **아직 npm에 올라가 있지 않아서** 지금은 `npm install
 
 | 그룹 | 컴포넌트 |
 | --- | --- |
-| 동작 | [Button](https://tobilife.github.io/tobiglass/components/button/), [Toggle과 toggle group](https://tobilife.github.io/tobiglass/components/toggle/) |
+| 동작 | [Button](https://tobilife.github.io/tobiglass/components/button/), [Icon button](https://tobilife.github.io/tobiglass/components/icon-button/), [Button group](https://tobilife.github.io/tobiglass/components/button-group/), [Toggle과 toggle group](https://tobilife.github.io/tobiglass/components/toggle/) |
 | 선택 | [Switch](https://tobilife.github.io/tobiglass/components/switch/), [Checkbox](https://tobilife.github.io/tobiglass/components/checkbox/), [Radio group](https://tobilife.github.io/tobiglass/components/radio-group/), [Segmented control](https://tobilife.github.io/tobiglass/components/segmented-control/)(실험적), [Select](https://tobilife.github.io/tobiglass/components/select/), [Tabs](https://tobilife.github.io/tobiglass/components/tabs/) |
 | 입력 | [Slider](https://tobilife.github.io/tobiglass/components/slider/), [Field](https://tobilife.github.io/tobiglass/components/field/), [Input](https://tobilife.github.io/tobiglass/components/input/), [Textarea](https://tobilife.github.io/tobiglass/components/textarea/), [Tag input](https://tobilife.github.io/tobiglass/components/tag-input/), [Stepper](https://tobilife.github.io/tobiglass/components/stepper/), [Combobox](https://tobilife.github.io/tobiglass/components/combobox/), [Date picker](https://tobilife.github.io/tobiglass/components/date-picker/) |
+| 내비게이션 | [Breadcrumb](https://tobilife.github.io/tobiglass/components/breadcrumb/) |
 | 오버레이 | [Dialog](https://tobilife.github.io/tobiglass/components/dialog/), [Drawer](https://tobilife.github.io/tobiglass/components/drawer/), [Menu](https://tobilife.github.io/tobiglass/components/menu/), [Popover](https://tobilife.github.io/tobiglass/components/popover/), [Tooltip](https://tobilife.github.io/tobiglass/components/tooltip/) |
-| 피드백 | [Toast](https://tobilife.github.io/tobiglass/components/toast/), [Progress](https://tobilife.github.io/tobiglass/components/progress/) |
-| 표시 | [Badge](https://tobilife.github.io/tobiglass/components/badge/), [Card](https://tobilife.github.io/tobiglass/components/card/), [Accordion](https://tobilife.github.io/tobiglass/components/accordion/), [Kbd](https://tobilife.github.io/tobiglass/components/kbd/), [Carousel](https://tobilife.github.io/tobiglass/components/carousel/) |
+| 피드백 | [Toast](https://tobilife.github.io/tobiglass/components/toast/), [Progress](https://tobilife.github.io/tobiglass/components/progress/), [Alert](https://tobilife.github.io/tobiglass/components/alert/), [Banner](https://tobilife.github.io/tobiglass/components/banner/), [Skeleton](https://tobilife.github.io/tobiglass/components/skeleton/), [Spinner](https://tobilife.github.io/tobiglass/components/spinner/), [Empty state](https://tobilife.github.io/tobiglass/components/empty-state/) |
+| 표시 | [Badge](https://tobilife.github.io/tobiglass/components/badge/), [Card](https://tobilife.github.io/tobiglass/components/card/), [Accordion](https://tobilife.github.io/tobiglass/components/accordion/), [Kbd](https://tobilife.github.io/tobiglass/components/kbd/), [Carousel](https://tobilife.github.io/tobiglass/components/carousel/), [Avatar](https://tobilife.github.io/tobiglass/components/avatar/), [Avatar group](https://tobilife.github.io/tobiglass/components/avatar-group/), [Stat](https://tobilife.github.io/tobiglass/components/stat/) |
+| 레이아웃 | [Separator](https://tobilife.github.io/tobiglass/components/separator/) |
 
 props는 UI SDK를 따릅니다(`checked`, `onCheckedChange`, `value`, `onValueChange`, `render`, …). tobiglass가 더하는 것은 `glass`(유리 옵션 또는 `false`), `motion`(`false`면 스프링 끔), `press`뿐입니다. 모든 컴포넌트가 `light-dark()`로 된 색 토큰(`--tobi-accent`, `--tobi-panel`, `--tobi-ink`, …)을 함께 쓰므로 `:root`에서 바꾸면 전부 함께 바뀝니다. 팝업은 최상위 레이어에 열리고 `--popup-tint`를 함께 씁니다.
 
@@ -158,7 +160,7 @@ attachPress(button) // 젤처럼 눌림: 부풀고, 드래그를 따라가고, �
 | --- | --- |
 | 스크립트 태그 번들 | gzip 20.7 kB (예산 22 kB) |
 | WebGL 청크, 다른 엔진에서만 | gzip 11.8 kB (예산 14 kB) |
-| React 컴포넌트 하나의 자체 코드 | gzip 1.3~3.3 kB (예산 3 kB, Date picker는 3.5 kB) |
+| React 컴포넌트 하나의 자체 코드 | 예산 gzip 3 kB (Date picker 3.5 kB, Alert와 Banner 3.25 kB), CI가 매번 확인 |
 | 900×500 패널, 붙이고 굴절할 때까지 | 7.8 ms (15회 중앙값) |
 | 그 패널의 굴절 맵 | 모서리와 가장자리 조각으로 약 360,000 픽셀 대신 약 7,000 픽셀 |
 | 갤러리 스크롤 프레임당 컴포지터 시간 | 29 ms에서 4 ms로 (1600×1000, 장치 픽셀 비율 2) |

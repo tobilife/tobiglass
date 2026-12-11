@@ -174,13 +174,13 @@ fn main() -> ExitCode {
     let directory = MediaDirectory::read_folder(folder).expect("scripts/tour/media: run capture.mjs first");
     let media = directory.process_media_source().expect("media");
 
-    // 설명은 사실만: 컴포넌트 28개(tobiglass/react/<name>), 템플릿 296개(templates/)
+    // 설명은 사실만, 그리고 숫자 없이: 컴포넌트와 템플릿 수는 계속 바뀐다
     let tour = Tour {
         shots: [
             Shot::new("Hero", "hero.mp4", HERO_SECONDS, "Liquid glass for React and plain HTML", true),
             Shot::new("Lens", "lens.mp4", LENS_SECONDS, "The lens bends the live page behind it", false),
-            Shot::new("Components", "components.mp4", COMPONENTS_SECONDS, "28 React components, one import each", false),
-            Shot::new("Templates", "templates.mp4", TEMPLATES_SECONDS, "296 copy-ready pages", false),
+            Shot::new("Components", "components.mp4", COMPONENTS_SECONDS, "React components, one import each", false),
+            Shot::new("Templates", "templates.mp4", TEMPLATES_SECONDS, "Copy-ready pages in light and dark", false),
         ],
         outro: Outro,
     };

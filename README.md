@@ -14,7 +14,7 @@
 ## What you get
 
 - **Glass that refracts.** In Chromium the compositor bends the real backdrop through `backdrop-filter: url(#filter)`, so video, canvas, iframes and animation bend too. Safari and Firefox get the same optics from a small WebGL2 chunk that loads only there.
-- **28 React components** with behaviour from [UI SDK](https://www.npmjs.com/package/@ui-sdk/react): keyboard, roles, form values, labels and RTL. One import per component, each about 1 to 3.5 kB gzipped of its own code.
+- **40 React components** with behaviour from [UI SDK](https://www.npmjs.com/package/@ui-sdk/react): keyboard, roles, form values, labels and RTL. One import per component, each around 3 kB gzipped of its own code.
 - **No framework needed.** `data-glass` on any element, and `<tobi-*>` custom elements that work in a form.
 - **296 copy-ready pages** in a [template gallery](https://tobilife.github.io/tobiglass/templates/), each one HTML file with light and dark themes.
 - **Every Lucide icon**, drawn with a lighter line and an optional glow, plus Tailwind utilities and motion attributes.
@@ -87,12 +87,14 @@ Each name links to its page on the website, with a live example, its props and w
 
 | Group | Components |
 | --- | --- |
-| Actions | [Button](https://tobilife.github.io/tobiglass/components/button/), [Toggle and toggle group](https://tobilife.github.io/tobiglass/components/toggle/) |
+| Actions | [Button](https://tobilife.github.io/tobiglass/components/button/), [Icon button](https://tobilife.github.io/tobiglass/components/icon-button/), [Button group](https://tobilife.github.io/tobiglass/components/button-group/), [Toggle and toggle group](https://tobilife.github.io/tobiglass/components/toggle/) |
 | Selection | [Switch](https://tobilife.github.io/tobiglass/components/switch/), [Checkbox](https://tobilife.github.io/tobiglass/components/checkbox/), [Radio group](https://tobilife.github.io/tobiglass/components/radio-group/), [Segmented control](https://tobilife.github.io/tobiglass/components/segmented-control/) (experimental), [Select](https://tobilife.github.io/tobiglass/components/select/), [Tabs](https://tobilife.github.io/tobiglass/components/tabs/) |
 | Inputs | [Slider](https://tobilife.github.io/tobiglass/components/slider/), [Field](https://tobilife.github.io/tobiglass/components/field/), [Input](https://tobilife.github.io/tobiglass/components/input/), [Textarea](https://tobilife.github.io/tobiglass/components/textarea/), [Tag input](https://tobilife.github.io/tobiglass/components/tag-input/), [Stepper](https://tobilife.github.io/tobiglass/components/stepper/), [Combobox](https://tobilife.github.io/tobiglass/components/combobox/), [Date picker](https://tobilife.github.io/tobiglass/components/date-picker/) |
+| Navigation | [Breadcrumb](https://tobilife.github.io/tobiglass/components/breadcrumb/) |
 | Overlays | [Dialog](https://tobilife.github.io/tobiglass/components/dialog/), [Drawer](https://tobilife.github.io/tobiglass/components/drawer/), [Menu](https://tobilife.github.io/tobiglass/components/menu/), [Popover](https://tobilife.github.io/tobiglass/components/popover/), [Tooltip](https://tobilife.github.io/tobiglass/components/tooltip/) |
-| Feedback | [Toast](https://tobilife.github.io/tobiglass/components/toast/), [Progress](https://tobilife.github.io/tobiglass/components/progress/) |
-| Display | [Badge](https://tobilife.github.io/tobiglass/components/badge/), [Card](https://tobilife.github.io/tobiglass/components/card/), [Accordion](https://tobilife.github.io/tobiglass/components/accordion/), [Kbd](https://tobilife.github.io/tobiglass/components/kbd/), [Carousel](https://tobilife.github.io/tobiglass/components/carousel/) |
+| Feedback | [Toast](https://tobilife.github.io/tobiglass/components/toast/), [Progress](https://tobilife.github.io/tobiglass/components/progress/), [Alert](https://tobilife.github.io/tobiglass/components/alert/), [Banner](https://tobilife.github.io/tobiglass/components/banner/), [Skeleton](https://tobilife.github.io/tobiglass/components/skeleton/), [Spinner](https://tobilife.github.io/tobiglass/components/spinner/), [Empty state](https://tobilife.github.io/tobiglass/components/empty-state/) |
+| Display | [Badge](https://tobilife.github.io/tobiglass/components/badge/), [Card](https://tobilife.github.io/tobiglass/components/card/), [Accordion](https://tobilife.github.io/tobiglass/components/accordion/), [Kbd](https://tobilife.github.io/tobiglass/components/kbd/), [Carousel](https://tobilife.github.io/tobiglass/components/carousel/), [Avatar](https://tobilife.github.io/tobiglass/components/avatar/), [Avatar group](https://tobilife.github.io/tobiglass/components/avatar-group/), [Stat](https://tobilife.github.io/tobiglass/components/stat/) |
+| Layout | [Separator](https://tobilife.github.io/tobiglass/components/separator/) |
 
 Props follow UI SDK (`checked`, `onCheckedChange`, `value`, `onValueChange`, `render`, …). tobiglass adds only `glass` (glass options, or `false`), `motion` (`false` turns the springs off) and `press`. All components share colour tokens in `light-dark()` (`--tobi-accent`, `--tobi-panel`, `--tobi-ink`, …), so setting them on `:root` restyles everything. Popups open in the top layer and share `--popup-tint`.
 
@@ -158,7 +160,7 @@ These numbers come from this repository's CI, measured in headless Chromium.
 | --- | --- |
 | Script-tag bundle | 20.7 kB gzipped (budget 22 kB) |
 | WebGL chunk, other engines only | 11.8 kB gzipped (budget 14 kB) |
-| One React component, its own code | 1.3 to 3.3 kB gzipped (budget 3 kB, 3.5 kB for Date picker) |
+| One React component, its own code | Budget of 3 kB gzipped (3.5 kB for Date picker, 3.25 kB for Alert and Banner), checked on every CI run |
 | A 900×500 panel, from attach to refracting | 7.8 ms (median of 15 runs) |
 | Its refraction map | About 7,000 pixels instead of about 360,000, from corner and edge pieces |
 | Gallery compositor time per scrolling frame | 4 ms, down from 29 ms (1600×1000, device pixel ratio 2) |

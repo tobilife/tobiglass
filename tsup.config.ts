@@ -1,5 +1,7 @@
 import { defineConfig } from 'tsup'
 
+import { COMPONENTS } from './scripts/components.mjs'
+
 export default defineConfig([
   {
     entry: {
@@ -7,35 +9,8 @@ export default defineConfig([
       auto: 'src/auto.ts',
       elements: 'src/elements/index.ts',
       react: 'src/react/index.ts',
-      // 컴포넌트 하나에 진입점 하나: 쓰지 않는 컴포넌트의 UI SDK 모듈은 불러오지 않는다 (React 19+)
-      'react/switch': 'src/react/switch.tsx',
-      'react/slider': 'src/react/slider.tsx',
-      'react/checkbox': 'src/react/checkbox.tsx',
-      'react/segmented-control': 'src/react/segmented-control.tsx',
-      'react/button': 'src/react/button.tsx',
-      'react/toggle': 'src/react/toggle.tsx',
-      'react/badge': 'src/react/badge.tsx',
-      'react/card': 'src/react/card.tsx',
-      'react/field': 'src/react/field.tsx',
-      'react/input': 'src/react/input.tsx',
-      'react/textarea': 'src/react/textarea.tsx',
-      'react/radio-group': 'src/react/radio-group.tsx',
-      'react/accordion': 'src/react/accordion.tsx',
-      'react/dialog': 'src/react/dialog.tsx',
-      'react/drawer': 'src/react/drawer.tsx',
-      'react/toast': 'src/react/toast.tsx',
-      'react/select': 'src/react/select.tsx',
-      'react/tag-input': 'src/react/tag-input.tsx',
-      'react/stepper': 'src/react/stepper.tsx',
-      'react/kbd': 'src/react/kbd.tsx',
-      'react/menu': 'src/react/menu.tsx',
-      'react/popover': 'src/react/popover.tsx',
-      'react/progress': 'src/react/progress.tsx',
-      'react/tabs': 'src/react/tabs.tsx',
-      'react/tooltip': 'src/react/tooltip.tsx',
-      'react/combobox': 'src/react/combobox.tsx',
-      'react/date-picker': 'src/react/date-picker.tsx',
-      'react/carousel': 'src/react/carousel.tsx',
+      // 컴포넌트 하나에 진입점 하나: 쓰지 않는 컴포넌트의 UI SDK 모듈은 불러오지 않는다 (React 19+). 목록은 scripts/components.mjs
+      ...Object.fromEntries(COMPONENTS.map((c) => [`react/${c.name}`, `src/react/${c.name}.tsx`])),
       tailwind: 'src/tailwind/plugin.ts',
       icons: 'src/icons/index.ts',
       // 타입만 쓰는 진입점: <tobi-*> 태그를 React JSX에 선언한다
