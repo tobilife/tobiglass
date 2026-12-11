@@ -263,7 +263,7 @@ import { SegmentedControl, SegmentedControlItem } from 'tobiglass/react/segmente
 
 props는 UI SDK의 것(`checked`, `onCheckedChange`, `value`, `onValueChange`, `render` 등)에 `glass`(유리 옵션 또는 `false`), `motion`(`false`면 스프링 없음), `Button`에는 `press`를 더했습니다. 컴포넌트마다 스타일시트를 React 19를 통해 `<head>`에 한 번 넣으므로, 서버에서 렌더한 마크업도 수화 전부터 모양이 맞습니다. 엘리먼트와 다른 점: React `Switch`는 클릭과 키보드로 바뀌지만 손잡이를 끌어서 바꾸지는 않고, `Slider`는 손잡이 하나짜리 가로형이며, UI SDK는 세그먼트 컨트롤을 실험 단계로 표시합니다.
 
-템플릿에서 가져온 컴포넌트도 있습니다: `Toggle`과 `ToggleGroup`, `Badge`, `Card`, `Input`·`Textarea`와 함께 쓰는 `Field`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer`, `toast()`와 함께 쓰는 `Toaster`, `Select`, `TagInput`, `Stepper`, `Kbd`, `Menu`, `Popover`, `Progress`. 선택 목록, 메뉴, 팝오버는 최상위 레이어(top layer)에 유리 패널로 열리고, `--popup-tint` 하나로 함께 색을 바꿉니다. 모두 같은 색 토큰(`--tobi-accent`, `--tobi-panel`, `--tobi-ink` 등, `light-dark()`)을 쓰므로 `:root`에 이 값만 바꾸면 한꺼번에 다시 꾸밀 수 있습니다.
+템플릿에서 가져온 컴포넌트도 있습니다: `Toggle`과 `ToggleGroup`, `Badge`, `Card`, `Input`·`Textarea`와 함께 쓰는 `Field`, `RadioGroup`, `Accordion`, `Dialog`, `Drawer`, `toast()`와 함께 쓰는 `Toaster`, `Select`, `TagInput`, `Stepper`, `Kbd`, `Menu`, `Popover`, `Progress`. 선택 목록, 메뉴, 팝오버는 최상위 레이어(top layer)에 유리 패널로 열리고, `--popup-tint` 하나로 함께 색을 바꿉니다. 모두 같은 색 토큰(`--tobi-accent`, `--tobi-panel`, `--tobi-ink` 등, `light-dark()`)을 쓰므로 `:root`에 이 값만 바꾸면 한꺼번에 다시 꾸밀 수 있습니다. 움직임도 같은 방식입니다: 체크박스, 라디오, 글자 입력 칸은 페이지가 `--tobi-dur-1`, `--tobi-dur-2`, `--tobi-ease-out`, `--tobi-ease-spring`을 정하면 그 값을 쓰고, 정하지 않으면 원래 타이밍을 지킵니다.
 
 ```tsx
 import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger } from 'tobiglass/react/dialog'
