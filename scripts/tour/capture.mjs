@@ -27,11 +27,12 @@ async function shot(dir, index) {
   await page.screenshot({ path: join(dir, `${String(index).padStart(4, '0')}.png`) })
 }
 
-/** 페이지를 열고 유리가 붙고 그림이 다 올 때까지 기다린다 */
-async function open(path) {
+/** 페이지를 열고 그림과 글꼴이 다 오고, glass면 유리가 붙을 때까지 기다린다 (목록 페이지는 유리 대신 그림을 쓴다) */
+async function open(path, glass = false) {
   await page.goto(BASE + path, { waitUntil: 'networkidle' })
   await page.addStyleTag({ content: 'html{scrollbar-width:none}' })
-  await page.waitForSelector('[data-tobiglass]', { state: 'attached' })
+  await page.evaluate(() => document.fonts.ready)
+  if (glass) await page.waitForSelector('[data-tobiglass]', { state: 'attached' })
   await page.waitForTimeout(800)
 }
 
@@ -48,7 +49,7 @@ async function scroll(name, frames, from, to, hold = 12) {
 }
 
 // 1. 첫 화면에서 유리 무대까지 내려간다
-await open('')
+await open('', true)
 const stageTop = await page.evaluate(() => document.getElementById('stage').getBoundingClientRect().top + scrollY - 24)
 await scroll('hero', 90, 0, stageTop, 18)
 
