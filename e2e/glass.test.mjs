@@ -805,7 +805,7 @@ describe('cost', () => {
       const handle = TobiGlass.attachGlass(big)
       const first = big.style.backdropFilter
       const id = /#([\w-]+)/.exec(first)?.[1]
-      const images = [...document.getElementById(id).querySelectorAll('feImage')].map((i) => [+i.getAttribute('width'), +i.getAttribute('height')])
+      const images = [...document.getElementById(id).querySelectorAll('feImage')].map((i) => [+i.getAttribute('width'), +i.getAttribute('height'), i.getAttribute('href')])
       // 크기를 바꿔도 조각은 그대로: 새 필터는 같은 그림을 다시 쓴다
       const hrefs = (f) => [...f.querySelectorAll('feImage')].map((i) => i.getAttribute('href')).join()
       const before = hrefs(document.getElementById(id))
@@ -843,13 +843,19 @@ describe('cost', () => {
         }
         alpha = { worst, lit, size: img.width * img.height }
       }
-      return { first, images, layers: [specular.split('url(').length - 1, specular.split('linear-gradient(').length - 1], sizes: getComputedStyle(big).backgroundSize.split(',').length, painted: painted.split('linear-gradient(').length - 1, bmp, alpha, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
+      const cornerUrls = new Set(specular.match(/url\("[^"]+"\)/g)).size
+      return { cornerUrls, first, images, layers: [specular.split('url(').length - 1, specular.split('linear-gradient(').length - 1], sizes: getComputedStyle(big).backgroundSize.split(',').length, painted: painted.split('linear-gradient(').length - 1, bmp, alpha, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
     })
     assert.match(state.first, /url\("?#tobiglass-/, 'refracts without waiting for an encoder')
     assert.equal(state.images.length, 8)
-    // 모서리는 반지름(40)보다 조금 크고, 띠는 면을 가로지른다
-    assert.ok(state.images.every(([w, h]) => w <= 900 && h <= 500 && Math.min(w, h) <= 42), JSON.stringify(state.images))
+    // 띠는 면을 가로지르고 폭은 반지름(40)보다 조금 크다. 네 모서리는 2×2 그림 하나(한 변 두 배)를 같이 쓴다
+    const [strips, corners] = [state.images.slice(0, 4), state.images.slice(4)]
+    assert.ok(strips.every(([w, h]) => w <= 900 && h <= 500 && Math.min(w, h) <= 42), JSON.stringify(strips.map((i) => i.slice(0, 2))))
+    assert.ok(corners.every(([w, h]) => w === h && w <= 86), JSON.stringify(corners.map((i) => i.slice(0, 2))))
+    assert.equal(new Set(corners.map((i) => i[2])).size, 1, 'one picture for the four corners')
+    assert.equal(new Set(state.images.map((i) => i[2])).size, 5)
     assert.deepEqual(state.layers, [4, 4])
+    assert.equal(state.cornerUrls, 1, 'rim-light corners share one picture')
     assert.equal(state.painted, 4, 'the browser accepts the gradient layers')
     assert.ok(state.sizes >= 8, String(state.sizes))
     assert.equal(state.bmp, true, 'refraction pieces are BMP')
