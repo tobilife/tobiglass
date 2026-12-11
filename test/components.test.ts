@@ -7,13 +7,24 @@ import { shadowCss } from '../src/dom/skins/css'
 import { lensSkin } from '../src/dom/skins/segmented'
 import { SWITCH_CSS } from '../src/dom/skins/switch'
 import { thumbSkin } from '../src/dom/skins/thumb'
+import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from '../src/react/accordion'
+import { Badge } from '../src/react/badge'
 import { Button } from '../src/react/button'
+import { Card, CardDescription, CardFooter, CardTitle } from '../src/react/card'
 import { Checkbox } from '../src/react/checkbox'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '../src/react/dialog'
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from '../src/react/drawer'
+import { Field, FieldDescription, FieldError, FieldLabel } from '../src/react/field'
 import { useCountUp, usePress, useReveal, useTilt } from '../src/react/index'
+import { Input } from '../src/react/input'
 import { lightCss } from '../src/react/parts'
+import { Radio, RadioGroup } from '../src/react/radio-group'
 import { SegmentedControl, SegmentedControlItem } from '../src/react/segmented-control'
 import { Slider } from '../src/react/slider'
 import { Switch } from '../src/react/switch'
+import { Textarea } from '../src/react/textarea'
+import { Toaster } from '../src/react/toast'
+import { Toggle, ToggleGroup } from '../src/react/toggle'
 
 // 서버 렌더에서 React가 내는 경고(키, 잘못된 속성, 수화 불일치 원인)를 실패로 본다
 const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -126,6 +137,70 @@ describe('React components on the server', () => {
   it('Button is UI SDK Button with glass props removed', () => {
     const html = page(h(Button, { className: 'save', disabled: true, glass: { depth: 20 }, press: false }, 'Save'))
     expect(html).toContain('<button class="save" data-slot="button" type="button" disabled="" aria-disabled="true" data-disabled="">Save</button>')
+  })
+})
+
+describe('template components on the server', () => {
+  const head = (html: string): string => html.slice(0, html.indexOf('</head>'))
+
+  it('share one token sheet and add each component sheet once', () => {
+    const html = page(h(Toggle, null, 'A'), h(Badge, null, 'B'), h(Card, null, 'C'), h(Input, { 'aria-label': 'D' }), h(Toggle, null, 'E'))
+    expect(head(html)).toContain('data-href="tobiglass-tokens tobiglass-toggle tobiglass-badge tobiglass-card tobiglass-input"')
+    expect(head(html)).toContain(':where(:root){--tobi-ink:light-dark(')
+    expect(head(html).match(/--tobi-ink:/g)).toHaveLength(1)
+  })
+
+  it('Toggle and ToggleGroup keep UI SDK pressed state and roving focus', () => {
+    const html = page(h(ToggleGroup, { defaultValue: ['b'], 'aria-label': 'View' }, h(Toggle, { value: 'a', glass: { depth: 9 } }, 'A'), h(Toggle, { value: 'b' }, 'B')))
+    expect(html).toMatch(/data-tobi="toggle-group"[^>]*role="group"/)
+    expect(html).toMatch(/data-tobi="toggle"[^>]*tabindex="-1" aria-pressed="false"[^>]*>A</)
+    expect(html).toMatch(/data-tobi="toggle"[^>]*tabindex="0" aria-pressed="true" data-pressed=""[^>]*>B</)
+    expect(html).not.toMatch(/glass=|press=/)
+  })
+
+  it('Badge carries its tone; Card has its parts', () => {
+    const html = page(h(Badge, { tone: 'success' }, 'Live'), h(Card, null, h(CardTitle, null, 'T'), h(CardDescription, null, 'D'), h(CardFooter, null, 'F')))
+    expect(html).toContain('<span data-tobi="badge" data-tone="success">Live</span>')
+    expect(html).toContain('<div data-tobi="card"><h3 data-tobi="card-title">T</h3><p data-tobi="card-description">D</p><div data-tobi="card-footer">F</div></div>')
+  })
+
+  it('Field links its label, input, description and error', () => {
+    const html = page(h(Field, { name: 'email', invalid: true }, h(FieldLabel, null, 'Email'), h(Input, { type: 'email' }), h(FieldDescription, null, 'Work'), h(FieldError, null, 'Bad')), h(Textarea, { 'aria-label': 'Note' }))
+    const id = /<input[^>]* id="([^"]+)"/.exec(html)?.[1]
+    expect(html).toMatch(/data-tobi="field"/)
+    expect(html).toContain(`for="${id}"`)
+    expect(html).toMatch(/<input[^>]*data-tobi="input"[^>]*aria-describedby="[^"]*-description [^"]*-error"[^>]*aria-invalid="true"[^>]*name="email"/)
+    expect(html).toMatch(/<textarea aria-label="Note" data-tobi="textarea"/)
+  })
+
+  it('RadioGroup renders radios with the glass box before the label', () => {
+    const html = page(h(RadioGroup, { defaultValue: 'b', name: 'plan', 'aria-label': 'Plan' }, h(Radio, { value: 'a' }, 'A'), h(Radio, { value: 'b' }, 'B')))
+    expect(html).toMatch(/data-tobi="radio-group"[^>]*role="radiogroup"/)
+    expect(html).toMatch(/data-tobi="radio"[^>]*role="radio"[^>]*aria-checked="true"[^>]*><span class="box"><\/span>B</)
+    expect(html).toMatch(/<input[^>]*type="radio"[^>]*name="plan" checked="" value="b"/)
+  })
+
+  it('Accordion puts the trigger in a heading and wraps the open panel', () => {
+    const html = page(h(Accordion, { defaultValue: ['a'] }, h(AccordionItem, { value: 'a' }, h(AccordionTrigger, null, 'Q1'), h(AccordionPanel, null, 'A1')), h(AccordionItem, { value: 'b' }, h(AccordionTrigger, null, 'Q2'), h(AccordionPanel, null, 'A2'))))
+    expect(html).toMatch(/<h3 data-slot="accordion-header"[^>]*><button[^>]*aria-expanded="true"[^>]*>Q1<span class="ic" aria-hidden="true">/)
+    expect(html).toMatch(/role="region"[^>]*><div class="body">A1<\/div>/)
+    expect(html).not.toContain('A2')
+  })
+
+  it('Dialog and Drawer render a backdrop and a labelled modal', () => {
+    const dialog = page(h(Dialog, { defaultOpen: true }, h(DialogTrigger, null, 'Open'), h(DialogContent, null, h(DialogTitle, null, 'Title'), h(DialogDescription, null, 'Desc'), h(DialogFooter, null, h(DialogClose, null, 'Close')))))
+    expect(dialog).toMatch(/data-tobi="dialog" data-slot="dialog-backdrop"/)
+    expect(dialog).toMatch(/data-tobi="dialog" data-slot="dialog-content" role="dialog"[^>]*aria-labelledby="[^"]+-title" aria-modal="true"/)
+    expect(dialog).toContain('<div data-tobi="dialog-footer"><button data-slot="dialog-close"')
+    const drawer = page(h(Drawer, { defaultOpen: true }, h(DrawerTrigger, null, 'Open'), h(DrawerContent, null, h(DrawerTitle, null, 'Sheet'))))
+    expect(drawer).toMatch(/data-tobi="drawer" data-slot="drawer-content" role="dialog"[^>]*><button aria-label="Resize" data-slot="drawer-handle"/)
+    expect(page(h(Drawer, { defaultOpen: true }, h(DrawerContent, { handle: false }, 'x')))).not.toContain('data-slot="drawer-handle"')
+  })
+
+  it('Toaster renders an empty region with the shared toast skin', () => {
+    const html = page(h(Toaster, null))
+    expect(html).toContain('<section data-tobi="toaster" data-slot="toast-region" data-side="bottom" data-align="end"><ol data-slot="toast-list"></ol></section>')
+    expect(head(html)).toContain('--toast-tint,rgb(30 30 40/.55)')
   })
 })
 

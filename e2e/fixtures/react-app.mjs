@@ -1,11 +1,44 @@
 // React 컴포넌트 시험용 앱: 서버에서 렌더한 HTML을 브라우저에서 수화(hydrate)한다 (e2e/react.test.mjs가 묶는다).
 import { createElement as h, useState } from 'react'
 
+import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from '../../src/react/accordion.tsx'
+import { Badge } from '../../src/react/badge.tsx'
 import { Button } from '../../src/react/button.tsx'
+import { Card, CardDescription, CardTitle } from '../../src/react/card.tsx'
 import { Checkbox } from '../../src/react/checkbox.tsx'
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '../../src/react/dialog.tsx'
+import { Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from '../../src/react/drawer.tsx'
+import { Field, FieldDescription, FieldLabel } from '../../src/react/field.tsx'
+import { Input } from '../../src/react/input.tsx'
+import { Radio, RadioGroup } from '../../src/react/radio-group.tsx'
 import { SegmentedControl, SegmentedControlItem } from '../../src/react/segmented-control.tsx'
 import { Slider } from '../../src/react/slider.tsx'
 import { Switch } from '../../src/react/switch.tsx'
+import { Textarea } from '../../src/react/textarea.tsx'
+import { toast, Toaster } from '../../src/react/toast.tsx'
+import { Toggle, ToggleGroup } from '../../src/react/toggle.tsx'
+
+// 템플릿에서 온 컴포넌트들: 폼 밖에서 동작만 본다 (폼에 드는 것은 위 form 안에)
+function Kit() {
+  return h(
+    'section',
+    { id: 'kit' },
+    h(ToggleGroup, { 'aria-label': 'Format', multiple: true, defaultValue: ['bold'] }, h(Toggle, { value: 'bold' }, 'Bold'), h(Toggle, { value: 'italic' }, 'Italic')),
+    h(Toggle, { id: 'pin' }, 'Pin'),
+    h(Badge, { tone: 'accent' }, 'New'),
+    h(Card, { id: 'card' }, h(CardTitle, null, 'Plan'), h(CardDescription, null, 'Pick one.')),
+    h(
+      Accordion,
+      { id: 'faq' },
+      h(AccordionItem, { value: 'ship' }, h(AccordionTrigger, null, 'When does it ship?'), h(AccordionPanel, null, 'In two days.')),
+      h(AccordionItem, { value: 'return' }, h(AccordionTrigger, null, 'Can I return it?'), h(AccordionPanel, null, 'Within 30 days.')),
+    ),
+    h(Dialog, null, h(DialogTrigger, null, 'Open dialog'), h(DialogContent, null, h(DialogTitle, null, 'Delete file?'), h(DialogDescription, null, 'This cannot be undone.'), h(DialogFooter, null, h(DialogClose, null, 'Cancel')))),
+    h(Drawer, null, h(DrawerTrigger, null, 'Open sheet'), h(DrawerContent, null, h(DrawerTitle, null, 'Filters'), h(DrawerClose, null, 'Done'))),
+    h('button', { type: 'button', id: 'notify', onClick: () => toast.success('Saved', { description: 'All changes are stored.' }) }, 'Notify'),
+    h(Toaster, null),
+  )
+}
 
 function Controlled() {
   const [on, setOn] = useState(false)
@@ -26,10 +59,14 @@ export function App() {
       h(SegmentedControl, { id: 'seg', name: 'view', defaultValue: 'b', 'aria-label': 'View' }, h(SegmentedControlItem, { value: 'a' }, 'Alpha'), h(SegmentedControlItem, { value: 'b' }, 'Beta'), h(SegmentedControlItem, { value: 'c', disabled: true }, 'Gamma'), h(SegmentedControlItem, { value: 'd' }, 'Delta')),
       h(Checkbox, { id: 'cb', name: 'agree', value: 'yes', 'aria-label': 'Agree' }),
       h(Checkbox, { id: 'mixed', name: 'all', defaultChecked: 'indeterminate', 'aria-label': 'All' }),
+      h(RadioGroup, { name: 'plan', defaultValue: 'basic', 'aria-label': 'Plan' }, h(Radio, { value: 'basic' }, 'Basic'), h(Radio, { value: 'pro' }, 'Pro'), h(Radio, { value: 'team' }, 'Team')),
+      h(Field, { name: 'email' }, h(FieldLabel, null, 'Email'), h(Input, { type: 'email' }), h(FieldDescription, null, 'For receipts only.')),
+      h(Textarea, { name: 'note', 'aria-label': 'Note' }),
       h(Button, { id: 'btn', className: 'btn' }, 'Save'),
       h('button', { type: 'reset', id: 'reset' }, 'Reset'),
     ),
     h('div', { dir: 'rtl' }, h(Slider, { id: 'rtl-sl', name: 'rtl', min: 0, max: 10, defaultValue: 5, 'aria-label': 'RTL volume' }), h(SegmentedControl, { id: 'rtl-seg', name: 'rtlview', defaultValue: 'a', 'aria-label': 'RTL view' }, h(SegmentedControlItem, { value: 'a' }, 'A'), h(SegmentedControlItem, { value: 'b' }, 'B'))),
     h(Controlled),
+    h(Kit),
   )
 }

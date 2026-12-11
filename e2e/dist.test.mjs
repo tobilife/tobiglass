@@ -44,10 +44,13 @@ describe('built package', () => {
   it('each React component loads only its own UI SDK module', () => {
     const chunks = readdirSync(dist).filter((f) => f.startsWith('chunk-'))
     for (const chunk of chunks) assert.doesNotMatch(readFileSync(new URL(chunk, dist), 'utf8'), /@ui-sdk\//, `${chunk} must not import UI SDK`)
-    for (const name of ['switch', 'slider', 'checkbox', 'segmented-control', 'button']) {
+    // 컴포넌트 → 불러와도 되는 UI SDK 모듈 (배지와 카드는 동작이 없어 UI SDK를 쓰지 않는다)
+    const modules = { switch: 'switch', slider: 'slider', checkbox: 'checkbox', 'segmented-control': 'segmented-control', button: 'button', toggle: 'toggle', badge: null, card: null, field: 'field', input: 'input', textarea: 'textarea', 'radio-group': 'radio', accordion: 'accordion', dialog: 'dialog', drawer: 'drawer', toast: 'toast' }
+    for (const [name, module] of Object.entries(modules)) {
       const code = readFileSync(new URL(`react/${name}.js`, dist), 'utf8')
+      assert.match(code, /^"use client";/, name)
       const sdk = new Set([...code.matchAll(/from ['"](@ui-sdk\/[^'"]+)['"]/g)].map((m) => m[1]))
-      assert.deepEqual([...sdk], [`@ui-sdk/react/${name}`], name)
+      assert.deepEqual([...sdk], module ? [`@ui-sdk/react/${module}`] : [], name)
     }
   })
 
