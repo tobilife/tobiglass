@@ -133,7 +133,7 @@ async function screens(page, file, colorScheme, issues, key, limit) {
   const seen = new Set()
   const height = await page.evaluate(() => document.documentElement.scrollHeight)
   for (let y = 0, n = 0; y < height && n < limit; y += VIEW_H - 60, n++) {
-    const top = await page.evaluate((y) => (scrollTo(0, y), scrollY), y)
+    const top = await page.evaluate((y) => (scrollTo({ top: y, behavior: 'instant' }), scrollY), y)
     await page.waitForTimeout(n ? 250 : 0)
     const texts = (await collectText(page)).filter((t) => {
       const key = `${t.text}|${Math.round(t.box.x)}|${Math.round(t.box.y)}`

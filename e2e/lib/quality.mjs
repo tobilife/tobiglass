@@ -80,22 +80,28 @@ export function collectText(page) {
     // 열린 모달 대화상자 밖의 글, 그리고 data-scrim 이 붙은 막(가운데 구멍이 그 상자다)으로 어둡게 덮인 글은 지금 쓰는 글이 아니다
     const modal = [...document.querySelectorAll('dialog,[aria-modal="true"]')].find((d) => (d.matches('dialog') ? d.matches(':modal') : d.checkVisibility()))
     const scrims = [...document.querySelectorAll('[data-scrim]')].filter((d) => d.checkVisibility()).map((d) => d.getBoundingClientRect())
-    const hidden = (el, rect) => {
-      const cx = rect.left + rect.width / 2
-      const cy = rect.top + rect.height / 2
-      if (el.closest('[inert]')) return true
-      if (modal && !modal.contains(el)) return true
-      if (scrims.length && !el.closest('dialog,[role="dialog"],[role="alertdialog"]') && !scrims.some((r) => cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom)) return true
-      for (let e = el.parentElement; e && e !== document.body; e = e.parentElement) {
+    // 보이는 부분만 남긴 상자를 돌려준다. 보이지 않으면 null.
+    // 스크롤 상자나 overflow 로 잘린 부분은 잘라 내고(잘린 바깥의 밝은 배경을 재지 않게),
+    // 고정 막대에 가려졌거나, 열린 모달 밖이거나, data-scrim 막 아래인 글은 지금 보는 글이 아니다
+    const shown = (el, rect) => {
+      let l = rect.left, t = rect.top, r = rect.right, b = rect.bottom
+      for (let e = el; e && e !== document.body; e = e.parentElement) {
         if (getComputedStyle(e).overflow === 'visible') continue
-        const r = e.getBoundingClientRect()
-        if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return true
+        const c = e.getBoundingClientRect()
+        l = Math.max(l, c.left); t = Math.max(t, c.top); r = Math.min(r, c.right); b = Math.min(b, c.bottom)
       }
-      if (cx < 0 || cy < 0 || cx >= innerWidth || cy >= innerHeight) return false
+      if (r - l < 2 || b - t < 2) return null
+      const cx = (l + r) / 2
+      const cy = (t + b) / 2
+      if (el.closest('[inert]')) return null
+      if (modal && !modal.contains(el)) return null
+      if (scrims.length && !el.closest('dialog,[role="dialog"],[role="alertdialog"]') && !scrims.some((s) => cx >= s.left && cx <= s.right && cy >= s.top && cy <= s.bottom)) return null
+      const box = { left: l, top: t, width: r - l, height: b - t }
+      if (cx < 0 || cy < 0 || cx >= innerWidth || cy >= innerHeight) return box
       const hit = document.elementFromPoint(cx, cy)
-      if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return false
+      if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return box
       const bar = pinned(hit)
-      return !!bar && !bar.contains(el)
+      return bar && !bar.contains(el) ? null : box
     }
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -115,9 +121,10 @@ export function collectText(page) {
       const range = document.createRange()
       range.selectNodeContents(node)
       // 줄마다 따로 잰다: 여러 줄 문단 전체 상자는 화면 경계에 걸려 어느 화면에서도 안 재질 수 있다
-      for (const rect of range.getClientRects()) {
-        if (rect.width < 2 || rect.height < 2 || rect.width * rect.height <= 4) continue
-        if (hidden(el, rect)) continue
+      for (const line of range.getClientRects()) {
+        if (line.width < 2 || line.height < 2 || line.width * line.height <= 4) continue
+        const rect = shown(el, line)
+        if (!rect) continue
         out.push({
           text: node.textContent.trim().replace(/\s+/g, ' ').slice(0, 40),
           where: el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\s+/)[0] : ''),
