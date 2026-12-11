@@ -26,6 +26,8 @@ if (/uCurve/.test(readFileSync(new URL('tobiglass.global.js', dist), 'utf8'))) {
 // React 컴포넌트 하나가 더하는 몫: 진입 파일과, 그것만 끌어오는 청크.
 // 코어(tobiglass 진입점이 이미 싣는 유리·스프링 청크)와 React, UI SDK는 빼고 센다. 줄이지 않은(minify 전) 파일의 gzip이다.
 const COMPONENT = 3 * 1024
+// 날짜 고르기는 칸(우물), 유리 단추, 유리 달력을 한꺼번에 싣는다: 달력 칸 스타일을 빼서 맞추느니 예산을 조금 넓힌다 (메인테이너: 예산보다 품질)
+const WIDER = { 'date-picker': 3.5 * 1024 }
 const imports = (file) => [...readFileSync(new URL(file, dist), 'utf8').matchAll(/(?:from|import)\s*['"](\.{1,2}\/[^'"]+)['"]/g)].map((m) => new URL(m[1], new URL(file, dist)).href.slice(dist.href.length))
 const reach = (entry) => {
   const seen = new Set()
@@ -38,11 +40,12 @@ const reach = (entry) => {
   return seen
 }
 const core = reach('index.js')
-for (const name of ['switch', 'slider', 'checkbox', 'segmented-control', 'button', 'toggle', 'badge', 'card', 'field', 'input', 'textarea', 'radio-group', 'accordion', 'dialog', 'drawer', 'toast', 'select', 'tag-input', 'stepper', 'kbd', 'menu', 'popover', 'progress', 'tabs', 'tooltip']) {
+for (const name of ['switch', 'slider', 'checkbox', 'segmented-control', 'button', 'toggle', 'badge', 'card', 'field', 'input', 'textarea', 'radio-group', 'accordion', 'dialog', 'drawer', 'toast', 'select', 'tag-input', 'stepper', 'kbd', 'menu', 'popover', 'progress', 'tabs', 'tooltip', 'combobox', 'date-picker', 'carousel']) {
   const own = [...reach(`react/${name}.js`)].filter((file) => !core.has(file))
   const size = gzipSync(own.map((file) => readFileSync(new URL(file, dist), 'utf8')).join('\n')).length
-  console.log(`tobiglass/react/${name.padEnd(18)} ${kb(size)} gzip  (budget ${kb(COMPONENT)}; without the core, React and UI SDK)`)
-  if (size > COMPONENT) over = true
+  const budget = WIDER[name] ?? COMPONENT
+  console.log(`tobiglass/react/${name.padEnd(18)} ${kb(size)} gzip  (budget ${kb(budget)}; without the core, React and UI SDK)`)
+  if (size > budget) over = true
 }
 
 if (over) {

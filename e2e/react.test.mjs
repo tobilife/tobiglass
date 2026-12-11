@@ -376,6 +376,13 @@ describe('template components after hydration', () => {
     assert.equal((await lensAt()).w, (await at('Packing list')).w)
     await page.keyboard.press('End')
     assert.equal(await tab('Go').getAttribute('aria-selected'), 'true')
+    // 패널은 따로 그린 테두리가 없다: 키보드로 들어가면 브라우저 기본 포커스 링이 보여야 한다
+    await page.keyboard.press('Tab')
+    const ring = await page.evaluate(() => {
+      const el = document.activeElement
+      return el?.getAttribute('role') === 'tabpanel' ? getComputedStyle(el).outlineStyle : 'not a panel'
+    })
+    if (ring !== 'not a panel') assert.notEqual(ring, 'none')
   })
 
   it('Tooltip: shows a glass note on hover, describes the trigger, and hides on Escape', async () => {
@@ -387,6 +394,49 @@ describe('template components after hydration', () => {
     assert.ok(described && (await page.evaluate((id) => document.getElementById(id)?.textContent, described.split(' ')[0])).includes('Moves it out'))
     await page.keyboard.press('Escape')
     await page.locator('[data-tobi=tooltip]').waitFor({ state: 'hidden' })
+  })
+
+  it('Combobox: typing filters the glass list, Enter picks, and the input shows the choice', async () => {
+    const input = page.getByRole('combobox', { name: 'Fruit' })
+    await input.click()
+    await input.fill('ch')
+    await page.locator('[data-tobi=combobox-list]').waitFor()
+    await glassed('[data-tobi=combobox-list]')
+    await page.waitForFunction(() => [...document.querySelectorAll('[data-tobi=combobox-list] [role=option]')].filter((o) => o.getClientRects().length).map((o) => o.textContent).join() === 'Cherry')
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => document.getElementById('fruit').textContent === 'cherry')
+    assert.equal(await input.inputValue(), 'Cherry')
+    await input.fill('zz')
+    await page.getByText('No fruit found').waitFor()
+    await page.keyboard.press('Escape')
+  })
+
+  it('DatePicker: the glass trigger opens a glass calendar, a day click sets the value', async () => {
+    const trigger = page.locator('[data-tobi=date-picker-trigger]')
+    await glassed('[data-tobi=date-picker-trigger]')
+    assert.equal(await trigger.getAttribute('aria-haspopup'), 'dialog')
+    await trigger.click()
+    const calendar = page.locator('[data-tobi=date-picker-calendar]')
+    await calendar.waitFor()
+    await glassed('[data-tobi=date-picker-calendar]')
+    await calendar.locator('[data-slot$=-day]:not([data-outside])', { hasText: /^20$/ }).click()
+    await page.waitForFunction(() => document.getElementById('due').textContent === '2026-10-20')
+    if (await calendar.isVisible()) await page.keyboard.press('Escape')
+    await calendar.waitFor({ state: 'hidden' })
+  })
+
+  it('Carousel: glass steps page through the slides and hide at the ends', async () => {
+    const prev = page.locator('#slides [data-slot=carousel-previous]')
+    const next = page.locator('#slides [data-slot=carousel-next]')
+    await glassed('#slides [data-slot=carousel-next]')
+    assert.equal(await prev.getAttribute('aria-label'), 'Previous slide')
+    assert.notEqual(await prev.getAttribute('data-disabled'), null)
+    await next.click()
+    await page.waitForFunction(() => document.querySelector('#slides [data-slot=carousel-viewport]').scrollLeft > 100)
+    await next.click()
+    await page.waitForFunction(() => document.querySelector('#slides [data-slot=carousel-next]').hasAttribute('data-disabled'))
+    assert.equal(await page.locator('#slides [data-slot=carousel-item][data-active]').textContent(), 'Green')
   })
 
   it('Stepper: done steps are buttons that go back, the current step is marked, the bar is glass', async () => {

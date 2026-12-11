@@ -5,7 +5,10 @@ import { Accordion, AccordionItem, AccordionPanel, AccordionTrigger } from '../.
 import { Badge } from '../../src/react/badge.tsx'
 import { Button } from '../../src/react/button.tsx'
 import { Card, CardDescription, CardTitle } from '../../src/react/card.tsx'
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, CarouselViewport } from '../../src/react/carousel.tsx'
 import { Checkbox } from '../../src/react/checkbox.tsx'
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxLabel, ComboboxList } from '../../src/react/combobox.tsx'
+import { DatePicker, DatePickerContent, DatePickerInput, DatePickerTrigger } from '../../src/react/date-picker.tsx'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger } from '../../src/react/dialog.tsx'
 import { Drawer, DrawerClose, DrawerContent, DrawerTitle, DrawerTrigger } from '../../src/react/drawer.tsx'
 import { Field, FieldDescription, FieldLabel } from '../../src/react/field.tsx'
@@ -53,6 +56,8 @@ function Kit() {
 function Popups() {
   const [step, setStep] = useState(2)
   const [picked, setPicked] = useState('')
+  const [fruit, setFruit] = useState('')
+  const [due, setDue] = useState('')
   return h(
     'section',
     { id: 'popups' },
@@ -70,6 +75,11 @@ function Popups() {
     h(KbdGroup, { id: 'keys' }, h(Kbd, null, 'Ctrl'), h(Kbd, null, 'K')),
     h(Tabs, { id: 'tabs', defaultValue: 'plan' }, h(TabsList, { 'aria-label': 'Trip' }, h(TabsTab, { value: 'plan' }, 'Plan'), h(TabsTab, { value: 'pack' }, 'Packing list'), h(TabsTab, { value: 'go' }, 'Go')), h(TabsPanel, { value: 'plan' }, 'Three days by the sea.'), h(TabsPanel, { value: 'pack' }, 'Towel, hat, book.'), h(TabsPanel, { value: 'go' }, 'Train at nine.')),
     h(Tooltip, { delay: 0 }, h(TooltipTrigger, null, 'Archive'), h(TooltipContent, null, 'Moves it out of the inbox')),
+    h(Combobox, { onValueChange: (v) => setFruit(String(v)) }, h(ComboboxLabel, null, 'Fruit'), h(ComboboxInput, { placeholder: 'Search fruits' }), h(ComboboxContent, null, h(ComboboxList, null, h(ComboboxItem, { value: 'apple' }, 'Apple'), h(ComboboxItem, { value: 'banana' }, 'Banana'), h(ComboboxItem, { value: 'cherry' }, 'Cherry')), h(ComboboxEmpty, null, 'No fruit found'))),
+    h('output', { id: 'fruit' }, fruit),
+    h(DatePicker, { defaultValue: '2026-10-16', onValueChange: (v) => setDue(String(v)) }, h(DatePickerInput, { 'aria-label': 'Due date' }), h(DatePickerTrigger), h(DatePickerContent)),
+    h('output', { id: 'due' }, due),
+    h(Carousel, { id: 'slides', 'aria-label': 'Photos', style: { width: 320 } }, h(CarouselViewport, null, h(CarouselContent, null, h(CarouselItem, null, h('div', { style: { height: 160, background: '#c33' } }, 'Red')), h(CarouselItem, null, h('div', { style: { height: 160, background: '#36c' } }, 'Blue')), h(CarouselItem, null, h('div', { style: { height: 160, background: '#3a6' } }, 'Green')))), h(CarouselPrevious), h(CarouselNext)),
   )
 }
 
