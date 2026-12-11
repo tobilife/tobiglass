@@ -739,6 +739,8 @@ export const COMPONENTS = [
     group: 'overlays',
     title: 'Alert Dialog',
     summary: 'A narrow glass alert that waits for an answer: a title, a sentence and one to three pill buttons, side by side when there are two. It opens on Cancel and ignores presses outside; UI SDK AlertDialog traps focus and locks the page.',
+    // 유리 판, 톤 있는 44pt 답 단추 둘이나 셋, 겹침과 줄인 투명도 규칙 (메인테이너: 예산보다 품질)
+    budget: 3.25,
     sdk: 'alert-dialog',
     exports: ['AlertDialog', 'AlertDialogTrigger', 'AlertDialogContent', 'AlertDialogTitle', 'AlertDialogDescription', 'AlertDialogActions', 'AlertDialogAction'],
     useFor: ['Confirming something that can’t be undone: deleting, discarding changes, signing out everywhere.', 'A question with two or three short answers.'],
@@ -757,6 +759,8 @@ export const COMPONENTS = [
     group: 'overlays',
     title: 'Action Sheet',
     summary: 'A list of actions that rises from the bottom of the screen in one glass group, with Cancel in its own glass button below. Focus starts on Cancel; arrow keys, Home and End move between actions. UI SDK Dialog traps focus, closes on Escape or a press outside, and returns focus.',
+    // 두 유리 묶음, 44pt 줄, 파괴적 동작 표시, 화살표 이동, 아래에서 올라오는 움직임 (메인테이너: 예산보다 품질)
+    budget: 3.5,
     sdk: 'dialog',
     exports: ['ActionSheet', 'ActionSheetTrigger', 'ActionSheetContent', 'ActionSheetTitle', 'ActionSheetDescription', 'ActionSheetAction', 'ActionSheetCancel'],
     useFor: ['Several actions on one item, like a photo or a message: share, duplicate, delete.', 'A choice that starts something, made on a phone with one thumb.'],
@@ -774,6 +778,8 @@ export const COMPONENTS = [
     group: 'overlays',
     title: 'Sheet',
     summary: 'A full-height glass panel that slides in from the side the text ends on, or starts on, and flips right to left. A named close button sits in its top corner. UI SDK Drawer drags it, traps focus, closes on Escape or a press outside, and locks the page.',
+    // 양쪽 변에서 들어오는 유리 판, 이름 붙은 닫기 단추, RTL 거울 (메인테이너: 예산보다 품질)
+    budget: 3.25,
     sdk: 'drawer',
     exports: ['Sheet', 'SheetTrigger', 'SheetContent', 'SheetTitle', 'SheetDescription', 'SheetFooter', 'SheetClose'],
     useFor: ['An inspector, settings or filters beside the page on a wide screen.', 'Navigation for a small screen that opens from the start edge.'],
@@ -791,6 +797,8 @@ export const COMPONENTS = [
     group: 'overlays',
     title: 'Bottom Sheet',
     summary: 'A glass sheet that rises from the bottom and rests at detents, medium (half the screen) and large, like iOS. Drag or press its grab handle, or use the arrow keys on it; below `undimmedUntil` the page stays usable, as in Maps. UI SDK Drawer moves it.',
+    // 멈춤 높이, 이름 붙은 손잡이, 닫기 단추, 페이지 곁에 머무는 모드 (메인테이너: 예산보다 품질)
+    budget: 3.5,
     sdk: 'drawer',
     exports: ['BottomSheet', 'BottomSheetTrigger', 'BottomSheetContent', 'BottomSheetTitle', 'BottomSheetDescription', 'BottomSheetClose'],
     useFor: ['Details that start small and can grow: a route, a place, a playlist.', 'A panel that stays open beside a map or a canvas while the page is still used.'],
@@ -828,6 +836,8 @@ export const COMPONENTS = [
     group: 'overlays',
     title: 'Context menu',
     summary: 'A glass menu that opens where you right-click or long-press an area, or beside it on Shift+F10 and the Menu key. Arrows, typeahead, submenus, check and radio items, Escape and focus return come from UI SDK Menu.',
+    // 오른쪽 누름 영역, 유리 메뉴, 하위 메뉴, 체크와 라디오 항목 (메인테이너: 예산보다 품질)
+    budget: 3.25,
     sdk: 'menu',
     exports: ['ContextMenu', 'ContextMenuTrigger', 'ContextMenuContent', 'ContextMenuItem', 'ContextMenuCheckboxItem', 'ContextMenuRadioGroup', 'ContextMenuRadioItem', 'ContextMenuGroup', 'ContextMenuGroupLabel', 'ContextMenuSeparator', 'ContextMenuShortcut', 'ContextMenuSub', 'ContextMenuSubTrigger', 'ContextMenuSubContent'],
     useFor: ['Shortcuts on a canvas, a file list or a table row that power users expect on right click.', 'Commands about the thing under the pointer.'],
@@ -842,10 +852,10 @@ export const COMPONENTS = [
   {
     name: 'command-palette',
     // 다이얼로그 유리판, 우물 검색칸, 묶음과 단축키가 달린 명령 줄, 키캡 단 여는 알약을 한꺼번에 싣는다: 빼면 접근성(44pt 줄, 강제 색, 줄인 투명도)이 빠지니 예산을 넓힌다 (메인테이너: 예산보다 품질)
-    budget: 4,
     group: 'overlays',
     title: 'Command palette',
     summary: 'A ⌘K glass dialog with a search field over grouped commands. Fuzzy filtering, arrow keys with focus kept in the field, Enter, an announced empty state and Escape to clear come from UI SDK Command; the focus trap, page lock and shortcut from UI SDK Dialog.',
+    budget: 4.5,
     sdk: ['command', 'dialog'],
     exports: ['CommandPalette', 'CommandPaletteTrigger', 'CommandPaletteContent', 'CommandPaletteGroup', 'CommandPaletteItem', 'CommandPaletteSeparator'],
     useFor: ['Apps with many commands or pages that people jump between by name.', 'Keyboard users who want every action one shortcut away.'],
@@ -877,10 +887,10 @@ export const COMPONENTS = [
   {
     name: 'share-sheet',
     // 유리 판, 공유 대상 격자, 링크 복사와 상태 알림, navigator.share 갈래를 함께 싣는다: 기능을 빼느니 예산을 넓힌다 (메인테이너: 예산보다 품질)
-    budget: 4,
     group: 'overlays',
     title: 'Share sheet',
     summary: 'Opens the system share sheet where the browser has one, and otherwise a glass sheet of the targets you pass plus Copy link. It looks for `navigator.share` only when pressed, so it renders on the server. The sheet is a UI SDK Dialog.',
+    budget: 4.25,
     sdk: 'dialog',
     exports: ['ShareSheet', 'ShareSheetTrigger'],
     useFor: ['Sharing a page, a post or a link to a file.'],
