@@ -1,0 +1,30 @@
+name: Bench
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  # 같은 기계에서 main과 이 브랜치를 번갈아 잰다: 숫자는 job summary와 bench-result 아티팩트에 남는다
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Build main
+        run: |
+          git worktree add ../base origin/main
+          cd ../base && npm ci && npm run build
+      - run: node scripts/bench.mjs main=../base/dist/tobiglass.global.js branch=dist/tobiglass.global.js
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bench-result
+          path: bench-result.json
