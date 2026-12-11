@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 
 import type { GlassOptions } from '../dom/glass'
 import type { PressOptions } from '../dom/press'
-import { useGlass } from './glass'
+import { useGlass } from './use-glass'
 import { useMergedRef } from './parts'
 import { Button as Root, type ButtonProps as RootProps } from './sdk/button'
 

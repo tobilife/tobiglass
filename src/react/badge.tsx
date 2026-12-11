@@ -1,7 +1,7 @@
 import { useMemo, type ComponentProps, type ReactElement } from 'react'
 
 import type { GlassOptions } from '../dom/glass'
-import { useGlass } from './glass'
+import { useGlass } from './use-glass'
 import { Style, useMergedRef } from './parts'
 import { Tokens } from './tokens'
 

@@ -1,7 +1,7 @@
 import type { ComponentProps, ReactElement } from 'react'
 
 import type { GlassOptions } from '../dom/glass'
-import { useGlass } from './glass'
+import { useGlass } from './use-glass'
 import { Style, useMergedRef } from './parts'
 import { Accordion as Root, AccordionHeader, AccordionItem as Item, AccordionPanel as Panel, AccordionTrigger as Trigger } from './sdk/accordion'
 import { mapChildren, Tokens } from './tokens'

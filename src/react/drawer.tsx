@@ -2,7 +2,7 @@ import type { ComponentProps, ReactElement } from 'react'
 
 import type { GlassOptions } from '../dom/glass'
 import { DIALOG_SCRIM } from '../dom/skins/dialog'
-import { useGlass } from './glass'
+import { useGlass } from './use-glass'
 import { Style, useMergedRef, withParts } from './parts'
 import { Drawer, DrawerBackdrop, DrawerClose, DrawerContent as Content, DrawerDescription, DrawerHandle, DrawerTitle, DrawerTrigger } from './sdk/drawer'
 import { Tokens } from './tokens'

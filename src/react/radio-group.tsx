@@ -2,7 +2,7 @@ import { useMemo, type ComponentProps, type ReactElement } from 'react'
 
 import type { GlassOptions } from '../dom/glass'
 import { RADIO_CSS, RADIO_GLASS } from '../dom/skins/radio'
-import { useGlass } from './glass'
+import { useGlass } from './use-glass'
 import { lightCss, Style, withParts } from './parts'
 import { Radio as Item, RadioGroup as Root, type RadioState } from './sdk/radio-group'
 import { Tokens } from './tokens'

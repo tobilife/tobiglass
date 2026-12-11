@@ -2,7 +2,7 @@ import type { ComponentProps, ReactElement } from 'react'
 
 import type { GlassOptions } from '../dom/glass'
 import { DIALOG_AWAY, DIALOG_BOX, DIALOG_MOVE, DIALOG_SCRIM } from '../dom/skins/dialog'
-import { useGlass } from './glass'
+import { useGlass } from './use-glass'
 import { Style, useMergedRef } from './parts'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent as Content, DialogDescription, DialogTitle, DialogTrigger } from './sdk/dialog'
 import { Tokens } from './tokens'

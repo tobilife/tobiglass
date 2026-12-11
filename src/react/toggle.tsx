@@ -2,7 +2,7 @@ import type { ComponentProps, ReactElement } from 'react'
 
 import type { GlassOptions } from '../dom/glass'
 import type { PressOptions } from '../dom/press'
-import { useGlass } from './glass'
+import { useGlass } from './use-glass'
 import { Style, useMergedRef } from './parts'
 import { Toggle as Root, ToggleGroup as Group } from './sdk/toggle'
 import { Tokens } from './tokens'

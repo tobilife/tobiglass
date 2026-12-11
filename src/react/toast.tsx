@@ -2,7 +2,7 @@ import type { ComponentProps, ReactElement } from 'react'
 
 import type { GlassOptions } from '../dom/glass'
 import { TOAST_AWAY, TOAST_BOX, TOAST_MOVE, toastDots } from '../dom/skins/toast'
-import { useGlass } from './glass'
+import { useGlass } from './use-glass'
 import { Style } from './parts'
 import { createToaster, toast, Toast, ToastAction, ToastClose, ToastDescription, ToastRegion, ToastTitle, type ToastRegionProps } from './sdk/toast'
 
