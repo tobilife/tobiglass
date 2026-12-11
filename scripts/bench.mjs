@@ -213,12 +213,13 @@ async function profile(bundle, name, browser) {
 }
 
 const rows = []
+const measured = targets.filter((t) => t.name !== process.env.BENCH_PROFILE)
 for (const scenario of Object.keys(SCENARIOS)) {
-  for (const target of targets.filter((t) => t.name !== process.env.BENCH_PROFILE)) {
-    const runs = []
-    // 번들을 번갈아 재지 않으면 기계의 열·캐시가 한쪽에 몰린다: 시나리오마다 새 컨텍스트
-    for (let i = 0; i < RUNS; i++) runs.push(await measure(browser, target.path, scenario))
-    const pick = (key) => (runs[0][key] === undefined ? undefined : median(runs.map((r) => r[key])))
+  // 번들을 한 번씩 번갈아 잰다: 기계가 느려지거나 빨라지는 흐름이 한쪽에 몰리지 않는다. 매번 새 컨텍스트
+  const runs = measured.map(() => [])
+  for (let i = 0; i < RUNS; i++) for (const [k, target] of measured.entries()) runs[k].push(await measure(browser, target.path, scenario))
+  for (const [k, target] of measured.entries()) {
+    const pick = (key) => (runs[k][0][key] === undefined ? undefined : median(runs[k].map((r) => r[key])))
     rows.push({ scenario, target: target.name, ms: pick('ms'), sync: pick('sync'), task: pick('task'), encodes: pick('encodes'), kb: pick('bytes') / 1024, filters: pick('filters') })
   }
 }
