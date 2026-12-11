@@ -154,8 +154,12 @@ async function screens(page, file, colorScheme, issues, key, limit) {
     for (const t of texts) {
       const c = textContrast(shot, { ...t.box, y: t.box.y - top }, t.color)
       const need = required(t.size, t.weight)
-      const line = `${colorScheme}: ${c?.toFixed(2)}:1 < ${need} "${t.text}" (${t.where})`
       if (c !== null && c < need) {
+        // 무엇 위에서 쟀는지 남긴다: 상자 가운데 픽셀 색과 화면 안 자리
+        const b = { ...t.box, y: t.box.y - top }
+        const px = (Math.min(shot.height - 1, Math.max(0, Math.round(b.y + b.height / 2))) * shot.width + Math.min(shot.width - 1, Math.max(0, Math.round(b.x + b.width / 2)))) * 4
+        const hex = '#' + [0, 1, 2].map((k) => shot.data[px + k].toString(16).padStart(2, '0')).join('')
+        const line = `${colorScheme}: ${c.toFixed(2)}:1 < ${need} "${t.text}" (${t.where}) on ${hex} at ${Math.round(b.x)},${Math.round(b.y)} ${Math.round(b.width)}x${Math.round(b.height)}`
         failed.push(t.box)
         if (!issues[key].includes(line)) issues[key].push(line)
       }
