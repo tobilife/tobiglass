@@ -12,9 +12,8 @@ Each template starts at 100 and loses points for every problem below. Source che
 | small-type | 6 | 82 |
 | fixed-width | 4 | 28 |
 | hand-rolled | 3 | 21 |
-| contrast | 16 | 2 |
 
-Average score: 93. Templates with no problems: 107.
+Average score: 93. Templates with no problems: 109.
 
 ## Quality bar
 
@@ -100,8 +99,6 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 78 Retention cohorts | Data | 84 | **loud-scene**: busy backdrop: 46 crisp shapes, strongest colour C=0.14<br>**fixed-width**: fixed widths over 300px: min-width:700px |
 | 196 Price range filter | Forms | 84 | **loud-scene**: busy backdrop: 36 crisp shapes, strongest colour C=0.00<br>**hand-rolled**: native range input (use <tobi-slider>) |
 | 200 Inline-editable table | Forms | 84 | **loud-scene**: busy backdrop: 59 crisp shapes, strongest colour C=0.00<br>**fixed-width**: fixed widths over 300px: min-width:560px |
-| 271 Newsletter archive | Content | 84 | **contrast**: text under 4.5:1 (3:1 large) against what is drawn behind it (light: 1.75:1 < 4.5 "All" (button)) |
-| 276 Nonprofit annual report | Marketing | 84 | **contrast**: text under 4.5:1 (3:1 large) against what is drawn behind it (dark: 3.57:1 < 4.5 "Who we reached" (a); dark: 4.18:1 < 4.5 "Who we reached" (a)) |
 | 24 Feedback with rating | Forms | 85 | **loud-scene**: busy backdrop: 40 crisp shapes, strongest colour C=0.14<br>**hand-rolled**: 5 hand-styled radio inputs (check whether <tobi-segmented> fits) |
 | 44 Order summary | Commerce | 85 | **loud-scene**: busy backdrop: 48 crisp shapes, strongest colour C=0.00<br>**hand-rolled**: 3 hand-styled radio inputs (check whether <tobi-segmented> fits) |
 | 88 Survey | Forms | 85 | **loud-scene**: busy backdrop: 48 crisp shapes, strongest colour C=0.12<br>**hand-rolled**: 25 hand-styled radio inputs (check whether <tobi-segmented> fits) |
@@ -358,9 +355,11 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 268 Glossary with cross-links | Content | 100 | nothing found |
 | 269 Conference agenda builder | Content | 100 | nothing found |
 | 270 Author with books and events | Content | 100 | nothing found |
+| 271 Newsletter archive | Content | 100 | nothing found |
 | 272 Photo story with footnotes | Content | 100 | nothing found |
 | 273 Open-source library landing | Marketing | 100 | nothing found |
 | 274 Conference landing | Marketing | 100 | nothing found |
+| 276 Nonprofit annual report | Marketing | 100 | nothing found |
 | 278 Local bakery | Marketing | 100 | nothing found |
 | 280 Music festival lineup | Marketing | 100 | nothing found |
 | 281 Home hub | App | 100 | nothing found |
