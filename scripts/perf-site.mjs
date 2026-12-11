@@ -1,0 +1,246 @@
+// 사이트 성능 측정: 첫 진입(그림이 뜨기까지, 메인 스레드 긴 작업)과 스크롤(프레임 간격)을 잰다.
+// 쓰임: node scripts/perf-site.mjs [이름=사이트 폴더 ...]   (기본: head=_site)
+// CI의 perf 작업이 main과 이 브랜치의 _site를 같은 기계에서 번갈아 잰다.
+// 헤드리스 Chromium은 GPU가 없어 합성(backdrop-filter)을 CPU로 그린다: 절대 값은 실제 기기보다 크지만,
+// 같은 기계에서 잰 두 사이트와 변형(유리 끔, 움직임 끔 …)의 차이는 원인을 가린다.
+// 결과는 job 로그의 `PERF_JSON {…}` 한 줄과 job summary 표로 남는다.
+import { appendFileSync, existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join, normalize, resolve } from 'node:path'
+
+import { chromium } from 'playwright'
+
+const RUNS = Number(process.env.PERF_RUNS ?? 3)
+const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png' }
+
+const sites = (process.argv.slice(2).length ? process.argv.slice(2) : ['head=_site']).map((arg) => {
+  const [name, dir] = arg.includes('=') ? arg.split('=') : ['head', arg]
+  return { name, root: resolve(dir) + '/' }
+})
+
+// 기기: 노트북(배율 2)과 폰(배율 3). 배율이 크면 같은 면도 화소가 늘어 합성 비용이 커진다
+const DEVICES = {
+  desktop: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 },
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true },
+}
+
+// 원인 가리기: 사이트는 그대로 두고 HTML에 CSS 한 조각만 넣는다
+const VARIANTS = {
+  base: '',
+  // 유리의 backdrop-filter를 모두 뗀다 (틴트·그림자는 남는다): 굴절 합성 비용
+  'no-glass': '[data-tobiglass]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+  // 위쪽 막대의 흐림을 뗀다
+  'no-header-blur': '.top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+  // 무대 뒤 배경의 움직임을 멈춘다 (움직이는 동안 그 위 유리는 프레임마다 다시 그려진다)
+  'no-scene-motion': '.scene,.scene *{animation:none!important}',
+  // 색 분산(채널마다 굴절 세 번)을 끈다: 유리를 붙이기 전에 읽히도록 !important
+  'no-dispersion': '[data-glass],[data-tobiglass]{--glass-dispersion:0!important}',
+}
+
+// 재는 페이지: [이름, 경로, 쓸 변형들]
+const PAGES = [
+  ['home', 'index.html', Object.keys(VARIANTS)],
+  ['components', 'components/', ['base']],
+  ['component', 'components/switch/', ['base']],
+  ['gallery', 'templates/', ['base']],
+]
+
+function serve(root) {
+  const server = createServer((req, res) => {
+    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[/\\]+/, '')
+    const file = join(root, path.endsWith('/') || path === '' ? path + 'index.html' : path)
+    if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return res.writeHead(404).end()
+    res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] ?? 'application/octet-stream' }).end(readFileSync(file))
+  })
+  return new Promise((done) => server.listen(0, '127.0.0.1', () => done(server)))
+}
+
+// 페이지보다 먼저 도는 관찰자: 그림, 긴 작업, 레이아웃 이동, 프레임 시각
+const OBSERVE = () => {
+  const p = (window.__perf = { fcp: 0, lcp: 0, cls: 0, tasks: [], frames: [] })
+  const watch = (type, take) => {
+    try {
+      new PerformanceObserver((list) => list.getEntries().forEach(take)).observe({ type, buffered: true })
+    } catch {}
+  }
+  watch('paint', (e) => e.name === 'first-contentful-paint' && (p.fcp = e.startTime))
+  watch('largest-contentful-paint', (e) => (p.lcp = e.startTime))
+  watch('layout-shift', (e) => !e.hadRecentInput && (p.cls += e.value))
+  watch('longtask', (e) => p.tasks.push([e.startTime, e.duration]))
+  const tick = (t) => {
+    p.frames.push(t)
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
+}
+
+const quantile = (list, q) => {
+  if (!list.length) return 0
+  const sorted = [...list].sort((a, b) => a - b)
+  return sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * q))]
+}
+const median = (list) => quantile(list, 0.5)
+const round = (v) => Math.round(v * 10) / 10
+
+/** 프레임 시각 목록에서 [from, to) 사이 간격의 통계. 16.7ms를 넘는 간격마다 놓친 프레임을 센다. */
+function frameStats(frames, from, to) {
+  const gaps = []
+  for (let i = 1; i < frames.length; i++) if (frames[i - 1] >= from && frames[i] <= to) gaps.push(frames[i] - frames[i - 1])
+  const span = gaps.reduce((a, b) => a + b, 0)
+  const dropped = gaps.reduce((n, g) => n + Math.max(0, Math.round(g / (1000 / 60)) - 1), 0)
+  return { fps: span ? round((gaps.length * 1000) / span) : 0, p50: round(median(gaps)), p95: round(quantile(gaps, 0.95)), max: round(Math.max(0, ...gaps)), dropped, frames: gaps.length }
+}
+
+async function measure(browser, origin, device, path, css) {
+  const context = await browser.newContext({ ...DEVICES[device], colorScheme: 'dark' })
+  const page = await context.newPage()
+  if (css)
+    await page.route(origin + '/' + path, async (route) => {
+      const response = await route.fetch()
+      const body = (await response.text()).replace('</head>', () => `<style>${css}</style></head>`)
+      await route.fulfill({ response, body })
+    })
+  await page.addInitScript(OBSERVE)
+  const cdp = await context.newCDPSession(page)
+  await cdp.send('Performance.enable')
+  const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
+
+  // ── 첫 진입: 그림이 뜨고 유리가 다 붙을 때까지, 그리고 3초 동안의 프레임 ──
+  const start = Date.now()
+  await page.goto(origin + '/' + path, { waitUntil: 'load' })
+  const loadMs = Date.now() - start
+  await page.waitForTimeout(3000)
+  const before = await metrics()
+  const load = await page.evaluate(() => {
+    const p = window.__perf
+    const glass = document.querySelectorAll('[data-tobiglass]')
+    const refract = [...glass].filter((g) => /url\(/.test(g.style.backdropFilter))
+    // 화면 안에 있는 굴절 유리의 면적 (화면 넓이 대비)
+    const area = refract.reduce((sum, g) => {
+      const r = g.getBoundingClientRect()
+      const w = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0))
+      const h = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0))
+      return sum + w * h
+    }, 0)
+    const blocking = p.tasks.reduce((sum, [, d]) => sum + Math.max(0, d - 50), 0)
+    return {
+      fcp: p.fcp,
+      lcp: p.lcp,
+      cls: p.cls,
+      tbt: blocking,
+      longest: Math.max(0, ...p.tasks.map(([, d]) => d)),
+      tasks: p.tasks.length,
+      glass: glass.length,
+      refracting: refract.length,
+      visibleArea: area / (innerWidth * innerHeight),
+      frames: p.frames.slice(),
+      height: document.documentElement.scrollHeight,
+    }
+  })
+  const enter = frameStats(load.frames, load.fcp || 0, Infinity)
+
+  // ── 스크롤: 실제 입력처럼(합성기 스크롤) 맨 아래까지, 초당 1500px ──
+  const scroll = await page.evaluate(async () => {
+    const p = window.__perf
+    const from = performance.now()
+    const tasksBefore = p.tasks.length
+    const distance = Math.max(0, document.documentElement.scrollHeight - innerHeight)
+    await new Promise((done) => {
+      const bench = window.chrome?.gpuBenchmarking
+      if (bench?.smoothScrollBy) bench.smoothScrollBy(distance, done, innerWidth / 2, innerHeight / 2, 0, 'down', 1500)
+      else {
+        // 대체: 프레임마다 조금씩 (메인 스레드 스크롤)
+        const step = () => {
+          scrollBy(0, 25)
+          if (scrollY + innerHeight >= document.documentElement.scrollHeight - 1) done()
+          else requestAnimationFrame(step)
+        }
+        step()
+      }
+    })
+    const to = performance.now()
+    const tasks = p.tasks.slice(tasksBefore)
+    return { from, to, frames: p.frames.filter((t) => t >= from - 1 && t <= to + 1), tbt: tasks.reduce((s, [, d]) => s + Math.max(0, d - 50), 0), longest: Math.max(0, ...tasks.map(([, d]) => d)) }
+  })
+  const after = await metrics()
+  const moving = frameStats(scroll.frames, scroll.from, scroll.to)
+  await context.close()
+  return {
+    loadMs,
+    fcp: round(load.fcp),
+    lcp: round(load.lcp),
+    cls: Math.round(load.cls * 1000) / 1000,
+    tbt: round(load.tbt),
+    longestTask: round(load.longest),
+    glass: load.glass,
+    refracting: load.refracting,
+    visibleArea: Math.round(load.visibleArea * 100) / 100,
+    enter,
+    scroll: { ...moving, ms: round(scroll.to - scroll.from), tbt: round(scroll.tbt), longestTask: round(scroll.longest) },
+    // 메인 스레드 시간 (초 단위 누계의 차: 스크롤 동안)
+    scrollMain: {
+      script: round((after.ScriptDuration - before.ScriptDuration) * 1000),
+      layout: round((after.LayoutDuration - before.LayoutDuration) * 1000),
+      style: round((after.RecalcStyleDuration - before.RecalcStyleDuration) * 1000),
+      task: round((after.TaskDuration - before.TaskDuration) * 1000),
+    },
+  }
+}
+
+/** 여러 번 잰 값의 중앙값 (숫자는 값마다, 객체는 안으로). */
+function combine(runs) {
+  const first = runs[0]
+  if (typeof first === 'number') return round(median(runs))
+  if (first && typeof first === 'object') return Object.fromEntries(Object.keys(first).map((k) => [k, combine(runs.map((r) => r[k]))]))
+  return first
+}
+
+const browser = await chromium.launch({ args: ['--enable-gpu-benchmarking', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] })
+const results = []
+try {
+  // 사이트를 번갈아 잰다: 기계의 들쭉날쭉함이 한쪽에만 몰리지 않게
+  const servers = await Promise.all(sites.map((s) => serve(s.root)))
+  const origins = servers.map((s) => 'http://127.0.0.1:' + s.address().port)
+  for (const device of Object.keys(DEVICES)) {
+    for (const [page, path, variants] of PAGES) {
+      for (const variant of device === 'desktop' ? variants : ['base']) {
+        const runs = sites.map(() => [])
+        for (let i = 0; i < RUNS; i++)
+          for (let s = 0; s < sites.length; s++) {
+            if (!existsSync(join(sites[s].root, path.endsWith('/') ? path + 'index.html' : path))) continue
+            runs[s].push(await measure(browser, origins[s], device, path, VARIANTS[variant]))
+          }
+        sites.forEach((site, s) => {
+          if (!runs[s].length) return
+          const result = { site: site.name, device, page, variant, ...combine(runs[s]) }
+          results.push(result)
+          console.log(
+            `${site.name.padEnd(6)} ${device.padEnd(7)} ${page.padEnd(10)} ${variant.padEnd(15)} ` +
+              `fcp ${result.fcp} lcp ${result.lcp} tbt ${result.tbt} | enter fps ${result.enter.fps} p95 ${result.enter.p95} | ` +
+              `scroll fps ${result.scroll.fps} p95 ${result.scroll.p95} max ${result.scroll.max} dropped ${result.scroll.dropped} | glass ${result.refracting}/${result.glass}`,
+          )
+        })
+      }
+    }
+  }
+  for (const server of servers) server.close()
+} finally {
+  await browser.close()
+}
+
+writeFileSync('perf-result.json', JSON.stringify(results, null, 2))
+console.log('PERF_JSON ' + JSON.stringify(results))
+
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const rows = results.map(
+    (r) =>
+      `| ${r.site} | ${r.device} | ${r.page} | ${r.variant} | ${r.fcp} / ${r.lcp} | ${r.tbt} | ${r.enter.fps} (p95 ${r.enter.p95}) | ${r.scroll.fps} (p95 ${r.scroll.p95}, max ${r.scroll.max}) | ${r.scroll.dropped} | ${r.refracting}/${r.glass} |`,
+  )
+  appendFileSync(
+    process.env.GITHUB_STEP_SUMMARY,
+    `### Site performance (headless Chromium, software compositing, median of ${RUNS})\n\n` +
+      '| site | device | page | variant | FCP / LCP ms | TBT ms | first 3 s fps | scroll fps | dropped | refracting/glass |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n' +
+      rows.join('\n') +
+      '\n',
+  )
+}

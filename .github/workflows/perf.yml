@@ -1,0 +1,36 @@
+name: Perf
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: perf-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+jobs:
+  # 사이트 첫 진입과 스크롤: main과 이 브랜치의 _site를 같은 기계에서 번갈아 잰다.
+  # 숫자는 job summary, 로그의 PERF_JSON 줄, perf-result 아티팩트에 남는다
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build && npm run build:site
+      - name: Build main
+        run: |
+          git worktree add ../base origin/main
+          cd ../base && npm ci && npm run build && npm run build:site
+      - run: node scripts/perf-site.mjs main=../base/_site branch=_site
+        env:
+          PERF_RUNS: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: perf-result
+          path: perf-result.json
