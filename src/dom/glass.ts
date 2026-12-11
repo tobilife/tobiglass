@@ -439,7 +439,20 @@ export function setGlassBudget(viewports: number, options: { adaptive?: boolean 
 /** 지금 쓰는 상한 (화면 넓이의 배수). */
 export const glassBudget = (): number => budget
 
+/**
+ * 잰 프레임 간격(`typical`, ms)으로 다음 예산을 정한다. 내부용, 테스트를 위해 내보낸다.
+ * 늦다는 판정은 화면 주기(`period`)에 맞춘다: 30Hz 화면의 33ms는 정상이다. 60Hz 이상에서는 예전 기준(22/18ms) 그대로다.
+ * 결과는 사용자가 정한 상한(`ceiling`)을 넘지 않는다: 0으로 끈 예산이 다시 올라가면 안 된다.
+ */
+export function nextBudget(typical: number, period: number, current: number, ceiling: number): number {
+  const slow = Math.max(22, period * 1.35)
+  const fast = Math.max(18, period * 1.1)
+  const next = typical > slow ? Math.max(0.25, current * 0.7) : typical < fast ? current * 1.15 : current
+  return Math.min(ceiling, next)
+}
+
 // 프레임 간격을 잠깐씩 잰다: 늘 돌리면 그 자체가 비용이므로 스크롤·로드 직후 1초만
+let period = Infinity
 let sampling = false
 let watching = false
 function watchFrames(): void {
@@ -462,8 +475,9 @@ function sample(): void {
     if (gaps.length < 45) return void requestAnimationFrame(step)
     sampling = false
     gaps.sort((a, b) => a - b)
-    const typical = gaps[Math.floor(gaps.length * 0.6)] ?? 16
-    const next = typical > 22 ? Math.max(0.25, budget * 0.7) : typical < 18 ? Math.min(ceiling, budget * 1.15) : budget
+    // 화면 주기는 지금까지 본 가장 짧은 간격으로 어림한다 (튀는 값을 피해 하위 10%)
+    period = Math.min(period, gaps[Math.floor(gaps.length * 0.1)] ?? period)
+    const next = nextBudget(gaps[Math.floor(gaps.length * 0.6)] ?? 16, period, budget, ceiling)
     if (Math.abs(next - budget) > 1e-3) {
       budget = next
       allocate()

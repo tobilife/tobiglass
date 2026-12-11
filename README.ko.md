@@ -238,7 +238,7 @@ const ref = useGlass<HTMLDivElement>({ bevel: 20 })
 <div ref={ref} className="rounded-3xl p-6" />
 ```
 
-서버 렌더링에 안전합니다. 유리는 effect에서 붙습니다. 커스텀 엘리먼트는 React 19에서 일반 태그처럼 씁니다.
+서버 렌더링에 안전합니다. 유리는 요소가 마운트될 때 붙고, 요소가 바뀌면 새 요소로 옮겨 갑니다. 커스텀 엘리먼트는 React 19에서 일반 태그처럼 씁니다.
 
 ## 템플릿
 

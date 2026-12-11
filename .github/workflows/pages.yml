@@ -4,15 +4,18 @@ on:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  deploy:
+  # Dependencies and build scripts run here, with a read-only token that is not left in .git/config.
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -20,10 +23,29 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm run build:site
+      - uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: _site
+          retention-days: 1
+  # Only this job can write, and it runs no code from the repository or its dependencies.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: site
+          path: _site
       # The site is served from the gh-pages branch (Pages source: "Deploy from a branch").
       - name: Publish to gh-pages
         run: |
           cd _site
+          # upload-artifact leaves out dotfiles: drop any planted .git and restore .nojekyll
+          rm -rf .git
+          touch .nojekyll
           git init -q -b gh-pages
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

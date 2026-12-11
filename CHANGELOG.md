@@ -2,6 +2,8 @@
 
 ## 0.2.0
 
+- Fix: `useGlass` and `<Glass>` attached the glass only to the element present at mount, so an element that appeared later or changed with `as` got no glass, or the glass stayed on the old node. `useGlass` now returns a callback ref (still readable through `.current`) that follows the element.
+- Fix: the adaptive budget could rise above the value given to `setGlassBudget()`, so `setGlassBudget(0)` climbed back to 0.25, and a 30 Hz display always counted as slow. The budget now stays at or below that value, and late frames are judged against the display's own refresh rate.
 - Fix: `<tobi-segmented>` drew its lens over the labels, so the lens bent the label text and left small fragments at its rim, and the selected label looked faded. The labels now sit above the lens.
 - Design skill `tobiglass-design` (in the spirit of hallmark): dealt themes with a scene for the glass to bend and light and dark pictures, a drawn page shape, fourteen floor rules, Reflex and Finish gates, `scaffold`, and `lint.mjs --render`, which checks a page from source and in Chromium. Install with `npx skills add tobilife/tobiglass --skill tobiglass-design`.
 - Icons: every Lucide icon (2,181) in `tobiglass/icons`, tree-shaken named exports with `icon()`, `iconSvg()` and `registerIcons()`, a `<tobi-icon>` element with a duo glow and glass tiles, a script-tag bundle with all of them, an icons page on the site and one SVG file per icon under `api/v1/icons/`.
