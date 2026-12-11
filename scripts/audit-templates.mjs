@@ -105,8 +105,11 @@ function overlaps(templates) {
 
 const templates = loadTemplates()
 const rows = templates.map((t) => {
-  const { issues, scene: s, glass } = staticIssues(t)
+  const found = staticIssues(t)
+  const { scene: s, glass } = found
   const file = `${t.id}-${t.slug}.html`
+  // 브라우저 검사가 320px 폰에서 실제로 쟀다면 그 결과가 정답이다: 가로 스크롤 상자 안의 넓은 표는 문제가 아니다
+  const issues = quality ? found.issues.filter((i) => i.key !== 'fixed-width') : found.issues
   const owed = quality ? Object.keys(quality[file] ?? {}) : (debt[file] ?? [])
   for (const k of owed) issues.push({ key: k, weight: DYNAMIC[k]?.weight ?? 8, note: DYNAMIC[k]?.note ?? k, detail: quality?.[file]?.[k]?.slice(0, 2) })
   const score = Math.max(0, 100 - issues.reduce((n, i) => n + i.weight, 0))
