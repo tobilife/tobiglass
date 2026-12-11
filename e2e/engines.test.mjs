@@ -38,8 +38,14 @@ describe(`${ENGINE}`, () => {
   it('a switch toggles by click and keyboard and reaches the form', async () => {
     const form = () => page.evaluate(() => new URLSearchParams(new FormData(document.getElementById('controls'))).toString())
     assert.doesNotMatch(await form(), /wifi=/)
+    // 실패하면 무슨 이벤트가 어디로 갔는지 함께 보여 준다
+    await page.evaluate(() => {
+      window.trace = []
+      for (const type of ['pointerdown', 'pointerup', 'click', 'change'])
+        document.addEventListener(type, (e) => trace.push(`${type}:${e.target.id || e.target.tagName}:${e.isTrusted}:${document.getElementById('sw').getAttribute('aria-checked')}`), true)
+    })
     await page.click('#sw')
-    assert.equal(await page.getAttribute('#sw', 'aria-checked'), 'true')
+    assert.equal(await page.getAttribute('#sw', 'aria-checked'), 'true', String(await page.evaluate(() => trace.join(' '))))
     assert.match(await form(), /wifi=on/)
     await page.focus('#sw')
     await page.keyboard.press('Space')
