@@ -12,6 +12,11 @@ const PAGES = [
   ['home-dark', 'index.html', 'dark'],
   ['components-light', 'components/', 'light'],
   ['component-switch-dark', 'components/switch/', 'dark'],
+  ['component-button-light', 'components/button/', 'light'],
+  ['templates-light', 'templates/', 'light'],
+  // 폰 폭: 위쪽 막대, 배지와 설치 줄이 접히거나 잘리는지 본다
+  ['home-phone-light', 'index.html', 'light', 360],
+  ['templates-phone-dark', 'templates/', 'dark', 360],
 ]
 
 /** 정적 파일 서버: 배포처럼 HTTP로 띄운다 (file://는 저장소와 모듈이 다르게 군다). */
@@ -33,9 +38,9 @@ try {
     const root = resolve(dir) + '/'
     const server = await serve(root)
     const origin = 'http://127.0.0.1:' + server.address().port
-    for (const [name, path, colorScheme] of PAGES) {
+    for (const [name, path, colorScheme, width = 1280] of PAGES) {
       // 움직임을 줄여서 들어오는 효과 없이 내용이 처음부터 보이게 한다. 배율 1: 잘린 캡처는 배율이 크면 필터를 잃는다
-      const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1, colorScheme, reducedMotion: 'reduce' })
+      const context = await browser.newContext({ viewport: { width, height: 900 }, deviceScaleFactor: 1, colorScheme, reducedMotion: 'reduce' })
       const page = await context.newPage()
       const response = await page.goto(origin + '/' + path)
       if (response?.ok()) {

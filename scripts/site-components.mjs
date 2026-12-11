@@ -12,14 +12,17 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 const prose = (s) => esc(s).replace(/`([^`]+)`/g, (_, code) => `<code>${code}</code>`)
 
 /** 데모가 쓰는 페이지 CSS: 버튼은 일부러 꾸밈이 없으니(className으로 꾸민다) 템플릿의 .btn을 그대로 둔다. */
-export const DEMO_CSS = `.btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--tobi-ink);height:46px;padding:0 22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;--glass-tint:var(--tobi-tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--tobi-line),0 8px 22px -10px rgb(0 0 0/.35)}
-.btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--tobi-accent) 82%,transparent)}
+// 색 토큰은 스킨을 쓰는 컴포넌트가 있어야 페이지에 들어온다: Button 혼자인 페이지에서도 읽히게 대체값을 둔다.
+// 주 버튼은 거의 불투명한 파랑: 밝은 바탕이 비쳐도 흰 글자가 4.5:1을 넘는다.
+export const DEMO_CSS = `.btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--tobi-ink,light-dark(#0b1020,#fff));height:46px;padding:0 22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;--glass-tint:var(--tobi-tint,light-dark(rgb(255 255 255/.34),rgb(255 255 255/.09)));--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--tobi-line,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16))),0 8px 22px -10px rgb(0 0 0/.35)}
+.btn.primary{color:#fff;--glass-tint:rgb(0 90 232/.94)}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
 .stack{display:grid;gap:14px;justify-items:start}`
 
 const PAGE_CSS = `*{box-sizing:border-box}
 :root{color-scheme:light dark;--ink:light-dark(#0b0b0f,#f5f5f7);--soft:light-dark(#5d5d67,#a1a1aa);--tint:light-dark(#fff,#131316);--raise:light-dark(#f2f2f5,#1a1a1e);--line:light-dark(#e7e7ec,#232328);--accent:light-dark(#0a66ff,#4da3ff);--bg:light-dark(#fafafa,#09090b);--chip:light-dark(#f0f0f3,#1c1c20);--code:light-dark(#f4f4f6,#141417);--shadow:0 1px 2px rgb(0 0 0/.04),0 10px 30px -14px rgb(0 0 0/.18);--dur-1:.12s;--dur-2:.2s;--ease:cubic-bezier(.22,1,.36,1);--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--top-width:min(1040px,calc(100% - 32px))}
 @media (prefers-reduced-motion:reduce){:root{--dur-1:0s;--dur-2:0s}}
 html,body{overflow-x:clip}
 header,main,footer{width:min(1040px,calc(100% - 32px));margin:0 auto}
