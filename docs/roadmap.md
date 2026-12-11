@@ -42,31 +42,31 @@ Status: ✅ merged, 🔨 in progress, blank: planned. `UI SDK` names the module 
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Number field | Inputs | number-input | 🔨 |
-| OTP input | Inputs | otp-input | 🔨 |
-| Password input | Inputs | password-input | 🔨 |
-| Search field | Inputs | input | 🔨 |
-| Input group | Inputs | — | 🔨 |
-| Label | Inputs | label | 🔨 |
-| Rating | Inputs | rating | 🔨 |
-| Meter | Display | meter | 🔨 |
-| Gauge | Display | meter | 🔨 |
-| Progress ring | Feedback | progress | 🔨 |
+| Number field | Inputs | number-input | ✅ |
+| OTP input | Inputs | otp-input | ✅ |
+| Password input | Inputs | password-input | ✅ |
+| Search field | Inputs | input | ✅ |
+| Input group | Inputs | — | ✅ |
+| Label | Inputs | label | ✅ |
+| Rating | Inputs | rating | ✅ |
+| Meter | Display | meter | ✅ |
+| Gauge | Display | meter | ✅ |
+| Progress ring | Feedback | progress | ✅ |
 
 ### Batch 3: structure and navigation with behaviour
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Pagination | Navigation | pagination | |
-| Menubar | Navigation | menubar | |
-| Navigation menu | Navigation | navigation-menu | |
-| Toolbar | Layout | toolbar | |
-| Scroll area | Layout | scroll-area | |
-| Split view | Layout | resizable | |
-| Disclosure | Display | collapsible | |
-| Tree | Display | tree | |
-| Timeline | Display | timeline | |
-| Listbox | Inputs | listbox | |
+| Pagination | Navigation | pagination | 🔨 |
+| Menubar | Navigation | menubar | 🔨 |
+| Navigation menu | Navigation | navigation-menu | 🔨 |
+| Toolbar | Actions | toolbar | 🔨 |
+| Scroll area | Layout | scroll-area | 🔨 |
+| Split view | Layout | resizable | 🔨 |
+| Disclosure | Display | collapsible | 🔨 |
+| Tree | Display | tree | 🔨 |
+| Timeline | Display | timeline | 🔨 |
+| Listbox | Inputs | listbox | 🔨 |
 
 ### Batch 4: overlays
 

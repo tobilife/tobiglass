@@ -14,6 +14,8 @@ export function unnamed(page, scope = '#root') {
       if (el.labels && [...el.labels].some((l) => text(l))) return true
       if (el.tagName === 'IMG') return el.hasAttribute('alt')
       if (el.getAttribute('title')) return true
+      // 나무 안의 group은 가지의 자식 줄을 묶을 뿐이고, 이름은 그 가지(treeitem)가 준다 (WAI-ARIA 나무 패턴)
+      if (el.getAttribute('role') === 'group' && el.matches('[data-slot=tree-group]')) return true
       // 역할이 이름을 내용에서 받지 않는 것: 이름이 따로 있어야 한다
       const role = el.getAttribute('role') ?? el.tagName.toLowerCase()
       if (['group', 'region', 'navigation', 'nav', 'section', 'dialog', 'alertdialog', 'progressbar', 'meter', 'textbox', 'input', 'select', 'textarea', 'combobox', 'slider', 'spinbutton'].includes(role)) return false
