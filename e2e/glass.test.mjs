@@ -777,13 +777,20 @@ describe('cost', () => {
       handle.refresh()
       await new Promise((r) => requestAnimationFrame(r))
       const next = /#([\w-]+)/.exec(big.style.backdropFilter)[1]
-      return { first, images, layers: big.style.getPropertyValue('--tobiglass-specular').split('url(').length - 1, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
+      const specular = big.style.getPropertyValue('--tobiglass-specular')
+      const bmp = [...document.getElementById(next).querySelectorAll('feImage')].every((i) => i.getAttribute('href').startsWith('data:image/bmp;base64,'))
+      // 빛 맵: 모서리 넷은 PNG, 띠 넷은 그라디언트. 배경 위치·크기 목록도 여덟 개
+      const painted = getComputedStyle(big).backgroundImage
+      return { first, images, layers: [specular.split('url(').length - 1, specular.split('linear-gradient(').length - 1], sizes: getComputedStyle(big).backgroundSize.split(',').length, painted: painted.split('linear-gradient(').length - 1, bmp, same: hrefs(document.getElementById(next)) === before, moved: next !== id }
     })
     assert.match(state.first, /url\("?#tobiglass-/, 'refracts without waiting for an encoder')
     assert.equal(state.images.length, 8)
     // 모서리는 반지름(40)보다 조금 크고, 띠는 면을 가로지른다
     assert.ok(state.images.every(([w, h]) => w <= 900 && h <= 500 && Math.min(w, h) <= 42), JSON.stringify(state.images))
-    assert.equal(state.layers, 8)
+    assert.deepEqual(state.layers, [4, 4])
+    assert.equal(state.painted, 4, 'the browser accepts the gradient layers')
+    assert.ok(state.sizes >= 8, String(state.sizes))
+    assert.equal(state.bmp, true, 'refraction pieces are BMP')
     assert.deepEqual([state.same, state.moved], [true, true])
   })
 

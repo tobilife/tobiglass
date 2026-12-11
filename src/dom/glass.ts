@@ -1,7 +1,7 @@
 import { buildDisplacementMap, buildDisplacementTiles, buildSpecularMap, buildSpecularTiles, displacementCompact, span, specularCompact } from '../core/map'
 import { clamp, fitRadii, type Radii, type Shape } from '../core/math'
 import { displacementCurve, type Profile } from '../core/optics'
-import { acquireFilter, ensureStyles, rasterUrl, tileUrls, type FilterLease, type GlassRoot, type TileUrls } from './filter'
+import { acquireFilter, bmpUrl, cssImage, ensureStyles, rasterUrl, tileUrls, type FilterLease, type GlassRoot, type TileUrls } from './filter'
 import { supportsBackdropFilter, supportsRefraction } from './support'
 
 /**
@@ -312,8 +312,8 @@ class Glass implements GlassHandle {
       const compact = specularCompact(shape, specular, dpr)
       if (compact) {
         // 조각 맵: 크기가 바뀌어도 같은 그림이라 다시 만들 일이 없다. 배경 여러 겹으로 붙인다
-        const set = tileUrls(`s|${keyOf(compact)}|${o.specular}|${o.light}|${dpr}`, () => buildSpecularTiles(shape, specular, dpr)!)
-        s.setProperty('--tobiglass-specular', set.pieces.every((p) => p.href) ? set.pieces.map((p) => `url("${p.href}")`).join(',') : 'none')
+        const set = tileUrls(`s|${keyOf(compact)}|${o.specular}|${o.light}|${dpr}`, () => buildSpecularTiles(shape, specular, dpr)!, cssImage)
+        s.setProperty('--tobiglass-specular', set.pieces.every((p) => p.href) ? set.pieces.map((p) => p.href).join() : 'none')
         // 자리는 지금 크기로 px에 둔다 (크기가 바뀌면 다시 그리며 맞춘다)
         const at = (i: 0 | 1) => set.pieces.map((p) => `${span(p.x, width, set.size)[i]}px ${span(p.y, height, set.size)[i]}px`).join()
         s.setProperty('--tobiglass-specular-position', at(0))
@@ -344,7 +344,7 @@ class Glass implements GlassHandle {
       if (compact) {
         // 조각 맵: 모서리와 띠만 만들고 필터가 늘여 붙인다. 크기가 바뀌어도 맵은 캐시에서 나온다
         mapKey = `d|${keyOf(compact)}|${opticsKey}`
-        const set = tileUrls(mapKey, () => buildDisplacementTiles(shape, o)!, true)
+        const set = tileUrls(mapKey, () => buildDisplacementTiles(shape, o)!, bmpUrl)
         // 캔버스가 없으면 맵을 만들 수 없다: 굴절 없이 둔다
         if (set.pieces.every((p) => p.href)) tiles = set
         mapKey += `|${width}x${height}`

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { bmpUrl } from '../src/dom/filter'
+import { bmpUrl, cssImage } from '../src/dom/filter'
 
 describe('bmpUrl', () => {
   it('writes a bottom-up 32-bit BMP with the map pixels in BGR order', () => {
@@ -29,3 +29,17 @@ describe('bmpUrl', () => {
     }
   })
 })
+
+describe('cssImage', () => {
+  it('turns a rim-light strip into a gradient with a stop at every pixel centre', () => {
+    // 위쪽 띠: 가로 1칸, 세로 4칸 (해상도 2 → 2 CSS px)
+    const data = new Uint8ClampedArray(16)
+    ;[0, 255, 51, 0].forEach((a, i) => data.set([255, 255, 255, a], i * 4))
+    expect(cssImage({ data, width: 1, height: 4 }, 'mid', 'start', 2)).toBe(
+      'linear-gradient(to bottom,rgb(255 255 255/0) 0.25px,rgb(255 255 255/1) 0.75px,rgb(255 255 255/0.2) 1.25px,rgb(255 255 255/0) 1.75px)',
+    )
+    // 왼쪽 띠는 가로로
+    expect(cssImage({ data, width: 4, height: 1 }, 'start', 'mid', 1).startsWith('linear-gradient(to right,rgb(255 255 255/0) 0.5px,')).toBe(true)
+  })
+})
+

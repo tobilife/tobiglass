@@ -125,7 +125,24 @@ function base64(bytes: Uint8Array): string {
   return new TextDecoder().decode(out)
 }
 
-/** data URL로 만든 조각 맵 한 벌. */
+/**
+ * 빛 맵 조각 하나를 CSS 배경 이미지로: 띠(한 줄짜리)는 화소마다 멈춤점을 둔 선형 그라디언트로 그대로 옮기고
+ * (늘인 그림과 같은 보간이다, 인코딩이 없다), 모서리는 PNG로. 만들 수 없으면 ''.
+ */
+export function cssImage(map: RasterMap, x: Place, y: Place, resolution: number): string {
+  const across = x === 'mid' ? map.height : y === 'mid' ? map.width : 0
+  if (!across) {
+    const url = encodeNow(map)
+    return url && `url("${url}")`
+  }
+  const stops: string[] = []
+  for (let i = 0; i < across; i++) stops.push(`rgb(255 255 255/${round3(map.data[i * 4 + 3]! / 255)}) ${round3((i + 0.5) / resolution)}px`)
+  return `linear-gradient(${x === 'mid' ? 'to bottom' : 'to right'},${stops.join()})`
+}
+
+const round3 = (v: number): number => Math.round(v * 1000) / 1000
+
+/** 만든 조각 맵 한 벌: `href`는 data URL(필터) 또는 CSS 이미지(빛 맵). */
 export interface TileUrls {
   /** 모서리 조각의 길이 (CSS px). */
   size: number
@@ -136,15 +153,14 @@ const TILE_CACHE_LIMIT = 64
 const tileSets = new Map<string, TileUrls>()
 
 /**
- * 조각 맵 한 벌을 data URL로 만든다 (언제나 그 자리에서: 조각은 작다). `opaque`면 BMP, 아니면 PNG. 같은 `key`는 다시 만들지 않는다.
+ * 조각 맵 한 벌을 `encode`로 만든다 (언제나 그 자리에서: 조각은 작다). 같은 `key`는 다시 만들지 않는다.
  * 조각은 도형의 크기와 상관없으므로 크기가 바뀌는 동안에도 캐시에서 나온다.
  */
-export function tileUrls(key: string, make: () => Tiles, opaque = false): TileUrls {
+export function tileUrls(key: string, make: () => Tiles, encode: (map: RasterMap, x: Place, y: Place, resolution: number) => string): TileUrls {
   let set = tileSets.get(key)
   if (!set) {
     const tiles = make()
-    // 불투명한 조각(변위 맵)은 BMP로: 캔버스 없이 바로 만든다
-    set = { size: tiles.size, pieces: tiles.pieces.map(({ map, x, y }) => ({ href: opaque ? bmpUrl(map) : encodeNow(map), x, y })) }
+    set = { size: tiles.size, pieces: tiles.pieces.map(({ map, x, y }) => ({ href: encode(map, x, y, tiles.resolution), x, y })) }
   }
   return lru(tileSets, key, set, TILE_CACHE_LIMIT)
 }
