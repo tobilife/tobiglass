@@ -225,6 +225,7 @@
       b.dataset.i = i
       b.setAttribute('aria-label', 'Open ' + t)
       b.setAttribute('aria-haspopup', 'dialog')
+      b.setAttribute('aria-expanded', 'false')
       b.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${svg}</svg><span aria-hidden="true"></span>`
       b.lastChild.textContent = t
       grid.append(b)
@@ -258,6 +259,8 @@
     const b = e.target.closest('.shot')
     if (!b) return
     showShot(Number(b.dataset.i))
+    // 누른 사진 단추에 라이트박스가 열렸음을 알린다 (aria-haspopup=dialog 단추의 열림 상태)
+    b.setAttribute('aria-expanded', 'true')
     lb.show()
   })
   $('lb-prev').addEventListener('click', () => showShot(open - 1))
@@ -266,7 +269,10 @@
     if (e.key === 'ArrowLeft') showShot(open - 1)
     if (e.key === 'ArrowRight') showShot(open + 1)
   })
-  lb.addEventListener('close', () => grid.querySelector(`[data-i="${open}"]`)?.focus())
+  lb.addEventListener('close', () => {
+    grid.querySelectorAll('[aria-expanded=true]').forEach((b) => b.setAttribute('aria-expanded', 'false'))
+    grid.querySelector(`[data-i="${open}"]`)?.focus()
+  })
 
   const form = $('form')
   form.addEventListener('submit', (e) => {

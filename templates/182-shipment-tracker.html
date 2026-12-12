@@ -65,7 +65,9 @@
   .map .home{fill:var(--hot)}.map .home-i{fill:light-dark(#fff,#221405)}
   .map .van{transform:translate(var(--vx,370px),var(--vy,175px));transition:transform .9s cubic-bezier(.3,.7,.2,1)}
   .map .van-b{fill:var(--accent)}.map .van-i{fill:light-dark(#fff,#05201f)}
-  .map .halo{fill:var(--accent);opacity:.25;animation:halo 2s ease-out infinite;transform-origin:0 0}
+  /* 배송차 둘레의 물결은 세 번 퍼지고 사라진다. 배송 방법을 바꿔 저장하면 main.ping 을 다시 붙여 한 번 더 */
+  .map .halo{fill:var(--accent);opacity:0;transform-origin:0 0}
+  .ping .map .halo{animation:halo 2s ease-out 3}
   @keyframes halo{from{transform:scale(.6);opacity:.4}to{transform:scale(1.5);opacity:0}}
   .legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13.5px;padding:0 8px 4px}
   .legend span{display:inline-flex;gap:7px;align-items:center}
@@ -83,7 +85,9 @@
   .dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:light-dark(#fff,#05201f)}
   .dot svg{width:14px;height:14px;stroke-width:3}
   .now .dot{background:none;box-shadow:inset 0 0 0 2px var(--accent)}
-  .now .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent);animation:beat 1.6s ease-in-out infinite}
+  /* 지금 단계의 점: 네 번 뛰고 켜진 채로 멈춘다 */
+  .now .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .ping .now .dot::after{animation:beat 1.6s ease-in-out 4}
   @keyframes beat{50%{opacity:.35}}
   .todo .dot{background:none;box-shadow:inset 0 0 0 2px var(--soft);opacity:.6}
   .steps strong{display:block;line-height:1.5}
@@ -121,7 +125,7 @@
   @media (max-width:700px){.bar a.link{display:none}main{padding-top:30px}}
   @media (max-width:520px){.panel{padding:18px;border-radius:26px}.mapbox{padding:10px}.bar{padding-left:16px;gap:10px}.brand{min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}.facts{gap:8px}.fact{padding:12px;border-radius:18px;font-size:12px}.fact b{font-size:20px}dl div{grid-template-columns:80px minmax(0,1fr)}}
   html{scroll-behavior:smooth}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.chip,.map .done,.map .van,.opt,.opt input{transition:none}.map .halo,.now .dot::after,.bump,.sub{animation:none}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.chip,.map .done,.map .van,.opt,.opt input{transition:none}.ping .map .halo,.ping .now .dot::after,.bump,.sub{animation:none}}
 </style>
 </head>
 <body id="top">
@@ -133,7 +137,7 @@
   <a class="link" href="#change">Change delivery</a>
   <a class="btn" data-glass data-glass-press href="#share" data-toast="Tracking link copied" data-toast-type="success" data-toast-description="wrenpost.example/t/WP-7Q4-22918">Share</a>
 </header>
-<main>
+<main class="ping">
   <div class="head" data-reveal>
     <p class="eyebrow num">Parcel WP-7Q4-22918 · from Oak &amp; Iron Tools</p>
     <span class="chip" id="chip">Out for delivery</span>
@@ -249,6 +253,9 @@
     $('now-t').textContent = later ? 'Held at Halden depot' : 'Out for delivery'
     $('now-s').textContent = later ? 'Rescheduled at your request' : 'Today, 08:26 · Van 14, four stops before yours'
     $('last-s').textContent = later ? 'Expected ' + day + ', 9 am to 1 pm' : 'Expected today, 2:10 to 4:10 pm'
+    // 상태가 바뀌었으니 물결과 점을 처음부터 다시 몇 번만 움직인다
+    const main = document.querySelector('main')
+    main.classList.remove('ping'); void main.offsetWidth; main.classList.add('ping')
     $('sum-h').focus()
     TobiGlass.toast('Delivery updated', { description: $('instr').textContent + '. ' + $('win').textContent + '.', type: 'success' })
   })

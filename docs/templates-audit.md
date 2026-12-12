@@ -8,9 +8,9 @@ Each template starts at 100 and loses points for every problem below. Source che
 
 | Problem | Points | Templates |
 | --- | ---: | ---: |
-| hand-rolled | 3 | 17 |
+| hand-rolled | 3 | 16 |
 
-Average score: 100. Templates with no problems: 279.
+Average score: 100. Templates with no problems: 280.
 
 ## Quality bar
 
@@ -33,29 +33,29 @@ Average score: 100. Templates with no problems: 279.
 | Forms | 31 | 100 |
 | Content | 25 | 100 |
 | Navigation | 21 | 100 |
-| Feedback | 21 | 99 |
+| Feedback | 21 | 100 |
 | Auth | 18 | 100 |
 
 ## Overlapping templates
 
-Pairs in the same category whose title and tags mostly match. These are candidates to review by hand: keep both when they show different patterns, otherwise fold the weaker into the stronger. None has been merged yet.
+Pairs in the same category whose title and tags mostly match. Each is reviewed by hand: keep both when they show different patterns, otherwise fold the weaker into the stronger. A pair that is not in the reviewed list below shows "to review".
 
-| A | B | Overlap |
-| --- | --- | ---: |
-| 188 Waterfall chart | 294 Profit bridge | 80% |
-| 186 Treemap | 291 Town budget treemap | 73% |
-| 179 Product configurator | 264 Sofa configurator | 63% |
-| 140 Gantt chart | 292 Project timeline with dependencies | 58% |
-| 189 Bullet charts | 295 Targets as bullet charts | 57% |
-| 73 Line chart | 143 Sparkline table | 56% |
-| 76 Conversion funnel | 289 Activation funnel | 56% |
-| 73 Line chart | 192 Metric explorer | 55% |
-| 97 Documentation page | 267 Docs with code tabs | 55% |
-| 54 Bar chart | 246 Pareto chart | 50% |
-| 73 Line chart | 188 Waterfall chart | 50% |
-| 73 Line chart | 245 Small multiples | 50% |
-| 143 Sparkline table | 188 Waterfall chart | 50% |
-| 183 Coupon wallet | 263 Coupon wallet with stacking rules | 50% |
+| A | B | Overlap | Decision |
+| --- | --- | ---: | --- |
+| 188 Waterfall chart | 294 Profit bridge | 80% | kept: different subject and interaction |
+| 186 Treemap | 291 Town budget treemap | 73% | kept: different subject and interaction |
+| 179 Product configurator | 264 Sofa configurator | 63% | kept: different subject and interaction |
+| 140 Gantt chart | 292 Project timeline with dependencies | 58% | kept: different subject and interaction |
+| 189 Bullet charts | 295 Targets as bullet charts | 57% | kept: different subject and interaction |
+| 73 Line chart | 143 Sparkline table | 56% | kept: different subject and interaction |
+| 76 Conversion funnel | 289 Activation funnel | 56% | kept: different subject and interaction |
+| 73 Line chart | 192 Metric explorer | 55% | kept: different subject and interaction |
+| 97 Documentation page | 267 Docs with code tabs | 55% | kept: different subject and interaction |
+| 54 Bar chart | 246 Pareto chart | 50% | kept: different subject and interaction |
+| 73 Line chart | 188 Waterfall chart | 50% | kept: different subject and interaction |
+| 73 Line chart | 245 Small multiples | 50% | kept: different subject and interaction |
+| 143 Sparkline table | 188 Waterfall chart | 50% | kept: different subject and interaction |
+| 183 Coupon wallet | 263 Coupon wallet with stacking rules | 50% | kept: different subject and interaction |
 
 ## Order of work
 
@@ -74,7 +74,6 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 86 Appointment booking | Forms | 97 | **hand-rolled**: 4 hand-styled radio inputs (check whether <tobi-segmented> fits) |
 | 88 Survey | Forms | 97 | **hand-rolled**: 25 hand-styled radio inputs (check whether <tobi-segmented> fits) |
 | 91 Checkout stepper | Navigation | 97 | **hand-rolled**: 6 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 96 In-app rating prompt | Feedback | 97 | **hand-rolled**: 5 hand-styled radio inputs (check whether <tobi-segmented> fits) |
 | 131 Product reviews | Commerce | 97 | **hand-rolled**: 5 hand-styled radio inputs (check whether <tobi-segmented> fits) |
 | 132 Start a return | Commerce | 97 | **hand-rolled**: 4 hand-styled radio inputs (check whether <tobi-segmented> fits) |
 | 159 Book landing page | Content | 97 | **hand-rolled**: 4 hand-styled radio inputs (check whether <tobi-segmented> fits) |
@@ -172,6 +171,7 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 93 Toast gallery | Feedback | 100 | nothing found |
 | 94 Inline alert banners | Feedback | 100 | nothing found |
 | 95 Cookie consent | Feedback | 100 | nothing found |
+| 96 In-app rating prompt | Feedback | 100 | nothing found |
 | 97 Documentation page | Content | 100 | nothing found |
 | 98 Author profile | Content | 100 | nothing found |
 | 99 Comment thread | Content | 100 | nothing found |
