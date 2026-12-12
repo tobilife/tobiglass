@@ -42,6 +42,12 @@ describe('Dock', () => {
     expect(attrsOf(html, 'class="x"')['aria-label']).toBe('Post, geöffnet, 2 neu')
   })
 
+  it('shows no badge for 0', () => {
+    const html = body(h(Dock, { label: 'Apps' }, h(DockItem, { label: 'Mail', className: 'z', badge: 0 }, icon)))
+    expect(attrsOf(html, 'class="z"')['aria-label']).toBe('Mail')
+    expect(html).not.toContain('data-slot="dock-badge"')
+  })
+
   it('keeps a disabled item reachable with aria-disabled', () => {
     const a = attrsOf(body(dock()), 'class="d-trash"')
     expect(a['aria-disabled']).toBe('true')

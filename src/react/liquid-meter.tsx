@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ComponentProps, type CSSProperties, type ReactElement, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ComponentProps, type CSSProperties, type ReactElement, type ReactNode } from 'react'
 
 import { animate, prefersReducedMotion, Spring, SPRING_WOBBLY } from '../core/spring'
 import { Style } from './parts'
@@ -9,7 +9,7 @@ const M = '[data-tobi=liquid-meter]'
 const V = '[data-slot=liquid-vessel]'
 // 유리 그릇에 물이 값만큼 차 있다. 값이 바뀌면 수면이 출렁이다 가라앉는다 (끝없이 움직이지 않는다).
 // 물빛은 문턱이 정한 색조(--_c), 문턱이 없으면 강조색
-const CSS = `${M}{--_c:var(--tobi-accent);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:2px 12px;min-width:0;color:var(--tobi-ink);font-size:14px}${M}[data-tone=success]{--_c:var(--tobi-success)}${M}[data-tone=warning]{--_c:var(--tobi-warning)}${M}[data-tone=danger]{--_c:var(--tobi-danger)}${V}{grid-row:span 2;position:relative;width:var(--liquid-size,56px);height:calc(var(--liquid-size,56px)*1.3);overflow:hidden;border-radius:14px;background:var(--tobi-well);box-shadow:inset 0 0 0 1px var(--tobi-edge),inset 0 8px 14px -10px #fff8}${M}[data-shape=round] ${V}{height:var(--liquid-size,56px);border-radius:50%}${V} svg{position:absolute;inset:0;width:100%;height:100%}${V} path{fill:var(--_c);opacity:.88}${V}::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,#fff5,#fff0 40%)}[data-slot=meter-label]{align-self:end;font-weight:600}[data-slot=meter-value]{align-self:start;color:var(--tobi-soft);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}@media (prefers-reduced-motion:reduce){${V} path{transition:none}}@media (prefers-reduced-transparency:reduce){${V}::after{display:none}}@media (forced-colors:active){${V}{border:1px solid CanvasText}${V} path{forced-color-adjust:none;fill:Highlight}}`
+const CSS = `${M}{--_c:var(--tobi-accent);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:2px 12px;min-width:0;color:var(--tobi-ink);font-size:14px}${M}[data-tone=success]{--_c:var(--tobi-success)}${M}[data-tone=warning]{--_c:var(--tobi-warning)}${M}[data-tone=danger]{--_c:var(--tobi-danger)}${V}{grid-row:span 2;position:relative;width:var(--liquid-size,56px);height:calc(var(--liquid-size,56px)*1.3);overflow:hidden;border-radius:14px;background:var(--tobi-well);box-shadow:inset 0 0 0 1px var(--tobi-edge),inset 0 8px 14px -10px #fff8}${M}[data-shape=round] ${V}{height:var(--liquid-size,56px);border-radius:50%}${V} svg{position:absolute;inset:0;width:100%;height:100%}${V} path{fill:var(--_c);opacity:.88}${V}::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,#fff5,#fff0 40%)}${M} [data-slot=meter-label]{align-self:end;font-weight:600}${M} [data-slot=meter-value]{align-self:start;color:var(--tobi-soft);font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}@media (prefers-reduced-motion:reduce){${V} path{transition:none}}@media (prefers-reduced-transparency:reduce){${V}::after{display:none}}@media (forced-colors:active){${V}{border:1px solid CanvasText}${V} path{forced-color-adjust:none;fill:Highlight}}`
 
 export type LiquidMeterProps = Omit<ComponentProps<typeof Root>, 'children'> & {
   /** 무엇의 수준인가 (예: "Tank"). meter 의 이름이다. */
@@ -60,6 +60,9 @@ export function LiquidMeter({ label, low, high, optimum, shape = 'tank', ...prop
     return moving
   }).current
 
+  // d 는 처음 한 번만 React 가 쓴다: 그 뒤로는 스프링이 쓴다 (새 값으로 한 프레임 튀지 않게)
+  const [initial] = useState(() => surface(100 * (1 - level), 0))
+
   useEffect(() => {
     const target = 100 * (1 - level)
     if (!spring.current) {
@@ -84,7 +87,7 @@ export function LiquidMeter({ label, low, high, optimum, shape = 'tank', ...prop
       <Root {...props} data-tobi="liquid-meter" data-tone={toneOf(value, min, max, low, high, optimum)} data-shape={shape}>
         <span data-slot="liquid-vessel" aria-hidden="true" style={{ '--liquid-level': Number(level.toFixed(4)) } as CSSProperties}>
           <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-            <path ref={path} d={surface(100 * (1 - level), 0)} />
+            <path ref={path} d={initial} />
           </svg>
         </span>
         <MeterLabel>{label}</MeterLabel>

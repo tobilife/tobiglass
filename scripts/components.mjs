@@ -910,6 +910,8 @@ export const COMPONENTS = [
     useFor: ['Introducing a new feature, or a first-run tour of a few steps.'],
     notFor: ['Help that is always there: use Popover or Tooltip.', 'Anything that must be answered: use Dialog.'],
     props: [['steps', 'CoachMarkStep[]', 'Each step: `anchor` (an element or a CSS selector), `title` and `text`.'], ['step, defaultStep, onStepChange', 'number', 'The step shown. Next moves on; the same button reads Done on the last step.'], ['open, defaultOpen, onOpenChange', 'UI SDK Popover', 'Open state. Escape, the close button and Done close it.'], ['onDone', '() => void', 'Runs when Done is pressed.'], ['side, align, sideOffset', 'UI SDK Popover', 'Where it sits against the anchor: below and centred by default.'], ['nextLabel, doneLabel, closeLabel', 'string', '"Next", "Done" and "Close".'], ['formatCount', '(step: number, total: number) => string', 'The step count, "1 of 3" by default; hidden for a single step.'], ['glass', 'Partial<GlassOptions>', 'Options for the panel.'], ['--coach-mark-width', 'CSS', 'Width of the panel.']],
+  },
+  {
     name: 'window',
     group: 'desktop',
     title: 'Window',
@@ -931,7 +933,7 @@ export const COMPONENTS = [
     exports: ['Dock', 'DockItem', 'DockSeparator'],
     useFor: ['A launcher at the bottom or side of a desktop-style page.', 'Favourite places or tools that people open often.'],
     notFor: ['Moving between pages of a site: use a tab bar or navigation.', 'Actions on a selection: use Toolbar.'],
-    props: [['label', 'string', 'Required. What the shelf holds, like "Apps".'], ['label (on DockItem)', 'string', 'Required. The app\'s name, shown above it and read as its name.'], ['running, badge (on DockItem)', 'boolean, number | string', 'An open app gets a dot; a badge shows in the corner. Both are read after the name ("Mail, open, 3").'], ['runningLabel, badgeLabel (on DockItem)', 'string', 'How those are read, in another language or with more words.'], ['magnify', 'boolean', 'Grows items near the mouse. On by default; never with touch or reduced motion.'], ['orientation', "'horizontal' | 'vertical'", 'Along the bottom or down the side.'], ['glass', 'boolean | Partial<GlassOptions>', 'The shelf. On by default.'], ['--dock-size', 'CSS', 'Icon size, 48px.']],
+    props: [['label', 'string', 'Required. What the shelf holds, like "Apps".'], ['label (on DockItem)', 'string', 'Required. The app\'s name, shown above it and read as its name.'], ['running, badge (on DockItem)', 'boolean, number | string', 'An open app gets a dot; a badge shows in the corner, and 0 shows none. Both are read after the name ("Mail, open, 3").'], ['runningLabel, badgeLabel (on DockItem)', 'string', 'How those are read, in another language or with more words.'], ['magnify', 'boolean', 'Grows items near the mouse. On by default; never with touch or reduced motion.'], ['orientation', "'horizontal' | 'vertical'", 'Along the bottom or down the side.'], ['glass', 'boolean | Partial<GlassOptions>', 'The shelf. On by default.'], ['--dock-size', 'CSS', 'Icon size, 48px.']],
   },
   {
     name: 'control-tile',
@@ -942,7 +944,7 @@ export const COMPONENTS = [
     exports: ['ControlTile', 'ControlGroup'],
     useFor: ['A control center: Wi-Fi, Bluetooth, focus, airplane mode.', 'Quick settings in a dashboard or a smart home panel.'],
     notFor: ['A setting in a form that is saved with it: use Switch.', 'Choosing one of several values: use Segmented control.'],
-    props: [['label', 'string', 'Required. The setting, like "Wi-Fi".'], ['detail', 'ReactNode', 'Its state or what it is connected to, read as the description.'], ['icon', 'ReactNode', 'Required. Drawn in the circle and hidden from screen readers.'], ['pressed, defaultPressed, onPressedChange', 'UI SDK Toggle', 'On or off, read as `aria-pressed`.'], ['size', "'regular' | 'compact'", 'A compact tile is a 56 point circle.'], ['label (on ControlGroup)', 'string', 'Required. Names the group, like "Connectivity".'], ['glass', 'boolean | Partial<GlassOptions>', 'On for the group and for a tile on its own; off for tiles inside a group.'], PRESS, ['--control-min', 'CSS', 'The narrowest tile in a group before it wraps (150px).']],
+    props: [['label', 'string', 'Required. The setting, like "Wi-Fi".'], ['detail', 'ReactNode', 'Its state or what it is connected to, read as the description.'], ['icon', 'ReactNode', 'Required. Drawn in the circle and hidden from screen readers.'], ['pressed, defaultPressed, onPressedChange', 'UI SDK Toggle', 'On or off, read as `aria-pressed`.'], ['size', "'regular' | 'compact'", 'A compact tile is a 56 point circle.'], ['label (on ControlGroup)', 'string', 'Required. Names the group, like "Connectivity".'], ['glass', 'boolean | Partial<GlassOptions>', 'On for the group and for a tile on its own; off for tiles inside a group.'], ['press', 'boolean | Partial<PressOptions>', 'A gel-like press on a glass tile, on by default. Tiles inside a group have no glass of their own, so no press.'], ['--control-min', 'CSS', 'The narrowest tile in a group before it wraps (150px).']],
   },
   {
     name: 'liquid-meter',

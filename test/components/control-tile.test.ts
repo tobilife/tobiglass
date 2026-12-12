@@ -16,6 +16,8 @@ describe('ControlTile', () => {
     const a = attrsOf(html, 'class="wifi"')
     expect(a).toMatchObject({ type: 'button', 'aria-pressed': 'true', 'data-pressed': '', 'data-tobi': 'control-tile' })
     expect(html).toMatch(/data-slot="control-label"[^>]*>Wi-Fi</)
+    // 이름은 이름표만: 상태는 이름에 섞이지 않고 설명으로만 읽힌다
+    expect(a['aria-labelledby']).toBe(attrsOf(html, 'data-slot="control-label"').id)
     const detail = attrsOf(html, 'data-slot="control-detail"')
     expect(a['aria-describedby']).toBe(detail.id)
     expect(html).toMatch(/data-slot="control-icon"[^>]*aria-hidden="true"[^>]*><svg/)

@@ -10,7 +10,7 @@ const B = '[data-tobi=window-bar]'
 const C = '[data-tobi=window-controls]'
 // 창 하나가 유리 판이다. 제목 막대에 창 단추(닫기·내리기·키우기, 24px 누를 자리에 13px 점)와 가운데 제목, 끝에 도구.
 // 점의 기호는 단추 묶음에 손을 올리거나 단추에 초점이 올 때만 보인다. 움직이는 창은 막대를 잡아 끈다
-const CSS = `${W}{display:flex;flex-direction:column;min-width:0;max-width:100%;border-radius:16px;color:var(--tobi-ink);--glass-tint:var(--tobi-panel);--glass-bevel:14;--glass-depth:24;--glass-blur:14;--glass-shadow:inset 0 0 0 1px var(--tobi-line),0 24px 60px -28px rgb(0 0 0/.55);background-color:var(--glass-tint);box-shadow:var(--glass-shadow)}${B}{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:16px 16px 0 0;box-shadow:inset 0 -1px var(--tobi-edge)}${W}[data-movable] ${B}{cursor:grab;touch-action:none;user-select:none}${B}:focus-visible,${C} button:focus-visible{outline:2px solid var(--tobi-accent);outline-offset:-2px}${C}{display:flex}${C} button{appearance:none;display:grid;place-items:center;width:24px;height:24px;margin:0;padding:0;border:0;background:none;color:#0009;cursor:pointer}${C} button::before{content:"";grid-area:1/1;width:13px;height:13px;border-radius:50%;background:var(--_c);box-shadow:inset 0 0 0 .5px #0004}[data-control=close]{--_c:#ff5f57}[data-control=minimize]{--_c:#febc2e}[data-control=zoom]{--_c:#28c840}${C} svg{grid-area:1/1;width:9px;opacity:0}${C}:hover svg,${C} :focus-visible svg{opacity:1}[data-tobi=window-title]{flex:1;min-width:0;margin:0;font-size:14px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}[data-tobi=window-tools]{display:flex;gap:6px}[data-tobi=window-body]{flex:1;min-height:0;overflow:auto;padding:var(--window-padding,16px)}@media (prefers-reduced-motion:reduce){${W}{transition:none}}@media (prefers-reduced-transparency:reduce){${W}{background-color:Canvas}}@media (forced-colors:active){${W},${B}{border:1px solid CanvasText}${C} button::before{forced-color-adjust:none;background:Canvas;box-shadow:inset 0 0 0 1px ButtonText}${C} svg{opacity:1;color:ButtonText}}`
+const CSS = `${W}{display:flex;flex-direction:column;min-width:0;max-width:100%;border-radius:16px;color:var(--tobi-ink);--glass-tint:var(--tobi-panel);--glass-bevel:14;--glass-depth:24;--glass-blur:14;--glass-shadow:inset 0 0 0 1px var(--tobi-line),0 24px 60px -28px rgb(0 0 0/.55);background-color:var(--glass-tint);box-shadow:var(--glass-shadow)}${B}{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 10px;border-radius:16px 16px 0 0;box-shadow:inset 0 -1px var(--tobi-edge)}${W}[data-movable] ${B}{cursor:grab;touch-action:none;user-select:none}${B}:focus-visible,${C} button:focus-visible{outline:2px solid var(--tobi-accent);outline-offset:-2px}${C}{display:flex}${C} button{appearance:none;display:grid;place-items:center;width:24px;height:24px;margin:0;padding:0;border:0;background:none;color:#0009;cursor:pointer}${C} button::before{content:"";grid-area:1/1;width:13px;height:13px;border-radius:50%;background:var(--_c);box-shadow:inset 0 0 0 .5px #0004}[data-control=close]{--_c:#ff5f57}[data-control=minimize]{--_c:#febc2e}[data-control=zoom]{--_c:#28c840}${C} svg{grid-area:1/1;width:9px;opacity:0}${C}:hover svg,${C} :focus-visible svg{opacity:1}@media (hover:none){${C} svg{opacity:1}}[data-tobi=window-title]{flex:1;min-width:0;margin:0;font-size:14px;font-weight:600;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}[data-tobi=window-tools]{display:flex;gap:6px}[data-tobi=window-body]{flex:1;min-height:0;overflow:auto;padding:var(--window-padding,16px)}@media (prefers-reduced-motion:reduce){${W}{transition:none}}@media (prefers-reduced-transparency:reduce){${W}{background-color:Canvas}}@media (forced-colors:active){${W},${B}{border:1px solid CanvasText}${C} button::before{forced-color-adjust:none;background:Canvas;box-shadow:inset 0 0 0 1px ButtonText}${C} svg{opacity:1;color:ButtonText}}`
 
 export interface WindowPosition {
   x: number
@@ -104,31 +104,38 @@ export function Window({
   // 끄는 동안 쓰는 최신 값: 렌더마다 바뀌어도 이벤트 처리기를 다시 만들지 않게
   const live = useRef({ at, position, onPositionChange, bounds })
   live.current = { at, position, onPositionChange, bounds }
-  const drag = useRef<{ id: number; x: number; y: number; from: WindowPosition } | null>(null)
+  const drag = useRef<{ id: number; x: number; y: number; from: WindowPosition; origin: WindowPosition | null } | null>(null)
   const node = useRef<HTMLElement | null>(null)
 
   const options = useMemo(() => (typeof glass === 'object' ? glass : {}), [glass])
   const local = useGlass<HTMLElement>(options)
-  const merged = useMergedRef<HTMLElement>(ref, node, glass ? local : undefined)
+  const merged = useMergedRef<HTMLElement>(ref, node, local)
+  const plain = useMergedRef<HTMLElement>(ref, node)
 
-  /** 부모 상자 안에 머물게: 지금 자리(`from`)에서 잰 상자로 다음 자리의 한계를 구한다 */
-  const limit = (next: WindowPosition): WindowPosition => {
+  /** 옮기지 않았을 때 창의 왼쪽 위 (화면 기준): 지금 그려진 자리에서 잰다 */
+  const originOf = (element: HTMLElement): WindowPosition => {
+    const box = element.getBoundingClientRect()
+    return { x: box.left - live.current.at.x, y: box.top - live.current.at.y }
+  }
+
+  /** 부모 상자 안에 머물게. 끄는 동안에는 누를 때 잰 원점을 쓴다: 그리기 전에 움직임이 여러 번 와도 한계가 밀리지 않게 */
+  const limit = (next: WindowPosition, origin?: WindowPosition | null): WindowPosition => {
     const element = node.current
     const parent = element?.parentElement
     if (live.current.bounds === 'none' || !element || !parent) return next
     const box = element.getBoundingClientRect()
     const outer = parent.getBoundingClientRect()
-    const from = live.current.at
-    const left = outer.left + parent.clientLeft - (box.left - from.x)
-    const top = outer.top + parent.clientTop - (box.top - from.y)
+    const base = origin ?? originOf(element)
+    const left = outer.left + parent.clientLeft - base.x
+    const top = outer.top + parent.clientTop - base.y
     return {
       x: Math.round(clamp(next.x, left, left + parent.clientWidth - box.width)),
       y: Math.round(clamp(next.y, top, top + parent.clientHeight - box.height)),
     }
   }
 
-  const moveTo = (next: WindowPosition): void => {
-    const to = limit(next)
+  const moveTo = (next: WindowPosition, origin?: WindowPosition | null): void => {
+    const to = limit(next, origin)
     const { at: now, position: controlled, onPositionChange: changed } = live.current
     if (to.x === now.x && to.y === now.y) return
     live.current.at = to
@@ -138,15 +145,17 @@ export function Window({
 
   const onPointerDown = (event: PointerEvent<HTMLElement>): void => {
     if (!movable || drag.current || (event.pointerType === 'mouse' && event.button !== 0)) return
-    const target = event.target as Element
-    if (target !== event.currentTarget && target.closest(INTERACTIVE)) return
-    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, from: live.current.at }
+    // 제목 막대 안의 단추나 입력에서 시작한 누름은 끌기가 아니다 (막대 밖 조상은 따지지 않는다)
+    const hit = (event.target as Element).closest(INTERACTIVE)
+    if (hit && hit !== event.currentTarget && event.currentTarget.contains(hit)) return
+    const origin = node.current ? originOf(node.current) : null
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, from: live.current.at, origin }
     event.currentTarget.setPointerCapture?.(event.pointerId)
   }
   const onPointerMove = (event: PointerEvent<HTMLElement>): void => {
     const d = drag.current
     if (!d || d.id !== event.pointerId) return
-    moveTo({ x: d.from.x + event.clientX - d.x, y: d.from.y + event.clientY - d.y })
+    moveTo({ x: d.from.x + event.clientX - d.x, y: d.from.y + event.clientY - d.y }, d.origin)
   }
   const onPointerEnd = (event: PointerEvent<HTMLElement>): void => {
     if (drag.current?.id !== event.pointerId) return
@@ -176,7 +185,7 @@ export function Window({
       <section
         aria-labelledby={titleId}
         {...props}
-        ref={merged}
+        ref={glass ? merged : plain}
         data-tobi="window"
         data-movable={movable ? '' : undefined}
         style={movable || position || defaultPosition ? { translate: `${at.x}px ${at.y}px`, ...style } : style}

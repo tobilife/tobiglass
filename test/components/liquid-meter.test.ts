@@ -31,8 +31,8 @@ describe('LiquidMeter', () => {
   })
 
   it('clamps the fill to the range', () => {
-    expect(attrsOf(body(meter({ value: 140 })), 'data-slot="liquid-vessel"').style).toContain('--liquid-level:1')
-    expect(attrsOf(body(meter({ value: -5 })), 'data-slot="liquid-vessel"').style).toContain('--liquid-level:0')
+    expect(attrsOf(body(meter({ value: 140 })), 'data-slot="liquid-vessel"').style).toMatch(/--liquid-level:1(;|$)/)
+    expect(attrsOf(body(meter({ value: -5 })), 'data-slot="liquid-vessel"').style).toMatch(/--liquid-level:0(;|$)/)
   })
 
   it('takes a tone from low, high and optimum like <meter>', () => {
