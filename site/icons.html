@@ -142,7 +142,7 @@
   function build(catalog) {
     list = catalog
     $('total').textContent = catalog.length.toLocaleString('en')
-    $('own-total').textContent = catalog.filter((entry) => entry.set === 'tobiglass').length.toLocaleString('en')
+    if (catalog.some((entry) => entry.set)) $('own-total').textContent = catalog.filter((entry) => entry.set === 'tobiglass').length.toLocaleString('en')
     cells = catalog.map((entry) => {
       const data = I.findIcon(entry.name)
       const cell = el('button', { className: 'cell', type: 'button', title: entry.name, ariaLabel: entry.name }, document.createElement('i'), el('span', { textContent: entry.name }))
@@ -225,8 +225,9 @@
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
     .then((data) => build(data.icons))
     .catch(() => {
-      // 목록 파일이 없으면 이름만으로 (검색어 없이)
-      build(I.iconNames().sort().map((name) => ({ name, id: name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase()), tags: [], set: 'lucide' })))
+      // 목록 파일이 없으면 이름만으로 (검색어 없이). 어느 묶음인지 모르니 묶음 거르개는 숨긴다
+      set.style.display = 'none'
+      build(I.iconNames().sort().map((name) => ({ name, id: name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase()), tags: [] })))
     })
 
   const root = document.documentElement, themeBtn = $('theme')
