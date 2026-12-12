@@ -33,24 +33,22 @@ const VARIANTS = {
   'no-dispersion': '[data-glass],[data-tobiglass]{--glass-dispersion:0!important}',
   // 무대 뒤 배경을 계속 움직인다 (마우스를 무대에 올린 상태와 같다)
   'scene-motion': '.stage .scene,.stage .scene *{animation-play-state:running!important}',
-  // 구만 움직인다: 움직이는 곳이 작으면 그 위 유리만 다시 그리는지
-  'scene-sphere-only': '.stage .scene,.stage .scene *{animation-play-state:running!important}.scene i:nth-child(1),.scene i:nth-child(3),.scene b{animation:none!important}',
   // 필터 사슬을 한 단계씩 뺀다: 흐림, 채도·밝기, 굴절(흐림만 남김)
   'no-blur': '[data-glass],[data-tobiglass]{--glass-blur:0!important}',
-  'no-saturate': '[data-glass],[data-tobiglass]{--glass-saturate:1!important;--glass-brightness:1!important}',
-  'blur-only': '[data-tobiglass]{backdrop-filter:blur(.5px)!important;-webkit-backdrop-filter:blur(.5px)!important}',
+  // 굴절만 뺀다 (깊이 0이면 굴절 필터 없이 흐림·채도·밝기만 건다)
+  'no-refract': '[data-glass],[data-tobiglass]{--glass-depth:0!important}',
   // 테두리 빛과 그림자를 뗀다 (필터가 아닌 칠하기 비용)
   'no-paint': '[data-glass],[data-tobiglass]{--glass-specular:0!important;--glass-shadow:none!important}',
 }
 
 // 재는 페이지: [이름, 경로, 쓸 변형들]
 const PAGES = [
-  ['home', 'index.html', ['base', 'no-glass', 'scene-motion']],
+  ['home', 'index.html', ['base', 'no-glass', 'no-dispersion', 'scene-motion']],
   ['components', 'components/', ['base']],
   ['component', 'components/switch/', ['base']],
   ['gallery', 'templates/', ['base']],
   // 유리가 가장 많은 템플릿 둘
-  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass', 'blur-only', 'no-blur']],
+  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass', 'no-refract', 'no-blur', 'no-paint']],
   ['tpl-hero-search', 'templates/169-hero-search.html', ['base']],
 ]
 
@@ -151,7 +149,7 @@ async function measure(origin, device, path, css) {
   const load = await page.evaluate(() => {
     const p = window.__perf
     const glass = document.querySelectorAll('[data-tobiglass]')
-    const refract = [...glass].filter((g) => /url\(/.test(g.style.backdropFilter))
+    const refract = [...glass].filter((g) => /url\(/.test(getComputedStyle(g).backdropFilter))
     // 화면 안에 있는 굴절 유리의 면적 (화면 넓이 대비)
     const area = refract.reduce((sum, g) => {
       const r = g.getBoundingClientRect()
@@ -277,12 +275,13 @@ const browser = await chromium.launch({
     const info = gl && gl.getExtension('WEBGL_debug_renderer_info')
     return gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'no webgl'
   })
-  console.log('PERF_GPU ' + renderer)
+  console.log('PERF_RENDERER ' + renderer)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Renderer: ${renderer}\n\n`)
   await page.close()
 }
 // PERF_PAGES=home,tpl-order-history: 이 페이지만 잰다
-const only = process.env.PERF_PAGES ? new Set(process.env.PERF_PAGES.split(',')) : null
+const only = process.env.PERF_PAGES ? new Set(process.env.PERF_PAGES.split(',').map((p) => p.trim()).filter(Boolean)) : null
+for (const name of only ?? []) if (!PAGES.some(([page]) => page === name)) throw new Error(`PERF_PAGES: no page named ${name}`)
 const results = []
 try {
   // 사이트를 번갈아 잰다: 기계의 들쭉날쭉함이 한쪽에만 몰리지 않게
@@ -327,7 +326,7 @@ if (process.env.GITHUB_STEP_SUMMARY) {
   )
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `### Site performance (headless Chromium, software compositing, median of ${RUNS})\n\n` +
+    `### Site performance (headless Chromium, ${gpu ? 'GPU compositing requested, see Renderer' : 'software compositing'}, median of ${RUNS})\n\n` +
       '| site | device | page | variant | FCP / LCP ms | TBT ms | first 3 s fps | scroll fps | dropped | scroll draw ms/s | idle draw ms/s | refracting/glass |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n' +
       rows.join('\n') +
       '\n',
