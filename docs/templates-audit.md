@@ -8,15 +8,15 @@ Each template starts at 100 and loses points for every problem below. Source che
 
 | Problem | Points | Templates |
 | --- | ---: | ---: |
-| hand-rolled | 3 | 16 |
+| hand-rolled | 4 | 1 |
 
-Average score: 100. Templates with no problems: 280.
+Average score: 100. Templates with no problems: 295.
 
 ## Quality bar
 
 - Realistic copy and data; no placeholders.
 - The shared tokens (`--ink`, `--soft`, `--tint`, `--line`, `--accent`, `--bg`), the radius and spacing steps, and a calm backdrop: colour fields carry the mood, crisp shapes stay quiet behind text.
-- Library controls (`<tobi-switch>`, `<tobi-checkbox>`, `<tobi-segmented>`, `<tobi-slider>`, `<tobi-dialog>`, toasts) instead of hand-made ones.
+- Library controls (`<tobi-switch>`, `<tobi-checkbox>`, `<tobi-segmented>`, `<tobi-slider>`, `<tobi-radio-group>`, `<tobi-listbox>`, `<tobi-disclosure>`, `<tobi-dialog>`, toasts) instead of hand-made ones.
 - Keyboard and screen reader: names on every control, a visible focus ring on every stop, nothing focusable off screen.
 - Light and dark, reduced motion, reduced transparency.
 - Fits 320 px; touch targets at least 24 px; text at least 11 px and 4.5:1.
@@ -29,7 +29,7 @@ Average score: 100. Templates with no problems: 280.
 | App | 51 | 100 |
 | Marketing | 50 | 100 |
 | Data | 44 | 100 |
-| Commerce | 35 | 99 |
+| Commerce | 35 | 100 |
 | Forms | 31 | 100 |
 | Content | 25 | 100 |
 | Navigation | 21 | 100 |
@@ -65,22 +65,7 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 
 | Template | Category | Score | What to fix |
 | --- | --- | ---: | --- |
-| 150 Product tour | Feedback | 94 | **hand-rolled**: hand-rolled role="dialog" (use <tobi-dialog>) |
-| 154 Long read with footnotes | Content | 94 | **hand-rolled**: hand-rolled role="dialog" (use <tobi-dialog>) |
-| 209 App launcher | Navigation | 94 | **hand-rolled**: hand-rolled role="dialog" (use <tobi-dialog>) |
 | 196 Price range filter | Forms | 96 | **hand-rolled**: native range input (use <tobi-slider>) |
-| 24 Feedback with rating | Forms | 97 | **hand-rolled**: 5 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 44 Order summary | Commerce | 97 | **hand-rolled**: 3 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 86 Appointment booking | Forms | 97 | **hand-rolled**: 4 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 88 Survey | Forms | 97 | **hand-rolled**: 25 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 91 Checkout stepper | Navigation | 97 | **hand-rolled**: 6 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 131 Product reviews | Commerce | 97 | **hand-rolled**: 5 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 132 Start a return | Commerce | 97 | **hand-rolled**: 4 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 159 Book landing page | Content | 97 | **hand-rolled**: 4 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 177 Express checkout | Commerce | 97 | **hand-rolled**: 6 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 181 Pause subscription | Commerce | 97 | **hand-rolled**: 4 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 219 Payment failed recovery | Feedback | 97 | **hand-rolled**: 4 hand-styled radio inputs (check whether <tobi-segmented> fits) |
-| 262 Back in stock and pre-order | Commerce | 97 | **hand-rolled**: 3 hand-styled radio inputs (check whether <tobi-segmented> fits) |
 | 01 Landing hero | Marketing | 100 | nothing found |
 | 02 Sign-in card | Auth | 100 | nothing found |
 | 03 Pricing table | Marketing | 100 | nothing found |
@@ -104,6 +89,7 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 21 Shipping address form | Forms | 100 | nothing found |
 | 22 Contact form | Forms | 100 | nothing found |
 | 23 Onboarding wizard | Forms | 100 | nothing found |
+| 24 Feedback with rating | Forms | 100 | nothing found |
 | 25 Chat | App | 100 | nothing found |
 | 26 Inbox | App | 100 | nothing found |
 | 27 Calendar | App | 100 | nothing found |
@@ -123,6 +109,7 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 41 Product grid | Commerce | 100 | nothing found |
 | 42 Product detail | Commerce | 100 | nothing found |
 | 43 Cart | Commerce | 100 | nothing found |
+| 44 Order summary | Commerce | 100 | nothing found |
 | 45 Order confirmed | Commerce | 100 | nothing found |
 | 46 Manage subscription | Commerce | 100 | nothing found |
 | 47 Wishlist | Commerce | 100 | nothing found |
@@ -164,9 +151,12 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 83 Date range picker | Forms | 100 | nothing found |
 | 84 Tag input | Forms | 100 | nothing found |
 | 85 Notification matrix | Forms | 100 | nothing found |
+| 86 Appointment booking | Forms | 100 | nothing found |
 | 87 Job application | Forms | 100 | nothing found |
+| 88 Survey | Forms | 100 | nothing found |
 | 89 Header with mega menu | Navigation | 100 | nothing found |
 | 90 List with toolbar and pagination | Navigation | 100 | nothing found |
+| 91 Checkout stepper | Navigation | 100 | nothing found |
 | 92 Floating app dock | Navigation | 100 | nothing found |
 | 93 Toast gallery | Feedback | 100 | nothing found |
 | 94 Inline alert banners | Feedback | 100 | nothing found |
@@ -206,6 +196,8 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 128 Expense tracker | App | 100 | nothing found |
 | 129 Store locator | Commerce | 100 | nothing found |
 | 130 Size guide | Commerce | 100 | nothing found |
+| 131 Product reviews | Commerce | 100 | nothing found |
+| 132 Start a return | Commerce | 100 | nothing found |
 | 133 Order history | Commerce | 100 | nothing found |
 | 134 Quick view | Commerce | 100 | nothing found |
 | 135 Bundle builder | Commerce | 100 | nothing found |
@@ -223,13 +215,16 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 147 Breadcrumb page header | Navigation | 100 | nothing found |
 | 148 Vertical tabs | Navigation | 100 | nothing found |
 | 149 Skeleton loading feed | Feedback | 100 | nothing found |
+| 150 Product tour | Feedback | 100 | nothing found |
 | 151 What’s new dialog | Feedback | 100 | nothing found |
 | 152 Form with error summary | Feedback | 100 | nothing found |
 | 153 Magazine issue | Content | 100 | nothing found |
+| 154 Long read with footnotes | Content | 100 | nothing found |
 | 155 Photo essay | Content | 100 | nothing found |
 | 156 Quote wall | Content | 100 | nothing found |
 | 157 A–Z glossary | Content | 100 | nothing found |
 | 158 Release announcement | Content | 100 | nothing found |
+| 159 Book landing page | Content | 100 | nothing found |
 | 160 Help centre home | Content | 100 | nothing found |
 | 161 Mail compose | App | 100 | nothing found |
 | 162 Video call | App | 100 | nothing found |
@@ -247,9 +242,11 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 174 Trust and security page | Marketing | 100 | nothing found |
 | 175 About: company story | Marketing | 100 | nothing found |
 | 176 Open-source project page | Marketing | 100 | nothing found |
+| 177 Express checkout | Commerce | 100 | nothing found |
 | 178 Gift registry | Commerce | 100 | nothing found |
 | 179 Product configurator | Commerce | 100 | nothing found |
 | 180 Price alert | Commerce | 100 | nothing found |
+| 181 Pause subscription | Commerce | 100 | nothing found |
 | 182 Shipment tracker | Commerce | 100 | nothing found |
 | 183 Coupon wallet | Commerce | 100 | nothing found |
 | 184 Compare tray | Commerce | 100 | nothing found |
@@ -276,6 +273,7 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 206 Account locked | Auth | 100 | nothing found |
 | 207 Age and region gate | Auth | 100 | nothing found |
 | 208 Recovery contacts | Auth | 100 | nothing found |
+| 209 App launcher | Navigation | 100 | nothing found |
 | 210 Site search overlay | Navigation | 100 | nothing found |
 | 211 Floating action menu | Navigation | 100 | nothing found |
 | 212 Scroll spy guide | Navigation | 100 | nothing found |
@@ -285,6 +283,7 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 216 Open documents switcher | Navigation | 100 | nothing found |
 | 217 Session timeout warning | Feedback | 100 | nothing found |
 | 218 Offline and reconnecting | Feedback | 100 | nothing found |
+| 219 Payment failed recovery | Feedback | 100 | nothing found |
 | 220 Storage limit reached | Feedback | 100 | nothing found |
 | 221 Server error 500 | Feedback | 100 | nothing found |
 | 222 Scheduled maintenance | Feedback | 100 | nothing found |
@@ -327,6 +326,7 @@ Batches of 15 to 30, lowest score first within each category, so every batch als
 | 259 Returns portal | Commerce | 100 | nothing found |
 | 260 Workshop finder | Commerce | 100 | nothing found |
 | 261 Subscription box customiser | Commerce | 100 | nothing found |
+| 262 Back in stock and pre-order | Commerce | 100 | nothing found |
 | 263 Coupon wallet with stacking rules | Commerce | 100 | nothing found |
 | 264 Sofa configurator | Commerce | 100 | nothing found |
 | 265 Recipe with cook mode | Content | 100 | nothing found |
