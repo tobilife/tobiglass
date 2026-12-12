@@ -87,31 +87,31 @@ Status: ✅ merged, 🔨 in progress, blank: planned. `UI SDK` names the module 
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Calendar | Inputs | calendar | 🔨 |
-| Date input | Inputs | date-input | 🔨 |
-| Date range picker | Inputs | calendar, popover | 🔨 |
-| Time input | Inputs | time-input | 🔨 |
-| Time picker | Inputs | listbox, popover | 🔨 |
-| Color picker | Inputs | color-picker | 🔨 |
-| Color swatches | Selection | radio | 🔨 |
-| Picker wheel | Inputs | listbox | 🔨 |
-| Stepper control | Inputs | number-input | 🔨 |
-| Range slider | Inputs | slider | 🔨 |
+| Calendar | Inputs | calendar | ✅ |
+| Date input | Inputs | date-input | ✅ |
+| Date range picker | Inputs | calendar, popover | ✅ |
+| Time input | Inputs | time-input | ✅ |
+| Time picker | Inputs | listbox, popover | ✅ |
+| Color picker | Inputs | color-picker | ✅ |
+| Color swatches | Selection | radio | ✅ |
+| Picker wheel | Inputs | listbox | ✅ |
+| Stepper control | Inputs | number-input | ✅ |
+| Range slider | Inputs | slider | ✅ |
 
 ### Batch 6: choosing and uploading
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Autocomplete | Inputs | autocomplete | |
-| Multi-select | Inputs | combobox | |
-| File drop | Inputs | file-input | |
-| Image cropper | Media | image-cropper | |
-| Checkbox group | Selection | checkbox | |
-| Radio cards | Selection | radio | |
-| Checkbox cards | Selection | checkbox | |
-| Chip group | Selection | toggle | |
-| Switch field | Selection | switch | |
-| Form | Inputs | field | |
+| Autocomplete | Inputs | autocomplete | 🔨 |
+| Multi-select | Inputs | combobox | 🔨 |
+| File drop | Inputs | file-input | 🔨 |
+| Image cropper | Media | image-cropper | 🔨 |
+| Checkbox group | Selection | checkbox | 🔨 |
+| Radio cards | Selection | radio | 🔨 |
+| Checkbox cards | Selection | checkbox | 🔨 |
+| Chip group | Selection | toggle | 🔨 |
+| Switch field | Selection | switch | 🔨 |
+| Form | Inputs | field | 🔨 |
 
 ### Batch 7: actions and links
 
