@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url))
 export const SITE = 'https://tobilife.github.io/tobiglass'
-export const CATEGORIES = ['Marketing', 'Auth', 'App', 'Navigation', 'Feedback', 'Commerce', 'Content', 'Data', 'Forms']
+export const CATEGORIES = ['Marketing', 'Auth', 'App', 'Navigation', 'Feedback', 'Commerce', 'Content', 'Data', 'Forms', 'Desktop']
 export const LOCAL_SCRIPT = '<script src="../dist/tobiglass.global.js"></script>'
 
 const META = /^<!-- @meta (\{.*\}) -->\n/
