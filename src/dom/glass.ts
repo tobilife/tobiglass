@@ -169,6 +169,9 @@ class Glass implements GlassHandle {
   /** 함께 그리기를 기다리는 중이면 그 일괄 그리기가 끝나는 약속. */
   after: Promise<void> | null = null
   private saved: { backdrop: string; webkit: string; hadAttr: boolean }
+  /** 굴절을 거는 중이면 굴절 있는 필터와, 스크롤하는 동안 쓸 굴절 없는 필터(흐림·색만). */
+  private moving = ''
+  private still = ''
 
   constructor(element: HTMLElement, options: Partial<GlassOptions>) {
     this.element = element
@@ -244,6 +247,7 @@ class Glass implements GlassHandle {
 
   private clear(): void {
     this.stopGL()
+    this.moving = this.still = ''
     this.lease?.release()
     this.lease = null
     this.key = ''
@@ -325,6 +329,7 @@ class Glass implements GlassHandle {
       // 틴트·그림자·속성은 그대로 두고 비싼 것만 뗀다: 다가오면 다시 붙는다
       this.lease?.release()
       this.lease = null
+      this.moving = this.still = ''
       if (this.saved.backdrop) s.setProperty('backdrop-filter', this.saved.backdrop)
       else s.removeProperty('backdrop-filter')
       if (this.saved.webkit) s.setProperty('-webkit-backdrop-filter', this.saved.webkit)
@@ -369,6 +374,7 @@ class Glass implements GlassHandle {
 
     const tail = `saturate(${o.saturate}) brightness(${o.brightness})`
     let chain: string
+    let still = ''
     const previous = this.lease
     if (refract) {
       // scale은 곡선만으로 정해진다: 맵이 캐시에서 나와도 다시 그릴 필요가 없다
@@ -395,6 +401,7 @@ class Glass implements GlassHandle {
       if ((href || tiles) && scale > 0) {
         this.lease = acquireFilter(root, { key: `${mapKey}|${o.dispersion}`, width, height, href, tiles, scale, dispersion: o.dispersion })
         chain = `${o.blur > 0 ? `blur(${o.blur}px) ` : ''}url(#${this.lease.id}) ${tail}`
+        still = `${o.blur > 0 ? `blur(${o.blur}px) ` : ''}${tail}`
       } else {
         this.lease = null
         chain = `${o.blur > 0 ? `blur(${o.blur}px) ` : ''}${tail}`
@@ -411,9 +418,21 @@ class Glass implements GlassHandle {
       this.mode = 'frost'
     }
     previous?.release()
+    this.moving = still ? chain : ''
+    this.still = still
+    this.show(still && scrolling ? still : chain)
+    element.setAttribute('data-tobiglass', this.mode)
+  }
+
+  private show(chain: string): void {
+    const s = this.element.style
     s.setProperty('-webkit-backdrop-filter', chain)
     s.setProperty('backdrop-filter', chain)
-    element.setAttribute('data-tobiglass', this.mode)
+  }
+
+  /** 스크롤이 시작되거나 멈췄다: 굴절만 떼거나 되붙인다. 맵·필터·예산은 그대로라 읽기 없이 쓰기 두 번이다. */
+  pause(on: boolean): void {
+    if (this.still && !this.dead) this.show(on ? this.still : this.moving)
   }
 
   /** WebGL 경로: 모듈을 불러오고, 추적을 시작하거나 값을 넘긴다. 첫 그림이 나오면 다시 그린다. */
@@ -583,6 +602,7 @@ function watchFrames(): void {
   if (watching || typeof requestAnimationFrame !== 'function' || typeof addEventListener !== 'function') return
   watching = true
   addEventListener('scroll', sample, { passive: true, capture: true })
+  addEventListener('scroll', scrolled, { passive: true, capture: true })
   addEventListener('resize', allocateSoon, { passive: true })
   sample()
 }
@@ -608,6 +628,42 @@ function sample(): void {
     }
   }
   requestAnimationFrame(step)
+}
+
+// ── 스크롤하는 동안 굴절 멈춤 ────────────────────────────────────────────────────
+// 굴절 필터는 뒤가 움직이는 프레임마다 다시 계산된다: 유리가 많은 화면에서 스크롤이 끊기는 가장 큰 원인이다.
+// 스크롤 중에는 가장자리 휨이 거의 보이지 않으니 흐림·색만 남기고, 멈추고 잠시 뒤에 다시 휜다.
+// 바꾸는 것은 인라인 backdrop-filter 한 줄뿐이다 (전환 효과 없음: 동작 줄이기 설정과 상관없이 움직임이 없다).
+let pauseMs = 250
+let scrolling = false
+let resumeTimer: ReturnType<typeof setTimeout> | undefined
+
+function scrolled(): void {
+  if (pauseMs <= 0) return
+  clearTimeout(resumeTimer)
+  resumeTimer = setTimeout(resume, pauseMs)
+  if (scrolling) return
+  scrolling = true
+  for (const glass of live) glass.pause(true)
+}
+
+function resume(): void {
+  resumeTimer = undefined
+  if (!scrolling) return
+  scrolling = false
+  for (const glass of live) glass.pause(false)
+}
+
+/**
+ * 스크롤하는 동안 굴절을 멈추고, 스크롤이 멈춘 뒤 `ms`만큼 지나면 다시 휜다 (기본 250).
+ * 멈춘 동안에도 흐림·색·테두리 빛·그림자는 그대로다. 0이면 스크롤 중에도 늘 굴절한다.
+ */
+export function setGlassScrollPause(ms: number): void {
+  pauseMs = Math.max(0, Number.isFinite(ms) ? ms : 0)
+  if (pauseMs <= 0) {
+    clearTimeout(resumeTimer)
+    resume()
+  }
 }
 
 const queued = new Set<Glass>()
