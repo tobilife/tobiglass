@@ -87,7 +87,7 @@ export type DockItemProps = Omit<ComponentProps<typeof Button>, 'aria-label' | '
   /** 앱 이름. 단추의 이름이고, 손이나 초점이 오면 위에 뜬다. */
   label: string
   /** 아이콘 (svg, img, `<tobi-icon>`). 화면 읽기에서는 숨긴다. */
-  children: ReactNode
+  children?: ReactNode
   /** 열려 있는 앱: 아래에 점을 찍고 이름 뒤에 읽는다. */
   running?: boolean
   /** 알림 수나 짧은 표시. 이름 뒤에 읽는다. */

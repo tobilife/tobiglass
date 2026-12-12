@@ -41,6 +41,8 @@ describe(`Window (${ENGINE})`, () => {
     const m = await mount('window')
     await m.page.click('#notes [data-control=zoom]')
     assert.equal(await text(m.page, '#log'), 'zoom')
+    // 누른 단추 뒤에서 Tab 을 시작하면 Firefox 는 문서 끝에서 돌아오지 않는다: 제목 막대에서 시작한다
+    await m.page.focus('#notes [data-tobi=window-bar]')
     await tabTo(m.page, '#notes [data-control=close]')
     assert.ok(await hasFocusRing(m.page))
     await m.page.keyboard.press('Enter')
