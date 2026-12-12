@@ -9,6 +9,7 @@ import { createServer } from 'node:http'
 import { join, normalize, resolve } from 'node:path'
 
 import { chromium } from 'playwright'
+import { decodePng, diffRatio } from '../e2e/lib/png.mjs'
 
 const RUNS = Number(process.env.PERF_RUNS ?? 3)
 const TYPES = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', json: 'application/json', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png' }
@@ -33,19 +34,25 @@ const VARIANTS = {
   'no-dispersion': '[data-glass],[data-tobiglass]{--glass-dispersion:0!important}',
   // 무대 뒤 배경을 계속 움직인다 (마우스를 무대에 올린 상태와 같다)
   'scene-motion': '.stage .scene,.stage .scene *{animation-play-state:running!important}',
-  // 구만 움직인다: 움직이는 곳이 작으면 그 위 유리만 다시 그리는지
-  'scene-sphere-only': '.stage .scene,.stage .scene *{animation-play-state:running!important}.scene i:nth-child(1),.scene i:nth-child(3),.scene b{animation:none!important}',
+  // 필터 사슬을 한 단계씩 뺀다: 흐림, 채도·밝기, 굴절(흐림만 남김)
+  'no-blur': '[data-glass],[data-tobiglass]{--glass-blur:0!important}',
+  // 굴절만 뺀다 (깊이 0이면 굴절 필터 없이 흐림·채도·밝기만 건다)
+  'no-refract': '[data-glass],[data-tobiglass]{--glass-depth:0!important}',
+  // 테두리 빛과 그림자를 뗀다 (필터가 아닌 칠하기 비용)
+  // 유리 안의 유리에서 필터를 뗀다: 바깥 유리가 backdrop root라 안쪽은 바깥 유리의 틴트만 굽힌다 (보이는 차이가 작을 것)
+  'no-nested': '[data-tobiglass] [data-tobiglass]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+  'no-paint': '[data-glass],[data-tobiglass]{--glass-specular:0!important;--glass-shadow:none!important}',
 }
 
 // 재는 페이지: [이름, 경로, 쓸 변형들]
 const PAGES = [
-  ['home', 'index.html', Object.keys(VARIANTS)],
+  ['home', 'index.html', ['base', 'no-glass', 'no-dispersion', 'scene-motion']],
   ['components', 'components/', ['base']],
   ['component', 'components/switch/', ['base']],
   ['gallery', 'templates/', ['base']],
   // 유리가 가장 많은 템플릿 둘
-  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass']],
-  ['tpl-hero-search', 'templates/169-hero-search.html', ['base']],
+  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass', 'no-refract', 'no-blur', 'no-nested']],
+  ['tpl-hero-search', 'templates/169-hero-search.html', ['base', 'no-nested']],
 ]
 
 // 합성·그리기 비용: 추적에서 스레드마다 최상위 작업 시간을 더한다 (ms). 렌더러 메인, 렌더러 합성기, viz(GPU 프로세스의 합성기), GPU 메인, 래스터
@@ -145,7 +152,7 @@ async function measure(origin, device, path, css) {
   const load = await page.evaluate(() => {
     const p = window.__perf
     const glass = document.querySelectorAll('[data-tobiglass]')
-    const refract = [...glass].filter((g) => /url\(/.test(g.style.backdropFilter))
+    const refract = [...glass].filter((g) => /url\(/.test(getComputedStyle(g).backdropFilter))
     // 화면 안에 있는 굴절 유리의 면적 (화면 넓이 대비)
     const area = refract.reduce((sum, g) => {
       const r = g.getBoundingClientRect()
@@ -163,12 +170,16 @@ async function measure(origin, device, path, css) {
       tasks: p.tasks.length,
       glass: glass.length,
       refracting: refract.length,
+      // 다른 굴절 유리 안에 든 굴절 유리
+      nested: refract.filter((g) => refract.some((o) => o !== g && o.contains(g))).length,
       visibleArea: area / (innerWidth * innerHeight),
       frames: p.frames.slice(),
       height: document.documentElement.scrollHeight,
     }
   })
   const enter = frameStats(load.frames, load.fcp || 0, Infinity)
+  // 보이는 모습: 변형이 그림을 얼마나 바꾸는지 base와 견준다
+  const shot = await page.screenshot()
 
   // ── 머무름: 화면 가운데(홈은 유리 무대)를 띄워 두고 2초 동안 합성 비용 ──
   await page.evaluate(() => (document.querySelector('#try') ?? document.body).scrollIntoView({ block: 'start', behavior: 'instant' }))
@@ -223,7 +234,7 @@ async function measure(origin, device, path, css) {
   const after = await metrics()
   const moving = frameStats(scroll.frames, scroll.from, scroll.to)
   await context.close()
-  return {
+  const result = {
     loadMs,
     fcp: round(load.fcp),
     lcp: round(load.lcp),
@@ -232,6 +243,7 @@ async function measure(origin, device, path, css) {
     longestTask: round(load.longest),
     glass: load.glass,
     refracting: load.refracting,
+    nested: load.nested,
     visibleArea: Math.round(load.visibleArea * 100) / 100,
     enter,
     idle,
@@ -245,6 +257,8 @@ async function measure(origin, device, path, css) {
       task: round((after.TaskDuration - before.TaskDuration) * 1000),
     },
   }
+  // 사진은 중앙값에 넣지 않는다 (열거되지 않는 속성)
+  return Object.defineProperty(result, 'shot', { value: shot })
 }
 
 /** 여러 번 잰 값의 중앙값 (숫자는 값마다, 객체는 안으로). */
@@ -255,14 +269,38 @@ function combine(runs) {
   return first
 }
 
-const browser = await chromium.launch({ args: ['--enable-gpu-benchmarking', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] })
+// PERF_GPU=1: GPU가 있는 기계에서 직접 돌릴 때 하드웨어로 합성한다. CI 리눅스 러너는 소프트웨어 합성이라 필터 비용이 부풀려진다
+// (macOS 러너의 가상 GPU는 유리 없이도 20~30 fps라 쓸 수 없었다)
+const gpu = process.env.PERF_GPU === '1'
+const browser = await chromium.launch({
+  ...(gpu ? { channel: 'chromium' } : {}),
+  args: ['--enable-gpu-benchmarking', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', ...(gpu ? ['--enable-gpu', '--ignore-gpu-blocklist', `--use-angle=${{ darwin: 'metal', win32: 'd3d11' }[process.platform] ?? 'default'}`] : [])],
+})
+// 무엇으로 그렸는지 남긴다: WebGL이 알려 주는 렌더러 이름과 합성이 하드웨어인지
+{
+  const page = await browser.newPage()
+  await page.goto('about:blank')
+  const renderer = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl')
+    const info = gl && gl.getExtension('WEBGL_debug_renderer_info')
+    return gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'no webgl'
+  })
+  console.log('PERF_RENDERER ' + renderer)
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Renderer: ${renderer}\n\n`)
+  await page.close()
+}
+// PERF_PAGES=home,tpl-order-history: 이 페이지만 잰다
+const only = process.env.PERF_PAGES ? new Set(process.env.PERF_PAGES.split(',').map((p) => p.trim()).filter(Boolean)) : null
+for (const name of only ?? []) if (!PAGES.some(([page]) => page === name)) throw new Error(`PERF_PAGES: no page named ${name}`)
 const results = []
+const baseShots = new Map()
 try {
   // 사이트를 번갈아 잰다: 기계의 들쭉날쭉함이 한쪽에만 몰리지 않게
   const servers = await Promise.all(sites.map((s) => serve(s.root)))
   const origins = servers.map((s) => 'http://127.0.0.1:' + s.address().port)
   for (const device of Object.keys(DEVICES)) {
     for (const [page, path, variants] of PAGES) {
+      if (only && !only.has(page)) continue
       for (const variant of device === 'desktop' ? variants : ['base']) {
         const runs = sites.map(() => [])
         for (let i = 0; i < RUNS; i++)
@@ -273,12 +311,18 @@ try {
         sites.forEach((site, s) => {
           if (!runs[s].length) return
           const result = { site: site.name, device, page, variant, ...combine(runs[s]) }
+          // 첫 화면이 base와 얼마나 다른지 (화소 %, 채널 차이 24 초과). base 자신은 0
+          const key = `${site.name}|${device}|${page}`
+          const image = decodePng(runs[s][0].shot)
+          if (variant === 'base') baseShots.set(key, image)
+          const base = baseShots.get(key)
+          result.look = base && base.width === image.width && base.height === image.height ? Math.round(diffRatio(base, image) * 10000) / 100 : null
           results.push(result)
           console.log(
             `${site.name.padEnd(6)} ${device.padEnd(7)} ${page.padEnd(10)} ${variant.padEnd(15)} ` +
               `fcp ${result.fcp} lcp ${result.lcp} tbt ${result.tbt} | enter fps ${result.enter.fps} p95 ${result.enter.p95} | ` +
               `scroll fps ${result.scroll.fps} p95 ${result.scroll.p95} max ${result.scroll.max} dropped ${result.scroll.dropped} busy/s ${JSON.stringify(result.scroll.busy)} | ` +
-              `idle fps ${result.idle.fps} busy/s ${JSON.stringify(result.idle.busy)} | offscreen busy/s ${JSON.stringify(result.offscreen?.busy)} | glass ${result.refracting}/${result.glass}`,
+              `idle fps ${result.idle.fps} busy/s ${JSON.stringify(result.idle.busy)} | offscreen busy/s ${JSON.stringify(result.offscreen?.busy)} | glass ${result.refracting}/${result.glass} nested ${result.nested} | look ${result.look}%`,
           )
         })
       }
@@ -295,12 +339,12 @@ console.log('PERF_JSON ' + JSON.stringify(results))
 if (process.env.GITHUB_STEP_SUMMARY) {
   const rows = results.map(
     (r) =>
-      `| ${r.site} | ${r.device} | ${r.page} | ${r.variant} | ${r.fcp} / ${r.lcp} | ${r.tbt} | ${r.enter.fps} (p95 ${r.enter.p95}) | ${r.scroll.fps} (p95 ${r.scroll.p95}, max ${r.scroll.max}) | ${r.scroll.dropped} | ${r.scroll.busy.viz + r.scroll.busy.gpu + r.scroll.busy.raster} | ${r.idle.busy.viz + r.idle.busy.gpu + r.idle.busy.raster} | ${r.refracting}/${r.glass} |`,
+      `| ${r.site} | ${r.device} | ${r.page} | ${r.variant} | ${r.fcp} / ${r.lcp} | ${r.tbt} | ${r.enter.fps} (p95 ${r.enter.p95}) | ${r.scroll.fps} (p95 ${r.scroll.p95}, max ${r.scroll.max}) | ${r.scroll.dropped} | ${r.scroll.busy.viz + r.scroll.busy.gpu + r.scroll.busy.raster} | ${r.idle.busy.viz + r.idle.busy.gpu + r.idle.busy.raster} | ${r.refracting}/${r.glass} (${r.nested} nested) | ${r.look ?? ''} |`,
   )
   appendFileSync(
     process.env.GITHUB_STEP_SUMMARY,
-    `### Site performance (headless Chromium, software compositing, median of ${RUNS})\n\n` +
-      '| site | device | page | variant | FCP / LCP ms | TBT ms | first 3 s fps | scroll fps | dropped | scroll draw ms/s | idle draw ms/s | refracting/glass |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n' +
+    `### Site performance (headless Chromium, ${gpu ? 'GPU compositing requested, see Renderer' : 'software compositing'}, median of ${RUNS})\n\n` +
+      '| site | device | page | variant | FCP / LCP ms | TBT ms | first 3 s fps | scroll fps | dropped | scroll draw ms/s | idle draw ms/s | refracting/glass | look vs base, % px |\n| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n' +
       rows.join('\n') +
       '\n',
   )
