@@ -14,3 +14,14 @@ export const RADIO_CSS = `&{display:inline-flex;align-items:center;gap:10px;marg
 &([checked]) .box::after{scale:1}
 @media (prefers-reduced-motion:reduce){& .box,& .box::after{transition:none}}
 @media (forced-colors:active){& .box{background:Canvas!important;border:1px solid CanvasText}&([checked]) .box{background:Highlight!important}& .box::after{background:HighlightText}}`
+
+/**
+ * 라디오 묶음의 배치 (`css.ts`의 문법): 세로 목록, `aria-orientation="horizontal"`이면 줄을 바꾸며 흐르는 가로 줄.
+ * `<tobi-radio-group>`이 그림자 DOM에 쓰고, React의 `RadioGroup`도 `lightCss(RADIO_GROUP_CSS, 'radio-group')`로 같은 것을 쓸 수 있다.
+ */
+export const RADIO_GROUP_CSS = `&{display:grid;gap:12px;justify-items:start}
+&([hidden]){display:none}
+&([aria-orientation=horizontal]){display:flex;flex-wrap:wrap;gap:12px 20px}`
+
+/** 꺼진 묶음(또는 꺼진 `<fieldset>`) 안의 라디오: 자기 `disabled` 없이 `aria-disabled`로만 꺼진다. */
+export const RADIO_OFF_CSS = `&([aria-disabled=true]){opacity:.45;cursor:not-allowed}`

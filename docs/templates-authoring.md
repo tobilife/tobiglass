@@ -62,7 +62,8 @@ The library drives motion from attributes; with `prefers-reduced-motion` nothing
 
 - Add `data-glass` to a surface and `data-glass-press` to a pressable one. Tune with `--glass-*` custom properties in CSS.
 - Glass inside glass only bends its glass parent: keep glass surfaces as siblings. A `.btn` with `data-glass` inside a glass card is fine as a small accent, but a card inside a card is not.
-- Use the elements for controls: `<tobi-switch>`, `<tobi-slider>`, `<tobi-segmented>` (with `<button value>` children), `<tobi-checkbox>`, `<tobi-dialog>`, and `TobiGlass.toast()`. Keep native `<input>`, `<button>`, `<a>`, `<table>`, `<form>` and `<label>` for everything else.
+- Use the elements for controls: `<tobi-switch>`, `<tobi-slider>`, `<tobi-segmented>` (with `<button value>` children), `<tobi-checkbox>`, `<tobi-radio-group>` (with `<tobi-radio value>` children, also as cards), `<tobi-listbox>` (an always-visible list to pick from), `<tobi-disclosure>` (around `<details>`), `<tobi-dialog>`, and `TobiGlass.toast()`. Keep native `<input>`, `<button>`, `<a>`, `<table>`, `<form>`, `<select>` and `<label>` for everything else.
+- `<tobi-radio-group>`, `<tobi-listbox>` and `<tobi-disclosure>` are defined a moment after the page loads. Listen for `change` as usual; code that reads `.value` during start-up runs after `await TobiGlass.loadControls()`. Name them with `aria-labelledby` pointing at the visible label.
 
 ## Windows
 
