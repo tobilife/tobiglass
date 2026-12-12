@@ -22,12 +22,31 @@ const described = (page, name) =>
 /** 칸 아래 오류의 글. 없으면 null */
 const errorOf = (page, name) =>
   page.evaluate((s) => document.querySelector(s).closest('[data-tobi=form-field]').querySelector('[data-slot=field-error]')?.textContent ?? null, input(name))
+/** 기다리다 못 하면 칸의 상태를 함께 보인다 */
+const state = (page, name) =>
+  page.evaluate((s) => {
+    const el = document.querySelector(s)
+    const v = el.validity
+    return JSON.stringify({
+      value: el.value,
+      focused: document.activeElement === el,
+      active: document.activeElement?.outerHTML.slice(0, 80),
+      invalid: el.getAttribute('aria-invalid'),
+      validity: Object.fromEntries(['valueMissing', 'typeMismatch', 'tooShort', 'valid'].map((k) => [k, v[k]])),
+      error: el.closest('[data-tobi=form-field]').querySelector('[data-slot=field-error]')?.textContent ?? null,
+      field: el.closest('[data-tobi=form-field]').outerHTML.slice(0, 400),
+    })
+  }, input(name))
 const errorIs = (page, name, text) =>
-  page.waitForFunction(
-    ([s, t]) => (document.querySelector(s).closest('[data-tobi=form-field]').querySelector('[data-slot=field-error]')?.textContent ?? null) === t,
-    [input(name), text],
-    { timeout: 5000 },
-  )
+  page
+    .waitForFunction(
+      ([s, t]) => (document.querySelector(s).closest('[data-tobi=form-field]').querySelector('[data-slot=field-error]')?.textContent ?? null) === t,
+      [input(name), text],
+      { timeout: 5000 },
+    )
+    .catch(async (e) => {
+      throw new Error(`error of ${name} never became ${JSON.stringify(text)}: ${await state(page, name)}`, { cause: e })
+    })
 const invalidIs = (page, name, value) => page.waitForFunction(([s, v]) => document.querySelector(s).getAttribute('aria-invalid') === v, [input(name), value], { timeout: 5000 })
 const submit = (page) => page.getByRole('button', { name: 'Create account', exact: true }).click()
 /** 브라우저의 invalid 이벤트가 풍선을 띄울 수 있었는가를 칸마다 적어 둔다 (Field가 포획 단계에서 막으면 true) */
@@ -91,7 +110,9 @@ describe(`Form (${ENGINE})`, () => {
     const m = await mount('form')
     await submit(m.page)
     await errorIs(m.page, 'email', 'Enter your email.')
-    await m.page.waitForFunction((s) => document.activeElement?.matches(s), input('email'), { timeout: 5000 })
+    await m.page.waitForFunction((s) => document.activeElement?.matches(s), input('email'), { timeout: 5000 }).catch(async (e) => {
+      throw new Error(`email never took focus: ${await state(m.page, 'email')}`, { cause: e })
+    })
     await m.page.keyboard.type('ada')
     await errorIs(m.page, 'email', 'Enter an email address, like ada@example.com.')
     await m.page.keyboard.type('@example.com')
