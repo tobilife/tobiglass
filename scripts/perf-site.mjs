@@ -205,7 +205,8 @@ async function measure(origin, device, path, css) {
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }))
   await page.waitForTimeout(300)
 
-  // ── 스크롤: 실제 입력처럼(합성기 스크롤) 맨 아래까지, 초당 1500px ──
+  // ── 스크롤: 실제 입력처럼(합성기 스크롤) 초당 1500px로 끝까지 내려갔다 올라오기를 2.5초 넘을 때까지 ──
+  // 짧은 페이지는 한 번 내려가면 몇 프레임뿐이라 스크롤 시작의 한 프레임이 수치를 좌우한다
   const before = await metrics()
   await browser.startTracing(page, { categories: ['toplevel', '__metadata'] })
   const scroll = await page.evaluate(async () => {
@@ -213,19 +214,21 @@ async function measure(origin, device, path, css) {
     const from = performance.now()
     const tasksBefore = p.tasks.length
     const distance = Math.max(0, document.documentElement.scrollHeight - innerHeight)
-    await new Promise((done) => {
-      const bench = window.chrome?.gpuBenchmarking
-      if (bench?.smoothScrollBy) bench.smoothScrollBy(distance, done, innerWidth / 2, innerHeight / 2, 0, 'down', 1500)
-      else {
-        // 대체: 프레임마다 조금씩 (메인 스레드 스크롤)
-        const step = () => {
-          scrollBy(0, 25)
-          if (scrollY + innerHeight >= document.documentElement.scrollHeight - 1) done()
-          else requestAnimationFrame(step)
+    const stroke = (down) =>
+      new Promise((done) => {
+        const bench = window.chrome?.gpuBenchmarking
+        if (bench?.smoothScrollBy) bench.smoothScrollBy(distance, done, innerWidth / 2, innerHeight / 2, 0, down ? 'down' : 'up', 1500)
+        else {
+          // 대체: 프레임마다 조금씩 (메인 스레드 스크롤)
+          const step = () => {
+            scrollBy(0, down ? 25 : -25)
+            if (down ? scrollY + innerHeight >= document.documentElement.scrollHeight - 1 : scrollY <= 0) done()
+            else requestAnimationFrame(step)
+          }
+          step()
         }
-        step()
-      }
-    })
+      })
+    if (distance > 0) for (let down = true; performance.now() - from < 2500; down = !down) await stroke(down)
     const to = performance.now()
     const tasks = p.tasks.slice(tasksBefore)
     return { from, to, frames: p.frames.filter((t) => t >= from - 1 && t <= to + 1), tbt: tasks.reduce((s, [, d]) => s + Math.max(0, d - 50), 0), longest: Math.max(0, ...tasks.map(([, d]) => d)) }
