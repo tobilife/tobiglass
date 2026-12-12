@@ -261,11 +261,12 @@ function combine(runs) {
   return first
 }
 
-// PERF_GPU=1: 진짜 GPU로 합성한다 (macOS 러너의 Metal). 기본은 리눅스 러너의 소프트웨어 합성이라 필터 비용이 부풀려진다
+// PERF_GPU=1: GPU가 있는 기계에서 직접 돌릴 때 하드웨어로 합성한다. CI 리눅스 러너는 소프트웨어 합성이라 필터 비용이 부풀려진다
+// (macOS 러너의 가상 GPU는 유리 없이도 20~30 fps라 쓸 수 없었다)
 const gpu = process.env.PERF_GPU === '1'
 const browser = await chromium.launch({
   ...(gpu ? { channel: 'chromium' } : {}),
-  args: ['--enable-gpu-benchmarking', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', ...(gpu ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] : [])],
+  args: ['--enable-gpu-benchmarking', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', ...(gpu ? ['--enable-gpu', '--ignore-gpu-blocklist', `--use-angle=${{ darwin: 'metal', win32: 'd3d11' }[process.platform] ?? 'default'}`] : [])],
 })
 // 무엇으로 그렸는지 남긴다: WebGL이 알려 주는 렌더러 이름과 합성이 하드웨어인지
 {
