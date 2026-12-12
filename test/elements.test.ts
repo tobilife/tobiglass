@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { readdirSync, readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
@@ -10,9 +9,11 @@ import { takeProperties } from '../src/elements/control'
 import { CONTROL_TAGS } from '../src/elements/load'
 import { stepIndex, typeahead } from '../src/elements/roving'
 
+import { listDir, readText } from './helpers/files.mjs'
+
 const dir = new URL('../src/elements/', import.meta.url)
 /** 파일들이 `define('…')`하는 태그. */
-const defined = (files: string[]): string[] => files.flatMap((file) => [...readFileSync(new URL(file, dir), 'utf8').matchAll(/define\('([a-z-]+)'/g)].map((m) => m[1] ?? ''))
+const defined = (files: string[]): string[] => files.flatMap((file) => [...readText(new URL(file, dir)).matchAll(/define\('([a-z-]+)'/g)].map((m) => m[1] ?? ''))
 
 describe('late controls (no DOM)', () => {
   it('import and register nothing without a DOM', async () => {
@@ -53,20 +54,20 @@ describe('late controls (no DOM)', () => {
   })
 
   it('the loader knows every tag that controls.ts defines, and the global bundle defines none of them', () => {
-    const core = readFileSync(new URL('core.ts', dir), 'utf8')
+    const core = readText(new URL('core.ts', dir))
     const coreFiles = [...core.matchAll(/from '\.\/([a-z-]+)'/g)].map((m) => `${m[1]}.ts`)
     expect(defined(['controls.ts']).sort()).toEqual([...CONTROL_TAGS].sort())
     for (const tag of defined(coreFiles)) expect(CONTROL_TAGS as readonly string[]).not.toContain(tag)
     // tobiglass/elements/<이름> 진입점들이 함께 모든 컨트롤을 정의한다
-    const one = readdirSync(dir).filter((file) => file.startsWith('define-'))
+    const one = listDir(dir).filter((file) => file.startsWith('define-'))
     expect(defined(one).sort()).toEqual([...CONTROL_TAGS].sort())
     // 그 밖의 파일은 정의하지 않는다: 요소 파일은 모듈 빌드에서 공유 청크가 되고, 청크의 정의는 번들러가 버릴 수 있다
-    const elementFiles = readdirSync(dir).filter((file) => readFileSync(new URL(file, dir), 'utf8').includes("define('"))
+    const elementFiles = listDir(dir).filter((file) => readText(new URL(file, dir)).includes("define('"))
     expect(elementFiles.filter((file) => !coreFiles.includes(file) && !one.includes(file) && file !== 'controls.ts').sort()).toEqual([])
   })
 
   it('the global entry loads the core elements only', () => {
-    const global = readFileSync(new URL('../src/global.ts', import.meta.url), 'utf8')
+    const global = readText(new URL('../src/global.ts', import.meta.url))
     expect(global).not.toMatch(/elements\/(index|controls|radio-group|listbox|disclosure|define-[a-z-]+)'/)
   })
 })
