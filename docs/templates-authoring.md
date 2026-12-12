@@ -6,6 +6,10 @@ A template is one HTML file in `templates/`, named `<id>-<slug>.html`, that a pe
 
 Copy the `<head>` of `templates/01-hero.html`: the token line, the `data-theme` override, `.glass`, `.btn` and the focus rule are shared by every template. Change only the palette values.
 
+## Type scale
+
+Pick font sizes from one ladder: 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28, 32, 34, 40, 44, 48, 56 and 64 px. Body text is 15 to 17, labels and table cells 12 to 14, card titles 17 to 22, page titles 28 and up (join two steps with `clamp()` for a title that grows with the screen). Half pixels and in-between sizes such as 19 or 26 px blur the hierarchy; the audit lists them as `type-scale`.
+
 ## Rules the build enforces
 
 - First line: `<!-- @meta {"id","slug","title","category","summary","tags"} -->`. `id` is two to four digits and unique; `summary` is at most 160 characters; `category` is one of the list in `scripts/templates.mjs`.
