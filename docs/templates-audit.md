@@ -19,6 +19,7 @@ Average score: 100. Templates with no problems: 301.
 - Library controls (`<tobi-switch>`, `<tobi-checkbox>`, `<tobi-segmented>`, `<tobi-slider>`, `<tobi-radio-group>`, `<tobi-listbox>`, `<tobi-disclosure>`, `<tobi-dialog>`, toasts) instead of hand-made ones.
 - Keyboard and screen reader: names on every control, a visible focus ring on every stop, nothing focusable off screen.
 - Light and dark, reduced motion, reduced transparency.
+- One type scale: 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28, 32, 34, 40, 44, 48, 56 and 64 px (big titles may join two steps with `clamp()`).
 - Fits 320 px; touch targets at least 24 px; text at least 11 px and 4.5:1.
 - Passes the dead-control check and every browser test in Chromium and the WebGL path.
 

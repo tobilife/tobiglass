@@ -52,6 +52,9 @@ function scene(html) {
 }
 
 // --- 소스에서 읽는 문제 ---
+/** 템플릿이 쓰는 글자 크기 사다리 (px). docs/templates-authoring.md와 같다. 큰 제목은 이 값들을 clamp()로 잇는다. */
+export const TYPE_SCALE = [11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28, 32, 34, 40, 44, 48, 56, 64]
+
 function staticIssues(t) {
   const html = t.html
   const css = (/<style>([\s\S]*?)<\/style>/.exec(html)?.[1] ?? '').replace(/\/\*[\s\S]*?\*\//g, '')
@@ -62,6 +65,9 @@ function staticIssues(t) {
   if (loud) out.push({ key: 'loud-scene', weight: 12, note: `busy backdrop: ${s.crisp} crisp shapes, strongest colour C=${Math.max(s.light, s.dark).toFixed(2)}` })
   const tiny = [...css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])).filter((n) => n < 12)
   if (tiny.length) out.push({ key: 'small-type', weight: 6, note: `${tiny.length} rule(s) below 12px (${[...new Set(tiny)].join(', ')}px)` })
+  // 글자 크기는 한 사다리에서만 고른다: 반 픽셀이나 19·21·26px 같은 어중간한 크기는 한 화면의 위계를 흐린다
+  const offScale = [...new Set([...css.matchAll(/font-size:\s*(\d+(?:\.\d+)?)px/g)].map((m) => Number(m[1])).filter((n) => !TYPE_SCALE.includes(n)))]
+  if (offScale.length) out.push({ key: 'type-scale', weight: 2, note: `font sizes off the type scale: ${offScale.join(', ')}px` })
   const fixed = [...css.matchAll(/(?<![a-z-])(width|min-width):\s*(\d{3,})px/g)].filter((m) => Number(m[2]) > 300)
   if (fixed.length) out.push({ key: 'fixed-width', weight: 4, note: `fixed widths over 300px: ${fixed.map((m) => m[0]).slice(0, 3).join(', ')}` })
   const glass = (html.match(/data-glass(?![-\w])/g) ?? []).length
@@ -142,6 +148,7 @@ md.push(
   '- Library controls (`<tobi-switch>`, `<tobi-checkbox>`, `<tobi-segmented>`, `<tobi-slider>`, `<tobi-radio-group>`, `<tobi-listbox>`, `<tobi-disclosure>`, `<tobi-dialog>`, toasts) instead of hand-made ones.',
   '- Keyboard and screen reader: names on every control, a visible focus ring on every stop, nothing focusable off screen.',
   '- Light and dark, reduced motion, reduced transparency.',
+  '- One type scale: 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 28, 32, 34, 40, 44, 48, 56 and 64 px (big titles may join two steps with `clamp()`).',
   '- Fits 320 px; touch targets at least 24 px; text at least 11 px and 4.5:1.',
   '- Passes the dead-control check and every browser test in Chromium and the WebGL path.',
   '',
