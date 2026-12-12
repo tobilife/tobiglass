@@ -14,7 +14,7 @@ export const LISTBOX_CSS = `&{box-sizing:border-box;display:flex;flex-direction:
 &[aria-orientation=horizontal]{flex-direction:row}
 &[aria-disabled=true]{opacity:.55}
 & [role=group]{display:flex;flex-direction:column;gap:2px}
-& [role=option]{box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;outline:none;cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color var(--tobi-dur-1,.15s)}
+& [role=option]{box-sizing:border-box;display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:12px;outline:none;cursor:default;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color var(--tobi-dur-1,.15s)}&:not([data-ready]) [role=option],&:not([data-ready]) [role=option]::after{transition:none}
 & [role=option]:is(:hover,[data-highlighted]){background:color-mix(in srgb,var(--tobi-ink) 7%,transparent)}
 & [role=option][aria-selected=true]{background:color-mix(in srgb,var(--tobi-accent) 16%,transparent);font-weight:600}
 & [role=option]:focus-visible{outline:2px solid var(--tobi-accent);outline-offset:-2px}

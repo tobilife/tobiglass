@@ -92,6 +92,8 @@ export class TobiListbox extends FormControl {
       this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'aria-disabled', 'value', 'data-value'] })
     }
     this.update()
+    // 처음 고른 것은 전환 없이 그린다: 컨트롤 파일은 페이지가 그려진 뒤에 붙으므로, 두 프레임 뒤에야 전환을 켠다 (data-ready)
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(() => this.setAttribute('data-ready', '')))
     if (!this.seen) {
       this.seen = true
       this.initial = this.values

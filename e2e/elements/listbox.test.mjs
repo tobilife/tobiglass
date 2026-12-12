@@ -157,6 +157,15 @@ describe(`<tobi-listbox> (${ENGINE})`, () => {
     await close()
   })
 
+  it('an option selected in the markup is drawn selected at once, not faded in', async () => {
+    const { page, close } = await open('listbox', TAG)
+    assert.equal(await page.evaluate(() => document.querySelector('#fruit [data-value=apple]').getAnimations().length), 0)
+    // 그 뒤의 고르기는 전환한다
+    await page.waitForFunction(() => document.getElementById('fruit').hasAttribute('data-ready'))
+    assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('#fruit [data-value=banana]')).transitionDuration), '0s')
+    await close()
+  })
+
   it('reduced motion stops the check from springing', async () => {
     const { page, close } = await open('listbox', TAG, { reducedMotion: 'reduce' })
     const duration = await page.evaluate(() => getComputedStyle(document.querySelector('#fruit [data-value=apple]'), '::after').transitionDuration)
