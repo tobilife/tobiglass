@@ -73,8 +73,9 @@
   .tip[hidden]{display:none}
   .tip b{font-size:15px;font-variant-numeric:tabular-nums}
   .readout{font-size:14px;min-height:1.5em}
-  details{border-top:1px solid var(--rule);padding-top:12px}
-  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px}
+  /* 표 펼침: 공용 꺾쇠 줄(44px)을 쓴다. 표는 들여 쓰지 않고 카드 폭을 다 쓰며, 글자 크기와 색은 페이지 것을 따른다 */
+  tobi-disclosure>details{border-top:1px solid var(--rule);padding-top:4px}
+  tobi-disclosure>details>.tablewrap{margin:10px 0 0;color:inherit;font-size:inherit;line-height:inherit}
   .tablewrap{max-height:320px;overflow:auto;margin-top:10px}
   table{min-width:300px}
   thead th{position:sticky;top:0;background:light-dark(#f6f4fd,#18152c)}
@@ -84,8 +85,6 @@
   .fact{transition:box-shadow .25s}
   .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
 
-  summary{transition:background-color .2s,color .2s}
-  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
   tbody tr{transition:background-color .2s}
   tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 4%,transparent)}
   @media (prefers-reduced-motion:reduce){.fact,summary,tbody tr{transition:none}}
@@ -113,16 +112,18 @@
       <div class="tip" id="tip" hidden></div>
     </div>
     <p class="readout muted" id="readout" aria-live="polite">Hover the chart, or focus it and press the arrow keys, to read a week.</p>
-    <details>
-      <summary>Show these numbers as a table</summary>
-      <div class="tablewrap" tabindex="0" role="region" aria-label="Weekly active readers, data table">
-        <table>
-          <caption class="sr">Weekly active readers for the selected range</caption>
-          <thead><tr><th scope="col">Week ending</th><th scope="col">Readers</th><th scope="col">Change</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-    </details>
+    <tobi-disclosure>
+      <details>
+        <summary>Show these numbers as a table</summary>
+        <div class="tablewrap" tabindex="0" role="region" aria-label="Weekly active readers, data table">
+          <table>
+            <caption class="sr">Weekly active readers for the selected range</caption>
+            <thead><tr><th scope="col">Week ending</th><th scope="col">Readers</th><th scope="col">Change</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </tobi-disclosure>
     <p class="src muted">Source: Fernleaf delivery log, weeks ending Sunday, to 6 December 2026. Sample data.</p>
   </section>
   <div class="facts" data-reveal-stagger="80">

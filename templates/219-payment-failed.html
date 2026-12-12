@@ -80,12 +80,15 @@
   .why p{color:var(--soft);font-size:14.5px}
   .why code{font:600 12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;padding:1px 6px;border-radius:6px;background:var(--hover);color:var(--ink)}
   .tips{margin:14px 0 0;padding-left:20px;color:var(--soft);font-size:14.5px;display:grid;gap:4px}
-  fieldset{border:0;margin:14px 0 0;padding:0;display:grid;gap:8px;min-width:0}
-  legend{padding:0;font-size:14px;color:var(--soft);margin-bottom:6px}
-  .opt{display:grid;grid-template-columns:22px 46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,box-shadow .2s}
+  .methods{margin:14px 0 0;display:grid;gap:8px;min-width:0}
+  .legend{margin:0;font-size:14px;color:var(--soft)}
+  /* 결제 수단 카드: tobi-radio 하나가 카드 하나, 유리 점은 앞 칸에 둔다 */
+  .methods tobi-radio-group{display:grid;gap:8px;justify-items:stretch}
+  .opt{display:grid;grid-template-columns:22px 46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;font-size:15px;color:var(--ink);--radio-on:var(--solid);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,box-shadow .2s}
   .opt:hover{background-color:var(--hover)}
-  .opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--accent);background-color:color-mix(in srgb,var(--solid) 7%,transparent)}
-  .opt input{width:18px;height:18px;margin:0;accent-color:var(--solid)}
+  .opt[checked]{box-shadow:inset 0 0 0 2px var(--accent);background-color:color-mix(in srgb,var(--solid) 7%,transparent)}
+  /* 요소의 초점 고리는 작은 점에만 있어 카드 전체에도 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .opt .pm{width:46px;height:28px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;letter-spacing:.02em}
   .opt b{display:block;font-weight:600}
   .opt small{color:var(--soft);font-size:13px}
@@ -118,7 +121,7 @@
   .paid .pay{justify-content:center}
   @media (prefers-reduced-motion:reduce){.transfer,.err,.paid{animation:none}.prog i,.opt,.copy,.link,.lead .mark{transition:none}}
   @media (max-width:860px){main{grid-template-columns:1fr}.bill{position:static;order:2}}
-  @media (max-width:560px){.card{padding:20px 18px}.lead{flex-direction:column;gap:14px}.opt{grid-template-columns:20px minmax(0,1fr) auto;padding:12px}.opt .pm{display:none}.opt .tag{grid-column:2}}
+  @media (max-width:560px){.card{padding:20px 18px}.lead{flex-direction:column;gap:14px}.opt{grid-template-columns:22px minmax(0,1fr) auto;padding:12px}.opt .pm{display:none}.opt .tag{grid-column:2}}
 </style>
 </head>
 <body id="top">
@@ -168,19 +171,21 @@
     <section class="card glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="how-h" id="how">
       <h2 id="how-h">Choose how to pay</h2>
       <form id="form">
-        <fieldset>
-          <legend>Saved methods for Brightwell Studio</legend>
-          <label class="opt"><input type="radio" name="m" value="4417" checked><span class="pm" style="background:#7b2a46" aria-hidden="true">CARD</span><span><b>Card ending 4417</b><small>Expires 08/27 · company card</small></span><span class="tag bad">Declined</span></label>
-          <label class="opt"><input type="radio" name="m" value="0932"><span class="pm" style="background:#2f5f8f" aria-hidden="true">DEBIT</span><span><b>Debit card ending 0932</b><small>Expires 11/28 · added by Theo Lund</small></span><span class="tag good">Ready</span></label>
-          <label class="opt"><input type="radio" name="m" value="dd"><span class="pm" style="background:#2f7a5a" aria-hidden="true">BANK</span><span><b>Direct debit from account ending 21</b><small>First collection takes 3 working days</small></span></label>
-          <label class="opt"><input type="radio" name="m" value="transfer"><span class="pm" style="background:#6a5a2a" aria-hidden="true">WIRE</span><span><b>Bank transfer</b><small>Pay from your own banking app</small></span></label>
+        <div class="methods">
+          <p class="legend" id="m-l">Saved methods for Brightwell Studio</p>
+          <tobi-radio-group id="method" name="m" value="4417" aria-labelledby="m-l">
+            <tobi-radio class="opt" value="4417"><span class="pm" style="background:#7b2a46" aria-hidden="true">CARD</span><span><b>Card ending 4417</b><small>Expires 08/27 · company card</small></span><span class="tag bad">Declined</span></tobi-radio>
+            <tobi-radio class="opt" value="0932"><span class="pm" style="background:#2f5f8f" aria-hidden="true">DEBIT</span><span><b>Debit card ending 0932</b><small>Expires 11/28 · added by Theo Lund</small></span><span class="tag good">Ready</span></tobi-radio>
+            <tobi-radio class="opt" value="dd"><span class="pm" style="background:#2f7a5a" aria-hidden="true">BANK</span><span><b>Direct debit from account ending 21</b><small>First collection takes 3 working days</small></span></tobi-radio>
+            <tobi-radio class="opt" value="transfer"><span class="pm" style="background:#6a5a2a" aria-hidden="true">WIRE</span><span><b>Bank transfer</b><small>Pay from your own banking app</small></span></tobi-radio>
+          </tobi-radio-group>
           <div class="transfer" id="transfer" hidden>
             <div><span>Pay to</span><b>Tessellate Ltd</b></div>
             <div><span>Account</span><code id="iban">GB00 TSLT 4471 2290 1384 06</code><button class="copy" type="button" data-copy="iban" aria-label="Copy account number">Copy</button></div>
             <div><span>Reference</span><code id="ref">TS-88213</code><button class="copy" type="button" data-copy="ref" aria-label="Copy reference">Copy</button></div>
             <div><span>Amount</span><b>€184.00</b></div>
           </div>
-        </fieldset>
+        </div>
         <div class="pay">
           <button class="btn primary" data-glass data-glass-press type="submit" id="pay">Pay €184.00 now</button>
           <button class="link" type="button" data-toast="Opens the secure form from the payment provider" data-toast-description="Card details are entered there, never on this page.">Add another method</button>
@@ -207,7 +212,8 @@
 <script>
   const $ = (id) => document.getElementById(id)
   const form = $('form'), prog = $('prog'), err = $('err'), still = matchMedia('(prefers-reduced-motion: reduce)')
-  const pick = () => form.elements.m.value
+  // 고른 결제 수단: 라디오 묶음의 값 (change 뒤에만 읽으므로 기다리지 않는다)
+  const pick = () => $('method').value
   const LABEL = { 4417: 'Card ending 4417', '0932': 'Debit card ending 0932', dd: 'Direct debit, account ending 21', transfer: 'Bank transfer' }
   let tries = 1
 
