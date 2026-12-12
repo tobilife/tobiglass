@@ -53,10 +53,11 @@
   .stack{display:grid;gap:18px}
   .panel{padding:24px;border-radius:30px;display:grid;gap:16px}
   .panel>*{min-width:0}
-  .panel h2,legend{font-size:19px;letter-spacing:-.02em;font-weight:700;padding:0;display:flex;align-items:center;gap:10px}
+  .panel h2,legend,.legend{font-size:19px;letter-spacing:-.02em;font-weight:700;padding:0;display:flex;align-items:center;gap:10px}
   .step{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:var(--fill);color:#fff}
-  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:14px}
+  fieldset,.set{border:0;margin:0;padding:0;min-width:0;display:grid;gap:14px}
   legend{margin-bottom:14px}
+  .legend{margin:0}
   .fields{align-items:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .f{display:grid;gap:6px;font-size:13px;font-weight:600;min-width:0}
   .f.wide{grid-column:1/-1}
@@ -65,18 +66,18 @@
   .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
   .f small{font-size:12.5px;font-weight:600;color:var(--bad);min-height:0}
   .f i{font-style:normal;font-weight:500;color:var(--soft)}
-  .opts{display:grid;gap:10px}
+  /* 선택 카드: tobi-radio 하나가 카드 하나. 배송은 유리 점을 앞 칸에, 결제 카드는 오른쪽 위에 둔다 */
+  .opts{display:grid;gap:10px;justify-items:stretch}
   .opts.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .opt{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;cursor:pointer;box-shadow:inset 0 0 0 1px light-dark(rgb(42 23 16/.18),rgb(255 255 255/.2));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05));transition:background-color .2s ease,box-shadow .2s ease}
+  .opt{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;font-size:15px;color:var(--ink);--radio-on:var(--accent);box-shadow:inset 0 0 0 1px light-dark(rgb(42 23 16/.18),rgb(255 255 255/.2));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05));transition:background-color .2s ease,box-shadow .2s ease}
   .opt:hover{background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.09))}
-  .opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.11))}
-  .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
-  .opt input{appearance:none;margin:0;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px light-dark(rgb(42 23 16/.4),rgb(255 255 255/.5));cursor:pointer;transition:box-shadow .2s ease}
-  .opt input:checked{box-shadow:inset 0 0 0 7px var(--accent)}
-  .opt input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .opt[checked]{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.11))}
+  /* 요소의 초점 고리는 작은 점에만 있어 카드 전체에도 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   .opt strong{display:block;line-height:1.3}
   .opt small{font-size:13px;color:var(--soft);display:block;line-height:1.35}
   .opt.card{grid-template-columns:minmax(0,1fr) 22px;align-items:start;align-content:start;gap:10px;padding:16px}
+  .opt.card::part(box){grid-column:2;grid-row:1}
   .opt.card svg{width:26px;height:26px;color:var(--accent);margin-bottom:8px}
   .opt.card input{grid-column:2;grid-row:1}
   .note{font-size:14px;padding:12px 14px;border-radius:14px;background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.06));display:flex;gap:10px;align-items:flex-start}
@@ -107,10 +108,10 @@
   .done dd{max-width:60%}
   .row{display:flex;gap:10px;flex-wrap:wrap}
   @media (max-width:940px){.cols{grid-template-columns:minmax(0,1fr)}.side{position:static}}
-  @media (max-width:700px){.bar a.link{display:none}main{padding-top:30px}.facts{grid-template-columns:minmax(0,1fr);gap:8px}.opts.three{grid-template-columns:minmax(0,1fr)}.opt.card{grid-template-columns:26px minmax(0,1fr) 22px;align-items:center}.opt.card svg{margin:0}.opt.card input{grid-column:3}}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:30px}.facts{grid-template-columns:minmax(0,1fr);gap:8px}.opts.three{grid-template-columns:minmax(0,1fr)}.opt.card{grid-template-columns:26px minmax(0,1fr) 22px;align-items:center}.opt.card svg{margin:0}.opt.card::part(box){grid-column:3}}
   @media (max-width:520px){.panel{padding:18px;border-radius:26px}.fields{grid-template-columns:minmax(0,1fr)}.done{padding:22px;border-radius:28px}.bar{padding-left:16px;gap:10px}.brand{min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}}
   html{scroll-behavior:smooth}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.f input,.opt,.opt input{transition:none}.bump,.done{animation:none}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.f input,.opt{transition:none}.bump,.done{animation:none}}
 </style>
 </head>
 <body id="top">
@@ -149,25 +150,25 @@
           </fieldset>
         </section>
         <section class="panel glass" data-glass>
-          <fieldset>
-            <legend><span class="step num">2</span>Delivery</legend>
-            <div class="opts">
-              <label class="opt"><input type="radio" name="ship" value="0" data-label="Standard, 15–17 December" checked><span><strong>Standard</strong><small>Arrives 15–17 December</small></span><b class="num">Free</b></label>
-              <label class="opt"><input type="radio" name="ship" value="600" data-label="Express, 12 December"><span><strong>Express</strong><small>Arrives Saturday 12 December</small></span><b class="num">$6.00</b></label>
-              <label class="opt"><input type="radio" name="ship" value="0" data-label="Studio pickup, from 11 December"><span><strong>Studio pickup</strong><small>9 Tanner Row, from 11 December</small></span><b class="num">Free</b></label>
-            </div>
-          </fieldset>
+          <div class="set">
+            <p class="legend" id="ship-l"><span class="step num">2</span>Delivery</p>
+            <tobi-radio-group class="opts" id="ship" name="ship" value="standard" aria-labelledby="ship-l">
+              <tobi-radio class="opt" value="standard" data-price="0" data-label="Standard, 15–17 December"><span><strong>Standard</strong><small>Arrives 15–17 December</small></span><b class="num">Free</b></tobi-radio>
+              <tobi-radio class="opt" value="express" data-price="600" data-label="Express, 12 December"><span><strong>Express</strong><small>Arrives Saturday 12 December</small></span><b class="num">$6.00</b></tobi-radio>
+              <tobi-radio class="opt" value="pickup" data-price="0" data-label="Studio pickup, from 11 December"><span><strong>Studio pickup</strong><small>9 Tanner Row, from 11 December</small></span><b class="num">Free</b></tobi-radio>
+            </tobi-radio-group>
+          </div>
         </section>
         <section class="panel glass" data-glass>
-          <fieldset>
-            <legend><span class="step num">3</span>How to pay</legend>
-            <div class="opts three">
-              <label class="opt card"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><input type="radio" name="pay" value="cod" checked><span><strong>Pay on delivery</strong><small>Cash or contactless at the door. $2.00 handling.</small></span></label>
-              <label class="opt card"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5"/></svg><input type="radio" name="pay" value="inv"><span><strong>Invoice</strong><small>Emailed with your order. Pay within 14 days.</small></span></label>
-              <label class="opt card"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16v11H4zM4 11h16M12 7V4M9 4h6"/><circle cx="16" cy="14.5" r="1.3"/></svg><input type="radio" name="pay" value="credit"><span><strong>Store credit</strong><small>You have $150.00 from a return.</small></span></label>
-            </div>
+          <div class="set">
+            <p class="legend" id="pay-l"><span class="step num">3</span>How to pay</p>
+            <tobi-radio-group class="opts three" id="pay" name="pay" value="cod" aria-labelledby="pay-l">
+              <tobi-radio class="opt card" value="cod"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 8h11v8H3zM14 11h4l3 3v2h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span><strong>Pay on delivery</strong><small>Cash or contactless at the door. $2.00 handling.</small></span></tobi-radio>
+              <tobi-radio class="opt card" value="inv"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h5"/></svg><span><strong>Invoice</strong><small>Emailed with your order. Pay within 14 days.</small></span></tobi-radio>
+              <tobi-radio class="opt card" value="credit"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16v11H4zM4 11h16M12 7V4M9 4h6"/><circle cx="16" cy="14.5" r="1.3"/></svg><span><strong>Store credit</strong><small>You have $150.00 from a return.</small></span></tobi-radio>
+            </tobi-radio-group>
             <p class="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.6v.1"/></svg><span id="pay-note" aria-live="polite"></span></p>
-          </fieldset>
+          </div>
         </section>
       </form>
       <aside class="panel glass side" data-glass data-reveal data-reveal-delay="140" id="review" aria-labelledby="review-h">
@@ -225,9 +226,11 @@
     inv: 'We email an invoice for ' + usd(total) + ', due within 14 days.',
     credit: 'Uses ' + usd(total) + ' of your store credit. ' + usd(CREDIT - total) + ' stays on your account.',
   })[pay]
+  // 고른 배송: 묶음의 값과 같은 tobi-radio (값은 키, 금액은 data-price)
+  const shipping = () => $('ship').radios.find((radio) => radio.value === $('ship').value)
   // 배송과 결제 선택을 합계에 반영한다
   const render = () => {
-    const ship = Number(field('ship').value), pay = field('pay').value
+    const ship = Number(shipping().dataset.price), pay = $('pay').value
     total = SUBTOTAL + TAX + ship + (pay === 'cod' ? FEE : 0)
     $('ship-v').textContent = ship ? usd(ship) : 'Free'
     $('fee-row').hidden = pay !== 'cod'
@@ -245,7 +248,7 @@
     $('e-' + name).textContent = ok ? '' : message
     return ok
   }
-  form.addEventListener('change', (event) => { if (event.target.type === 'radio') render() })
+  form.addEventListener('change', (event) => { if (event.target.localName === 'tobi-radio-group') render() })
   form.addEventListener('input', (event) => {
     const rule = RULES.find((r) => r[0] === event.target.name)
     if (rule && event.target.getAttribute('aria-invalid') === 'true') check(rule)
@@ -257,7 +260,7 @@
       field(bad[0][0]).focus()
       return TobiGlass.toast(bad.length === 1 ? 'One field needs a look' : bad.length + ' fields need a look', { description: bad[0][2], type: 'error' })
     }
-    const ship = form.querySelector('[name=ship]:checked'), pay = field('pay').value
+    const ship = shipping(), pay = $('pay').value
     $('done-lead').textContent = 'A confirmation is on its way to ' + field('email').value.trim() + '. We pack within two working days.'
     $('d-to').textContent = field('name').value.trim() + ', ' + field('street').value.trim() + ', ' + field('city').value.trim() + ' ' + field('zip').value.trim()
     $('d-ship').textContent = ship.dataset.label
@@ -274,7 +277,11 @@
     $('checkout').hidden = false
     field('email').focus()
   })
-  render()
+  // 라디오 묶음이 정의된 뒤에 처음 칠한다
+  ;(async () => {
+    await TobiGlass.loadControls()
+    render()
+  })()
 </script>
 </body>
 </html>

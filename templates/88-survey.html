@@ -39,7 +39,7 @@
   [hidden]{display:none!important}
   .opt,.pt,.input,.review button{transition:background-color .15s,box-shadow .15s,color .15s}
   @media (prefers-reduced-motion:reduce){.opt,.pt,.input,.review button{transition:none}}
-  .opt:not(:has(input:checked)):hover,.pt:not(:has(input:checked)):hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .opt:not([checked]):hover,.pt:not([checked]):hover{box-shadow:inset 0 0 0 1px var(--accent)}
   .scene .m1{fill:light-dark(#ffe59a,#6b5208)}.scene .m2{fill:light-dark(#c9d6ff,#1a2a78)}.scene .m3{fill:light-dark(#ffd3bd,#5a2a10)}
   .scene .ax{stroke:light-dark(rgb(46 32 0/.16),rgb(255 255 255/.12));stroke-width:1.5;fill:none}
   .scene .o1{fill:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.06));stroke:light-dark(rgb(122 86 0/.42),rgb(255 213 104/.36));stroke-width:2}
@@ -62,16 +62,19 @@
   legend,.card h2{padding:0;font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
   legend:focus,.card h2:focus{outline:0}
   .help{margin-top:6px}
+  /* 답 하나가 tobi-radio 하나: 묶음의 기본 배치(왼쪽 정렬)를 늘인 칸으로 덮어쓴다 */
+  .opts,.scale{--tobi-accent:var(--accent);--tobi-on-accent:var(--on-accent);justify-items:stretch}
   .opts{display:grid;gap:10px;margin-top:18px}
-  .opt{position:relative;display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;font-weight:500}
-  .opt input,.pt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-  .opt::before{content:"";flex:none;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--edge)}
-  .opt:has(input:checked){background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
-  .opt:has(input:checked)::before{box-shadow:inset 0 0 0 6px var(--accent)}
-  .opt:has(input:focus-visible),.pt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+  .opt{position:relative;display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;color:var(--ink);font-size:15px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;font-weight:500;--radio-size:20px}
+  .opt[checked]{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
+  /* 요소의 초점 고리는 작은 점에만 있어 칸 전체에 고리를 그린다 */
+  .opt:focus-visible,.pt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   .scale{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:18px}
-  .pt{position:relative;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer}
-  .pt:has(input:checked){background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .pt{position:relative;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer}
+  /* 눈금 칸은 칸 전체가 강조색으로 차서 선택을 보여 주므로 점을 숨긴다 */
+  .pt::part(box){display:none}
+  .pt[checked]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  @media (forced-colors:active){.pt[checked]{outline:3px solid Highlight;outline-offset:-3px}}
   .ends{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:13px;color:var(--soft)}
   textarea.input{height:auto;min-height:140px;padding:12px 14px;resize:vertical;line-height:1.5;display:block;margin-top:18px}
   .error{margin-top:12px}
@@ -103,53 +106,53 @@
         <div><span id="where">Question 1 of 5</span><span id="left">4 more after this</span></div>
         <div class="track" id="bar" role="progressbar" aria-label="Survey progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1" aria-valuetext="Question 1 of 5"><i></i></div>
       </div>
-      <fieldset class="step" data-key="visits" data-short="Visits in three months" aria-describedby="err">
-        <legend tabindex="-1">How often did you visit a branch in the last three months?</legend>
-        <div class="opts">
-          <label class="opt"><input type="radio" name="visits" value="Every week or more">Every week or more</label>
-          <label class="opt"><input type="radio" name="visits" value="A few times a month">A few times a month</label>
-          <label class="opt"><input type="radio" name="visits" value="Once or twice">Once or twice</label>
-          <label class="opt"><input type="radio" name="visits" value="Not at all">Not at all</label>
-        </div>
-      </fieldset>
-      <fieldset class="step" data-key="ease" data-short="Finding what you came for" data-unit=" out of 5" aria-describedby="err" hidden>
-        <legend tabindex="-1">How easy was it to find what you came for?</legend>
-        <div class="scale">
-          <label class="pt"><input type="radio" name="ease" value="1" aria-label="1, very hard">1</label>
-          <label class="pt"><input type="radio" name="ease" value="2" aria-label="2">2</label>
-          <label class="pt"><input type="radio" name="ease" value="3" aria-label="3">3</label>
-          <label class="pt"><input type="radio" name="ease" value="4" aria-label="4">4</label>
-          <label class="pt"><input type="radio" name="ease" value="5" aria-label="5, very easy">5</label>
-        </div>
+      <div class="step" data-key="visits" data-short="Visits in three months">
+        <h2 id="q-visits" tabindex="-1">How often did you visit a branch in the last three months?</h2>
+        <tobi-radio-group class="opts" name="visits" aria-labelledby="q-visits" aria-describedby="err">
+          <tobi-radio class="opt" value="Every week or more">Every week or more</tobi-radio>
+          <tobi-radio class="opt" value="A few times a month">A few times a month</tobi-radio>
+          <tobi-radio class="opt" value="Once or twice">Once or twice</tobi-radio>
+          <tobi-radio class="opt" value="Not at all">Not at all</tobi-radio>
+        </tobi-radio-group>
+      </div>
+      <div class="step" data-key="ease" data-short="Finding what you came for" data-unit=" out of 5" hidden>
+        <h2 id="q-ease" tabindex="-1">How easy was it to find what you came for?</h2>
+        <tobi-radio-group class="scale" name="ease" aria-labelledby="q-ease" aria-describedby="err">
+          <tobi-radio class="pt" value="1" aria-label="1, very hard">1</tobi-radio>
+          <tobi-radio class="pt" value="2" aria-label="2">2</tobi-radio>
+          <tobi-radio class="pt" value="3" aria-label="3">3</tobi-radio>
+          <tobi-radio class="pt" value="4" aria-label="4">4</tobi-radio>
+          <tobi-radio class="pt" value="5" aria-label="5, very easy">5</tobi-radio>
+        </tobi-radio-group>
         <div class="ends" aria-hidden="true"><span>Very hard</span><span>Very easy</span></div>
-      </fieldset>
-      <fieldset class="step" data-key="reason" data-short="Main reason to come" aria-describedby="err" hidden>
-        <legend tabindex="-1">What do you mainly come for?</legend>
-        <div class="opts">
-          <label class="opt"><input type="radio" name="reason" value="Borrowing books">Borrowing books</label>
-          <label class="opt"><input type="radio" name="reason" value="A quiet place to work">A quiet place to work</label>
-          <label class="opt"><input type="radio" name="reason" value="Events and classes">Events and classes</label>
-          <label class="opt"><input type="radio" name="reason" value="Computers and printing">Computers and printing</label>
-          <label class="opt"><input type="radio" name="reason" value="Something else">Something else</label>
-        </div>
-      </fieldset>
-      <fieldset class="step" data-key="recommend" data-short="Would recommend" data-unit=" out of 10" aria-describedby="err" hidden>
-        <legend tabindex="-1">How likely are you to recommend the library to a neighbour?</legend>
-        <div class="scale wide">
-          <label class="pt"><input type="radio" name="recommend" value="0" aria-label="0, not at all likely">0</label>
-          <label class="pt"><input type="radio" name="recommend" value="1" aria-label="1">1</label>
-          <label class="pt"><input type="radio" name="recommend" value="2" aria-label="2">2</label>
-          <label class="pt"><input type="radio" name="recommend" value="3" aria-label="3">3</label>
-          <label class="pt"><input type="radio" name="recommend" value="4" aria-label="4">4</label>
-          <label class="pt"><input type="radio" name="recommend" value="5" aria-label="5">5</label>
-          <label class="pt"><input type="radio" name="recommend" value="6" aria-label="6">6</label>
-          <label class="pt"><input type="radio" name="recommend" value="7" aria-label="7">7</label>
-          <label class="pt"><input type="radio" name="recommend" value="8" aria-label="8">8</label>
-          <label class="pt"><input type="radio" name="recommend" value="9" aria-label="9">9</label>
-          <label class="pt"><input type="radio" name="recommend" value="10" aria-label="10, extremely likely">10</label>
-        </div>
+      </div>
+      <div class="step" data-key="reason" data-short="Main reason to come" hidden>
+        <h2 id="q-reason" tabindex="-1">What do you mainly come for?</h2>
+        <tobi-radio-group class="opts" name="reason" aria-labelledby="q-reason" aria-describedby="err">
+          <tobi-radio class="opt" value="Borrowing books">Borrowing books</tobi-radio>
+          <tobi-radio class="opt" value="A quiet place to work">A quiet place to work</tobi-radio>
+          <tobi-radio class="opt" value="Events and classes">Events and classes</tobi-radio>
+          <tobi-radio class="opt" value="Computers and printing">Computers and printing</tobi-radio>
+          <tobi-radio class="opt" value="Something else">Something else</tobi-radio>
+        </tobi-radio-group>
+      </div>
+      <div class="step" data-key="recommend" data-short="Would recommend" data-unit=" out of 10" hidden>
+        <h2 id="q-recommend" tabindex="-1">How likely are you to recommend the library to a neighbour?</h2>
+        <tobi-radio-group class="scale wide" name="recommend" aria-labelledby="q-recommend" aria-describedby="err">
+          <tobi-radio class="pt" value="0" aria-label="0, not at all likely">0</tobi-radio>
+          <tobi-radio class="pt" value="1" aria-label="1">1</tobi-radio>
+          <tobi-radio class="pt" value="2" aria-label="2">2</tobi-radio>
+          <tobi-radio class="pt" value="3" aria-label="3">3</tobi-radio>
+          <tobi-radio class="pt" value="4" aria-label="4">4</tobi-radio>
+          <tobi-radio class="pt" value="5" aria-label="5">5</tobi-radio>
+          <tobi-radio class="pt" value="6" aria-label="6">6</tobi-radio>
+          <tobi-radio class="pt" value="7" aria-label="7">7</tobi-radio>
+          <tobi-radio class="pt" value="8" aria-label="8">8</tobi-radio>
+          <tobi-radio class="pt" value="9" aria-label="9">9</tobi-radio>
+          <tobi-radio class="pt" value="10" aria-label="10, extremely likely">10</tobi-radio>
+        </tobi-radio-group>
         <div class="ends" aria-hidden="true"><span>Not at all likely</span><span>Extremely likely</span></div>
-      </fieldset>
+      </div>
       <fieldset class="step" data-key="change" data-short="One thing to change" data-optional hidden>
         <legend tabindex="-1"><label for="change">If you could change one thing, what would it be?</label></legend>
         <p class="help muted" id="change-help">Optional. Please leave out names and contact details.</p>
@@ -178,7 +181,8 @@
   const form = document.getElementById('form'), f = form.elements, steps = [...form.querySelectorAll('.step')], questions = steps.slice(0, -1), REVIEW = steps.length - 1
   const err = document.getElementById('err'), back = document.getElementById('back'), next = document.getElementById('next'), bar = document.getElementById('bar')
   let at = 0, editing = false // editing: the question was opened from the review step
-  const answer = (step) => f[step.dataset.key].value.trim()
+  // 단계의 답: 라디오 묶음이나 글 칸의 값 (묶음은 정의 전에는 값이 없다)
+  const answer = (step) => (step.querySelector('tobi-radio-group,textarea').value || '').trim()
   function show(index) {
     at = index
     err.textContent = ''
@@ -220,7 +224,7 @@
     const step = steps[at]
     if (!('optional' in step.dataset) && !answer(step)) {
       err.textContent = 'Choose an answer to go on.'
-      return step.querySelector('input').focus()
+      return step.querySelector('tobi-radio').focus()
     }
     const to = editing ? REVIEW : at + 1
     editing = false

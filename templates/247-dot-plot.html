@@ -89,6 +89,9 @@
   details{border-top:1px solid var(--rule);padding-top:12px}
   summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
   summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  /* 표 펼침: 꺾쇠 줄은 <tobi-disclosure>의 것. 표는 들여 쓰지 않고 카드 폭을 다 써서 320px에서도 가로로 넘겨 읽는다 */
+  tobi-disclosure{--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent)}
+  tobi-disclosure>details>:not(summary){margin:10px 0 0;color:inherit;font-size:inherit;line-height:inherit}
   details .tablewrap{margin-top:10px}
   /* 닫힌 표는 상자를 만들지 않는다: 보이지 않는 행이 다른 내용 위에서 읽히지 않게 */
   details:not([open]) .tablewrap{display:none}
@@ -134,16 +137,18 @@
       <svg id="chart" role="img" aria-label="Dot plot of satisfaction by service."></svg>
     </div>
     <p class="readout muted" id="readout" aria-live="polite">Hover a row, or focus the chart and use the arrow keys, to read a service.</p>
-    <details id="data">
-      <summary>Show the twelve services as a table</summary>
-      <div class="tablewrap" tabindex="0" role="region" aria-label="Satisfaction by service, data table">
-        <table>
-          <caption class="sr">Residents satisfied with each service, 2024 and 2026</caption>
-          <thead><tr><th scope="col">Service</th><th scope="col">2024</th><th scope="col">2026</th><th scope="col">Change</th></tr></thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-    </details>
+    <tobi-disclosure>
+      <details id="data">
+        <summary>Show the twelve services as a table</summary>
+        <div class="tablewrap" tabindex="0" role="region" aria-label="Satisfaction by service, data table">
+          <table>
+            <caption class="sr">Residents satisfied with each service, 2024 and 2026</caption>
+            <thead><tr><th scope="col">Service</th><th scope="col">2024</th><th scope="col">2026</th><th scope="col">Change</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </tobi-disclosure>
     <p class="src muted">Source: Wrenfield City Council residents’ survey, about 2,400 responses each year, weighted to the city’s population. Changes under 3 points are within the margin of error. Sample data.</p>
     <div class="acts">
       <button class="btn primary" data-glass data-glass-press type="button" data-toast="Opens the full survey report" data-toast-description="Wrenfield residents’ survey 2026, 48 pages.">Read the report</button>

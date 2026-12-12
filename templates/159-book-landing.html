@@ -82,11 +82,12 @@
   .teaser{border-radius:28px;padding:22px 24px;display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;margin-bottom:14px}
   .teaser p{flex:1 1 280px}
   .teaser b{font:700 20px/1.25 ui-serif,Georgia,serif;display:block}
-  .formats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border:0;margin:0;padding:0;min-width:0}
-  .fmt{position:relative;border-radius:24px;padding:18px;display:grid;gap:4px;cursor:pointer;align-content:start;transition:box-shadow .25s}
-  .fmt input{position:absolute;opacity:0;width:1px;height:1px;margin:-1px}
-  .fmt:has(input:checked){--glass-tint:light-dark(rgb(255 226 150/.72),rgb(120 78 8/.6));--glass-shadow:inset 0 0 0 2px var(--accent),0 18px 50px -18px rgb(0 0 0/.35)}
-  .fmt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+  /* 판형 카드: tobi-radio 하나가 유리 카드 하나. 고른 카드는 색과 테두리로 보여 주므로 유리 점은 숨긴다 */
+  .formats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;justify-items:stretch;min-width:0}
+  .fmt{position:relative;border-radius:24px;padding:18px;display:grid;gap:4px;align-content:start;font-size:15px;color:var(--ink);transition:box-shadow .25s}
+  .fmt::part(box){display:none}
+  .fmt[checked]{--glass-tint:light-dark(rgb(255 226 150/.72),rgb(120 78 8/.6));--glass-shadow:inset 0 0 0 2px var(--accent),0 18px 50px -18px rgb(0 0 0/.35)}
+  .fmt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   .fmt svg{width:30px;height:30px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
   .fmt b{font-size:16px}
   .fmt .price{font:700 26px/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em}
@@ -176,13 +177,12 @@
   <section id="formats" aria-labelledby="fm-h">
     <div class="head" data-reveal><div><h2 id="fm-h">Choose a format</h2><p class="muted">Pre-orders ship on publication day. Ebook and audio arrive at midnight.</p></div></div>
     <form id="order">
-      <fieldset class="formats" data-reveal-stagger="70">
-        <legend class="vh">Format</legend>
-        <label class="fmt glass" data-glass data-glass-press><input type="radio" name="format" value="Hardcover" data-price="£24.00" checked><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 4h16a2 2 0 0 1 2 2v20H8a2 2 0 0 1-2-2zM6 22h18M11 4v18"/></svg><b>Hardcover</b><span class="price">£24.00</span><small>Cloth-bound, sewn, ribbon marker</small></label>
-        <label class="fmt glass" data-glass data-glass-press><input type="radio" name="format" value="Paperback" data-price="£13.99"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M7 5h14l3 3v17H7zM7 21h17M21 5v3h3"/></svg><b>Paperback</b><span class="price">£13.99</span><small>Out 20 May 2027</small></label>
-        <label class="fmt glass" data-glass data-glass-press><input type="radio" name="format" value="Ebook" data-price="£9.99"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="7" y="3" width="16" height="24" rx="3"/><path d="M11 9h8M11 13h8M11 17h5M14 23h2"/></svg><b>Ebook</b><span class="price">£9.99</span><small>EPUB and PDF, no DRM</small></label>
-        <label class="fmt glass" data-glass data-glass-press><input type="radio" name="format" value="Audiobook" data-price="£16.50"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 18v-3a10 10 0 0 1 20 0v3"/><rect x="4" y="17" width="5" height="8" rx="2"/><rect x="21" y="17" width="5" height="8" rx="2"/></svg><b>Audiobook</b><span class="price">£16.50</span><small>Read by the author, 8 h 40 min</small></label>
-      </fieldset>
+      <tobi-radio-group class="formats" id="format" name="format" value="Hardcover" aria-labelledby="fm-h" data-reveal-stagger="70">
+        <tobi-radio class="fmt glass" data-glass data-glass-press value="Hardcover" data-price="£24.00"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 4h16a2 2 0 0 1 2 2v20H8a2 2 0 0 1-2-2zM6 22h18M11 4v18"/></svg><b>Hardcover</b><span class="price">£24.00</span><small>Cloth-bound, sewn, ribbon marker</small></tobi-radio>
+        <tobi-radio class="fmt glass" data-glass data-glass-press value="Paperback" data-price="£13.99"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M7 5h14l3 3v17H7zM7 21h17M21 5v3h3"/></svg><b>Paperback</b><span class="price">£13.99</span><small>Out 20 May 2027</small></tobi-radio>
+        <tobi-radio class="fmt glass" data-glass data-glass-press value="Ebook" data-price="£9.99"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="7" y="3" width="16" height="24" rx="3"/><path d="M11 9h8M11 13h8M11 17h5M14 23h2"/></svg><b>Ebook</b><span class="price">£9.99</span><small>EPUB and PDF, no DRM</small></tobi-radio>
+        <tobi-radio class="fmt glass" data-glass data-glass-press value="Audiobook" data-price="£16.50"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 18v-3a10 10 0 0 1 20 0v3"/><rect x="4" y="17" width="5" height="8" rx="2"/><rect x="21" y="17" width="5" height="8" rx="2"/></svg><b>Audiobook</b><span class="price">£16.50</span><small>Read by the author, 8 h 40 min</small></tobi-radio>
+      </tobi-radio-group>
       <div class="buy glass" data-glass data-reveal>
         <p role="status"><b id="buy-line">Hardcover · £24.00</b><br><span class="muted" id="buy-note">Free delivery in the UK. Signed bookplate with the first 500.</span></p>
         <button class="btn primary" data-glass data-glass-press type="submit">Pre-order</button>
@@ -240,8 +240,10 @@
   // 판형 고르기: 아무 데도 보내지 않는다
   const order = document.getElementById('order'), line = document.getElementById('buy-line'), note = document.getElementById('buy-note')
   const notes = { Hardcover: 'Free delivery in the UK. Signed bookplate with the first 500.', Paperback: 'Ships on 20 May 2027. Free delivery in the UK.', Ebook: 'In your library at midnight on 14 January. Read on any device.', Audiobook: 'In your library at midnight on 14 January. Stream or download.' }
-  const chosen = () => order.querySelector('input:checked')
-  order.addEventListener('change', () => {
+  // 고른 판형: 묶음의 값과 같은 tobi-radio (가격은 그 data-price)
+  const format = document.getElementById('format')
+  const chosen = () => format.radios.find((radio) => radio.value === format.value)
+  format.addEventListener('change', () => {
     const pick = chosen()
     line.textContent = pick.value + ' · ' + pick.dataset.price
     note.textContent = notes[pick.value]

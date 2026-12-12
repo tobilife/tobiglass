@@ -58,12 +58,17 @@
   fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
   legend{padding:0;font-size:14px;font-weight:650;margin-bottom:2px}
   legend span{font-weight:400;color:var(--soft)}
+  .pick{display:grid;gap:10px;min-width:0}
+  .lab{font-size:14px;font-weight:650;margin-bottom:2px}
+  .lab #col-l{font-weight:400;color:var(--soft)}
+  /* 색 견본 하나가 tobi-radio 하나: 견본의 고리가 선택을 보여 주므로 유리 점은 숨긴다 */
   .colours{display:flex;flex-wrap:wrap;gap:10px}
-  .col{position:relative;cursor:pointer}
-  .col input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .col{position:relative;cursor:pointer;border-radius:50%}
+  .col::part(box){display:none}
   .col span{display:block;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:inset 0 0 0 2px rgb(255 255 255/.6);transition:box-shadow .2s ease}
-  .col input:checked+span{box-shadow:0 0 0 3px light-dark(#fff,#091019),0 0 0 5px var(--accent)}
-  .col input:focus-visible+span{outline:2px solid var(--accent);outline-offset:6px}
+  .col[checked] span{box-shadow:0 0 0 3px light-dark(#fff,#091019),0 0 0 5px var(--accent)}
+  .col:focus-visible{outline:2px solid var(--accent);outline-offset:6px}
+  @media (forced-colors:active){.col[checked] span{outline:3px solid Highlight;outline-offset:2px}}
   .sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
   .sz{appearance:none;border:0;cursor:pointer;color:inherit;font:inherit;border-radius:14px;padding:9px 4px;display:grid;gap:3px;justify-items:center;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s ease,box-shadow .2s ease,color .2s ease}
   .sz b{font-size:15px}
@@ -87,13 +92,18 @@
   tobi-checkbox{--checkbox-on:var(--accent)}
   .grid{grid-column:1/-1;padding:24px;border-radius:30px;display:grid;gap:14px}
   .grid h2,.alerts h2{font-size:20px;letter-spacing:-.02em}
-  .scroll{overflow-x:auto;position:relative}
-  table{width:100%;border-collapse:collapse;min-width:520px;font-size:13.5px}
+  .scroll{position:relative}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
   th,td{padding:6px;text-align:left;border-bottom:1px solid var(--rule)}
   thead th{font-size:13px;color:var(--soft);font-weight:600}
   .cell{appearance:none;border:0;background:none;color:inherit;font:inherit;width:100%;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:background-color .2s ease}
   .cell:hover{background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07))}
   .cell[aria-current=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .cell .ab{display:none}
+  /* 좁은 화면: 가로 스크롤 없이 표가 320px 안에 들도록 점을 글 위에 쌓고, 아주 좁으면 줄인 글(In, Pre, Out)을 쓴다. 온전한 상태는 버튼의 aria-label에 있다 */
+  @media (max-width:720px){th,td{padding:4px 3px}thead th:not(:first-child){text-align:center}.cell{flex-direction:column;justify-content:center;gap:4px;padding:7px 4px;text-align:center;font-size:12px;line-height:1.2;font-weight:600}}
+  @media (max-width:480px){table{font-size:12.5px}th,td{padding:4px 2px}.cell{padding:7px 2px}.cell .full{display:none}.cell .ab{display:inline}}
+  @media (max-width:400px){.grid.glass{padding:16px 12px}}
   .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
   .legend span{display:flex;align-items:center;gap:6px}
   .lower{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
@@ -141,14 +151,14 @@
       <p class="muted">Three-layer, 20,000 mm, taped seams and a hood that turns with your head. Built for sideways rain on high ground.</p>
     </div>
     <p class="price num">$240</p>
-    <fieldset>
-      <legend>Colour <span id="col-l">Slate</span></legend>
-      <div class="colours">
-        <label class="col"><input type="radio" name="colour" value="slate" aria-label="Slate" checked><span style="--a:#4a5a6e;--b:#28323f"></span></label>
-        <label class="col"><input type="radio" name="colour" value="signal" aria-label="Signal yellow"><span style="--a:#e8b81f;--b:#9a7410"></span></label>
-        <label class="col"><input type="radio" name="colour" value="fern" aria-label="Fern"><span style="--a:#5c7f4a;--b:#2f4626"></span></label>
-      </div>
-    </fieldset>
+    <div class="pick">
+      <p class="lab"><span id="col-h">Colour</span> <span id="col-l">Slate</span></p>
+      <tobi-radio-group class="colours" id="colours" name="colour" value="slate" orientation="horizontal" aria-labelledby="col-h">
+        <tobi-radio class="col" value="slate" aria-label="Slate"><span style="--a:#4a5a6e;--b:#28323f"></span></tobi-radio>
+        <tobi-radio class="col" value="signal" aria-label="Signal yellow"><span style="--a:#e8b81f;--b:#9a7410"></span></tobi-radio>
+        <tobi-radio class="col" value="fern" aria-label="Fern"><span style="--a:#5c7f4a;--b:#2f4626"></span></tobi-radio>
+      </tobi-radio-group>
+    </div>
     <fieldset>
       <legend>Size</legend>
       <div class="sizes" id="sizes"></div>
@@ -196,6 +206,15 @@
   const state = (v) => (v === 'pre' ? 'pre' : v === 0 ? 'out' : v <= 3 ? 'low' : 'in')
   const SHORT = { in: 'In stock', low: (v) => v + ' left', pre: 'Pre-order', out: 'Sold out' }
   const short = (v) => { const s = state(v); return typeof SHORT[s] === 'function' ? SHORT[s](v) : SHORT[s] }
+  // 아주 좁은 표에서 보이는 줄인 글
+  const ABBR = { in: 'In', low: (v) => v + ' left', pre: 'Pre', out: 'Out' }
+  const abbr = (v) => { const s = state(v); return typeof ABBR[s] === 'function' ? ABBR[s](v) : ABBR[s] }
+  const fillCell = (b, key, i, v) => {
+    b.className = 'cell st-' + state(v)
+    b.querySelector('.full').textContent = short(v)
+    b.querySelector('.ab').textContent = abbr(v)
+    b.setAttribute('aria-label', COLOURS[key][0] + ' ' + SIZES[i] + ': ' + short(v))
+  }
   let colour = 'slate', size = 2
   const alerts = [{ colour: 'fern', size: 3, any: false }]
   const count = $('count')
@@ -215,11 +234,11 @@
     th.scope = 'row'; th.textContent = COLOURS[key][0]; tr.append(th)
     STOCK[key].forEach((v, i) => {
       const td = document.createElement('td'), b = document.createElement('button')
-      b.type = 'button'; b.className = 'cell st-' + state(v); b.dataset.c = key; b.dataset.s = i
-      b.innerHTML = '<span class="dot" aria-hidden="true"></span><span></span>'
-      b.lastChild.textContent = short(v)
-      b.setAttribute('aria-label', COLOURS[key][0] + ' ' + SIZES[i] + ': ' + short(v))
-      b.addEventListener('click', () => { colour = key; size = i; document.querySelector('input[value=' + key + ']').checked = true; render(); $('go').scrollIntoView({ block: 'center' }) })
+      b.type = 'button'; b.dataset.c = key; b.dataset.s = i
+      b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="full"></span><span class="ab" aria-hidden="true"></span>'
+      fillCell(b, key, i, v)
+      // 표에서 고르면 색 묶음도 같은 값으로 맞춘다 (이벤트 없이)
+      b.addEventListener('click', () => { colour = key; size = i; $('colours').value = key; render(); $('go').scrollIntoView({ block: 'center' }) })
       td.append(b); tr.append(td)
     })
     tbody.append(tr)
@@ -254,7 +273,7 @@
     $('go').hidden = st === 'out' && !has
     if (st === 'out' && has) $('go').textContent = 'Alert set · see your alerts'
   }
-  for (const r of document.querySelectorAll('input[name=colour]')) r.addEventListener('change', () => { colour = r.value; render() })
+  $('colours').addEventListener('change', () => { colour = $('colours').value; render() })
   $('go').addEventListener('click', () => {
     const v = STOCK[colour][size], st = state(v), label = COLOURS[colour][0] + ', ' + SIZES[size]
     if (st === 'out') return $('alerts').scrollIntoView({ block: 'center' })
@@ -265,9 +284,8 @@
     render()
   })
   const refreshCell = () => {
-    const c = document.querySelector('.cell[data-c=' + colour + '][data-s="' + size + '"]'), v = STOCK[colour][size]
-    c.className = 'cell st-' + state(v); c.lastChild.textContent = short(v)
-    c.setAttribute('aria-label', COLOURS[colour][0] + ' ' + SIZES[size] + ': ' + short(v))
+    const c = document.querySelector('.cell[data-c=' + colour + '][data-s="' + size + '"]')
+    fillCell(c, colour, size, STOCK[colour][size])
   }
   const renderAlerts = () => {
     $('none').hidden = alerts.length > 0

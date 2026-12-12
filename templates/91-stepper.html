@@ -64,14 +64,16 @@
   .fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}
   .field{display:grid;gap:6px}
   .field.wide{grid-column:1/-1}
-  .field label{display:grid;gap:6px}.field label span,legend{font-size:14px;font-weight:600;padding:0}
+  .field label{display:grid;gap:6px}.field label span{font-size:14px;font-weight:600;padding:0}
   .field input{height:46px;width:100%;border-radius:14px;border:1px solid var(--rule);background:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.28));color:var(--ink);padding:0 14px;font-size:15px}
   .field input[aria-invalid=true]{border-color:var(--bad)}
   .err{color:var(--bad);font-size:13.5px;font-weight:600}
-  fieldset{border:0;margin:0;padding:0;display:grid;gap:10px;min-width:0}
-  .opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:14px 16px;border-radius:18px;border:1px solid var(--rule);background:light-dark(rgb(255 255 255/.5),rgb(0 0 0/.2));cursor:pointer}
-  .opt:has(input:checked){border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
-  .opt input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
+  /* 배송·결제 카드: tobi-radio 하나가 카드 하나, 유리 점은 앞 칸에 둔다 */
+  .choices{display:grid;gap:10px;justify-items:stretch;min-width:0;--tobi-accent:var(--accent);--tobi-on-accent:light-dark(#fff,#1d1233)}
+  .opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 14px;padding:14px 16px;border-radius:18px;border:1px solid var(--rule);color:var(--ink);font-size:15px;background:light-dark(rgb(255 255 255/.5),rgb(0 0 0/.2));cursor:pointer;--radio-size:20px}
+  .opt[checked]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  /* 요소의 초점 고리는 작은 점에만 있어 카드 전체에도 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .opt b{font-size:15.5px}.opt small{display:block;font-size:13.5px;color:var(--soft)}
   .opt .p{font-weight:700;font-variant-numeric:tabular-nums}
   .review{margin:0;display:grid;gap:0}
@@ -137,23 +139,23 @@
       </section>
 
       <section data-panel="1" hidden>
-        <h1 tabindex="-1">Delivery</h1>
+        <h1 tabindex="-1" id="h-ship">Delivery</h1>
         <p class="sub muted">Everything is packed in moulded paper, never plastic.</p>
-        <fieldset><legend class="vh">Delivery method</legend>
-          <label class="opt"><input type="radio" name="ship" value="Standard, 3 to 5 working days|4.50" checked><span><b>Standard</b><small>3 to 5 working days, tracked</small></span><span class="p">€4.50</span></label>
-          <label class="opt"><input type="radio" name="ship" value="Express, next working day|9.00"><span><b>Express</b><small>Next working day if ordered before 14:00</small></span><span class="p">€9.00</span></label>
-          <label class="opt"><input type="radio" name="ship" value="Collect from the studio|0"><span><b>Collect from the studio</b><small>Ready in two hours, Tuesday to Saturday</small></span><span class="p">Free</span></label>
-        </fieldset>
+        <tobi-radio-group class="choices" id="ship" name="ship" value="Standard, 3 to 5 working days|4.50" aria-labelledby="h-ship">
+          <tobi-radio class="opt" value="Standard, 3 to 5 working days|4.50"><span><b>Standard</b><small>3 to 5 working days, tracked</small></span><span class="p">€4.50</span></tobi-radio>
+          <tobi-radio class="opt" value="Express, next working day|9.00"><span><b>Express</b><small>Next working day if ordered before 14:00</small></span><span class="p">€9.00</span></tobi-radio>
+          <tobi-radio class="opt" value="Collect from the studio|0"><span><b>Collect from the studio</b><small>Ready in two hours, Tuesday to Saturday</small></span><span class="p">Free</span></tobi-radio>
+        </tobi-radio-group>
       </section>
 
       <section data-panel="2" hidden>
-        <h1 tabindex="-1">Payment</h1>
+        <h1 tabindex="-1" id="h-pay">Payment</h1>
         <p class="sub muted">Choose how to pay. You enter payment details with the provider after placing the order, never on this page.</p>
-        <fieldset><legend class="vh">Payment method</legend>
-          <label class="opt"><input type="radio" name="pay" value="Bank transfer" checked><span><b>Bank transfer</b><small>We email the reference; the order ships when it clears</small></span><span></span></label>
-          <label class="opt"><input type="radio" name="pay" value="Invoice, 14 days"><span><b>Invoice, 14 days</b><small>For returning customers and studios</small></span><span></span></label>
-          <label class="opt"><input type="radio" name="pay" value="Pay on collection"><span><b>Pay on collection</b><small>At the studio counter when you pick up</small></span><span></span></label>
-        </fieldset>
+        <tobi-radio-group class="choices" id="pay" name="pay" value="Bank transfer" aria-labelledby="h-pay">
+          <tobi-radio class="opt" value="Bank transfer"><span><b>Bank transfer</b><small>We email the reference; the order ships when it clears</small></span></tobi-radio>
+          <tobi-radio class="opt" value="Invoice, 14 days"><span><b>Invoice, 14 days</b><small>For returning customers and studios</small></span></tobi-radio>
+          <tobi-radio class="opt" value="Pay on collection"><span><b>Pay on collection</b><small>At the studio counter when you pick up</small></span></tobi-radio>
+        </tobi-radio-group>
       </section>
 
       <section data-panel="3" hidden>
@@ -205,7 +207,8 @@
   let current = 0, reached = 0
 
   const euro = (n) => '€' + n.toFixed(2)
-  const picked = (name) => form.elements[name].value.split('|')
+  // 라디오 묶음(id가 ship, pay)의 값: "이름|값" 꼴
+  const picked = (id) => document.getElementById(id).value.split('|')
 
   function show(index, focus) {
     current = index
@@ -269,7 +272,7 @@
     e.target.setAttribute('aria-invalid', 'false')
     document.getElementById(e.target.id + '-err').hidden = true
   })
-  form.addEventListener('change', (e) => { if (e.target.name === 'ship') show(current) })
+  form.addEventListener('change', (e) => { if (e.target.id === 'ship') show(current) })
   back.addEventListener('click', () => show(current - 1, true))
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-step]')
@@ -282,7 +285,11 @@
     reached = 0
     show(0, true)
   })
-  show(0)
+  // 요약은 배송 묶음의 값을 읽으므로 묶음 요소가 정의된 뒤에 처음 그린다
+  ;(async () => {
+    await TobiGlass.loadControls()
+    show(0)
+  })()
 </script>
 </body>
 </html>
