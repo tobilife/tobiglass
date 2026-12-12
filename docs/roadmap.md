@@ -57,31 +57,31 @@ Status: ✅ merged, 🔨 in progress, blank: planned. `UI SDK` names the module 
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Pagination | Navigation | pagination | 🔨 |
-| Menubar | Navigation | menubar | 🔨 |
-| Navigation menu | Navigation | navigation-menu | 🔨 |
-| Toolbar | Actions | toolbar | 🔨 |
-| Scroll area | Layout | scroll-area | 🔨 |
-| Split view | Layout | resizable | 🔨 |
-| Disclosure | Display | collapsible | 🔨 |
-| Tree | Display | tree | 🔨 |
-| Timeline | Display | timeline | 🔨 |
-| Listbox | Inputs | listbox | 🔨 |
+| Pagination | Navigation | pagination | ✅ |
+| Menubar | Navigation | menubar | ✅ |
+| Navigation menu | Navigation | navigation-menu | ✅ |
+| Toolbar | Actions | toolbar | ✅ |
+| Scroll area | Layout | scroll-area | ✅ |
+| Split view | Layout | resizable | ✅ |
+| Disclosure | Display | collapsible | ✅ |
+| Tree | Display | tree | ✅ |
+| Timeline | Display | timeline | ✅ |
+| Listbox | Inputs | listbox | ✅ |
 
 ### Batch 4: overlays
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Alert dialog | Overlays | alert-dialog | |
-| Action sheet | Overlays | dialog | |
-| Sheet | Overlays | drawer | |
-| Bottom sheet | Overlays | drawer | |
-| Hover card | Overlays | hover-card | |
-| Context menu | Overlays | menu | |
-| Command palette | Overlays | command | |
-| Lightbox | Overlays | dialog | |
-| Share sheet | Overlays | dialog | |
-| Coach mark | Overlays | popover | |
+| Alert dialog | Overlays | alert-dialog | 🔨 |
+| Action sheet | Overlays | dialog | 🔨 |
+| Sheet | Overlays | drawer | 🔨 |
+| Bottom sheet | Overlays | drawer | 🔨 |
+| Hover card | Overlays | hover-card | 🔨 |
+| Context menu | Overlays | menu | 🔨 |
+| Command palette | Overlays | command | 🔨 |
+| Lightbox | Overlays | dialog | 🔨 |
+| Share sheet | Overlays | dialog | 🔨 |
+| Coach mark | Overlays | popover | 🔨 |
 
 ### Batch 5: dates, times and colour
 
@@ -200,10 +200,10 @@ A desktop-style category with its own templates: windows, a dock, quick-setting 
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Window | Desktop | — | 🔨 |
-| Dock | Desktop | toolbar | 🔨 |
-| Control tile | Desktop | toggle | 🔨 |
-| Liquid meter | Desktop | meter | 🔨 |
+| Window | Desktop | — | ✅ |
+| Dock | Desktop | toolbar | ✅ |
+| Control tile | Desktop | toggle | ✅ |
+| Liquid meter | Desktop | meter | ✅ |
 
 ## Count
 

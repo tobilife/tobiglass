@@ -29,7 +29,7 @@ const icons = iconCatalog()
 writeFileSync(out + 'icons/index.html', withTopBar(readFileSync(ROOT + 'site/icons.html', 'utf8'), 'icons/'))
 writeFileSync(
   out + 'api/v1/icons.json',
-  JSON.stringify({ lucide: icons.version, count: icons.icons.length, aliases: icons.aliases, icons: icons.icons.map(({ name, id, tags }) => ({ name, id, tags })) }),
+  JSON.stringify({ lucide: icons.version, count: icons.icons.length, aliases: icons.aliases, icons: icons.icons.map(({ name, id, tags, set }) => ({ name, id, tags, set })) }),
 )
 for (const icon of icons.icons) {
   writeFileSync(
@@ -96,7 +96,7 @@ Load: <script src="${SITE}/tobiglass.global.js"></script> (global TobiGlass), or
 - Cost: at most 1.5 viewports of glass area filter at once (setGlassBudget(viewports)); keep glass surfaces to a few dozen per screen.
 - Motion: data-reveal (up|down|left|right|scale|fade, data-reveal-delay ms), data-reveal-stagger="ms" on a parent, data-tilt="degrees", data-count on an element whose text holds a number, data-toast="text" for a toast on click. Reduced motion is respected automatically.
 - Script: TobiGlass.attachGlass(el, options), .attachPress(el), .glassOf(el)?.refresh() after changing a --glass-* property, .toast(title, options).
-- Icons: every Lucide icon (${icons.icons.length}) in the tobiglass style. import { ArrowRight, iconSvg, registerIcons } from 'tobiglass/icons' (tree-shaken), or <script src="${SITE}/tobiglass-icons.global.js"></script> then <tobi-icon name="arrow-right" variant="duo" size="20" label="…" tile>. List: ${SITE}/api/v1/icons.json, one file each: ${SITE}/api/v1/icons/<name>.svg. Browse: ${SITE}/icons/
+- Icons: every Lucide icon plus ${icons.icons.filter((i) => i.set === 'tobiglass').length} tobiglass originals (${icons.icons.length} in all) in the tobiglass style; each entry in icons.json has set: lucide | tobiglass. import { ArrowRight, iconSvg, registerIcons } from 'tobiglass/icons' (tree-shaken), or <script src="${SITE}/tobiglass-icons.global.js"></script> then <tobi-icon name="arrow-right" variant="duo" size="20" label="…" tile>. List: ${SITE}/api/v1/icons.json, one file each: ${SITE}/api/v1/icons/<name>.svg. Browse: ${SITE}/icons/
 - Designing a new page in this style: the tobiglass-design skill (npx skills add tobilife/tobiglass --skill tobiglass-design) deals a theme, draws the page shape and lints the page in a browser: https://github.com/tobilife/tobiglass/tree/main/skills/tobiglass-design. Themes: ${SITE}/api/v1/themes.json, browse: ${SITE}/themes/
 - React (19+, behaviour from UI SDK): one entry per component, import { Toggle, ToggleGroup } from 'tobiglass/react/toggle'. Components: ${components.map((c) => c.name).join(', ')}. Docs with live examples: ${SITE}/components/. shadcn: npx shadcn@latest add ${SITE}/r/<name>.json (index: ${SITE}/r/registry.json).
 - Elements: <tobi-switch>, <tobi-slider>, <tobi-segmented>, <tobi-checkbox>, <tobi-dialog>, <tobi-toaster>. Form-associated, keyboard and screen reader behaviour built in.

@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import * as all from '../src/icons/index'
-import { ArrowRight, Check, LUCIDE_ALIASES, findIcon, iconInner, iconSvg, registerIcons } from '../src/icons/index'
+import { ArrowRight, Check, Crab, LUCIDE_ALIASES, WindowSunk, findIcon, iconInner, iconSvg, registerIcons } from '../src/icons/index'
+import { iconCatalog } from '../scripts/icons.mjs'
 
 const icons = Object.entries(all).filter(([, v]) => Array.isArray(v)) as [string, readonly [string, string]][]
 
@@ -13,6 +14,21 @@ describe('icons', () => {
       expect(id.toLowerCase()).toBe(name.replace(/-/g, ''))
       expect(body).toMatch(/^(<(path|circle|ellipse|rect|line|polyline|polygon)( [a-z0-9]+="[^"<]*")+\/>)+$/)
     }
+  })
+
+  it('has the tobiglass originals beside Lucide: tagged, exported, no name taken twice', () => {
+    const catalog = iconCatalog()
+    const own = catalog.icons.filter((i) => i.set === 'tobiglass')
+    expect(own.length).toBeGreaterThanOrEqual(25)
+    expect(new Set(catalog.icons.map((i) => i.name)).size).toBe(catalog.icons.length)
+    const exported = all as unknown as Record<string, unknown>
+    for (const icon of own) {
+      expect(icon.tags.length).toBeGreaterThanOrEqual(3)
+      expect(exported[icon.id]).toEqual([icon.name, icon.body])
+      expect(LUCIDE_ALIASES[icon.name]).toBeUndefined()
+    }
+    expect(Crab[0]).toBe('crab')
+    expect(iconSvg(WindowSunk, { label: 'Page not found' })).toContain('role="img"')
   })
 
   it('draws in the tobiglass style', () => {

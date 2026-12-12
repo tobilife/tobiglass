@@ -63,6 +63,16 @@ describe('<tobi-icon>', () => {
     assert.deepEqual(errors, [])
   })
 
+  it('draws the tobiglass originals by name, with a label', async () => {
+    await open('<p style="color:#fff"><tobi-icon id="a" name="window-sunk" label="Page not found"></tobi-icon></p>')
+    const svg = await svgOf('#a')
+    assert.equal(svg.width, 32)
+    assert.match(svg.html, /M3 7h18/)
+    assert.equal(await page.getAttribute('#a', 'role'), 'img')
+    assert.equal(await page.getAttribute('#a', 'aria-label'), 'Page not found')
+    assert.deepEqual(warnings, [])
+  })
+
   it('takes size, stroke, variant and label', async () => {
     await open('<tobi-icon id="a" name="check" size="20" stroke="2.5" variant="duo" label="Done"></tobi-icon>')
     const svg = await svgOf('#a')
