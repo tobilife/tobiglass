@@ -28,7 +28,7 @@ describe(`RadioCards (${ENGINE})`, () => {
     const tree = await m.page.locator('#plans').ariaSnapshot()
     assert.match(tree, /- radiogroup "Plan":/)
     assert.match(tree, /- radio "Team" \[checked\]/)
-    assert.match(tree, /- radio "Starter"\s*$/m)
+    assert.match(tree, /- radio "Starter"(?::.*)?$/m)
     assert.match(tree, /- radio "Business" \[disabled\]/)
     assert.equal(await description(m.page, card('#plans', 2)), 'Up to ten people')
     await m.close()

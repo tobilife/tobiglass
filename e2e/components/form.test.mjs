@@ -91,6 +91,7 @@ describe(`Form (${ENGINE})`, () => {
     const m = await mount('form')
     await submit(m.page)
     await errorIs(m.page, 'email', 'Enter your email.')
+    await m.page.waitForFunction((s) => document.activeElement?.matches(s), input('email'), { timeout: 5000 })
     await m.page.keyboard.type('ada')
     await errorIs(m.page, 'email', 'Enter an email address, like ada@example.com.')
     await m.page.keyboard.type('@example.com')

@@ -28,7 +28,7 @@ describe(`CheckboxCards (${ENGINE})`, () => {
     const tree = await m.page.locator('#addons').ariaSnapshot()
     assert.match(tree, /- group "Add-ons":/)
     assert.match(tree, /- checkbox "Backups" \[checked\]/)
-    assert.match(tree, /- checkbox "Priority support"\s*$/m)
+    assert.match(tree, /- checkbox "Priority support"(?::.*)?$/m)
     assert.match(tree, /- checkbox "Custom domain" \[disabled\]/)
     assert.equal(await description(m.page, card('#addons', 2)), 'An answer within the hour')
     await m.close()

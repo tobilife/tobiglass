@@ -33,7 +33,7 @@ describe(`CheckboxGroup (${ENGINE})`, () => {
     assert.match(tree, /- group "Toppings":/)
     assert.match(tree, /- checkbox "All toppings" \[checked=mixed\]/)
     assert.match(tree, /- checkbox "Cheese" \[checked\]/)
-    assert.match(tree, /- checkbox "Ham"\s*$/m)
+    assert.match(tree, /- checkbox "Ham"(?::.*)?$/m)
     assert.match(await m.page.locator('#alerts').ariaSnapshot(), /- checkbox "Text message" \[disabled\]/)
     assert.equal(await description(m.page, '#toppings [role=group]'), 'Pick as many as you like.')
     assert.equal(await description(m.page, row('#toppings', 2)), 'Smoked, from the farm shop')

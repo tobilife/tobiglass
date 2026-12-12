@@ -80,8 +80,9 @@ export function FileDrop({ prompt, button, hint, rejectionMessage, onValueChange
         data-tobi="file-drop"
         announcement={announce}
         onValueChange={(value, details) => {
-          // 바뀔 때마다 지난 거절은 지운다: 이번 묶음의 거절은 onReject가 다시 채운다
-          setRejected(details.rejected)
+          // 파일이 들고 날 때마다 지난 거절은 지운다: 이번 묶음의 거절은 onReject가 다시 채운다.
+          // 아무것도 바뀌지 않은 알림(WebKit은 숨은 칸에 파일을 다시 넣을 때 change를 한 번 더 낸다)은 이유를 그대로 둔다
+          if (details.added.length || details.removed.length || details.rejected.length) setRejected(details.rejected)
           onValueChange?.(value, details)
         }}
         onReject={(failed, details) => {

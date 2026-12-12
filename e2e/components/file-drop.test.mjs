@@ -130,7 +130,8 @@ describe(`FileDrop (${ENGINE})`, () => {
     // 단추의 설명에 이유가 들어간다
     const described = await m.page.locator(BUTTON).getAttribute('aria-describedby')
     assert.equal(described.split(' ').length, 2)
-    assert.match(await m.page.evaluate((ids) => ids.split(' ').map((id) => document.getElementById(id).textContent).join(' '), described), /big\.png is larger/)
+    const text = await m.page.evaluate((ids) => ids.split(' ').map((id) => document.getElementById(id)?.textContent ?? `(no #${id})`).join(' '), described)
+    assert.match(text, /big\.png is larger/, `${text} changes=${await m.page.evaluate(() => JSON.stringify(window.__changes))}`)
     // 화면 낭독기는 받은 것과 거절된 이유를 한 번에 듣는다
     await m.page.waitForFunction(() => {
       const text = document.querySelector('[data-ui-sdk-announcer=""]')?.textContent ?? ''
