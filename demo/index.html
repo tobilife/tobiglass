@@ -188,7 +188,7 @@
   tobi-dialog .btn.tinted{--glass-tint:rgb(10 132 255/.8)}
   [id]{scroll-margin-top:88px}
   #like{transition:color var(--dur-2)}#like[aria-pressed=true]{color:#ff5c8a}
-  /* ── Motion: buttons answer the pointer, tile pictures act out their component, the stage's backdrop drifts so the glass keeps bending. Only with no reduced-motion preference. ── */
+  /* ── Motion: buttons answer the pointer, tile pictures act out their component, the stage's backdrop drifts under the pointer so the glass keeps bending. Only with no reduced-motion preference. ── */
   @media (prefers-reduced-motion:no-preference){
     .plain{transition:background-color var(--dur-1),scale .3s cubic-bezier(.3,1.6,.4,1),translate .3s cubic-bezier(.3,1.6,.4,1),box-shadow var(--dur-2)}
     .plain:hover{translate:0 -2px}.plain.solid:hover{box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 12px 26px -10px rgb(0 0 0/.5)}
@@ -402,9 +402,18 @@
   })
   label()
 
-  // 무대가 화면에 있을 때만 뒤 배경을 움직인다: 안 보이는 동안 유리를 다시 그리지 않게
+  // 무대 뒤 배경은 마우스가 무대 위에 있는 동안만, 스크롤하지 않을 때만 움직인다. 움직이는 배경 위에서는
+  // 유리 필터가 프레임마다 모두 다시 계산되어, 늘 움직이면 첫 화면과 스크롤이 끊긴다
   const liveStage = document.getElementById('stage')
-  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => liveStage.toggleAttribute('data-live', e.isIntersecting)).observe(liveStage)
+  let hovering = false, scrolling = 0
+  const live = () => liveStage.toggleAttribute('data-live', hovering && !scrolling)
+  liveStage.addEventListener('pointerenter', (e) => { hovering = e.pointerType !== 'touch'; live() })
+  liveStage.addEventListener('pointerleave', () => { hovering = false; live() })
+  addEventListener('scroll', () => {
+    clearTimeout(scrolling)
+    scrolling = setTimeout(() => { scrolling = 0; live() }, 250)
+    live()
+  }, { passive: true })
 
   // 좋아요: 누른 상태를 알리고 색을 바꾼다
   const like = document.getElementById('like')
