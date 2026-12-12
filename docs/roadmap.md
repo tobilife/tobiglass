@@ -72,31 +72,31 @@ Status: ✅ merged, 🔨 in progress, blank: planned. `UI SDK` names the module 
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Alert dialog | Overlays | alert-dialog | 🔨 |
-| Action sheet | Overlays | dialog | 🔨 |
-| Sheet | Overlays | drawer | 🔨 |
-| Bottom sheet | Overlays | drawer | 🔨 |
-| Hover card | Overlays | hover-card | 🔨 |
-| Context menu | Overlays | menu | 🔨 |
-| Command palette | Overlays | command | 🔨 |
-| Lightbox | Overlays | dialog | 🔨 |
-| Share sheet | Overlays | dialog | 🔨 |
-| Coach mark | Overlays | popover | 🔨 |
+| Alert dialog | Overlays | alert-dialog | ✅ |
+| Action sheet | Overlays | dialog | ✅ |
+| Sheet | Overlays | drawer | ✅ |
+| Bottom sheet | Overlays | drawer | ✅ |
+| Hover card | Overlays | hover-card | ✅ |
+| Context menu | Overlays | menu | ✅ |
+| Command palette | Overlays | command | ✅ |
+| Lightbox | Overlays | dialog | ✅ |
+| Share sheet | Overlays | dialog | ✅ |
+| Coach mark | Overlays | popover | ✅ |
 
 ### Batch 5: dates, times and colour
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Calendar | Inputs | calendar | |
-| Date input | Inputs | date-input | |
-| Date range picker | Inputs | calendar, popover | |
-| Time input | Inputs | time-input | |
-| Time picker | Inputs | listbox, popover | |
-| Color picker | Inputs | color-picker | |
-| Color swatches | Selection | radio | |
-| Picker wheel | Inputs | listbox | |
-| Stepper control | Inputs | number-input | |
-| Range slider | Inputs | slider | |
+| Calendar | Inputs | calendar | 🔨 |
+| Date input | Inputs | date-input | 🔨 |
+| Date range picker | Inputs | calendar, popover | 🔨 |
+| Time input | Inputs | time-input | 🔨 |
+| Time picker | Inputs | listbox, popover | 🔨 |
+| Color picker | Inputs | color-picker | 🔨 |
+| Color swatches | Selection | radio | 🔨 |
+| Picker wheel | Inputs | listbox | 🔨 |
+| Stepper control | Inputs | number-input | 🔨 |
+| Range slider | Inputs | slider | 🔨 |
 
 ### Batch 6: choosing and uploading
 

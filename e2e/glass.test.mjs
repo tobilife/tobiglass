@@ -784,7 +784,8 @@ describe('cost', () => {
       const read = () => ({ mode: far.getAttribute('data-tobiglass'), filter: far.style.backdropFilter })
       const away = read()
       far.scrollIntoView()
-      await new Promise((r) => setTimeout(r, 200))
+      // 스크롤이 멈추고 0.25초 뒤에 굴절이 다시 붙는다
+      await new Promise((r) => setTimeout(r, 450))
       await handle.ready
       const here = read()
       scrollTo(0, 0)
@@ -794,6 +795,47 @@ describe('cost', () => {
     assert.deepEqual(state.away, { mode: 'refract', filter: '' })
     assert.match(state.here.filter, /url\("?#tobiglass-/)
     assert.deepEqual(state.back, { mode: 'refract', filter: '' })
+  })
+
+  it('stops bending while the page scrolls and bends again after it stops', async () => {
+    await open(FIXTURE)
+    const state = await page.evaluate(async () => {
+      const spacer = document.createElement('div')
+      spacer.style.height = '3000px'
+      document.body.appendChild(spacer)
+      const el = document.createElement('div')
+      el.style.cssText = 'position:fixed;left:20px;top:20px;width:200px;height:80px;border-radius:20px'
+      el.setAttribute('data-glass', '')
+      document.body.appendChild(el)
+      await new Promise((r) => setTimeout(r, 300))
+      await TobiGlass.glassOf(el).ready
+      const read = () => el.style.backdropFilter
+      const frame = () => new Promise((r) => requestAnimationFrame(() => r()))
+      const before = read()
+      const during = []
+      for (let i = 1; i <= 6; i++) {
+        scrollTo(0, i * 60)
+        await frame()
+        await frame()
+        during.push(read())
+      }
+      await new Promise((r) => setTimeout(r, 450))
+      const after = read()
+      // 0이면 스크롤 중에도 휜다
+      TobiGlass.setGlassScrollPause(0)
+      scrollTo(0, 0)
+      await frame()
+      await frame()
+      const kept = read()
+      TobiGlass.setGlassScrollPause(250)
+      return { before, during, after, kept, mode: el.getAttribute('data-tobiglass') }
+    })
+    assert.equal(state.mode, 'refract')
+    assert.match(state.before, /url\("?#tobiglass-[^)]*\) saturate/)
+    // 흐림과 색은 그대로, 굴절만 빠진다
+    for (const f of state.during) assert.equal(f, state.before.replace(/url\([^)]*\) /, ''), JSON.stringify(state))
+    assert.equal(state.after, state.before)
+    assert.equal(state.kept, state.before)
   })
 
   it('a large panel refracts at once from small corner and edge tiles', async () => {

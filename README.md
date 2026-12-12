@@ -166,7 +166,7 @@ These numbers come from this repository's CI, measured in headless Chromium.
 | Its refraction map | About 7,000 pixels instead of about 360,000, from corner and edge pieces |
 | Gallery compositor time per scrolling frame | 4 ms, down from 29 ms (1600×1000, device pixel ratio 2) |
 
-Every filtered glass costs the GPU one extra pass per frame, so tobiglass keeps the total bounded. Glass more than a viewport away from the screen drops its filter until it comes back. At most 1.5 viewports of glass area filter at once, smallest surfaces first, and the limit drops when frames run late (`setGlassBudget`). Glass attached together is measured in one pass and written in one pass. Keep the glass on one screen to a few dozen surfaces, not hundreds.
+Every filtered glass costs the GPU one extra pass per frame, so tobiglass keeps the total bounded. Glass more than a viewport away from the screen drops its filter until it comes back. At most 1.5 viewports of glass area filter at once, smallest surfaces first, and the limit drops when frames run late (`setGlassBudget`). While the page scrolls, glass keeps its blur, colour and rim light but stops bending, and bends again 0.25 s after scrolling stops: the edge bend is hard to see in motion and is the largest cost per frame (`setGlassScrollPause(ms)`, `0` keeps it bending). Glass attached together is measured in one pass and written in one pass. Keep the glass on one screen to a few dozen surfaces, not hundreds.
 
 ## More in the box
 
