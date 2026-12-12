@@ -78,7 +78,8 @@
   .back:hover{background:light-dark(rgb(122 45 134/.12),rgb(227 167 238/.18))}
   .back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
   .ref{scroll-margin-top:140px}
-  .pop{position:absolute;z-index:6;width:min(340px,calc(100vw - 24px));border-radius:22px;padding:16px 16px 12px 18px;--glass-blur:14;--glass-tint:light-dark(rgb(255 250 255/.86),rgb(40 22 48/.86));--glass-shadow:inset 0 0 0 1px var(--line),0 24px 60px -20px rgb(0 0 0/.55);animation:pop-in .22s ease}
+  /* 말풍선은 네이티브 popover로 맨 위 층에 뜬다: 다른 층에 가려지지 않는다. 자리는 문서 좌표로 직접 잡는다 */
+  .pop{position:absolute;inset:auto;margin:0;border:0;color:var(--ink);overflow:visible;width:min(340px,calc(100vw - 24px));border-radius:22px;padding:16px 16px 12px 18px;--glass-blur:14;--glass-tint:light-dark(rgb(255 250 255/.86),rgb(40 22 48/.86));--glass-shadow:inset 0 0 0 1px var(--line),0 24px 60px -20px rgb(0 0 0/.55);animation:pop-in .22s ease}
   @keyframes pop-in{from{translate:0 8px}}
   .pop h2{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
   .pop p{font-size:14.5px;line-height:1.55;margin-top:6px}
@@ -159,7 +160,7 @@
     <a class="glass" data-glass data-glass-press href="#next" data-toast="Opens the next essay" data-toast-description="Who owns a parish boundary stone?"><small>Next</small><b>Who owns a parish boundary stone?</b><span class="muted">15 minute read</span></a>
   </nav>
 </main>
-<div class="pop glass" data-glass id="pop" role="dialog" aria-labelledby="pop-h" aria-describedby="pop-p" tabindex="-1" hidden>
+<div class="pop glass" data-glass id="pop" role="dialog" aria-labelledby="pop-h" aria-describedby="pop-p" tabindex="-1" popover="manual">
   <h2 id="pop-h">Footnote</h2>
   <p id="pop-p"></p>
   <div class="foot"><a href="#notes" id="pop-go">Show in the notes</a><button class="x" id="pop-x" type="button">Close</button></div>
@@ -180,7 +181,7 @@
     const ref = opener
     opener = null
     ref.setAttribute('aria-expanded', 'false')
-    pop.hidden = true
+    pop.hidePopover()
     if (refocus) ref.focus()
   }
   function open(ref) {
@@ -191,7 +192,7 @@
     popH.textContent = 'Footnote ' + n
     popP.textContent = document.querySelector('#fn-' + n + ' span').textContent
     go.setAttribute('href', '#fn-' + n)
-    pop.hidden = false
+    pop.showPopover()
     place()
     pop.focus({ preventScroll: true })
   }
