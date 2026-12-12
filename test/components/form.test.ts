@@ -8,11 +8,14 @@ import { attrsOf, body, count, failOnReactWarnings, page, tagOf } from './helper
 failOnReactWarnings()
 
 const field = (props: Partial<FormFieldProps> = {}) =>
-  h(
-    FormField,
-    { name: 'email', label: 'Email', description: 'We only send receipts.', messages: { valueMissing: 'Enter your email.' }, ...props },
-    h(FormControl, { type: 'email', required: true, autoComplete: 'email' }),
-  )
+  h(FormField, {
+    name: 'email',
+    label: 'Email',
+    description: 'We only send receipts.',
+    messages: { valueMissing: 'Enter your email.' },
+    ...props,
+    children: h(FormControl, { type: 'email', required: true, autoComplete: 'email' }),
+  })
 
 describe('Form', () => {
   it('is a real form that keeps native validation and passes its props', () => {
