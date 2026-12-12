@@ -40,20 +40,18 @@ const VARIANTS = {
   'no-saturate': '[data-glass],[data-tobiglass]{--glass-saturate:1!important;--glass-brightness:1!important}',
   'blur-only': '[data-tobiglass]{backdrop-filter:blur(.5px)!important;-webkit-backdrop-filter:blur(.5px)!important}',
   // 테두리 빛과 그림자를 뗀다 (필터가 아닌 칠하기 비용)
-  // 실험: 변위 맵을 조각 9장(바탕+조각+합치기) 대신 한 장의 그림으로 (단계 수가 비용인지)
-  'no-tiles': '</style><script>globalThis.__tobiglassNoTiles=1</script><style>',
   'no-paint': '[data-glass],[data-tobiglass]{--glass-specular:0!important;--glass-shadow:none!important}',
 }
 
 // 재는 페이지: [이름, 경로, 쓸 변형들]
 const PAGES = [
-  ['home', 'index.html', ['base', 'no-glass', 'scene-motion', 'no-tiles']],
+  ['home', 'index.html', ['base', 'no-glass', 'scene-motion']],
   ['components', 'components/', ['base']],
   ['component', 'components/switch/', ['base']],
   ['gallery', 'templates/', ['base']],
   // 유리가 가장 많은 템플릿 둘
-  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass', 'blur-only', 'no-tiles', 'no-blur']],
-  ['tpl-hero-search', 'templates/169-hero-search.html', ['base', 'no-tiles']],
+  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass', 'blur-only', 'no-blur']],
+  ['tpl-hero-search', 'templates/169-hero-search.html', ['base']],
 ]
 
 // 합성·그리기 비용: 추적에서 스레드마다 최상위 작업 시간을 더한다 (ms). 렌더러 메인, 렌더러 합성기, viz(GPU 프로세스의 합성기), GPU 메인, 래스터
@@ -263,7 +261,27 @@ function combine(runs) {
   return first
 }
 
-const browser = await chromium.launch({ args: ['--enable-gpu-benchmarking', '--disable-renderer-backgrounding', '--disable-background-timer-throttling'] })
+// PERF_GPU=1: 진짜 GPU로 합성한다 (macOS 러너의 Metal). 기본은 리눅스 러너의 소프트웨어 합성이라 필터 비용이 부풀려진다
+const gpu = process.env.PERF_GPU === '1'
+const browser = await chromium.launch({
+  ...(gpu ? { channel: 'chromium' } : {}),
+  args: ['--enable-gpu-benchmarking', '--disable-renderer-backgrounding', '--disable-background-timer-throttling', ...(gpu ? ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] : [])],
+})
+// 무엇으로 그렸는지 남긴다: WebGL이 알려 주는 렌더러 이름과 합성이 하드웨어인지
+{
+  const page = await browser.newPage()
+  await page.goto('about:blank')
+  const renderer = await page.evaluate(() => {
+    const gl = document.createElement('canvas').getContext('webgl')
+    const info = gl && gl.getExtension('WEBGL_debug_renderer_info')
+    return gl ? String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)) : 'no webgl'
+  })
+  console.log('PERF_GPU ' + renderer)
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `Renderer: ${renderer}\n\n`)
+  await page.close()
+}
+// PERF_PAGES=home,tpl-order-history: 이 페이지만 잰다
+const only = process.env.PERF_PAGES ? new Set(process.env.PERF_PAGES.split(',')) : null
 const results = []
 try {
   // 사이트를 번갈아 잰다: 기계의 들쭉날쭉함이 한쪽에만 몰리지 않게
@@ -271,6 +289,7 @@ try {
   const origins = servers.map((s) => 'http://127.0.0.1:' + s.address().port)
   for (const device of Object.keys(DEVICES)) {
     for (const [page, path, variants] of PAGES) {
+      if (only && !only.has(page)) continue
       for (const variant of device === 'desktop' ? variants : ['base']) {
         const runs = sites.map(() => [])
         for (let i = 0; i < RUNS; i++)

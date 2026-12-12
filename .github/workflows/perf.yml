@@ -38,3 +38,29 @@ jobs:
           name: perf-result
           if-no-files-found: ignore
           path: perf-result.json
+
+  # 진짜 GPU (Apple silicon 러너의 Metal): 소프트웨어 합성은 필터 비용을 부풀리므로 같은 비교를 GPU에서도 한다.
+  # 첫 줄의 Renderer가 Apple이 아니면 숫자는 소프트웨어 합성이다
+  gpu:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npm run build && npm run build:site
+      - name: Build main
+        run: |
+          git worktree add ../base origin/main
+          cd ../base && npm ci && npm run build && npm run build:site
+      - run: node scripts/perf-site.mjs main=../base/_site branch=_site
+        env:
+          PERF_RUNS: 2
+          PERF_GPU: '1'
+          PERF_PAGES: home,tpl-order-history,tpl-hero-search
