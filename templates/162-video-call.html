@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Video call</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0d1024,#fff);--soft:light-dark(rgb(13 16 36/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(10 12 30/.55));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#15803d,#178a45);--hi:light-dark(#166534,#86efac);--ok:light-dark(#16a34a,#4ade80);--rule:light-dark(rgb(13 16 36/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.09));--bg:linear-gradient(160deg,light-dark(#eef0ff,#0a0b1e),light-dark(#eafaf0,#04140c))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#157437,#02823d) 92%,transparent);--glass-solid:light-dark(#157437,#02823d);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:20px 0 56px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .bar{min-height:60px;border-radius:30px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  select.inp{padding-right:8px}
+  select.inp option{color:#111;background:#fff}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card > header{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+  .card h2{font-size:20px;letter-spacing:-.02em}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative;min-width:0}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);overflow-wrap:anywhere}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px;overflow-wrap:anywhere}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.card{padding:18px 16px;border-radius:28px}.tiles{gap:10px}.tile{padding:14px 10px;border-radius:22px}.tile strong{font-size:21px}.tile strong small{font-size:12px}.tile h2,.tile h3{font-size:12px;letter-spacing:.02em}.tile p{font-size:12px}}
+  .scene .m1{fill:light-dark(#c3c8ff,#27307e)}.scene .m2{fill:light-dark(#b4efc9,#0b5230)}.scene .m3{fill:light-dark(#ffcfe0,#5e1838)}
+  .scene .ar{fill:none;stroke:light-dark(rgb(48 61 119/.2),rgb(170 180 255/.17));stroke-width:1.5}
+  .scene .lk{fill:none;stroke:light-dark(rgb(48 61 119/.3),rgb(170 180 255/.26));stroke-width:1.5}
+  .scene .nd{fill:light-dark(#ffffff,#10133a);stroke:light-dark(#a4b3f8,#6e75d2);stroke-width:3}.scene .nd.on{fill:light-dark(#3ecf7a,#1fa558);stroke:light-dark(#fff,#0b1a12)}
+  .scene .wv{fill:light-dark(rgb(59 123 75/.45),rgb(117 229 162/.4))}
+  .bar .what{margin-right:auto;min-width:0}
+  .bar .brand{margin-right:6px}
+  .bar h1{font-size:15px;font-weight:650;letter-spacing:-.01em}
+  .bar .what p{font-size:13px;font-variant-numeric:tabular-nums}
+  .bar .vr{width:1px;height:26px;background:var(--rule)}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:16px;align-items:start}
+  .cols.wide{grid-template-columns:minmax(0,1fr)}
+  .stage{padding:14px;border-radius:34px}
+  .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .vt{position:relative;margin:0;aspect-ratio:16/10;border-radius:22px;overflow:hidden;background:var(--wall);box-shadow:inset 0 0 0 3px transparent;transition:background-color .3s}
+  .vt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 3px var(--ok);opacity:0;transition:opacity .25s}
+  .vt.talk::after{opacity:1}
+  .vt .pic{position:absolute;inset:0;width:100%;height:100%;transition:opacity .3s}
+  .vt .av{position:absolute;inset:0;margin:auto;width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:700;letter-spacing:-.02em;color:#fff;background:var(--c);opacity:0;transition:opacity .3s}
+  .vt.nocam{background:#1c1f33}
+  .vt.nocam .pic{opacity:0}.vt.nocam .av{opacity:1}
+  .pic .sk{fill:var(--sk)}.pic .hr{fill:var(--hr)}.pic .bd{fill:var(--bd)}.pic .pr{fill:rgb(255 255 255/.55)}.pic .pl{fill:none;stroke:rgb(20 20 40/.3);stroke-width:3;stroke-linecap:round}.pic .fc{fill:none;stroke:rgb(30 15 10/.75);stroke-width:2.5;stroke-linecap:round}
+  .tag{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:999px;background:rgb(10 12 24/.7);color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+  .tag .ico{width:14px;height:14px;color:#ffa79d;display:none}
+  .vt.muted .tag .ico{display:block}
+  .tag > span:first-child{display:none}.vt.muted .tag > span:first-child{display:grid}
+  .hand{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;background:#ffd24a;color:#3a2a00;display:grid;place-items:center;opacity:0;transition:opacity .25s}
+  .hand .ico{width:17px;height:17px}
+  .vt.up .hand{opacity:1}
+  .dock{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 10px;padding:16px 0 4px}
+  .cb{appearance:none;border:0;background:none;color:var(--ink);display:grid;justify-items:center;gap:4px;font:inherit;font-size:12px;font-weight:600;min-width:60px;padding:0;cursor:pointer;border-radius:16px}
+  .ci{width:48px;height:48px;border-radius:50%;background:var(--well);border:1px solid var(--rule);display:grid;place-items:center;transition:background-color .2s,color .2s,border-color .2s}
+  .cb:hover .ci{border-color:var(--soft)}
+  .ci i{display:grid}.ci .b{display:none}
+  .cb[aria-pressed=true] .a{display:none}.cb[aria-pressed=true] .b{display:grid}
+  .cb[aria-pressed=true] .ci{background:#d82b1e;border-color:transparent;color:#fff}
+  #hand[aria-pressed=true] .ci{background:#ffd24a;color:#3a2a00}
+  .cb[aria-expanded=true] .ci{background:color-mix(in srgb,var(--ok) 28%,transparent);border-color:var(--ok)}
+  #leave .ci{width:68px;border-radius:24px;background:#d82b1e;border-color:transparent;color:#fff}
+  #leave:hover .ci{background:#b42318}
+  .gone{display:grid;justify-items:center;text-align:center;gap:10px;padding:56px 16px 44px}
+  .gone h2{font-size:clamp(24px,4vw,32px);letter-spacing:-.03em}
+  .gone .acts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:10px}
+  .hint{font-size:13px;text-align:center;margin-top:8px}
+  kbd{font:inherit;font-size:12px;font-weight:600;padding:1px 7px;border-radius:7px;background:rgb(120 120 128/.2)}
+  .panel{padding:18px 18px 16px;border-radius:30px;transition:opacity .25s}
+  @starting-style{.panel{opacity:.3}}
+  .panel h2{font-size:18px}
+  .ph{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  #people{list-style:none;margin:10px 0 0;padding:0}
+  #people li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--rule)}
+  #people .dot{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12.5px;font-weight:700;color:#fff;background:var(--c)}
+  #people b{display:block;font-weight:650;line-height:1.25;overflow-wrap:anywhere}
+  #people span.s{font-size:13px;color:var(--soft)}
+  #people .fl{display:flex;gap:6px;color:var(--soft)}
+  #people .fl .ico{width:16px;height:16px}
+  #people .fl .h{color:light-dark(#9a6b00,#ffd24a)}
+  #msgs{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid var(--rule);display:grid;gap:10px;max-height:300px;overflow:auto}
+  #msgs li{max-width:88%;padding:8px 12px;border-radius:16px 16px 16px 6px;background:var(--well);border:1px solid var(--rule);font-size:14px;overflow-wrap:anywhere;transition:opacity .3s}
+  @starting-style{#msgs li{opacity:0}}
+  #msgs li.me{justify-self:end;border-radius:16px 16px 6px 16px;background:color-mix(in srgb,var(--ok) 22%,transparent)}
+  #msgs small{display:block;font-size:12px;font-weight:650;color:var(--soft)}
+  #say{display:flex;gap:8px;margin-top:12px}
+  #say .inp{height:42px;border-radius:999px;padding:0 16px}
+  #say .ib{width:42px;height:42px;background:light-dark(#15803d,#01813d);color:#fff}
+  #say .ib:hover{background:color-mix(in srgb,var(--accent) 84%,#fff)}
+  @media (prefers-reduced-motion:reduce){.vt,.vt::after,.vt .pic,.vt .av,.hand,.ci,.panel,#msgs li{transition:none}}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.stage{padding:10px;border-radius:28px}.grid{gap:8px}.vt{border-radius:16px;aspect-ratio:4/3.4}.vt .av{width:54px;height:54px;font-size:19px}.tag{font-size:12px;height:24px;padding:0 8px;left:6px;bottom:6px}.cb{min-width:0}.cb .cc{display:none}.ci{width:44px;height:44px}#leave .ci{width:56px}.dock{gap:6px}.bar .vr{display:none}.hint{display:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="460" ry="320"/><ellipse class="m2" cx="1300" cy="800" rx="480" ry="300"/><ellipse class="m3" cx="1350" cy="150" rx="300" ry="200"/></g><circle class="ar" cx="0" cy="1000" r="180"/><circle class="ar" cx="1600" cy="0" r="180"/><circle class="ar" cx="0" cy="1000" r="360"/><circle class="ar" cx="1600" cy="0" r="360"/><circle class="ar" cx="0" cy="1000" r="540"/><circle class="ar" cx="1600" cy="0" r="540"/><circle class="ar" cx="0" cy="1000" r="720"/><circle class="ar" cx="1600" cy="0" r="720"/><circle class="ar" cx="0" cy="1000" r="900"/><circle class="ar" cx="1600" cy="0" r="900"/><path class="lk" d="M420 150L700 260M700 260L980 120M980 120L1180 330M700 260L560 470M700 260L880 520M1180 330L880 520M1180 330L1250 620M420 150L330 380M330 380L560 470M1180 330L1420 480M1420 480L1250 620M880 520L1060 760M1250 620L1060 760M560 470L700 760M880 520L700 760"/><circle class="nd" cx="420" cy="150" r="10"/><circle class="nd on" cx="700" cy="260" r="15"/><circle class="nd" cx="980" cy="120" r="10"/><circle class="nd" cx="1180" cy="330" r="10"/><circle class="nd on" cx="560" cy="470" r="15"/><circle class="nd" cx="880" cy="520" r="10"/><circle class="nd" cx="1250" cy="620" r="10"/><circle class="nd on" cx="330" cy="380" r="15"/><circle class="nd" cx="1420" cy="480" r="10"/><circle class="nd" cx="1060" cy="760" r="10"/><circle class="nd on" cx="700" cy="760" r="15"/><path class="wv" d="M360 897a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0zM392 870.8a4 4 0 0 1 8 0v58.5a4 4 0 0 1-8 0zM424 856.9a4 4 0 0 1 8 0v86.2a4 4 0 0 1-8 0zM456 890.9a4 4 0 0 1 8 0v18.2a4 4 0 0 1-8 0zM488 896a4 4 0 0 1 8 0v8a4 4 0 0 1-8 0zM520 873.9a4 4 0 0 1 8 0v52.1a4 4 0 0 1-8 0zM552 855.7a4 4 0 0 1 8 0v88.7a4 4 0 0 1-8 0zM584 869.3a4 4 0 0 1 8 0v61.3a4 4 0 0 1-8 0zM616 851.4a4 4 0 0 1 8 0v97.2a4 4 0 0 1-8 0zM648 881.7a4 4 0 0 1 8 0v36.7a4 4 0 0 1-8 0zM680 883.7a4 4 0 0 1 8 0v32.5a4 4 0 0 1-8 0zM712 882.7a4 4 0 0 1 8 0v34.7a4 4 0 0 1-8 0zM744 878.2a4 4 0 0 1 8 0v43.6a4 4 0 0 1-8 0zM776 867.3a4 4 0 0 1 8 0v65.5a4 4 0 0 1-8 0zM808 891.1a4 4 0 0 1 8 0v17.7a4 4 0 0 1-8 0zM840 876.7a4 4 0 0 1 8 0v46.6a4 4 0 0 1-8 0zM872 841.5a4 4 0 0 1 8 0v116.9a4 4 0 0 1-8 0zM904 894.3a4 4 0 0 1 8 0v11.4a4 4 0 0 1-8 0zM936 889.4a4 4 0 0 1 8 0v21.1a4 4 0 0 1-8 0zM968 868.3a4 4 0 0 1 8 0v63.3a4 4 0 0 1-8 0zM1000 868.2a4 4 0 0 1 8 0v63.6a4 4 0 0 1-8 0zM1032 872a4 4 0 0 1 8 0v56a4 4 0 0 1-8 0zM1064 855.3a4 4 0 0 1 8 0v89.4a4 4 0 0 1-8 0zM1096 890.8a4 4 0 0 1 8 0v18.4a4 4 0 0 1-8 0zM1128 870.4a4 4 0 0 1 8 0v59.2a4 4 0 0 1-8 0zM1160 875.8a4 4 0 0 1 8 0v48.4a4 4 0 0 1-8 0zM1192 892.5a4 4 0 0 1 8 0v14.9a4 4 0 0 1-8 0zM1224 866.5a4 4 0 0 1 8 0v67a4 4 0 0 1-8 0z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5h11v9h-11zM14.5 10.5l6-3v9l-6-3"/></svg>Huddle</a>
+    <span class="vr" aria-hidden="true"></span>
+    <div class="what"><h1>Weekly design review</h1><p class="muted"><span id="n">4 in the call</span> · <span id="timer" role="timer" aria-label="Call length">12:04</span></p></div>
+    <button class="btn" data-glass data-glass-press type="button" id="invite"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.660 0l3-3a4 4 0 0 0-5.660-5.660l-1 1M14 10a4 4 0 0 0-5.660 0l-3 3a4 4 0 0 0 5.660 5.660l1-1"/></svg>Copy invite</button>
+  </header>
+  <div class="cols" id="cols">
+    <main class="stage glass" data-glass data-reveal data-reveal-delay="80" aria-label="Call">
+      <div id="live">
+        <div class="grid" id="grid"></div>
+        <div class="dock" role="toolbar" aria-label="Call controls">
+          <button class="cb" type="button" id="mute" aria-pressed="false" aria-label="Mute microphone" title="Mute (M)"><span class="ci"><i class="a"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0V6A2.5 2.5 0 0 1 12 3.5zM6 11a6 6 0 0 0 12 0M12 17v3.5"/></svg></i><i class="b"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0V6A2.5 2.5 0 0 1 12 3.5zM6 11a6 6 0 0 0 12 0M12 17v3.5M4 4l16 16"/></svg></i></span><span class="cc" aria-hidden="true">Mute</span></button>
+          <button class="cb" type="button" id="cam" aria-pressed="false" aria-label="Turn camera off" title="Camera (V)"><span class="ci"><i class="a"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5h11v9h-11zM14.5 10.5l6-3v9l-6-3"/></svg></i><i class="b"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 7.5h11v9h-11zM14.5 10.5l6-3v9l-6-3M4 4l16 16"/></svg></i></span><span class="cc" aria-hidden="true">Camera</span></button>
+          <button class="cb" type="button" id="hand" aria-pressed="false" aria-label="Raise hand" title="Raise hand (H)"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6c-2.5 0-4-1-5.5-3.5L4 13.5a1.4 1.4 0 0 1 2.4-1.4L8 14"/></svg></span><span class="cc" aria-hidden="true">Hand</span></button>
+          <button class="cb" type="button" data-tab="people" aria-expanded="true" aria-controls="panel" aria-label="People panel"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3.5 19a5.5 5.5 0 0 1 11 0M16 11a2.500 2.500 0 1 0 0-5M17 14.5a4.5 4.5 0 0 1 3.5 4.5"/></svg></span><span class="cc" aria-hidden="true">People</span></button>
+          <button class="cb" type="button" data-tab="chat" aria-expanded="false" aria-controls="panel" aria-label="Chat panel"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 5.5h15v10h-8l-4 3.5v-3.5h-3z"/></svg></span><span class="cc" aria-hidden="true">Chat</span></button>
+          <button class="cb" type="button" id="leave" aria-label="Leave the call"><span class="ci"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 14c5-5 11-5 16 0l-2.5 2.5-3-1.5v-2.5a8 8 0 0 0-5 0V15l-3 1.5z"/></svg></span><span class="cc" aria-hidden="true">Leave</span></button>
+        </div>
+        <p class="hint muted"><kbd>M</kbd> mute · <kbd>V</kbd> camera · <kbd>H</kbd> hand. Drawn tiles: no camera or microphone is used.</p>
+      </div>
+      <div class="gone" id="gone" hidden>
+        <p class="eyebrow">Call ended for you</p>
+        <h2 tabindex="-1" id="gone-h">You left the call</h2>
+        <p class="muted" id="gone-p"></p>
+        <div class="acts"><button class="btn primary" data-glass data-glass-press type="button" id="rejoin">Rejoin</button><button class="btn" data-glass data-glass-press type="button" data-toast="Opens the call feedback form" data-toast-description="Two questions about sound and picture.">Rate the call</button></div>
+      </div>
+    </main>
+    <aside class="panel glass" data-glass data-reveal="left" data-reveal-delay="140" id="panel" aria-labelledby="panel-h">
+      <header class="ph"><h2 id="panel-h" tabindex="-1">People</h2><button class="ib" type="button" id="shut" aria-label="Close the panel"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
+      <ul id="people"></ul>
+      <div id="chat" hidden>
+        <ul id="msgs" aria-live="polite" aria-label="Messages"></ul>
+        <form id="say"><input class="inp" id="say-in" aria-label="Message to everyone" autocomplete="off" placeholder="Message everyone" maxlength="280"><button class="ib" type="submit" aria-label="Send message"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12l16-8-6 16-3-6.5z"/></svg></button></form>
+      </div>
+    </aside>
+  </div>
+  <div class="tiles" data-reveal-stagger="80" data-reveal-delay="200">
+    <section class="tile glass" data-glass data-tilt="5"><h2>Latency</h2><strong><span data-count>38</span><small> ms</small></strong><p class="muted">round trip</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>Bitrate</h2><strong><span data-count>2.4</span><small> Mbps</small></strong><p class="muted">up and down</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>Picture</h2><strong><span data-count>720</span><small>p</small></strong><p class="muted">30 frames a second</p></section>
+  </div>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  // Text always goes in as text. The html key is only for the constant icon strings below.
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const copyText = (text, what) => { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); TobiGlass.toast.success('Copied ' + what, { description: 'It is on your clipboard. Nothing left this page.' }) }
+  const MIC = svgIcon('M12 3.5a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-5 0V6A2.5 2.5 0 0 1 12 3.5zM6 11a6 6 0 0 0 12 0M12 17v3.5M4 4l16 16'), CAM = svgIcon('M3.5 7.5h11v9h-11zM14.5 10.5l6-3v9l-6-3M4 4l16 16'), HAND = svgIcon('M8 12V6a1.5 1.5 0 0 1 3 0v5V4.5a1.5 1.5 0 0 1 3 0V11V6a1.5 1.5 0 0 1 3 0v8a6 6 0 0 1-6 6c-2.5 0-4-1-5.5-3.5L4 13.5a1.4 1.4 0 0 1 2.4-1.4L8 14')
+  const HAIR = [
+    ['<path class="hr" d="M112 150c-10-70 8-124 48-124s58 54 48 124z"/>', '<path class="hr" d="M126 74c2-30 20-42 34-42s32 12 34 42c-18-4-30-12-36-22-6 10-18 18-32 22z"/>'],
+    ['', '<path class="hr" d="M126 72c0-30 16-44 34-44s34 14 34 44c-10-12-22-18-34-18s-24 6-34 18z"/>'],
+    ['<circle class="hr" cx="160" cy="64" r="50"/>', ''],
+    ['', '<path class="hr" d="M126 76c-2-32 14-48 36-48 20 0 34 14 32 44-8-14-18-22-44-20-12 2-20 10-24 24z"/>'],
+  ]
+  const PROP = [
+    '<rect class="pr" x="210" y="24" width="84" height="96" rx="6"/><path class="pl" d="M252 24v96M210 72h84"/>',
+    '<path class="pl" d="M16 60h96M16 112h96"/><rect class="pr" x="24" y="26" width="14" height="34"/><rect class="pr" x="42" y="18" width="12" height="42"/><rect class="pr" x="58" y="30" width="18" height="30"/><rect class="pr" x="30" y="84" width="34" height="28" rx="4"/>',
+    '<rect class="pr" x="246" y="118" width="40" height="44" rx="6"/><path class="pl" d="M266 118V70M266 96c-18-4-26-18-26-30M266 86c16-4 24-16 26-30M266 70c-4-14-2-24 4-34"/>',
+    '<path class="pl" d="M50 160V60M50 60l34-22"/><path class="pr" d="M70 24l40 26-30 12z"/>',
+  ]
+  const people = [
+    { id: 'you', name: 'Mira Castell', first: 'Mira (you)', init: 'MC', c: '#0f8a5f', muted: false, cam: true, hand: false, v: ['#e9b48f', '#3a2618', '#2f6f5e', '#cfe6dc'] },
+    { id: 'tomas', name: 'Tomas Ruiz', first: 'Tomas', init: 'TR', c: '#4b55c9', muted: false, cam: true, hand: false, v: ['#c98e62', '#1c1a1a', '#39428f', '#d5d9f5'] },
+    { id: 'ines', name: 'Ines Okafor', first: 'Ines', init: 'IO', c: '#b4487a', muted: true, cam: true, hand: false, v: ['#8a5a3c', '#17100c', '#a13d68', '#f3d6e2'] },
+    { id: 'jun', name: 'Jun Halvorsen', first: 'Jun', init: 'JH', c: '#b0731a', muted: false, cam: false, hand: false, v: ['#f0c7a4', '#b98a3e', '#8a5a14', '#f2e3c2'] },
+  ]
+  const me = people[0]
+  let talking = 'tomas', inCall = true, tab = 'people', open = true
+  // Tiles and rows are built once and then updated in place
+  people.forEach((p, i) => {
+    const pic = '<svg class="pic" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' + PROP[i] + HAIR[i][0] + '<path class="bd" d="M62 200c0-50 44-70 98-70s98 20 98 70z"/><rect class="sk" x="146" y="100" width="28" height="40" rx="10"/><ellipse class="sk" cx="160" cy="78" rx="34" ry="38"/>' + HAIR[i][1] + '<path class="fc" d="M146 80h.01M174 80h.01M150 96q10 8 20 0"/></svg>'
+    p.tile = el('figure', { class: 'vt', style: '--sk:' + p.v[0] + ';--hr:' + p.v[1] + ';--bd:' + p.v[2] + ';--wall:' + p.v[3] + ';--c:' + p.c, html: pic }, el('span', { class: 'av', 'aria-hidden': 'true', text: p.init }), el('span', { class: 'hand', 'aria-hidden': 'true', html: HAND }), el('figcaption', { class: 'tag' }, el('span', { html: MIC }), el('span', { text: p.first })))
+    $('#grid').append(p.tile)
+    p.state = el('span', { class: 's' })
+    p.flags = el('span', { class: 'fl', 'aria-hidden': 'true' })
+    p.row = el('li', { style: '--c:' + p.c }, el('span', { class: 'dot', 'aria-hidden': 'true', text: p.init }), el('span', {}, el('b', { text: p.name + (p === me ? ' (you)' : '') }), p.state), p.flags)
+    $('#people').append(p.row)
+  })
+  const paint = () => {
+    for (const p of people) {
+      const here = p !== me || inCall
+      p.tile.classList.toggle('muted', p.muted)
+      p.tile.classList.toggle('nocam', !p.cam)
+      p.tile.classList.toggle('up', p.hand)
+      p.tile.classList.toggle('talk', inCall && talking === p.id && !p.muted)
+      p.tile.setAttribute('aria-label', p.name + (p.muted ? ', muted' : '') + (p.cam ? '' : ', camera off') + (p.hand ? ', hand raised' : ''))
+      p.row.hidden = !here
+      const text = p.hand ? 'Hand raised' : talking === p.id && !p.muted ? 'Speaking' : p.muted ? 'Muted' : p.cam ? (p === me ? 'Host' : 'Listening') : 'Camera off'
+      if (p.state.textContent !== text) p.state.textContent = text
+      const flags = (p.hand ? '<span class="h">' + HAND + '</span>' : '') + (p.muted ? MIC : '') + (p.cam ? '' : CAM)
+      if (p.flags.dataset.f !== flags) { p.flags.dataset.f = flags; p.flags.innerHTML = flags }
+    }
+    $('#mute').setAttribute('aria-pressed', String(me.muted))
+    $('#cam').setAttribute('aria-pressed', String(!me.cam))
+    $('#hand').setAttribute('aria-pressed', String(me.hand))
+    const n = people.length - (inCall ? 0 : 1)
+    $('#n').textContent = n + ' in the call'
+  }
+  const paintPanel = () => {
+    $('#panel').hidden = !open
+    $('#cols').classList.toggle('wide', !open)
+    $('#panel-h').textContent = tab === 'people' ? 'People' : 'Chat'
+    $('#people').hidden = tab !== 'people'
+    $('#chat').hidden = tab !== 'chat'
+    for (const b of $$('[data-tab]')) b.setAttribute('aria-expanded', String(open && b.dataset.tab === tab))
+  }
+  for (const b of $$('[data-tab]')) b.addEventListener('click', () => {
+    if (open && tab === b.dataset.tab) open = false
+    else { open = true; tab = b.dataset.tab }
+    paintPanel()
+    if (open) (tab === 'chat' ? $('#say-in') : $('#panel-h')).focus({ preventScroll: matchMedia('(min-width:901px)').matches })
+  })
+  $('#shut').addEventListener('click', () => { open = false; paintPanel(); $('[data-tab="' + tab + '"]').focus() })
+  const act = {
+    mute: () => { me.muted = !me.muted; if (me.muted && talking === 'you') talking = '' },
+    cam: () => { me.cam = !me.cam },
+    hand: () => { me.hand = !me.hand },
+  }
+  for (const id in act) $('#' + id).addEventListener('click', () => { act[id](); paint() })
+  document.addEventListener('keydown', (event) => {
+    if (!inCall || event.ctrlKey || event.metaKey || event.altKey || event.target.closest('input,textarea,[contenteditable]')) return
+    const id = { m: 'mute', v: 'cam', h: 'hand' }[event.key.toLowerCase()]
+    if (id) { act[id](); paint() }
+  })
+
+  // The others take turns speaking; your own tile never lights up by itself
+  setInterval(() => {
+    if (!inCall) return
+    const free = people.filter((p) => p !== me && !p.muted)
+    talking = Math.random() < 0.2 ? '' : free[Math.floor(Math.random() * free.length)].id
+    paint()
+  }, 2600)
+  let seconds = 12 * 60 + 4
+  const length = () => String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
+  setInterval(() => { if (inCall) { seconds++; $('#timer').textContent = length() } }, 1000)
+
+  $('#leave').addEventListener('click', () => {
+    inCall = false; me.hand = false
+    $('#live').hidden = true; $('#gone').hidden = false
+    $('#gone-p').textContent = 'You were in for ' + Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s. Tomas, Ines and Jun are still talking.'
+    $('#say-in').disabled = true; $('#say button').disabled = true
+    paint()
+    $('#gone-h').focus()
+  })
+  $('#rejoin').addEventListener('click', () => {
+    inCall = true; me.muted = true
+    $('#live').hidden = false; $('#gone').hidden = true
+    $('#say-in').disabled = false; $('#say button').disabled = false
+    paint()
+    $('#mute').focus()
+    TobiGlass.toast('You are back in the call', { description: 'Your microphone is muted until you turn it on.' })
+  })
+  $('#invite').addEventListener('click', () => copyText('huddle.example/j/moss-kite-42', 'the invite link'))
+
+  const msgs = [['Tomas', '12:01', 'Sharing the new onboarding flow in a second.'], ['Ines', '12:02', 'My mic is acting up, so I will type. Step 3 looks much clearer now.'], ['Jun', '12:03', 'Agree. Can we keep the old illustration though?']]
+  const addMsg = ([who, at, text]) => { const li = el('li', { class: who === 'You' ? 'me' : '' }, el('small', { text: who + ' · ' + at }), text); $('#msgs').append(li); $('#msgs').scrollTop = $('#msgs').scrollHeight }
+  msgs.forEach(addMsg)
+  $('#say').addEventListener('submit', (event) => {
+    event.preventDefault()
+    const text = $('#say-in').value.trim()
+    $('#say-in').focus()
+    if (!text) return
+    addMsg(['You', length(), text])
+    $('#say-in').value = ''
+  })
+  paint(); paintPanel()
+</script>
+</body>
+</html>

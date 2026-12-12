@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product tour</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#241a2e,#fff);--soft:light-dark(rgb(36 26 46/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.62),rgb(20 13 28/.54));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#8a4a00,#ffc66b);--solid:#6a2f8a;--ok:light-dark(#17703c,#86e0a8);--rule:light-dark(rgb(36 26 46/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(36 26 46/.06),rgb(255 255 255/.09));--field:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.28));--bg:linear-gradient(160deg,light-dark(#fbf3e2,#1b1306),light-dark(#f2ecfa,#130a20))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffe0a0,#6a4a06)}.scene .m2{fill:light-dark(#e0c8f5,#48186a)}.scene .m3{fill:light-dark(#bfe8e0,#0a4a44)}
+  .scene .halo{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.13));stroke-width:2}
+  .scene .route{fill:none;stroke:light-dark(#cda5e6,#9669bb);stroke-width:6;stroke-dasharray:1 18;stroke-linecap:round}
+  .scene .wp{fill:light-dark(#ffffff,#1b1306);stroke:light-dark(#dfad6d,#a6761b);stroke-width:5}
+  .scene .core{fill:light-dark(#dfad6d,#a6761b)}
+  .scene .flag{fill:light-dark(rgb(205 165 230/.55),rgb(151 103 192/.6));stroke:light-dark(#ffffff,rgb(255 255 255/.3));stroke-width:2.5;stroke-linejoin:round}
+  .scene .pole{stroke:light-dark(#beb1cc,#857b90);stroke-width:3;stroke-linecap:round}
+  .scene .plus{fill:none;stroke:light-dark(rgb(36 26 46/.22),rgb(255 255 255/.22));stroke-width:2;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,select,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:44px 0 90px}
+  .head{display:flex;align-items:flex-end;gap:16px 24px;flex-wrap:wrap}
+  .head>div:first-child{margin-right:auto}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(36px,6.4vw,62px);line-height:1;letter-spacing:-.04em;margin-top:10px}
+  .head .btn{height:42px;padding:0 18px;font-size:14px}
+  #tour-state{font-size:14px;font-weight:600;color:var(--soft)}
+  .bar{margin-top:26px;border-radius:30px;padding:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+  .search{flex:1 1 200px;min-width:0;height:44px;display:flex;align-items:center;gap:10px;padding:0 14px;border-radius:999px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);color:var(--soft);transition:box-shadow .2s}
+  .search:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+  .search input{flex:1;min-width:0;border:0;background:none;color:var(--ink);outline:none}
+  .search input::placeholder{color:var(--soft)}
+  tobi-segmented{flex:none;max-width:100%}
+  .bar .btn{height:44px;padding:0 18px;font-size:14px}
+  .cols{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+  .card{border-radius:28px;padding:22px 24px}
+  .card h2{font-size:19px;letter-spacing:-.015em}
+  .list{list-style:none;margin:10px 0 0;padding:0}
+  .list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto 96px;gap:4px 16px;align-items:center;padding:12px 8px;margin:0 -8px;border-top:1px solid var(--rule);border-radius:10px;transition:background-color .2s}
+  .list li.new{animation:in .3s ease-out}
+  @keyframes in{from{opacity:0;translate:0 -6px}}
+  .list li:hover{background-color:var(--hover)}
+  .cl{display:grid;line-height:1.3;min-width:0}
+  .cl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cl small{color:var(--soft);font-size:13.5px}
+  .pill{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--hover);color:var(--soft);transition:background-color .25s,color .25s}
+  [data-status=due] .pill{background:light-dark(color-mix(in srgb,#d08a14 14%,transparent),color-mix(in srgb,#d08a14 22%,transparent));color:var(--accent)}
+  [data-status=paid] .pill{background:light-dark(color-mix(in srgb,#1c8a4a 13%,transparent),color-mix(in srgb,#1c8a4a 20%,transparent));color:var(--ok)}
+  .amt{font-weight:650;font-variant-numeric:tabular-nums;text-align:right}
+  .link{appearance:none;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--accent);font-weight:600;font-size:14px;cursor:pointer;text-align:right;white-space:nowrap;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  .none{padding:26px 0 8px;text-align:center;color:var(--soft)}
+  .totals{position:relative}
+  .totals::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .totals dl{margin:12px 0 0;display:grid;gap:14px}
+  .totals dt{font-size:13.5px;color:var(--soft)}
+  .totals dd{margin:0;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .totals dd.s{font-size:20px}
+  .split{height:10px;border-radius:99px;background:color-mix(in srgb,#d08a14 60%,transparent);overflow:hidden;margin-top:16px}
+  .split i{display:block;height:100%;width:72%;background:#1c8a4a;transition:width .35s ease}
+
+  /* the tour */
+  .ring{position:absolute;z-index:20;pointer-events:none;border-radius:22px;box-shadow:0 0 0 3px light-dark(#d08a14,#ffc66b),0 0 0 9999px rgb(10 6 16/.42);transition:top .32s ease,left .32s ease,width .32s ease,height .32s ease}
+  /* 안내 상자는 네이티브 popover로 맨 위 층에 뜬다. 자리는 문서 좌표로 직접 잡는다 */
+  .coach{position:absolute;inset:auto;margin:0;border:0;color:var(--ink);overflow:visible;width:min(340px,calc(100vw - 24px));border-radius:26px;padding:20px 20px 16px;--glass-tint:light-dark(rgb(255 255 255/.9),rgb(28 18 38/.9));--glass-blur:14;--glass-shadow:inset 0 0 0 1px var(--line),0 26px 60px -16px light-dark(rgb(0 0 0/.22),rgb(0 0 0/.6));transition:top .32s ease,left .32s ease}
+  .coach small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  .coach h2{font-size:20px;letter-spacing:-.02em;margin-top:4px}
+  .coach p{margin-top:6px;color:var(--soft)}
+  .coach .nav{display:flex;align-items:center;gap:8px;margin-top:16px}
+  .dots{display:flex;gap:6px;margin-right:auto}
+  .dots i{width:8px;height:8px;border-radius:50%;background:var(--rule);transition:background-color .25s,width .25s}
+  .dots i.on{width:22px;border-radius:4px;background:var(--accent)}
+  .coach .btn{height:38px;padding:0 16px;font-size:14px}
+  .coach .btn[disabled]{opacity:.45;cursor:default}
+  .skip{position:absolute;top:12px;right:12px;appearance:none;border:0;background:none;color:var(--soft);font-weight:600;font-size:13.5px;padding:6px 10px;border-radius:10px;cursor:pointer;transition:background-color .2s,color .2s}
+  .skip:hover{background-color:var(--hover);color:var(--ink)}
+  @media (prefers-reduced-motion:reduce){.ring,.coach,.dots i,.split i,.pill,.link,.skip,.list li,.search{transition:none}.list li.new{animation:none}}
+  @media (max-width:820px){.cols{grid-template-columns:1fr}}
+  @media (max-width:560px){.list li{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}.list .pill{justify-self:end}.list .amt{text-align:left}.card{padding:20px 18px}.bar .btn{flex:1}main{padding-top:30px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-plus" width="210" height="430" patternUnits="userSpaceOnUse"><path class="plus" d="M53 70h14M60 63v14M158 285h14M165 278v14"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="1360" cy="340" rx="440" ry="340"/><ellipse class="m3" cx="760" cy="960" rx="560" ry="190"/></g><rect width="1600" height="1000" fill="url(#scene-plus)"/><circle class="halo" cx="190" cy="760" r="90"/><circle class="halo" cx="190" cy="760" r="220"/><circle class="halo" cx="560" cy="300" r="90"/><circle class="halo" cx="560" cy="300" r="220"/><circle class="halo" cx="1040" cy="640" r="90"/><circle class="halo" cx="1040" cy="640" r="220"/><circle class="halo" cx="1420" cy="220" r="90"/><circle class="halo" cx="1420" cy="220" r="220"/><path class="route" d="M-20 900C60 860 120 800 190 760S420 300 560 300 880 660 1040 640 1300 240 1420 220 1560 200 1620 160"/><circle class="wp" cx="190" cy="760" r="26"/><circle class="core" cx="190" cy="760" r="9"/><path class="pole" d="M190 734v-74"/><path class="flag" d="M190 660h62l-16 20 16 20h-62z"/><circle class="wp" cx="560" cy="300" r="26"/><circle class="core" cx="560" cy="300" r="9"/><path class="pole" d="M560 274v-74"/><path class="flag" d="M560 200h62l-16 20 16 20h-62z"/><circle class="wp" cx="1040" cy="640" r="26"/><circle class="core" cx="1040" cy="640" r="9"/><path class="pole" d="M1040 614v-74"/><path class="flag" d="M1040 540h62l-16 20 16 20h-62z"/><circle class="wp" cx="1420" cy="220" r="26"/><circle class="core" cx="1420" cy="220" r="9"/><path class="pole" d="M1420 194v-74"/><path class="flag" d="M1420 120h62l-16 20 16 20h-62z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <div class="head">
+    <div>
+      <p class="eyebrow" data-reveal>Pennywhistle · Larkspur Studio</p>
+      <h1 data-reveal data-reveal-delay="60">Invoices</h1>
+    </div>
+    <span id="tour-state" role="status">Tour: step 1 of 4</span>
+    <button class="btn" data-glass data-glass-press type="button" id="restart"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:17px;height:17px"><path d="M4 12a8 8 0 102.600-5.900M4 4v5h5"/></svg>Restart tour</button>
+  </div>
+
+  <div class="bar glass" data-glass>
+    <label class="search"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><span class="vh">Search clients</span><input id="q" type="search" placeholder="Search clients" autocomplete="off"></label>
+    <tobi-segmented id="filter" name="status" value="all" aria-label="Filter by status"><button value="all">All</button><button value="due">Due</button><button value="paid">Paid</button><button value="draft">Draft</button></tobi-segmented>
+    <button class="btn primary" data-glass data-glass-press type="button" id="new"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width:17px;height:17px;stroke-width:2.4"><path d="M12 5v14M5 12h14"/></svg>New invoice</button>
+  </div>
+
+  <div class="cols">
+    <section class="card glass" data-glass aria-labelledby="list-h">
+      <h2 id="list-h">This quarter</h2>
+      <ul class="list" id="list">
+        <li data-status="due" data-amount="1840"><span class="cl"><b>Harrow &amp; Finch</b><small>INV-0412 · due 14 March</small></span><span class="pill">Due</span><span class="amt">$1,840.00</span><button class="link" type="button" data-act>Mark paid</button></li>
+        <li data-status="due" data-amount="2980"><span class="cl"><b>Ostrava Print Works</b><small>INV-0411 · due 9 March</small></span><span class="pill">Due</span><span class="amt">$2,980.00</span><button class="link" type="button" data-act>Mark paid</button></li>
+        <li data-status="paid" data-amount="6200"><span class="cl"><b>Calloway School</b><small>INV-0410 · paid 2 March</small></span><span class="pill">Paid</span><span class="amt">$6,200.00</span><button class="link" type="button" data-act>Receipt</button></li>
+        <li data-status="draft" data-amount="750"><span class="cl"><b>Tern Bakery</b><small>INV-0409 · not sent</small></span><span class="pill">Draft</span><span class="amt">$750.00</span><button class="link" type="button" data-act>Send</button></li>
+        <li data-status="paid" data-amount="4260"><span class="cl"><b>Meridian Cycles</b><small>INV-0408 · paid 24 February</small></span><span class="pill">Paid</span><span class="amt">$4,260.00</span><button class="link" type="button" data-act>Receipt</button></li>
+        <li data-status="paid" data-amount="2000"><span class="cl"><b>Juniper Dental</b><small>INV-0407 · paid 19 February</small></span><span class="pill">Paid</span><span class="amt">$2,000.00</span><button class="link" type="button" data-act>Receipt</button></li>
+      </ul>
+      <p class="none" id="none" hidden>No invoices match.</p>
+    </section>
+    <section class="card totals glass" data-glass data-tilt="5" id="totals" aria-labelledby="totals-h">
+      <h2 id="totals-h">Totals</h2>
+      <dl>
+        <div><dt>Outstanding</dt><dd id="t-due" data-count>$4,820</dd></div>
+        <div><dt>Paid this quarter</dt><dd id="t-paid" data-count>$12,460</dd></div>
+        <div><dt>Drafts</dt><dd class="s" id="t-draft">1 not sent</dd></div>
+      </dl>
+      <div class="split" aria-hidden="true"><i id="split"></i></div>
+    </section>
+  </div>
+  <p class="muted" style="margin-top:22px;font-size:14px" data-reveal>The tour starts when the page opens. Escape skips it; the arrow keys move between steps.</p>
+</main>
+
+<div class="ring" id="ring" data-scrim hidden></div>
+<div class="coach glass" data-glass id="coach" role="dialog" aria-labelledby="coach-h" aria-describedby="coach-p" popover="manual">
+  <button class="skip" type="button" id="skip">Skip tour</button>
+  <small id="coach-n">Step 1 of 4</small>
+  <h2 id="coach-h"></h2>
+  <p id="coach-p"></p>
+  <div class="nav">
+    <span class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <button class="btn" data-glass data-glass-press type="button" id="back">Back</button>
+    <button class="btn primary" data-glass data-glass-press type="button" id="next">Next</button>
+  </div>
+</div>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const money = (n) => '$' + n.toLocaleString('en-US')
+  const list = document.getElementById('list'), rows = () => [...list.children]
+  const filter = document.getElementById('filter'), q = document.getElementById('q')
+  const LABEL = { due: ['Due', 'Mark paid'], paid: ['Paid', 'Receipt'], draft: ['Draft', 'Send'] }
+
+  function totals() {
+    const sum = (s) => rows().filter((r) => r.dataset.status === s).reduce((n, r) => n + Number(r.dataset.amount), 0)
+    const due = sum('due'), paid = sum('paid'), drafts = rows().filter((r) => r.dataset.status === 'draft').length
+    document.getElementById('t-due').textContent = money(due)
+    document.getElementById('t-paid').textContent = money(paid)
+    document.getElementById('t-draft').textContent = `${drafts} not sent`
+    document.getElementById('split').style.width = (paid / (paid + due || 1)) * 100 + '%'
+  }
+  function apply() {
+    const want = filter.value, text = q.value.trim().toLowerCase()
+    let n = 0
+    for (const r of rows()) {
+      r.hidden = !((want === 'all' || r.dataset.status === want) && r.querySelector('b').textContent.toLowerCase().includes(text))
+      if (!r.hidden) n++
+    }
+    document.getElementById('none').hidden = n > 0
+  }
+  filter.addEventListener('change', apply)
+  q.addEventListener('input', apply)
+
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]')
+    if (!b) return
+    const row = b.closest('li'), name = row.querySelector('b').textContent
+    if (row.dataset.status === 'paid') return TobiGlass.toast(`Downloads the receipt for ${name}`)
+    if (row.dataset.status === 'draft') return TobiGlass.toast(`Opens ${name}’s draft to send`, { description: 'Sending is not part of this template.' })
+    row.dataset.status = 'paid'
+    row.querySelector('.pill').textContent = LABEL.paid[0]
+    b.textContent = LABEL.paid[1]
+    row.querySelector('small').textContent = row.querySelector('small').textContent.replace(/due .*/, 'paid today')
+    totals(); apply()
+    TobiGlass.toast(`${name} marked as paid`, { type: 'success' })
+  })
+  let serial = 413
+  document.getElementById('new').addEventListener('click', () => {
+    const row = list.firstElementChild.cloneNode(true)
+    row.dataset.status = 'draft'; row.dataset.amount = 0; row.hidden = false
+    row.className = 'new'
+    row.querySelector('b').textContent = 'Untitled client'
+    row.querySelector('small').textContent = `INV-0${serial++} · not sent`
+    row.querySelector('.pill').textContent = LABEL.draft[0]
+    row.querySelector('.amt').textContent = '$0.00'
+    row.querySelector('[data-act]').textContent = LABEL.draft[1]
+    list.prepend(row)
+    totals(); apply()
+  })
+
+  // the tour
+  const STEPS = [
+    { target: '#new', title: 'Start an invoice here', text: 'Pick a client and Pennywhistle fills in their terms, tax rate and last address.' },
+    { target: '#filter', title: 'Filter by status', text: 'Due shows what you are owed. Drafts are invoices you have not sent yet.' },
+    { target: '#list li:not([hidden])', title: 'Settle a row in one press', text: 'When the money arrives, press Mark paid. The row and the totals update together.' },
+    { target: '#totals', title: 'Keep an eye on the totals', text: 'Outstanding and paid are counted from the list, so they are never out of date.' },
+  ]
+  const ring = document.getElementById('ring'), coach = document.getElementById('coach'), state = document.getElementById('tour-state')
+  const back = document.getElementById('back'), next = document.getElementById('next'), restart = document.getElementById('restart')
+  const dots = [...document.getElementById('dots').children]
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  let step = -1
+
+  // put the ring round the target and the card beside it, in page coordinates so both scroll with the page
+  function place(scroll) {
+    if (step < 0) return
+    const target = document.querySelector(STEPS[step].target) ?? list
+    const r = target.getBoundingClientRect(), top = r.top + scrollY, left = r.left + scrollX, pad = 8
+    Object.assign(ring.style, { top: top - pad + 'px', left: left - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px', borderRadius: Math.min(30, parseFloat(getComputedStyle(target).borderRadius) + pad || 18) + 'px' })
+    const w = coach.offsetWidth, h = coach.offsetHeight, page = document.documentElement
+    const below = top + r.height + pad + 14, above = top - pad - 14 - h
+    const y = below + h + 12 <= page.scrollHeight || above < 12 ? below : above
+    const x = Math.max(12, Math.min(left + r.width / 2 - w / 2, page.clientWidth - w - 12))
+    Object.assign(coach.style, { top: y + 'px', left: x + 'px' })
+    if (!scroll) return
+    const from = Math.min(top - pad, y), to = Math.max(top + r.height + pad, y + h)
+    scrollTo({ top: Math.max(0, (from + to) / 2 - innerHeight / 2), behavior: still.matches ? 'auto' : 'smooth' })
+  }
+
+  function show(i) {
+    step = i
+    const s = STEPS[i]
+    ring.hidden = false
+    if (!coach.matches(':popover-open')) coach.showPopover()
+    document.getElementById('coach-n').textContent = `Step ${i + 1} of ${STEPS.length}`
+    document.getElementById('coach-h').textContent = s.title
+    document.getElementById('coach-p').textContent = s.text
+    dots.forEach((d, n) => d.classList.toggle('on', n === i))
+    back.disabled = i === 0
+    next.textContent = i === STEPS.length - 1 ? 'Done' : 'Next'
+    state.textContent = `Tour: step ${i + 1} of ${STEPS.length}`
+    place(true)
+    next.focus({ preventScroll: true })
+  }
+  function end(finished) {
+    if (step < 0) return
+    step = -1
+    ring.hidden = true
+    if (coach.matches(':popover-open')) coach.hidePopover()
+    state.textContent = finished ? 'Tour finished' : 'Tour skipped'
+    restart.focus()
+  }
+
+  next.addEventListener('click', () => (step === STEPS.length - 1 ? end(true) : show(step + 1)))
+  back.addEventListener('click', () => show(step - 1))
+  document.getElementById('skip').addEventListener('click', () => end(false))
+  restart.addEventListener('click', () => show(0))
+  document.addEventListener('keydown', (e) => {
+    if (step < 0) return
+    if (e.key === 'Escape') end(false)
+    else if (!coach.contains(document.activeElement)) return
+    else if (e.key === 'ArrowRight' && step < STEPS.length - 1) show(step + 1)
+    else if (e.key === 'ArrowLeft' && step > 0) show(step - 1)
+  })
+  addEventListener('resize', () => place(false))
+  new ResizeObserver(() => place(false)).observe(document.querySelector('main'))
+  // start once the entrance motion has settled
+  setTimeout(() => show(0), still.matches ? 0 : 500)
+</script>
+</body>
+</html>

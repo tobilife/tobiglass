@@ -1,0 +1,330 @@
+Port this tobiglass template into my project.
+
+Template: Rich listbox (#199, Forms)
+What it is: A single-select teammate picker that opens from a button: avatars, descriptions, groups, type-to-jump and full keyboard support, beside the native select.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 199 "Rich listbox" · MIT · https://tobilife.github.io/tobiglass/templates/#199 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rich listbox</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1230,#fff);--soft:light-dark(rgb(42 18 48/.72),rgb(255 255 255/.75));--tint:light-dark(rgb(255 255 255/.62),rgb(24 10 28/.58));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#951c6c,#ffa9dd);--solid:#a3247a;--rule:light-dark(rgb(42 18 48/.13),rgb(255 255 255/.14));--hover:light-dark(rgb(149 28 108/.08),rgb(255 169 221/.13));--field:light-dark(rgb(255 255 255/.78),rgb(0 0 0/.32));--pop:light-dark(#fff,#21122a);--bg:linear-gradient(165deg,light-dark(#f9e9f2,#1b0a1c),light-dark(#ece8fb,#0c0a22))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,select{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(34px,6.2vw,60px);line-height:1;letter-spacing:-.04em;margin-top:10px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,18px);max-width:54ch;margin-top:14px}
+  .link{appearance:none;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--accent);font-weight:600;font-size:14.5px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  .foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  @media (prefers-reduced-motion:reduce){.link{transition:none}}
+  .scene .m1{fill:light-dark(#ffc9e2,#7a1450)}.scene .m2{fill:light-dark(#d6ccff,#2e1f7a)}.scene .m3{fill:light-dark(#ffe0c4,#5a2a14)}
+  .scene .hx{stroke-linejoin:round;stroke-width:2.5}
+  .scene .h0{fill:none;stroke:light-dark(rgb(42 18 48/.16),rgb(255 255 255/.14))}
+  .scene .h1{fill:light-dark(rgb(196 124 161/.26),rgb(142 50 107/.6));stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.2))}
+  .scene .h2{fill:light-dark(rgb(139 132 200/.24),rgb(70 65 154/.6));stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.2))}
+  .scene .h3{fill:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.07));stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.22))}
+  .scene .hd{fill:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.3))}
+  kbd{font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:7px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);white-space:nowrap}
+
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:44px 0 90px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px 20px;align-items:start}
+  .intro{grid-column:1/-1;margin-bottom:14px}
+  .card{position:relative;z-index:2;border-radius:30px;padding:26px 28px 28px}
+  .pair{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px;align-items:start}
+  .f{display:grid;gap:8px;min-width:0;position:relative}
+  .f>label,.f>.lab{font-weight:650;font-size:15px}
+  .f small{font-size:13px;color:var(--soft)}
+  .av{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13.5px;letter-spacing:.02em;color:#fff;background:hsl(var(--h) 52% 42%)}
+  .av.none{background:none;color:var(--soft);box-shadow:inset 0 0 0 1.5px var(--soft);border-style:dashed}
+  .trig{appearance:none;border:0;width:100%;min-height:60px;padding:8px 44px 8px 10px;border-radius:17px;background:var(--field);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule);display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;position:relative;transition:box-shadow .2s}
+  .trig:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .trig[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+  .trig .chev{position:absolute;right:14px;top:50%;margin-top:-9px;width:18px;height:18px;color:var(--soft);transition:rotate .2s}
+  .trig[aria-expanded=true] .chev{rotate:180deg}
+  .who{flex:1;min-width:0;line-height:1.3}
+  .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .who span{display:block;font-size:13.5px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;border-radius:18px;background:var(--pop);box-shadow:0 0 0 1px var(--rule),0 24px 50px -16px rgb(0 0 0/.5);animation:pop .16s ease-out;min-width:min(300px,calc(100vw - 68px))}
+  @keyframes pop{from{opacity:0;translate:0 -6px}}
+  /* 고르기 목록은 <tobi-listbox>: 역할, 고른 표시와 체크, 키보드(화살표, Home·End, 글자 찾기)는 요소의 것. 떠 있는 판 안이라 우물 테두리와 바탕을 뺀다 */
+  #lb{--listbox-max-height:336px;--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent);min-width:0;border:0;border-radius:inherit;background:none;overscroll-behavior:contain}
+  .gh{padding:10px 10px 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .opt{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;cursor:pointer;transition:background-color .15s}
+  .opt:hover{background-color:var(--hover)}
+  /* 초점 링은 줄 안쪽에: 목록의 스크롤이 바깥 링을 자른다 */
+  #lb .opt:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .opt .meta{flex:none;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .opt[aria-disabled=true]{cursor:not-allowed}
+  /* 고른 줄은 체크와 옅은 바탕으로 보인다: 설명 글은 굵게 하지 않는다 */
+  .opt[aria-selected=true]{font-weight:inherit}
+  .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#2aa15c}
+  .dot.off{background:none;box-shadow:inset 0 0 0 1.5px var(--soft)}
+  select{appearance:none;width:100%;min-width:0;height:60px;border:0;border-radius:17px;padding:0 40px 0 16px;color:var(--ink);font-weight:600;background-color:var(--field);background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 22px) 27px,calc(100% - 16px) 27px;background-size:6px 6px;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px var(--rule);cursor:pointer;transition:box-shadow .2s}
+  select:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  select option,select optgroup{color:#111;background:#fff}
+  /* the chosen teammate, redrawn on every change */
+  .detail{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;margin-top:20px;padding:16px;border-radius:18px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule)}
+  .detail .av{width:56px;height:56px;font-size:18px;grid-row:1/3;transition:background-color .25s}
+  .detail h3{font-size:18px;letter-spacing:-.01em}
+  .detail p{font-size:14px;color:var(--soft)}
+  .load{grid-column:1/-1;margin-top:10px}
+  .load .bar{height:8px;border-radius:4px;background:var(--rule);overflow:hidden}
+  .load .bar i{display:block;height:100%;border-radius:inherit;background:var(--solid);transition:width .35s ease}
+  .load span{display:block;margin-top:6px;font-size:13px;color:var(--soft)}
+  .card .foot{margin-top:20px;padding-top:18px;border-top:1px solid var(--rule)}
+  .out{margin-top:14px;display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:14px;font-weight:600;font-size:14.5px;background:color-mix(in srgb,#1c8a4a 13%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,#1c8a4a 40%,transparent);animation:pop .25s ease-out}
+  .out .ic{color:light-dark(#17703c,#86e0a8)}
+  .side{display:grid;gap:14px}
+  .ticket{position:relative;border-radius:28px;padding:22px 24px}
+  .ticket::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .ticket small{font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+  .ticket h2{font-size:20px;letter-spacing:-.02em;margin-top:4px;text-wrap:balance}
+  .ticket p{margin-top:6px;font-size:14.5px;color:var(--soft)}
+  .ticket dl{margin:16px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .ticket dl div{padding-top:12px;border-top:1px solid var(--rule)}
+  .ticket dt{font-size:13px;color:var(--soft)}
+  .ticket dd{margin:0;font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.15}
+  .keys{border-radius:24px;padding:18px 22px;font-size:14.5px}
+  .keys h2{font-size:16px}
+  .keys ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:9px;color:var(--soft)}
+  .keys li{display:flex;gap:8px;align-items:baseline}.keys li span{flex:1;min-width:0}
+  @media (prefers-reduced-motion:reduce){.pop,.out{animation:none}.trig,.trig .chev,.opt,select,.detail .av,.load .bar i{transition:none}}
+  @media (max-width:860px){main{grid-template-columns:1fr}}
+  @media (max-width:620px){.pair{grid-template-columns:1fr}.card{padding:22px 18px 24px}main{padding-top:30px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="240" rx="460" ry="320"/><ellipse class="m2" cx="1340" cy="360" rx="420" ry="320"/><ellipse class="m3" cx="820" cy="980" rx="600" ry="190"/></g><path class="hx h0" d="M-89.2 -44.5L-89.2 44.5L-166.3 89L-243.4 44.5L-243.4 -44.5L-166.3 -89zM77.1 -44.5L77.1 44.5L0 89L-77.1 44.5L-77.1 -44.5L0 -89zM409.6 -44.5L409.6 44.5L332.6 89L255.5 44.5L255.5 -44.5L332.6 -89zM575.9 -44.5L575.9 44.5L498.8 89L421.8 44.5L421.8 -44.5L498.8 -89zM742.2 -44.5L742.2 44.5L665.1 89L588 44.5L588 -44.5L665.1 -89zM908.5 -44.5L908.5 44.5L831.4 89L754.3 44.5L754.3 -44.5L831.4 -89zM1074.7 -44.5L1074.7 44.5L997.7 89L920.6 44.5L920.6 -44.5L997.7 -89zM1241 -44.5L1241 44.5L1163.9 89L1086.9 44.5L1086.9 -44.5L1163.9 -89zM1407.3 -44.5L1407.3 44.5L1330.2 89L1253.1 44.5L1253.1 -44.5L1330.2 -89zM1573.6 -44.5L1573.6 44.5L1496.5 89L1419.4 44.5L1419.4 -44.5L1496.5 -89zM1739.8 -44.5L1739.8 44.5L1662.8 89L1585.7 44.5L1585.7 -44.5L1662.8 -89zM-6.1 99.5L-6.1 188.5L-83.1 233L-160.2 188.5L-160.2 99.5L-83.1 55zM160.2 99.5L160.2 188.5L83.1 233L6.1 188.5L6.1 99.5L83.1 55zM492.8 99.5L492.8 188.5L415.7 233L338.6 188.5L338.6 99.5L415.7 55zM1490.4 99.5L1490.4 188.5L1413.4 233L1336.3 188.5L1336.3 99.5L1413.4 55zM1656.7 99.5L1656.7 188.5L1579.6 233L1502.6 188.5L1502.6 99.5L1579.6 55zM1823 99.5L1823 188.5L1745.9 233L1668.8 188.5L1668.8 99.5L1745.9 55zM77.1 243.5L77.1 332.5L0 377L-77.1 332.5L-77.1 243.5L0 199zM1407.3 243.5L1407.3 332.5L1330.2 377L1253.1 332.5L1253.1 243.5L1330.2 199zM1573.6 243.5L1573.6 332.5L1496.5 377L1419.4 332.5L1419.4 243.5L1496.5 199zM160.2 387.5L160.2 476.5L83.1 521L6.1 476.5L6.1 387.5L83.1 343zM1823 387.5L1823 476.5L1745.9 521L1668.8 476.5L1668.8 387.5L1745.9 343zM77.1 531.5L77.1 620.5L0 665L-77.1 620.5L-77.1 531.5L0 487zM1407.3 531.5L1407.3 620.5L1330.2 665L1253.1 620.5L1253.1 531.5L1330.2 487zM1739.8 531.5L1739.8 620.5L1662.8 665L1585.7 620.5L1585.7 531.5L1662.8 487zM492.8 675.5L492.8 764.5L415.7 809L338.6 764.5L338.6 675.5L415.7 631zM1157.9 675.5L1157.9 764.5L1080.8 809L1003.7 764.5L1003.7 675.5L1080.8 631zM1656.7 675.5L1656.7 764.5L1579.6 809L1502.6 764.5L1502.6 675.5L1579.6 631zM1823 675.5L1823 764.5L1745.9 809L1668.8 764.5L1668.8 675.5L1745.9 631zM-89.2 819.5L-89.2 908.5L-166.3 953L-243.4 908.5L-243.4 819.5L-166.3 775zM243.4 819.5L243.4 908.5L166.3 953L89.2 908.5L89.2 819.5L166.3 775zM409.6 819.5L409.6 908.5L332.6 953L255.5 908.5L255.5 819.5L332.6 775zM742.2 819.5L742.2 908.5L665.1 953L588 908.5L588 819.5L665.1 775zM1241 819.5L1241 908.5L1163.9 953L1086.9 908.5L1086.9 819.5L1163.9 775zM1573.6 819.5L1573.6 908.5L1496.5 953L1419.4 908.5L1419.4 819.5L1496.5 775zM-6.1 963.5L-6.1 1052.5L-83.1 1097L-160.2 1052.5L-160.2 963.5L-83.1 919zM160.2 963.5L160.2 1052.5L83.1 1097L6.1 1052.5L6.1 963.5L83.1 919zM492.8 963.5L492.8 1052.5L415.7 1097L338.6 1052.5L338.6 963.5L415.7 919zM659 963.5L659 1052.5L582 1097L504.9 1052.5L504.9 963.5L582 919zM825.3 963.5L825.3 1052.5L748.2 1097L671.2 1052.5L671.2 963.5L748.2 919zM1324.2 963.5L1324.2 1052.5L1247.1 1097L1170 1052.5L1170 963.5L1247.1 919zM1490.4 963.5L1490.4 1052.5L1413.4 1097L1336.3 1052.5L1336.3 963.5L1413.4 919zM1656.7 963.5L1656.7 1052.5L1579.6 1097L1502.6 1052.5L1502.6 963.5L1579.6 919zM1823 963.5L1823 1052.5L1745.9 1097L1668.8 1052.5L1668.8 963.5L1745.9 919z"/><path class="hx h2" d="M1324.2 99.5L1324.2 188.5L1247.1 233L1170 188.5L1170 99.5L1247.1 55z"/><circle class="hd" cx="1247.1" cy="144" r="24"/><path class="hx h2" d="M-89.2 243.5L-89.2 332.5L-166.3 377L-243.4 332.5L-243.4 243.5L-166.3 199z"/><path class="hx h2" d="M243.4 243.5L243.4 332.5L166.3 377L89.2 332.5L89.2 243.5L166.3 199z"/><path class="hx h2" d="M409.6 243.5L409.6 332.5L332.6 377L255.5 332.5L255.5 243.5L332.6 199z"/><path class="hx h2" d="M1739.8 243.5L1739.8 332.5L1662.8 377L1585.7 332.5L1585.7 243.5L1662.8 199z"/><circle class="hd" cx="1662.8" cy="288" r="24"/><path class="hx h2" d="M-6.1 387.5L-6.1 476.5L-83.1 521L-160.2 476.5L-160.2 387.5L-83.1 343z"/><path class="hx h3" d="M326.5 387.5L326.5 476.5L249.4 521L172.3 476.5L172.3 387.5L249.4 343z"/><path class="hx h3" d="M492.8 387.5L492.8 476.5L415.7 521L338.6 476.5L338.6 387.5L415.7 343z"/><path class="hx h2" d="M1656.7 387.5L1656.7 476.5L1579.6 521L1502.6 476.5L1502.6 387.5L1579.6 343z"/><path class="hx h3" d="M-89.2 531.5L-89.2 620.5L-166.3 665L-243.4 620.5L-243.4 531.5L-166.3 487z"/><path class="hx h3" d="M243.4 531.5L243.4 620.5L166.3 665L89.2 620.5L89.2 531.5L166.3 487z"/><path class="hx h2" d="M1573.6 531.5L1573.6 620.5L1496.5 665L1419.4 620.5L1419.4 531.5L1496.5 487z"/><path class="hx h3" d="M1490.4 675.5L1490.4 764.5L1413.4 809L1336.3 764.5L1336.3 675.5L1413.4 631z"/><path class="hx h3" d="M77.1 819.5L77.1 908.5L0 953L-77.1 908.5L-77.1 819.5L0 775z"/><path class="hx h2" d="M1407.3 819.5L1407.3 908.5L1330.2 953L1253.1 908.5L1253.1 819.5L1330.2 775z"/><path class="hx h2" d="M1739.8 819.5L1739.8 908.5L1662.8 953L1585.7 908.5L1585.7 819.5L1662.8 775z"/><path class="hx h1" d="M326.5 963.5L326.5 1052.5L249.4 1097L172.3 1052.5L172.3 963.5L249.4 919z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <div class="intro">
+    <p class="eyebrow" data-reveal>Hivedesk · support queue</p>
+    <h1 data-reveal data-reveal-delay="60">Who takes this ticket?</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">The picker shows what a plain select cannot: who is on shift, what they do and how much is already on their desk. The native control sits beside it and always agrees.</p>
+  </div>
+
+  <section class="card glass" data-glass data-reveal data-reveal-delay="160" aria-label="Assign the ticket">
+    <form id="form" novalidate>
+      <div class="pair">
+        <div class="f">
+          <span class="lab" id="owner-l">Owner</span>
+          <!-- a button that opens a <tobi-listbox>; focus moves into the list while it is open -->
+          <button class="trig" type="button" id="trig" aria-haspopup="listbox" aria-expanded="false" aria-controls="lb" aria-labelledby="owner-l trig-v">
+            <span class="av" id="trig-av" aria-hidden="true"></span>
+            <span class="who" id="trig-v"><b></b><span></span></span>
+            <svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+          <div class="pop" id="pop" hidden><tobi-listbox id="lb" value="bao" aria-labelledby="owner-l"></tobi-listbox></div>
+          <small>Type a name to jump to it, even while the list is closed.</small>
+        </div>
+        <div class="f">
+          <label for="native" id="native-l">Native select</label>
+          <select id="native" name="owner" aria-labelledby="native-l"></select>
+          <small>The fallback: same options, same value.</small>
+        </div>
+      </div>
+      <div class="detail" id="detail" aria-live="polite">
+        <span class="av" id="d-av" aria-hidden="true"></span>
+        <h3 id="d-name"></h3>
+        <p id="d-desc"></p>
+        <div class="load"><div class="bar" aria-hidden="true"><i id="d-bar"></i></div><span id="d-load"></span></div>
+      </div>
+      <div class="foot"><button class="btn primary" data-glass data-glass-press type="submit">Assign ticket</button><button class="link" type="button" id="lightest">Pick whoever has the fewest</button></div>
+      <p class="out" id="out" role="status" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/></svg><span id="out-t"></span></p>
+    </form>
+  </section>
+
+  <aside class="side">
+    <div class="ticket glass" data-glass data-tilt="5" data-reveal data-reveal-delay="220">
+      <small>Ticket 4127 · billing</small>
+      <h2>Charged twice for the March renewal</h2>
+      <p>From Wilhelmina at Brightfold Studio, on the Team plan.</p>
+      <dl>
+        <div><dd data-count>42 min</dd><dt>waiting</dt></div>
+        <div><dd data-count>3</dd><dt>replies so far</dt></div>
+      </dl>
+    </div>
+    <div class="keys glass" data-glass data-reveal data-reveal-delay="280">
+      <h2>Keyboard</h2>
+      <ul>
+        <li><kbd>↓</kbd><kbd>↑</kbd><span>open the list, then move</span></li>
+        <li><kbd>Home</kbd><kbd>End</kbd><span>first and last teammate</span></li>
+        <li><kbd>A</kbd>–<kbd>Z</kbd><span>jump to a name</span></li>
+        <li><kbd>Enter</kbd><span>choose and close</span></li>
+        <li><kbd>Esc</kbd><span>close and keep the old choice</span></li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const CAP = 8 // open tickets one person can hold
+  const GROUPS = [
+    [null, [{ id: 'none', name: 'Unassigned', desc: 'Stays in the shared queue', ini: '?', load: null }]],
+    ['On shift now', [
+      { id: 'bao', name: 'Bao Trinh', desc: 'Billing specialist · Lisbon', ini: 'BT', hue: 208, load: 3, on: true },
+      { id: 'leona', name: 'Leona Asante', desc: 'Team lead · Accra', ini: 'LA', hue: 334, load: 6, on: true },
+      { id: 'mateus', name: 'Mateus Oliveira', desc: 'Integrations · Porto', ini: 'MO', hue: 152, load: 2, on: true },
+      { id: 'signe', name: 'Signe Halvorsen', desc: 'Onboarding · Bergen', ini: 'SH', hue: 28, load: 4, on: true },
+    ]],
+    ['Back tomorrow', [
+      { id: 'kofi', name: 'Kofi Mensah-Reid', desc: 'Billing · back at 08:00', ini: 'KM', hue: 262, load: 1 },
+      { id: 'yuki', name: 'Yuki Tanabe', desc: 'Integrations · back at 09:30', ini: 'YT', hue: 186, load: 5 },
+      { id: 'rafaela', name: 'Rafaela Duarte', desc: 'On leave until Monday', ini: 'RD', hue: 4, load: 0, off: true },
+    ]],
+  ]
+  const PEOPLE = GROUPS.flatMap((g) => g[1])
+  const $ = (id) => document.getElementById(id)
+  const trig = $('trig'), pop = $('pop'), lb = $('lb'), native = $('native')
+  const avatar = (p) => `<span class="av${p.hue == null ? ' none' : ''}" style="--h:${p.hue ?? 0}" aria-hidden="true">${p.ini}</span>`
+  const meta = (p) => (p.load == null ? '' : p.off ? 'away' : `${p.load} open`)
+  let value = 'bao', before = value
+  let typed = '', timer // 닫힌 단추에서 이름으로 찾기: 반 초 안에 친 글자를 모은다
+
+  // 같은 자료로 두 컨트롤을 만든다. 목록의 줄은 <div data-value>, 그룹은 role="group"과 data-group-label: 역할과 aria-selected는 요소가 단다.
+  // aria-label은 이름으로 시작한다: 요소의 글자 찾기가 이것을 읽는다 (줄의 글은 머리글자 아바타로 시작한다)
+  const named = (p) => [p.name, p.desc, meta(p)].filter(Boolean).join(', ')
+  lb.innerHTML = GROUPS.map(([label, people]) => {
+    const opts = people.map((p) => `<div class="opt" data-value="${p.id}" aria-label="${named(p)}"${p.off ? ' aria-disabled="true"' : ''}>${avatar(p)}<span class="who"><b>${p.name}</b><span>${p.on ? '<i class="dot"></i>' : p.load == null ? '' : '<i class="dot off"></i>'}${p.desc}</span></span><span class="meta">${meta(p)}</span></div>`).join('')
+    return label ? `<div role="group"><div class="gh" data-group-label>${label}</div>${opts}</div>` : opts
+  }).join('')
+  native.innerHTML = GROUPS.map(([label, people]) => {
+    const opts = people.map((p) => `<option value="${p.id}"${p.off ? ' disabled' : ''}>${p.name}${p.load == null ? '' : p.off ? ' (on leave)' : ` (${p.load} open)`}</option>`).join('')
+    return label ? `<optgroup label="${label}">${opts}</optgroup>` : opts
+  }).join('')
+  const usable = () => PEOPLE.filter((p) => !p.off)
+
+  function select(id, quiet) {
+    const p = PEOPLE.find((x) => x.id === id)
+    if (!p || p.off) return
+    value = id
+    // 목록과 네이티브 select를 이벤트 없이 맞춘다
+    if (lb.value !== id) lb.value = id
+    native.value = id
+    $('trig-av').className = 'av' + (p.hue == null ? ' none' : ''); $('trig-av').style.setProperty('--h', p.hue ?? 0); $('trig-av').textContent = p.ini
+    trig.querySelector('.who b').textContent = p.name; trig.querySelector('.who span').textContent = p.desc
+    $('d-av').className = $('trig-av').className; $('d-av').style.setProperty('--h', p.hue ?? 0); $('d-av').textContent = p.ini
+    $('d-name').textContent = p.name
+    $('d-desc').textContent = p.load == null ? 'Anyone on shift can pick it up from the queue.' : p.on ? `${p.desc}. On shift now, usually replies within 15 minutes.` : `${p.desc}. The customer hears back tomorrow.`
+    $('d-bar').style.width = (p.load == null ? 0 : ((p.load + 1) / CAP) * 100) + '%'
+    $('d-load').textContent = p.load == null ? 'No one is holding it yet.' : `With this ticket: ${p.load + 1} of ${CAP} open.`
+    if (!quiet) $('out').hidden = true
+  }
+
+  const isOpen = () => !pop.hidden
+  function open() {
+    if (!isOpen()) {
+      pop.hidden = false
+      before = value
+      trig.setAttribute('aria-expanded', 'true')
+    }
+    // 고른 줄로 초점을 옮긴다: 거기서 요소의 화살표, Home·End, 글자 찾기가 이어진다
+    lb.selectedOptions[0]?.focus()
+  }
+  function close(refocus) {
+    if (!isOpen()) return
+    pop.hidden = true
+    trig.setAttribute('aria-expanded', 'false')
+    if (refocus) trig.focus()
+  }
+
+  // 닫힌 단추에서 글자를 치면 열지 않고 고른다 (네이티브 select처럼). 같은 글자를 거듭 치면 그 글자로 시작하는 이름을 돈다
+  function jump(ch, from) {
+    clearTimeout(timer); timer = setTimeout(() => (typed = ''), 500)
+    typed += ch.toLowerCase()
+    const list = usable(), at = list.findIndex((p) => p.id === from)
+    const same = [...typed].every((c) => c === typed[0]), q = same ? typed[0] : typed
+    const order = [...list.slice(at + (same ? 1 : 0)), ...list.slice(0, at + (same ? 1 : 0))]
+    return order.find((p) => p.name.toLowerCase().startsWith(q))?.id
+  }
+  const printable = (e) => e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey
+
+  // 고른 것이 바뀌면 (누르기, 화살표, 글자 찾기) 단추와 아래 카드를 다시 그린다
+  lb.addEventListener('change', () => select(lb.value))
+  native.addEventListener('change', () => select(native.value))
+
+  async function wire() {
+    // 요소가 정의된 뒤에 듣는다: 요소의 키보드·누르기 처리가 먼저 돌고, 여기서는 판을 열고 닫기만 한다
+    await TobiGlass.loadControls()
+    let wasOpen = null // 단추를 누르기 시작할 때 판이 열려 있었나: 그 사이 focusout이 먼저 닫는다
+    trig.addEventListener('pointerdown', () => { wasOpen = isOpen() })
+    trig.addEventListener('pointercancel', () => { wasOpen = null })
+    trig.addEventListener('click', () => { const was = wasOpen ?? isOpen(); wasOpen = null; was ? close(true) : open() })
+    trig.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open() }
+      else if (printable(e)) { const id = jump(e.key, value); if (id) select(id) }
+    })
+    lb.addEventListener('keydown', (e) => {
+      // Enter·Space는 고른 채로 닫는다 (Space는 요소가 먼저 고른다), Esc는 열기 전 것으로 돌리고 닫는다
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); close(true) }
+      else if (e.key === 'Escape') { e.preventDefault(); select(before); close(true) }
+    })
+    lb.addEventListener('click', (e) => {
+      const o = e.target.closest('[role=option]')
+      if (o && o.getAttribute('aria-disabled') !== 'true') close(true)
+    })
+    // 판의 빈 곳, 그룹 이름, 꺼진 줄을 눌러도 초점이 줄에 남는다
+    pop.addEventListener('pointerdown', (e) => {
+      if (e.target === lb && e.offsetX >= lb.clientWidth) return // 스크롤 막대는 그대로 끈다
+      if (!e.target.closest('[role=option]:not([aria-disabled=true])')) e.preventDefault()
+    })
+    // 초점이 판 밖으로 나가면 (Tab, 바깥 누르기) 닫는다
+    pop.addEventListener('focusout', (e) => { if (!pop.contains(e.relatedTarget)) close() })
+  }
+  wire()
+
+  $('lightest').addEventListener('click', () => {
+    const p = PEOPLE.filter((x) => x.on).sort((a, b) => a.load - b.load)[0]
+    select(p.id)
+    $('out').hidden = false
+    $('out-t').textContent = `${p.name} has the fewest open tickets on shift (${p.load}). Not assigned yet.`
+  })
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const p = PEOPLE.find((x) => x.id === value)
+    $('out').hidden = false
+    $('out-t').textContent = p.load == null ? 'Ticket 4127 is back in the shared queue.' : `Ticket 4127 is with ${p.name}. Nothing was sent: this template has no server.`
+    TobiGlass.toast(p.load == null ? 'Ticket unassigned' : `Assigned to ${p.name}`, { type: 'success', description: 'Form value: owner=' + new FormData(e.target).get('owner') })
+  })
+  select(value, true)
+</script>
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!-- tobiglass template 116 "Careers page" · MIT · https://tobilife.github.io/tobiglass/templates/#116 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Careers page</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#26102a,#fff);--soft:light-dark(rgb(38 16 42/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(30 10 34/.46));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.16));--rule:light-dark(rgb(38 16 42/.13),rgb(255 255 255/.14));--accent:light-dark(#a01c68,#ffa3d4);--abtn:light-dark(#a01c68,#b32878);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.08));--bg:linear-gradient(175deg,light-dark(#f1effc,#0b0a26),light-dark(#ffe9ef,#2a0d1f))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc4dc,#7a1650)}.scene .m2{fill:light-dark(#cfcaff,#2a2986)}.scene .m3{fill:light-dark(#ffe0c0,#6a3410)}
+  .scene .moon{fill:light-dark(#ffffff,#977586)}.scene .halo{fill:none;stroke:light-dark(rgb(134 67 99/.2),rgb(255 163 212/.24));stroke-width:1.5}
+  .scene .far{fill:light-dark(rgb(207 202 255/.6),rgb(60 47 135/.5))}
+  .scene .near{fill:light-dark(rgb(255 255 255/.72),rgb(34 14 44/.86));stroke:light-dark(rgb(38 16 42/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .win{fill:light-dark(rgb(134 67 99/.22),rgb(165 119 40/.8))}
+  .scene .win.off{fill:light-dark(rgb(38 16 42/.08),rgb(255 255 255/.08))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:76px 0 80px;display:grid;gap:22px}
+  .top{display:grid;gap:16px;justify-items:start;margin-bottom:10px}
+  h1{font-size:clamp(36px,6vw,68px);line-height:1;letter-spacing:-.04em;text-wrap:balance;max-width:15ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:56ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .num{border-radius:24px;padding:20px;display:grid;gap:2px;min-width:0}
+  .num b{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .num span{font-size:14px;color:var(--soft)}
+  .roles{border-radius:30px;padding:26px 26px 12px;display:grid;gap:18px;scroll-margin-top:24px}
+  .roles>header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .roles h2,.perks h2{font-size:clamp(22px,2.8vw,28px);letter-spacing:-.025em;margin-right:auto}
+  .count{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .filters{display:grid;gap:10px}
+  .fl{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .fl>span{flex:none;width:76px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .chip{appearance:none;border:0;font:inherit;font-size:14px;font-weight:600;color:var(--ink);height:34px;padding:0 13px;border-radius:999px;cursor:pointer;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .chip:hover{background:light-dark(#fff,rgb(255 255 255/.16))}
+  .chip[aria-pressed=true]{background:var(--abtn);color:#fff;box-shadow:none}
+  .list{list-style:none;margin:0;padding:0}
+  .role{border-top:1px solid var(--rule)}
+  .role[hidden]{display:none}
+  .role h3{font-size:inherit;font-weight:inherit}
+  .head{appearance:none;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;padding:16px 8px;border-radius:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+  .head:hover{background:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.07))}
+  .head b{font-size:17px;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .head .meta{grid-column:1;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--soft)}
+  .head .meta span{display:inline-flex;align-items:center;gap:6px}
+  .head .chev{grid-column:2;grid-row:1/span 2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);transition:rotate .3s,background-color .18s}
+  .head[aria-expanded=true] .chev{rotate:180deg;background:var(--abtn);color:#fff}
+  .badge{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;color:#fff;background:light-dark(#18734a,#0c8150)}
+  .panel{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+  .panel.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1),visibility 0s}
+  .panel>div{overflow:hidden;min-height:0}
+  .inner{padding:2px 8px 20px;display:grid;gap:12px;max-width:68ch}
+  .inner ul{margin:0;padding-left:18px;display:grid;gap:4px;color:var(--soft);font-size:14px}
+  .inner .pay{font-size:14px;font-weight:600}
+  .inner .btn{height:40px;padding:0 18px;font-size:14px}
+  .none{padding:26px 8px 30px;border-top:1px solid var(--rule);display:grid;gap:12px;justify-items:start}
+  .none[hidden]{display:none}
+  .perks{display:grid;gap:16px;margin-top:26px}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .card{position:relative;padding:22px;border-radius:24px;display:grid;gap:8px;align-content:start;min-width:0}
+  .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .card:hover::after{opacity:1}
+  .card h3{font-size:17px;letter-spacing:-.01em}
+  .card .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}
+  .open-app{border-radius:30px;padding:26px 30px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .open-app div{flex:1 1 300px;display:grid;gap:4px}
+  .open-app h2{font-size:22px;letter-spacing:-.02em}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.panel,.panel.open,.head .chev,.card::after{transition:none}}
+  @media (max-width:760px){.cards{grid-template-columns:minmax(0,1fr)}.nums{gap:8px}.num{padding:14px;border-radius:20px}.num span{font-size:13px}}
+  @media (max-width:560px){main{padding-top:48px}.roles{padding:20px 14px 6px;border-radius:24px}.fl>span{width:100%}.open-app{padding:22px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="300" rx="460" ry="300"/><ellipse class="m2" cx="260" cy="240" rx="460" ry="300"/><ellipse class="m3" cx="800" cy="940" rx="640" ry="200"/></g><circle class="moon" cx="1240" cy="210" r="70"/><circle class="halo" cx="1240" cy="210" r="120"/><circle class="halo" cx="1240" cy="210" r="180"/><circle class="halo" cx="1240" cy="210" r="250"/><path class="far" d="M-10 1010V533H62V645H130V718H222V609H290V723H404V545H506V616H584V675H669V590H765V707H846V609H968V530H1054V703H1148V546H1226V637H1327V649H1399V740H1471V580H1580V626H1650V1010z"/><rect class="near" x="-20" y="690" width="138" height="330"/><rect class="near" x="146" y="870" width="108" height="150"/><rect class="near" x="290" y="762" width="138" height="258"/><rect class="near" x="436" y="726" width="78" height="294"/><rect class="near" x="551" y="798" width="138" height="222"/><rect class="near" x="704" y="726" width="138" height="294"/><rect class="near" x="870" y="834" width="138" height="186"/><rect class="near" x="1018" y="762" width="138" height="258"/><rect class="near" x="1179" y="690" width="138" height="330"/><rect class="near" x="1341" y="798" width="108" height="222"/><rect class="near" x="1466" y="690" width="138" height="330"/><path class="win off" d="M26 708h16v20h-16zM56 708h16v20h-16zM86 708h16v20h-16zM-4 744h16v20h-16zM26 744h16v20h-16zM56 744h16v20h-16zM86 744h16v20h-16zM26 780h16v20h-16zM-4 816h16v20h-16zM26 816h16v20h-16zM26 852h16v20h-16zM56 852h16v20h-16zM-4 888h16v20h-16zM26 888h16v20h-16zM56 888h16v20h-16zM56 924h16v20h-16zM-4 960h16v20h-16zM26 960h16v20h-16zM56 960h16v20h-16zM192 888h16v20h-16zM222 888h16v20h-16zM162 924h16v20h-16zM192 924h16v20h-16zM162 960h16v20h-16zM192 960h16v20h-16zM306 780h16v20h-16zM366 780h16v20h-16zM396 780h16v20h-16zM306 816h16v20h-16zM336 816h16v20h-16zM306 852h16v20h-16zM336 852h16v20h-16zM366 852h16v20h-16zM396 852h16v20h-16zM336 888h16v20h-16zM396 888h16v20h-16zM336 924h16v20h-16zM366 924h16v20h-16zM396 924h16v20h-16zM306 960h16v20h-16zM452 780h16v20h-16zM482 780h16v20h-16zM482 816h16v20h-16zM452 852h16v20h-16zM482 852h16v20h-16zM452 888h16v20h-16zM452 924h16v20h-16zM452 960h16v20h-16zM597 816h16v20h-16zM657 816h16v20h-16zM597 852h16v20h-16zM657 852h16v20h-16zM567 888h16v20h-16zM657 888h16v20h-16zM627 924h16v20h-16zM657 924h16v20h-16zM567 960h16v20h-16zM597 960h16v20h-16zM627 960h16v20h-16zM780 744h16v20h-16zM720 780h16v20h-16zM750 780h16v20h-16zM780 780h16v20h-16zM810 780h16v20h-16zM750 816h16v20h-16zM810 816h16v20h-16zM720 852h16v20h-16zM810 852h16v20h-16zM810 888h16v20h-16zM750 924h16v20h-16zM780 924h16v20h-16zM810 924h16v20h-16zM750 960h16v20h-16zM780 960h16v20h-16zM916 852h16v20h-16zM946 852h16v20h-16zM976 852h16v20h-16zM886 888h16v20h-16zM886 924h16v20h-16zM916 924h16v20h-16zM946 924h16v20h-16zM976 924h16v20h-16zM886 960h16v20h-16zM946 960h16v20h-16zM1064 780h16v20h-16zM1094 780h16v20h-16zM1124 780h16v20h-16zM1064 816h16v20h-16zM1094 816h16v20h-16zM1124 816h16v20h-16zM1034 852h16v20h-16zM1094 852h16v20h-16zM1034 888h16v20h-16zM1094 888h16v20h-16zM1124 888h16v20h-16zM1034 924h16v20h-16zM1064 924h16v20h-16zM1094 924h16v20h-16zM1124 924h16v20h-16zM1034 960h16v20h-16zM1195 708h16v20h-16zM1255 708h16v20h-16zM1285 708h16v20h-16zM1195 744h16v20h-16zM1225 744h16v20h-16zM1285 744h16v20h-16zM1195 780h16v20h-16zM1225 780h16v20h-16zM1255 780h16v20h-16zM1255 816h16v20h-16zM1195 852h16v20h-16zM1255 852h16v20h-16zM1285 852h16v20h-16zM1195 888h16v20h-16zM1255 888h16v20h-16zM1285 888h16v20h-16zM1225 924h16v20h-16zM1225 960h16v20h-16zM1357 816h16v20h-16zM1417 816h16v20h-16zM1387 852h16v20h-16zM1417 852h16v20h-16zM1357 888h16v20h-16zM1357 924h16v20h-16zM1387 924h16v20h-16zM1417 924h16v20h-16zM1387 960h16v20h-16zM1482 708h16v20h-16zM1512 708h16v20h-16zM1542 708h16v20h-16zM1482 744h16v20h-16zM1512 744h16v20h-16zM1482 780h16v20h-16zM1512 780h16v20h-16zM1572 780h16v20h-16zM1512 816h16v20h-16zM1512 852h16v20h-16zM1482 888h16v20h-16zM1512 888h16v20h-16zM1572 888h16v20h-16zM1482 924h16v20h-16zM1542 924h16v20h-16zM1572 924h16v20h-16zM1482 960h16v20h-16zM1572 960h16v20h-16z"/><path class="win" d="M-4 708h16v20h-16zM-4 780h16v20h-16zM56 780h16v20h-16zM86 780h16v20h-16zM56 816h16v20h-16zM86 816h16v20h-16zM-4 852h16v20h-16zM86 852h16v20h-16zM86 888h16v20h-16zM-4 924h16v20h-16zM26 924h16v20h-16zM86 924h16v20h-16zM86 960h16v20h-16zM162 888h16v20h-16zM222 924h16v20h-16zM222 960h16v20h-16zM336 780h16v20h-16zM366 816h16v20h-16zM396 816h16v20h-16zM306 888h16v20h-16zM366 888h16v20h-16zM306 924h16v20h-16zM336 960h16v20h-16zM366 960h16v20h-16zM396 960h16v20h-16zM452 744h16v20h-16zM482 744h16v20h-16zM452 816h16v20h-16zM482 888h16v20h-16zM482 924h16v20h-16zM482 960h16v20h-16zM567 816h16v20h-16zM627 816h16v20h-16zM567 852h16v20h-16zM627 852h16v20h-16zM597 888h16v20h-16zM627 888h16v20h-16zM567 924h16v20h-16zM597 924h16v20h-16zM657 960h16v20h-16zM720 744h16v20h-16zM750 744h16v20h-16zM810 744h16v20h-16zM720 816h16v20h-16zM780 816h16v20h-16zM750 852h16v20h-16zM780 852h16v20h-16zM720 888h16v20h-16zM750 888h16v20h-16zM780 888h16v20h-16zM720 924h16v20h-16zM720 960h16v20h-16zM810 960h16v20h-16zM886 852h16v20h-16zM916 888h16v20h-16zM946 888h16v20h-16zM976 888h16v20h-16zM916 960h16v20h-16zM976 960h16v20h-16zM1034 780h16v20h-16zM1034 816h16v20h-16zM1064 852h16v20h-16zM1124 852h16v20h-16zM1064 888h16v20h-16zM1064 960h16v20h-16zM1094 960h16v20h-16zM1124 960h16v20h-16zM1225 708h16v20h-16zM1255 744h16v20h-16zM1285 780h16v20h-16zM1195 816h16v20h-16zM1225 816h16v20h-16zM1285 816h16v20h-16zM1225 852h16v20h-16zM1225 888h16v20h-16zM1195 924h16v20h-16zM1255 924h16v20h-16zM1285 924h16v20h-16zM1195 960h16v20h-16zM1255 960h16v20h-16zM1285 960h16v20h-16zM1387 816h16v20h-16zM1357 852h16v20h-16zM1387 888h16v20h-16zM1417 888h16v20h-16zM1357 960h16v20h-16zM1417 960h16v20h-16zM1572 708h16v20h-16zM1542 744h16v20h-16zM1572 744h16v20h-16zM1542 780h16v20h-16zM1482 816h16v20h-16zM1542 816h16v20h-16zM1572 816h16v20h-16zM1482 852h16v20h-16zM1542 852h16v20h-16zM1572 852h16v20h-16zM1542 888h16v20h-16zM1512 924h16v20h-16zM1512 960h16v20h-16zM1542 960h16v20h-16z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger="80">
+    <span class="eyebrow">Careers at Brightwell</span>
+    <h1>Build the timetable 9,000 schools wake up to.</h1>
+    <p class="lead muted">We are 86 people making software that decides who teaches what, where and when. The work is hard maths, patient design and a lot of listening to school offices.</p>
+    <div class="row">
+      <a class="btn primary" data-glass data-glass-press href="#roles">See open roles</a>
+      <a class="btn" data-glass data-glass-press href="#perks">How we work</a>
+    </div>
+  </header>
+  <div class="nums" data-reveal-stagger="80">
+    <div class="num glass" data-glass><b data-count>86</b><span>people in 9 countries</span></div>
+    <div class="num glass" data-glass><b data-count>4.5</b><span>day working week</span></div>
+    <div class="num glass" data-glass><b data-count>93%</b><span>stay past year three</span></div>
+  </div>
+  <section class="roles glass" id="roles" data-glass data-reveal aria-labelledby="h-roles">
+    <header><h2 id="h-roles">Open roles</h2><span class="count" id="count" role="status">8 roles</span></header>
+    <div class="filters">
+      <div class="fl" role="group" aria-labelledby="l-team" data-key="team"><span id="l-team">Team</span>
+        <button class="chip" type="button" data-value="all" aria-pressed="true">All teams</button>
+        <button class="chip" type="button" data-value="Engineering" aria-pressed="false">Engineering</button>
+        <button class="chip" type="button" data-value="Design" aria-pressed="false">Design</button>
+        <button class="chip" type="button" data-value="Schools" aria-pressed="false">Schools</button>
+        <button class="chip" type="button" data-value="Operations" aria-pressed="false">Operations</button>
+      </div>
+      <div class="fl" role="group" aria-labelledby="l-place" data-key="place"><span id="l-place">Location</span>
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Anywhere</button>
+        <button class="chip" type="button" data-value="Leeds" aria-pressed="false">Leeds</button>
+        <button class="chip" type="button" data-value="Lisbon" aria-pressed="false">Lisbon</button>
+        <button class="chip" type="button" data-value="Remote" aria-pressed="false">Remote</button>
+      </div>
+    </div>
+    <ul class="list" id="list"></ul>
+    <div class="none" id="none" hidden>
+      <p><b>No open roles match those filters.</b><br><span class="muted">New roles go up most months. Clear the filters, or send an open application below.</span></p>
+      <button class="btn" data-glass data-glass-press type="button" id="clear">Clear filters</button>
+    </div>
+  </section>
+  <section class="perks" id="perks" aria-labelledby="h-perks">
+    <h2 id="h-perks" data-reveal>How we work</h2>
+    <div class="cards" data-reveal-stagger="90">
+      <article class="card glass" data-glass data-tilt="5"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg></span><h3>Fridays end at one</h3><p class="muted">Four and a half days, the same pay. The afternoon is yours, and nobody is on call for a timetable.</p></article>
+      <article class="card glass" data-glass data-tilt="5"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 6h16v10H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg></span><h3>Writing before meetings</h3><p class="muted">Decisions start as a one-page note. Meetings are for the two questions the note could not settle.</p></article>
+      <article class="card glass" data-glass data-tilt="5"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10l9-5 9 5-9 5z"/><path d="M7 12.500V17c3 2.500 7 2.500 10 0v-4.500"/></svg></span><h3>A week in a school</h3><p class="muted">Everyone spends five days a year beside a school office, watching the software meet a real Monday.</p></article>
+    </div>
+  </section>
+  <section class="open-app glass" data-glass data-reveal aria-labelledby="h-open">
+    <div>
+      <h2 id="h-open">Nothing that fits?</h2>
+      <p class="muted">Tell us what you would do here. We answer every open application within ten days.</p>
+    </div>
+    <a class="btn primary" data-glass data-glass-press href="#apply" data-toast="Opens the open application form" data-toast-description="A short note and a link to your work. No CV required.">Send an open application</a>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const roles = [
+    { title: 'Senior solver engineer', team: 'Engineering', place: 'Remote', type: 'Full-time', pay: '£92k – £110k', text: 'Own the constraint solver that turns 40,000 lessons into a week that works.', points: ['Cut the worst-case solve from 90 seconds to under 20.', 'Work in Rust with two other solver engineers.', 'Explain trade-offs to people who are not engineers.'] },
+    { title: 'Frontend engineer, timetable grid', team: 'Engineering', place: 'Lisbon', type: 'Full-time', pay: '€58k – €72k', text: 'Make a grid of 2,000 draggable lessons feel light on a ten-year-old laptop.', points: ['Ship keyboard-first editing for the whole grid.', 'Pair weekly with design on real school data.', 'Measure everything on the slowest device we support.'] },
+    { title: 'Platform engineer', team: 'Engineering', place: 'Leeds', type: 'Full-time', pay: '£70k – £84k', text: 'Keep August calm: every school rebuilds its year in the same three weeks.', points: ['Plan capacity for a 30× seasonal peak.', 'Run the on-call rota, and make it boring.', 'Hybrid, two days a week in the Leeds office.'] },
+    { title: 'Product designer', team: 'Design', place: 'Lisbon', type: 'Full-time', pay: '€55k – €68k', text: 'Design the clash screen, the page deputy heads spend their September in.', points: ['Prototype in code or in pictures, whichever is faster.', 'Run two school visits a term.', 'Join a design team of four.'] },
+    { title: 'Content designer', team: 'Design', place: 'Remote', type: 'Part-time, 3 days', pay: '£48k – £56k pro rata', text: 'Write the words inside the product so nobody needs the manual.', points: ['Rewrite 300 error messages in plain English.', 'Set the style guide for six languages.', 'Three days a week, your choice of days.'] },
+    { title: 'Onboarding specialist', team: 'Schools', place: 'Leeds', type: 'Full-time', pay: '£34k – £40k', text: 'Take a new school from a spreadsheet to its first published timetable.', points: ['Guide about 25 schools through each summer.', 'Former school office staff are very welcome.', 'Travel to schools around six days a term.'] },
+    { title: 'Schools partnership lead', team: 'Schools', place: 'Remote', type: 'Full-time', pay: '£60k – £70k', text: 'Work with academy trusts that timetable twenty schools at once.', points: ['Own relationships with our 40 largest trusts.', 'Bring what you hear back to the roadmap.', 'Based anywhere in the UK or Ireland.'] },
+    { title: 'People operations partner', team: 'Operations', place: 'Leeds', type: 'Full-time', pay: '£45k – £52k', text: 'Look after hiring, onboarding and the four-and-a-half-day week.', points: ['Run hiring for about 20 roles a year.', 'Own payroll with our finance lead.', 'Hybrid, two days a week in the Leeds office.'] },
+  ]
+  const pin = '<svg class="ic" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg>'
+  const list = document.getElementById('list'), none = document.getElementById('none'), count = document.getElementById('count')
+  const chosen = { team: 'all', place: 'all' }
+
+  roles.forEach((role, i) => {
+    const li = document.createElement('li')
+    li.className = 'role'
+    li.innerHTML = `<h3><button class="head" type="button" aria-expanded="false" aria-controls="role-${i}" id="role-h-${i}"><b><span class="t"></span></b><span class="meta"><span>${role.team}</span><span>${pin}${role.place}</span><span>${role.type}</span></span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M6 9l6 6 6-6"/></svg></span></button></h3><div class="panel" id="role-${i}" role="region" aria-labelledby="role-h-${i}" inert><div><div class="inner"><p></p><ul></ul><p class="pay">${role.pay} · ${role.type}</p><div class="row"><button class="btn primary apply" type="button" data-glass data-glass-press>Apply for this role</button><button class="btn share" type="button" data-glass data-glass-press>Copy link</button></div></div></div></div>`
+    li.querySelector('.t').textContent = role.title
+    li.querySelector('.inner p').textContent = role.text
+    li.querySelector('ul').append(...role.points.map((p) => Object.assign(document.createElement('li'), { textContent: p })))
+    const head = li.querySelector('.head'), panel = li.querySelector('.panel')
+    head.addEventListener('click', () => {
+      const open = head.getAttribute('aria-expanded') !== 'true'
+      head.setAttribute('aria-expanded', String(open))
+      panel.classList.toggle('open', open)
+      panel.inert = !open
+    })
+    li.querySelector('.apply').addEventListener('click', (e) => {
+      if (!li.querySelector('.badge')) li.querySelector('.head b').insertAdjacentHTML('beforeend', '<span class="badge">Application started</span>')
+      e.currentTarget.textContent = 'Continue application'
+      TobiGlass.toast('Application started: ' + role.title, { type: 'success', description: 'In a real site this opens a three-step form. Your draft is kept for 14 days.' })
+    })
+    li.querySelector('.share').addEventListener('click', () => {
+      const link = location.href.split('#')[0] + '#role-' + i
+      Promise.resolve(navigator.clipboard?.writeText(link)).catch(() => {})
+      TobiGlass.toast('Link copied', { description: role.title + ', ' + role.place })
+    })
+    role.el = li
+    list.append(li)
+  })
+
+  function apply() {
+    let n = 0
+    for (const role of roles) {
+      const hit = (chosen.team === 'all' || role.team === chosen.team) && (chosen.place === 'all' || role.place === chosen.place)
+      role.el.hidden = !hit
+      if (hit) n++
+    }
+    none.hidden = n > 0
+    count.textContent = n === roles.length ? `${n} roles` : `${n} of ${roles.length} roles`
+  }
+  for (const group of document.querySelectorAll('.fl'))
+    for (const chip of group.querySelectorAll('.chip'))
+      chip.addEventListener('click', () => {
+        chosen[group.dataset.key] = chip.dataset.value
+        for (const c of group.querySelectorAll('.chip')) c.setAttribute('aria-pressed', String(c === chip))
+        apply()
+      })
+  document.getElementById('clear').addEventListener('click', () => {
+    for (const group of document.querySelectorAll('.fl')) {
+      chosen[group.dataset.key] = 'all'
+      for (const c of group.querySelectorAll('.chip')) c.setAttribute('aria-pressed', String(c.dataset.value === 'all'))
+    }
+    apply()
+    document.querySelector('.fl .chip').focus()
+  })
+  apply()
+</script>
+</body>
+</html>

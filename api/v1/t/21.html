@@ -1,0 +1,170 @@
+<!-- tobiglass template 21 "Shipping address form" · MIT · https://tobilife.github.io/tobiglass/templates/#21 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shipping address</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--accent:light-dark(#17624f,#86dcc4);--on-accent:light-dark(#fff,#05201a);--bg:linear-gradient(160deg,light-dark(#f3eee2,#0e141a),light-dark(#e6efe4,#0a1715))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.72;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  tobi-checkbox{--checkbox-on:#17624f}tobi-switch{--switch-on:#17624f}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-size:12px;font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 16px;border-radius:16px;width:100%;--glass-tint:var(--tint);--glass-bevel:8;--glass-depth:12;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{--glass-shadow:inset 0 0 0 2px #ff453a}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px}
+  .card{padding:32px;border-radius:32px;display:grid;gap:16px}
+  @media (max-width:480px){.card{padding:24px 20px;border-radius:28px}}
+  .scene .m1{fill:light-dark(#ffe6b8,#3a2f12)}.scene .m2{fill:light-dark(#cfe8d2,#113a30)}
+  .scene .b1{fill:light-dark(#fffaf0,#1a242e)}.scene .b2{fill:light-dark(#f7ecd6,#222e3a)}.scene .park{fill:light-dark(#c5e4b4,#1a4a30)}
+  .scene .water{fill:none;stroke:light-dark(#b3d9f2,#134066);stroke-width:74;stroke-linecap:round}.scene .water2{fill:none;stroke:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.16));stroke-width:2;stroke-dasharray:28 22}
+  .scene .route{fill:none;stroke:light-dark(#82c8b1,#3a927c);stroke-width:6;stroke-dasharray:2 16;stroke-linecap:round;stroke-linejoin:round}
+  .scene .stop{fill:light-dark(#ffffff,#0e141a);stroke:light-dark(#82c8b1,#3a927c);stroke-width:6}.scene .pin{fill:light-dark(#f0a08f,#c55d40)}.scene .pinhole{fill:light-dark(#ffffff,#0e141a)}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:44px 0 64px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+  header{grid-column:1/-1;display:grid;gap:6px;margin-bottom:6px}
+  .crumbs{list-style:none;margin:0;padding:0;display:flex;gap:8px;font-size:13px;font-weight:600;color:var(--soft)}
+  .crumbs li + li::before{content:"/";margin-right:8px;opacity:.6}
+  .crumbs [aria-current]{color:var(--ink)}
+  h1{font-size:clamp(30px,4.4vw,42px);letter-spacing:-.03em;line-height:1.05}
+  h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+  .c6{grid-column:span 6}.c4{grid-column:span 4}.c3{grid-column:span 3}.c2{grid-column:span 2}
+  select.input{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23808590' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center/16px;padding-right:40px}
+  select.input option{color:#0b1020;background:#fff}
+  .line{display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--line);font-weight:500}
+  .line label{display:flex;align-items:center;gap:10px;cursor:pointer}
+  tobi-segmented{--segmented-bg:light-dark(rgb(120 120 128/.2),rgb(0 0 0/.25))}
+  tobi-segmented button{padding:6px 14px}
+  .actions{display:flex;gap:10px;justify-content:flex-end}
+  aside.card{position:sticky;top:20px;gap:12px}
+  address{font-style:normal;font-size:16px;line-height:1.5;min-height:7.5em;overflow-wrap:anywhere}
+  address b{display:block;font-size:17px}
+  address .empty{color:var(--soft)}
+  .eta{display:flex;gap:10px;align-items:center;padding-top:12px;border-top:1px solid var(--line);font-size:14px}
+  .eta svg{flex:none;width:22px;height:22px;color:var(--accent)}
+  @media (max-width:820px){main{grid-template-columns:minmax(0,1fr);padding-top:28px}aside.card{position:static}}
+  @media (max-width:520px){.c4,.c3,.c2{grid-column:span 6}.c2.half{grid-column:span 3}.actions .btn{flex:1}}
+  /* motion */
+  html{scroll-behavior:smooth}
+  .crumbs li{transition:color .2s}
+  .line label{transition:color .2s}.line label:hover{color:var(--accent)}
+  .error{transition:opacity .25s}
+  address .empty{transition:opacity .3s}
+  @starting-style{.error,address .empty{opacity:0}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.crumbs li,.line label,.error,address .empty{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-blocks" width="880" height="544" patternUnits="userSpaceOnUse" patternTransform="rotate(-14 800 500) translate(-480 -380)"><rect class="b1" x="0" y="0" width="280" height="150" rx="12"/><rect class="b2" x="298" y="0" width="200" height="150" rx="12"/><rect class="b1" x="516" y="0" width="160" height="150" rx="12"/><rect class="b1" x="694" y="0" width="168" height="150" rx="12"/><rect class="b1" x="0" y="168" width="180" height="210" rx="12"/><rect class="b2" x="198" y="168" width="260" height="210" rx="12"/><rect class="b1" x="476" y="168" width="150" height="210" rx="12"/><rect class="b2" x="644" y="168" width="218" height="210" rx="12"/><rect class="b2" x="0" y="396" width="230" height="130" rx="12"/><rect class="b1" x="248" y="396" width="170" height="130" rx="12"/><rect class="b1" x="436" y="396" width="240" height="130" rx="12"/><rect class="b2" x="694" y="396" width="168" height="130" rx="12"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="200" rx="420" ry="280"/><ellipse class="m2" cx="240" cy="840" rx="440" ry="280"/></g><rect width="1600" height="1000" fill="url(#scene-blocks)"/><g transform="rotate(-14 800 500)"><rect class="park" x="-64" y="-212" width="190" height="210" rx="12"/><rect class="park" x="332" y="362" width="280" height="160" rx="12"/><rect class="park" x="1026" y="362" width="240" height="160" rx="12"/><rect class="park" x="1284" y="362" width="210" height="160" rx="12"/><rect class="park" x="-202" y="778" width="190" height="140" rx="12"/><rect class="park" x="1304" y="936" width="190" height="190" rx="12"/><rect class="park" x="1176" y="1144" width="170" height="170" rx="12"/></g><path class="water" d="M-60 240C260 300 380 520 700 560S1180 500 1340 720S1500 980 1700 1010"/><path class="water2" d="M-60 240C260 300 380 520 700 560S1180 500 1340 720S1500 980 1700 1010"/><path class="route" d="M210 880L420 828L380 668L760 574L812 780L1180 688L1500 740"/><circle class="stop" cx="210" cy="880" r="13"/><g transform="translate(1500 740)"><path class="pin" d="M0 0C-44 -58 -62 -84 -62 -116A62 62 0 0 1 62 -116C62 -84 44 -58 0 0Z"/><circle class="pinhole" cy="-116" r="22"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header data-reveal-stagger="70">
+    <nav aria-label="Checkout steps"><ol class="crumbs"><li>Bag</li><li aria-current="step">Shipping</li><li>Payment</li></ol></nav>
+    <h1>Where should we send it?</h1>
+  </header>
+  <form class="card glass" data-glass data-reveal data-reveal-delay="100" novalidate id="form" autocomplete="on">
+    <h2>Shipping address</h2>
+    <div class="grid">
+      <div class="field c3"><label for="name" id="l-name">Full name</label>
+        <input class="input" data-glass id="name" name="name" autocomplete="shipping name" required aria-labelledby="l-name" aria-describedby="e-name"><p class="error" id="e-name"></p></div>
+      <div class="field c3"><label for="org" id="l-org">Company <small>(optional)</small></label>
+        <input class="input" data-glass id="org" name="org" autocomplete="shipping organization" aria-labelledby="l-org"></div>
+      <div class="field c6"><label for="country" id="l-country">Country or region</label>
+        <select class="input" data-glass id="country" name="country" autocomplete="shipping country" required aria-labelledby="l-country" aria-describedby="e-country">
+          <option value="">Choose…</option><option value="AU">Australia</option><option value="CA">Canada</option><option value="DE">Germany</option><option value="JP">Japan</option><option value="KR">South Korea</option><option value="NL">Netherlands</option><option value="GB">United Kingdom</option><option value="US">United States</option>
+        </select><p class="error" id="e-country"></p></div>
+      <div class="field c6"><label for="line1" id="l-line1">Street address</label>
+        <input class="input" data-glass id="line1" name="line1" autocomplete="shipping address-line1" placeholder="Street and number" required aria-labelledby="l-line1" aria-describedby="e-line1"><p class="error" id="e-line1"></p></div>
+      <div class="field c6"><label for="line2" id="l-line2">Apartment, suite, floor <small>(optional)</small></label>
+        <input class="input" data-glass id="line2" name="line2" autocomplete="shipping address-line2" aria-labelledby="l-line2"></div>
+      <div class="field c2"><label for="city" id="l-city">City</label>
+        <input class="input" data-glass id="city" name="city" autocomplete="shipping address-level2" required aria-labelledby="l-city" aria-describedby="e-city"><p class="error" id="e-city"></p></div>
+      <div class="field c2 half"><label for="region" id="l-region">State or province</label>
+        <input class="input" data-glass id="region" name="region" autocomplete="shipping address-level1" aria-labelledby="l-region"></div>
+      <div class="field c2 half"><label for="postal" id="l-postal">Postal code</label>
+        <input class="input" data-glass id="postal" name="postal" autocomplete="shipping postal-code" autocapitalize="characters" required aria-labelledby="l-postal" aria-describedby="e-postal"><p class="error" id="e-postal"></p></div>
+      <div class="field c6"><label for="tel" id="l-tel">Phone <small>(for the courier only)</small></label>
+        <input class="input" data-glass id="tel" name="tel" type="tel" inputmode="tel" autocomplete="shipping tel" placeholder="+1 555 0100" aria-labelledby="l-tel" aria-describedby="e-tel"><p class="error" id="e-tel"></p></div>
+    </div>
+    <div class="line"><span id="l-kind">Deliver to</span>
+      <tobi-segmented name="kind" value="home" aria-labelledby="l-kind"><button value="home">Home</button><button value="work">Work</button><button value="locker">Locker</button></tobi-segmented>
+    </div>
+    <div class="line"><label><tobi-checkbox name="billing" checked></tobi-checkbox> Use as my billing address too</label></div>
+    <div class="actions">
+      <a class="btn" data-glass data-glass-press href="#bag" data-toast="Goes back to your bag">Back</a>
+      <button class="btn primary" data-glass data-glass-press type="submit">Save and continue</button>
+    </div>
+  </form>
+  <aside class="card glass" data-glass data-reveal data-reveal-delay="220" aria-labelledby="pv">
+    <h2 id="pv">Label preview</h2>
+    <address id="preview"><span class="empty">Start typing and the label fills in here.</span></address>
+    <p class="eta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v10h-11Zm11 3.5h4l3.5 3.5v3h-7.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="7" cy="17.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="17.5" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span id="eta" class="muted">Choose a country to see delivery time.</span></p>
+  </aside>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('form'), preview = document.getElementById('preview'), eta = document.getElementById('eta'), f = form.elements
+  const rules = {
+    name: (v) => (v.trim().length > 1 ? '' : 'Enter the name of the person receiving the parcel.'),
+    country: (v) => (v ? '' : 'Choose a country or region.'),
+    line1: (v) => (v.trim() ? '' : 'Enter the street and house number.'),
+    city: (v) => (v.trim() ? '' : 'Enter a city.'),
+    postal: (v) => (/^[A-Za-z0-9][A-Za-z0-9 -]{2,9}$/.test(v.trim()) ? '' : 'Enter a postal code, 3 to 10 letters or digits.'),
+    tel: (v) => (!v.trim() || /^\+?[\d\s().-]{7,}$/.test(v.trim()) ? '' : 'Use digits only, with an optional + at the start.'),
+  }
+  const check = (el) => {
+    const msg = rules[el.name](el.value)
+    document.getElementById('e-' + el.name).textContent = msg
+    msg ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')
+    return !msg
+  }
+  // 미리보기는 textContent 로만 채운다: 입력한 글이 HTML 로 읽히지 않는다
+  const draw = () => {
+    const country = f.country.selectedOptions[0]
+    const lines = [f.org.value, f.line1.value, f.line2.value, [f.city.value, f.region.value, f.postal.value.toUpperCase()].filter((s) => s.trim()).join(', '), f.country.value ? country.textContent : ''].map((s) => s.trim()).filter(Boolean)
+    preview.textContent = ''
+    if (!f.name.value.trim() && !lines.length) {
+      const empty = document.createElement('span')
+      empty.className = 'empty'
+      empty.textContent = 'Start typing and the label fills in here.'
+      return preview.append(empty)
+    }
+    const name = document.createElement('b')
+    name.textContent = f.name.value.trim() || 'Recipient'
+    preview.append(name, ...lines.flatMap((line) => [line, document.createElement('br')]))
+    eta.textContent = f.country.value ? 'Arrives in ' + (f.country.value === 'NL' ? '1 to 2' : '4 to 7') + ' working days, ' + f.kind.value + ' delivery.' : 'Choose a country to see delivery time.'
+  }
+  form.addEventListener('input', (e) => { if (e.target.hasAttribute?.('aria-invalid')) check(e.target); draw() })
+  form.addEventListener('change', draw)
+  form.addEventListener('focusout', (e) => { if (rules[e.target.name] && e.target.value) check(e.target) })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = Object.keys(rules).map((n) => f[n]).filter((el) => !check(el))
+    if (bad.length) return bad[0].focus()
+    TobiGlass.toast.success('Address saved', { description: 'Demo only: nothing was sent. ' + f.line1.value.trim() + ', ' + f.city.value.trim() })
+  })
+</script>
+</body>
+</html>

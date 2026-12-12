@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choose your dates</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#5a34c8,#c3adff);--on-accent:light-dark(#fff,#1d0f4d);--bg:linear-gradient(160deg,light-dark(#efeaff,#0b0a26),light-dark(#fdeee4,#1a0d2e))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  [hidden]{display:none!important}
+  .chip,.nb,td button,.input{transition:background-color .15s,box-shadow .15s,color .15s}
+  @media (prefers-reduced-motion:reduce){.chip,.nb,td button,.input{transition:none}}
+  .chip:hover,.nb:not(:disabled):hover{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .scene .m1{fill:light-dark(#cfc2ff,#2d2280)}.scene .m2{fill:light-dark(#ffd6c2,#5e1f4f)}.scene .m3{fill:light-dark(#bfe0ff,#0f2f6b)}
+  .scene .arc{fill:none;stroke:light-dark(rgb(59 53 113/.3),rgb(210 200 255/.26));stroke-width:1.5;stroke-dasharray:2 10;stroke-linecap:round}.scene .a2{stroke-dasharray:none;opacity:.5}
+  .scene .disc{fill:light-dark(rgb(87 80 143/.14),rgb(255 255 255/.07));stroke:light-dark(rgb(87 80 143/.4),rgb(210 200 255/.38));stroke-width:1.5}
+  .scene .lit{fill:light-dark(rgb(255 255 255/.8),rgb(214 202 255/.2))}
+  .scene .st{fill:light-dark(rgb(59 53 113/.4),rgb(255 255 255/.8))}
+  .scene .hl1{fill:light-dark(#baabf2,#1c1650)}.scene .hl2{fill:light-dark(#b8acf3,#120e38)}
+  .scene .pine{fill:light-dark(#b5adf4,#0e0d2a)}.scene .hut{fill:light-dark(#b2aef5,#0e0d2a)}.scene .win{fill:light-dark(#fff3c4,#9e7b04)}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:56px 0 72px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:28px;align-items:start}
+  .top{grid-column:1/-1;display:grid;gap:12px;margin-bottom:8px}
+  .top h1{font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:54ch}
+  .card{padding:24px;border-radius:32px;display:grid;gap:18px}
+  .card h2{font-size:19px;letter-spacing:-.01em}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  input[type=date].input{padding:0 10px 0 14px;font-variant-numeric:tabular-nums}
+  .quick{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;border:0;font:inherit;font-weight:600;font-size:14px;line-height:1;height:36px;padding:0 14px;border-radius:999px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);cursor:pointer}
+  .sum{margin:0;display:grid;gap:8px;padding-top:16px;border-top:1px solid var(--edge)}
+  .sum div{display:flex;justify-content:space-between;gap:12px}
+  .sum dt{color:var(--soft)}
+  .sum dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+  .sum .tot{font-size:18px;padding-top:8px;border-top:1px solid var(--edge)}
+  .sum .tot dt{color:var(--ink);font-weight:600}
+  .card .btn{width:100%}
+  .cal{padding:20px;border-radius:32px}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .nav h2{font-size:18px;letter-spacing:-.01em}
+  .nb{appearance:none;border:0;width:40px;height:40px;border-radius:999px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);cursor:pointer;display:grid;place-items:center}
+  .nb:disabled{opacity:.4;cursor:default}
+  .nb svg{width:18px;height:18px}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  th{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);padding:6px 0}
+  td{padding:2px 0;text-align:center}
+  td button{appearance:none;border:0;background:none;font:inherit;font-weight:500;font-variant-numeric:tabular-nums;color:var(--ink);width:100%;max-width:44px;height:44px;border-radius:999px;cursor:pointer}
+  td button:hover{box-shadow:inset 0 0 0 1px var(--edge)}
+  td button[aria-disabled=true]{color:var(--soft);opacity:.5;cursor:default;box-shadow:none}
+  td button.today{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  td.in{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+  td.s.joined{background:linear-gradient(90deg,transparent 50%,color-mix(in srgb,var(--accent) 18%,transparent) 50%)}
+  td.e{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 18%,transparent) 50%,transparent 50%)}
+  td.s button,td.e button{background:var(--accent);color:var(--on-accent);font-weight:700}
+  .keys{font-size:13px;color:var(--soft);margin-top:12px}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:32px 0 56px;gap:20px}}
+  @media (max-width:420px){.card{padding:18px;border-radius:26px}.cal{padding:14px;border-radius:26px}.two{grid-template-columns:1fr}td button{height:40px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="180" rx="460" ry="280"/><ellipse class="m2" cx="1350" cy="300" rx="420" ry="300"/><ellipse class="m3" cx="800" cy="940" rx="700" ry="200"/></g><path class="arc" d="M-40 760Q800 -260 1640 760"/><path class="arc a2" d="M-40 900Q800 -80 1640 900"/><circle class="disc" cx="53" cy="653" r="49"/><circle class="disc" cx="240" cy="477" r="57"/><path class="lit" d="M240 419.66A57 57 0 0 1 240 533.66A40.3 57 0 0 0 240 419.66Z"/><circle class="disc" cx="427" cy="351" r="64"/><path class="lit" d="M426.66 286.82A63.91 63.91 0 0 1 426.66 414.65A0.0 63.91 0 0 0 426.66 286.82Z"/><circle class="disc" cx="613" cy="275" r="68"/><path class="lit" d="M613.33 206.75A68.43 68.43 0 0 1 613.33 343.61A48.4 68.43 0 0 1 613.33 206.75Z"/><circle class="disc" cx="800" cy="250" r="70"/><path class="lit" d="M800 180A70 70 0 0 0 800 320A70.0 70 0 0 0 800 180Z"/><circle class="disc" cx="987" cy="275" r="68"/><path class="lit" d="M986.66 206.75A68.43 68.43 0 0 0 986.66 343.61A48.4 68.43 0 0 0 986.66 206.75Z"/><circle class="disc" cx="1173" cy="351" r="64"/><path class="lit" d="M1173.33 286.82A63.91 63.91 0 0 0 1173.33 414.65A0.0 63.91 0 0 0 1173.33 286.82Z"/><circle class="disc" cx="1360" cy="477" r="57"/><path class="lit" d="M1360 419.66A57 57 0 0 0 1360 533.66A40.3 57 0 0 1 1360 419.66Z"/><circle class="disc" cx="1547" cy="653" r="49"/><path class="st" d="M-1.5 589a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M1290.1 79a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0M1474.8 441a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0M530.5 98a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M92 175a2.0 2.0 0 1 0 4 0a2.0 2.0 0 1 0 -4 0M1452.3 35a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M822.3 106a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M1378.9 406a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0M1500.7 254a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M1401.5 71a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M122.7 260a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M123.6 638a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1010.2 92a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M946.3 88a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0M1412.4 570a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M1450.5 487a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M15.9 159a1.1 1.1 0 1 0 2.2 0a1.1 1.1 0 1 0 -2.2 0M1.6 395a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M780.4 2a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M1437.3 120a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0M354 134a2.0 2.0 0 1 0 4 0a2.0 2.0 0 1 0 -4 0M81.7 492a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0"/><path class="hl1" d="M0 1000V820C160 760 300 800 460 760S760 690 900 740S1180 820 1320 770S1520 720 1600 750V1000Z"/><path class="hl2" d="M0 1000V900C200 850 380 900 560 870S900 820 1080 860S1420 900 1600 850V1000Z"/><path class="pine" d="M240 800L258 740L276 800Z"/><path class="pine" d="M290 792L308 712L326 792Z"/><path class="pine" d="M336 790L354 736L372 790Z"/><path class="pine" d="M1180 800L1198 730L1216 800Z"/><path class="pine" d="M1228 794L1246 744L1264 794Z"/><path class="hut" d="M700 740V706L734 682L768 706V740Z"/><rect class="win" x="726" y="712" width="16" height="16" rx="2"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger>
+    <p class="eyebrow">Larkmere Boathouse · sleeps four</p>
+    <h1>When would you like to stay?</h1>
+    <p class="lead muted">Type the dates or pick them on the calendar. Two nights at least, fourteen at most.</p>
+  </header>
+  <form class="card glass" data-glass data-reveal data-reveal-delay="120" id="form" novalidate>
+    <h2>Your stay</h2>
+    <div class="two">
+      <div class="field"><label for="from" id="l-from">Check-in</label><input class="input" id="from" name="from" type="date" required aria-labelledby="l-from" aria-describedby="err"></div>
+      <div class="field"><label for="to" id="l-to">Check-out</label><input class="input" id="to" name="to" type="date" required aria-labelledby="l-to" aria-describedby="err"></div>
+    </div>
+    <p class="error" id="err" role="alert"></p>
+    <div class="quick" role="group" aria-label="Quick ranges">
+      <button class="chip" type="button" data-quick="weekend">Next weekend</button>
+      <button class="chip" type="button" data-quick="week">A full week</button>
+      <button class="chip" type="button" data-quick="clear">Clear</button>
+    </div>
+    <dl class="sum">
+      <div><dt>Dates</dt><dd id="s-dates">Not chosen</dd></div>
+      <div><dt id="s-rate">£138 a night</dt><dd id="s-nights">–</dd></div>
+      <div><dt>Cleaning</dt><dd>£45</dd></div>
+      <div class="tot"><dt>Total</dt><dd id="s-total">–</dd></div>
+    </dl>
+    <button class="btn primary" data-glass data-glass-press type="submit">Request these dates</button>
+  </form>
+  <section class="cal glass" data-glass data-reveal data-reveal-delay="220" aria-label="Calendar">
+    <div class="nav">
+      <button class="nb" type="button" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <h2 id="month" aria-live="polite"></h2>
+      <button class="nb" type="button" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <table role="grid" aria-labelledby="month" aria-describedby="keys">
+      <thead><tr><th scope="col" abbr="Monday">Mo</th><th scope="col" abbr="Tuesday">Tu</th><th scope="col" abbr="Wednesday">We</th><th scope="col" abbr="Thursday">Th</th><th scope="col" abbr="Friday">Fr</th><th scope="col" abbr="Saturday">Sa</th><th scope="col" abbr="Sunday">Su</th></tr></thead>
+      <tbody id="days"></tbody>
+    </table>
+    <p class="keys" id="keys">Arrow keys move by day and week, Page Up and Page Down by month. Enter picks check-in, then check-out.</p>
+  </section>
+  <p class="vh" id="live" role="status"></p>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const RATE = 138, CLEANING = 45, MIN = 2, MAX = 14
+  const form = document.getElementById('form'), from = document.getElementById('from'), to = document.getElementById('to'), days = document.getElementById('days')
+  const err = document.getElementById('err'), live = document.getElementById('live')
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
+  const add = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d) }
+  const nights = (a, b) => Math.round((parse(b) - parse(a)) / 864e5)
+  const long = (s) => parse(s).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  const short = (s) => parse(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const money = (n) => '£' + n.toLocaleString('en-GB')
+  const today = iso(new Date())
+  let start = '', end = '', cursor = today, view = today.slice(0, 7)
+  from.min = to.min = today
+
+  function draw(focus) {
+    const [y, m] = view.split('-').map(Number), first = new Date(y, m - 1, 1), count = new Date(y, m, 0).getDate()
+    document.getElementById('month').textContent = first.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+    document.getElementById('prev').disabled = view <= today.slice(0, 7)
+    if (cursor.slice(0, 7) !== view) cursor = view === today.slice(0, 7) ? today : view + '-01'
+    const cells = Array((first.getDay() + 6) % 7).fill(null)
+    for (let d = 1; d <= count; d++) cells.push(view + '-' + String(d).padStart(2, '0'))
+    while (cells.length % 7) cells.push(null)
+    days.replaceChildren()
+    for (let i = 0; i < cells.length; i += 7) {
+      const tr = days.insertRow()
+      for (const date of cells.slice(i, i + 7)) {
+        const td = tr.insertCell()
+        if (!date) continue
+        const button = document.createElement('button'), isStart = date === start, isEnd = date === end, inside = start && end && date > start && date < end
+        td.setAttribute('role', 'gridcell')
+        td.setAttribute('aria-selected', String(isStart || isEnd || Boolean(inside)))
+        td.className = (isStart ? 's ' : '') + (isStart && end ? 'joined ' : '') + (isEnd ? 'e ' : '') + (inside ? 'in' : '')
+        button.type = 'button'
+        button.dataset.date = date
+        button.textContent = Number(date.slice(8))
+        button.tabIndex = date === cursor ? 0 : -1
+        button.setAttribute('aria-label', long(date) + (isStart ? ', check-in' : isEnd ? ', check-out' : inside ? ', in your stay' : date < today ? ', not available' : ''))
+        if (date < today) button.setAttribute('aria-disabled', 'true')
+        if (date === today) button.className = 'today'
+        td.append(button)
+      }
+    }
+    if (focus) days.querySelector('[tabindex="0"]')?.focus()
+  }
+  function sync(message) {
+    from.value = start
+    to.value = end
+    to.min = start ? add(start, MIN) : today
+    const n = start && end ? nights(start, end) : 0
+    document.getElementById('s-dates').textContent = n ? short(start) + ' to ' + short(end) : start ? 'From ' + short(start) : 'Not chosen'
+    document.getElementById('s-nights').textContent = n ? n + ' nights · ' + money(n * RATE) : '–'
+    document.getElementById('s-total').textContent = n ? money(n * RATE + CLEANING) : '–'
+    live.textContent = message || ''
+  }
+  // returns an error message, or '' when the pair is fine or still incomplete
+  function problem(a, b) {
+    if (a && a < today) return 'Check-in cannot be in the past.'
+    if (!a || !b) return ''
+    if (b <= a) return 'Check-out must be after check-in.'
+    if (nights(a, b) < MIN) return 'The shortest stay is ' + MIN + ' nights.'
+    if (nights(a, b) > MAX) return 'The longest stay is ' + MAX + ' nights.'
+    return ''
+  }
+  function set(a, b, focus) {
+    const why = problem(a, b)
+    err.textContent = why
+    if (why && a && b) b = '' // keep the check-in, ask again for the check-out
+    if (why && a < today) a = ''
+    start = a
+    end = b
+    if (start) { cursor = end && focus ? end : start; view = cursor.slice(0, 7) }
+    sync(why ? '' : start && end ? nights(start, end) + ' nights, ' + long(start) + ' to ' + long(end) + '.' : start ? 'Check-in ' + long(start) + '. Now pick the check-out.' : 'Dates cleared.')
+    draw(focus)
+  }
+  function pick(date) {
+    if (date < today) return
+    cursor = date
+    if (!start || end || date <= start) set(date, '', true)
+    else set(start, date, true)
+  }
+  function move(date) {
+    cursor = date < today ? today : date
+    view = cursor.slice(0, 7)
+    draw(true)
+  }
+  days.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset.date) })
+  days.addEventListener('keydown', (e) => {
+    const date = e.target.dataset?.date
+    if (!date) return
+    const weekday = (parse(date).getDay() + 6) % 7
+    const month = (n) => { const d = parse(date), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return iso(d) }
+    const next = { ArrowLeft: () => add(date, -1), ArrowRight: () => add(date, 1), ArrowUp: () => add(date, -7), ArrowDown: () => add(date, 7), Home: () => add(date, -weekday), End: () => add(date, 6 - weekday), PageUp: () => month(e.shiftKey ? -12 : -1), PageDown: () => month(e.shiftKey ? 12 : 1) }[e.key]
+    if (!next) return
+    e.preventDefault()
+    move(next())
+  })
+  const shift = (n) => { const [y, m] = view.split('-').map(Number); view = iso(new Date(y, m - 1 + n, 1)).slice(0, 7); draw(false) }
+  document.getElementById('prev').addEventListener('click', () => shift(-1))
+  document.getElementById('next').addEventListener('click', () => shift(1))
+  from.addEventListener('change', () => set(from.value, end && from.value && end > from.value ? end : '', false))
+  to.addEventListener('change', () => set(start, to.value, false))
+  document.querySelector('.quick').addEventListener('click', (e) => {
+    const kind = e.target.dataset.quick
+    if (!kind) return
+    if (kind === 'clear') return set('', '', false)
+    // the first Friday (weekend) or Saturday (week) that is at least two days away
+    let day = add(today, 2)
+    while (parse(day).getDay() !== (kind === 'weekend' ? 5 : 6)) day = add(day, 1)
+    set(day, add(day, kind === 'weekend' ? 2 : 7), false)
+  })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!start || !end) {
+      err.textContent = start ? 'Choose a check-out date.' : 'Choose a check-in date.'
+      return (start ? to : from).focus()
+    }
+    // nothing is sent: show what the request would say
+    TobiGlass.toast.success('Request ready', { description: short(start) + ' to ' + short(end) + ', ' + nights(start, end) + ' nights, ' + money(nights(start, end) * RATE + CLEANING) + '. Demo only.' })
+  })
+  // start with next weekend chosen so the range is visible
+  document.querySelector('[data-quick=weekend]').click()
+  live.textContent = ''
+</script>
+</body>
+</html>

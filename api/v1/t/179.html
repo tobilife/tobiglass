@@ -1,0 +1,290 @@
+<!-- tobiglass template 179 "Product configurator" · MIT · https://tobilife.github.io/tobiglass/templates/#179 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product configurator</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1b1a12,#fff);--soft:light-dark(rgb(27 26 18/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.16));--accent:light-dark(#7a5200,#ffd27a);--fill:light-dark(#8f5f06,#96660c);--rule:light-dark(rgb(27 26 18/.15),rgb(255 255 255/.17));--bg:linear-gradient(160deg,light-dark(#f6f1e2,#1c1707),light-dark(#e3ebf6,#091120))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#fbdc9a,#6b4a08)}.scene .m2{fill:light-dark(#b7cdf2,#17346e)}.scene .m3{fill:light-dark(#d9e6c8,#2c4a1c)}
+  .scene .g{fill:none;stroke:light-dark(rgb(42 71 126/.14),rgb(150 190 255/.1));stroke-width:1}
+  .scene .g2{fill:none;stroke:light-dark(rgb(42 71 126/.3),rgb(150 190 255/.24));stroke-width:1.5}
+  .scene .dim{fill:none;stroke:light-dark(rgb(221 174 108/.55),rgb(255 210 122/.5));stroke-width:1.5}
+  .scene .arc{fill:none;stroke:light-dark(rgb(42 71 126/.34),rgb(150 190 255/.3));stroke-width:2;stroke-dasharray:10 8}
+  .scene .sh{fill:light-dark(rgb(214 174 104/.5),rgb(200 140 30/.5))}.scene .sh2{fill:light-dark(rgb(100 132 193/.3),rgb(72 111 196/.4))}
+  .scene .pin{fill:light-dark(#dcaf6c,#a27813)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#875c13,#96660c) 92%,transparent);--glass-solid:light-dark(#875c13,#96660c);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}
+  button,input{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(1080px,calc(100% - 28px));min-height:58px;padding:8px 9px 8px 22px;border-radius:999px;display:flex;align-items:center;gap:22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.72}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:44px 0 88px}
+  .head{display:grid;gap:10px;margin-bottom:22px}
+  h1{font-size:clamp(34px,5.4vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:18px;align-items:start}
+  .left{display:grid;gap:14px;position:sticky;top:16px}
+  .panel{padding:22px;border-radius:30px;display:grid;gap:18px}
+  .panel>*{min-width:0}
+  .panel h2{font-size:19px;letter-spacing:-.02em}
+  .stage{padding:14px;border-radius:32px;display:grid;gap:14px}
+  .plate{position:relative;border-radius:22px;overflow:hidden;background:linear-gradient(170deg,light-dark(#fffdf6,#262218),light-dark(#ece6d4,#15130d))}
+  .plate svg{display:block;width:100%;height:auto;max-height:440px}
+  .tag{position:absolute;left:14px;top:12px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .lamp .body{fill:var(--c);transition:fill .35s ease}
+  .lamp .dark{fill:var(--c2);transition:fill .35s ease}
+  .lamp .stem{transform-origin:170px 362px;transform:scaleY(var(--s));transition:transform .5s cubic-bezier(.2,.8,.2,1),fill .35s ease}
+  .lamp .top{transform:translateY(calc(40px + (1 - var(--s))*200px));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .lamp .floor{fill:light-dark(rgb(27 26 18/.1),rgb(255 255 255/.1))}
+  .lamp .opt{opacity:0;transition:opacity .35s ease}
+  .lamp.bulb .o-bulb,.lamp.dimmer .o-dimmer,.lamp.cord .o-cord,.lamp.charge .o-charge{opacity:1}
+  .lamp .o-bulb{fill:url(#lamp-glow)}
+  .lamp .brass{fill:#c9a04a}.lamp .cordline{fill:none;stroke:#b5523a;stroke-width:5;stroke-linecap:round;stroke-dasharray:9 5}
+  .lamp .plain{fill:none;stroke:light-dark(#4a4a48,#8d8d88);stroke-width:3;stroke-linecap:round;transition:opacity .35s ease}
+  .lamp.cord .plain{opacity:0}
+  .lamp .ring{fill:none;stroke:light-dark(#fff,#e9e4d2);stroke-width:2.5;stroke-opacity:.8}
+  .lamp .rule{stroke:var(--accent);stroke-width:1.5;fill:none;transform-origin:52px 380px;transform:scaleY(var(--s));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  .buy{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 8px 6px}
+  .buy h2{font-size:21px;letter-spacing:-.02em}
+  .price{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1}
+  .bump{animation:bump .4s ease}
+  @keyframes bump{from{opacity:.25}}
+  .specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .spec{position:relative;padding:14px 16px;border-radius:22px;display:grid;font-size:13px;line-height:1.35}
+  .spec::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .spec b{font-size:24px;letter-spacing:-.03em;line-height:1.2}
+  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
+  legend,.lab{padding:0;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);display:flex;gap:8px;flex-wrap:wrap}
+  legend{margin-bottom:10px}
+  legend b,.lab b{color:var(--ink);letter-spacing:0;text-transform:none;font-size:14px}
+  .sw{display:flex;gap:12px;flex-wrap:wrap}
+  .sw label{position:relative;width:44px;height:44px;border-radius:50%;cursor:pointer;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.18),inset 0 0 0 4px light-dark(#fff,#2a2a2a);transition:box-shadow .2s ease}
+  .sw label:hover{box-shadow:inset 0 0 0 1px rgb(0 0 0/.18),inset 0 0 0 2px light-dark(#fff,#2a2a2a)}
+  .sw label:has(input:checked){box-shadow:0 0 0 2.5px var(--accent),inset 0 0 0 4px light-dark(#fff,#2a2a2a)}
+  .sw label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:5px}
+  .sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+  tobi-segmented{font-size:14px;max-width:100%;--segmented-bg:light-dark(rgb(120 120 128/.2),rgb(0 0 0/.24))}
+  /* 어두운 테마: 선택 렌즈를 덜 밝게 해 글자 대비를 지킨다 */
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(255 255 255/.08))}
+  .adds{display:grid;gap:8px}
+  .add{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px;border-radius:16px;cursor:pointer;box-shadow:inset 0 0 0 1px light-dark(rgb(27 26 18/.16),rgb(255 255 255/.18));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05));transition:background-color .2s ease,box-shadow .2s ease}
+  .add:hover{background:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.09))}
+  .add:has([checked]){box-shadow:inset 0 0 0 2px var(--accent)}
+  .add strong{display:block;line-height:1.3}.add small{font-size:13px;color:var(--soft)}
+  dl{margin:0;display:grid;gap:8px;padding-top:16px;border-top:1px solid var(--rule)}
+  dl div{display:flex;justify-content:space-between;gap:12px}
+  dt{color:var(--soft)}dd{margin:0;font-weight:600;text-align:right}
+  dl .grand{padding-top:12px;margin-top:4px;border-top:1px solid var(--rule);align-items:baseline}
+  .grand dt{color:var(--ink);font-weight:600}.grand dd{font-size:26px;font-weight:700;letter-spacing:-.03em}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two .btn{padding:0 10px}
+  .saved{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .saved li{display:grid;grid-template-columns:28px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:8px 8px 8px 12px;border-radius:16px;background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.06));animation:in .35s ease}
+  @keyframes in{from{opacity:0}}
+  .saved i{width:28px;height:28px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.2)}
+  .saved b{display:block;line-height:1.3}.saved small{color:var(--soft);font-size:13px}
+  .mini{appearance:none;border:0;background:none;color:var(--ink);font-size:13.5px;font-weight:600;height:36px;padding:0 11px;border-radius:999px;cursor:pointer;display:grid;place-items:center;transition:background-color .2s ease}
+  .mini:hover{background:light-dark(rgb(27 26 18/.08),rgb(255 255 255/.12))}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.left{position:static}}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:30px}}
+  @media (max-width:520px){.panel{padding:18px;border-radius:26px}.bar{padding-left:16px;gap:10px}.brand{min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}.specs{gap:8px}.spec{padding:12px;border-radius:18px;font-size:12px}.spec b{font-size:20px}.two{grid-template-columns:minmax(0,1fr)}.saved li{grid-template-columns:28px minmax(0,1fr) auto}.saved li .mini:last-child{grid-column:3;grid-row:1}.saved li .mini.load{grid-column:1/-1;justify-self:start}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.lamp .body,.lamp .dark,.lamp .stem,.lamp .top,.lamp .opt,.lamp .plain,.lamp .rule,.sw label,.add,.mini{transition:none}.bump,.saved li{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path class="g" d="M40 0H0V40"/></pattern><pattern id="scene-grid2" width="200" height="200" patternUnits="userSpaceOnUse"><path class="g2" d="M200 0H0V200"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="260" rx="430" ry="300"/><ellipse class="m2" cx="1360" cy="380" rx="420" ry="340"/><ellipse class="m3" cx="900" cy="980" rx="560" ry="190"/></g><rect width="1600" height="1000" fill="url(#scene-grid)"/><rect width="1600" height="1000" fill="url(#scene-grid2)"/><path class="sh" d="M1180 240l150-60 70 180-250 20z"/><circle class="sh2" cx="330" cy="760" r="120"/><path class="sh2" d="M1260 700h220v40h-220z"/><path class="sh" d="M1350 520h40v180h-40z"/><circle class="arc" cx="330" cy="760" r="190"/><circle class="arc" cx="1370" cy="520" r="250"/><path class="arc" d="M0 200Q500 80 800 400T1600 300"/><path class="dim" d="M100 120V560M90 120h20M90 560h20M100 340h60"/><path class="dim" d="M1040 900h460M1040 890v20M1500 890v20M1270 900v-50"/><path class="dim" d="M700 160l-18 18M700 160l18 18M700 160v120M560 600h120M560 600l18-18M560 600l18 18"/><circle class="pin" cx="100" cy="340" r="6"/><circle class="pin" cx="1270" cy="850" r="6"/><circle class="pin" cx="800" cy="400" r="7"/><circle class="pin" cx="1370" cy="520" r="6"/><circle class="pin" cx="330" cy="760" r="6"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M6 21h8M10 21V10l6-5M13 3l7 5-3 4-7-5z"/></svg><span>Halden Lamps</span></a>
+  <a class="link" href="#options">Options</a>
+  <a class="link" href="#saved">Saved builds</a>
+  <a class="link" href="#care" data-toast="Opens the care guide" data-toast-description="Wipe with a dry cloth; bulbs swap without tools.">Care</a>
+  <a class="btn" data-glass data-glass-press href="#bag" id="bag">Bag <span class="num" id="bag-n">0</span></a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <p class="eyebrow">Build your own</p>
+    <h1>The Arc task lamp, your way.</h1>
+    <p class="muted">Pick a colour, a height and the extras. The drawing and the price keep up with you.</p>
+  </div>
+  <div class="cols">
+    <div class="left" data-reveal-stagger="90">
+      <section class="stage glass" data-glass aria-labelledby="name">
+        <div class="plate">
+          <span class="tag num" id="tag">Height 40 cm</span>
+          <svg class="lamp" id="lamp" viewBox="0 80 400 310" role="img" aria-labelledby="lamp-t"><title id="lamp-t">Arc task lamp</title><defs><linearGradient id="lamp-glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd76a" stop-opacity=".75"/><stop offset="1" stop-color="#ffd76a" stop-opacity="0"/></linearGradient><clipPath id="lamp-clip"><rect x="0" y="0" width="400" height="380"/></clipPath></defs>
+            <rect class="floor" x="20" y="380" width="360" height="3" rx="1.5"/>
+            <path class="plain" d="M112 373C80 373 66 380 28 380"/>
+            <path class="opt o-cord cordline" d="M112 373C80 373 66 380 28 380"/>
+            <path class="rule" d="M52 380V180M44 380h16M44 180h16"/>
+            <rect class="opt o-charge dark" x="92" y="366" width="156" height="14" rx="7"/>
+            <rect class="body" x="110" y="360" width="120" height="20" rx="10"/>
+            <ellipse class="opt o-charge ring" cx="200" cy="366" rx="18" ry="3.5"/>
+            <circle class="opt o-dimmer brass" cx="132" cy="362" r="7"/>
+            <rect class="stem dark" x="164" y="162" width="12" height="200" rx="6"/>
+            <g clip-path="url(#lamp-clip)"><g class="top">
+              <path class="opt o-bulb" d="M246 148L210 300H366L326 148z"/>
+              <path class="dark" d="M166 128C190 70 250 70 286 104l-8 9C246 84 198 86 177 133z"/>
+              <path class="body" d="M252 96l72 22c12 4 10 34 4 34H232c-8 0 6-40 20-56z"/>
+              <rect class="dark" x="232" y="146" width="100" height="7" rx="3.5"/>
+              <circle class="body" cx="170" cy="126" r="11"/><circle class="dark" cx="170" cy="126" r="4"/>
+            </g></g>
+          </svg>
+        </div>
+        <div class="buy">
+          <div><h2 id="name">Arc task lamp</h2><p class="muted" id="line"></p></div>
+          <p class="price num" id="price" aria-live="polite"></p>
+        </div>
+      </section>
+      <div class="specs">
+        <div class="spec glass" data-glass data-tilt="5"><b class="num" data-count>192</b><span class="muted">ways to build it</span></div>
+        <div class="spec glass" data-glass data-tilt="5"><b class="num" data-count>12 W</b><span class="muted">warm LED, dimmable</span></div>
+        <div class="spec glass" data-glass data-tilt="5"><b class="num" data-count>5</b><span class="muted">year guarantee</span></div>
+      </div>
+      <section class="panel glass" data-glass id="saved" aria-labelledby="saved-h">
+        <h2 id="saved-h">Saved builds</h2>
+        <p class="muted" id="none">Nothing saved yet. Save a build to compare it with another.</p>
+        <ul class="saved" id="saved-list" hidden></ul>
+      </section>
+    </div>
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="120" id="options" aria-label="Options">
+      <fieldset id="colours">
+        <legend>Colour <b id="colour-name">Ochre</b></legend>
+        <div class="sw">
+          <label style="--c:#d79a2b"><input type="radio" name="colour" value="Ochre" data-c="#d79a2b" data-c2="#8a5d10" checked><span class="sr">Ochre</span></label>
+          <label style="--c:#7fa27c"><input type="radio" name="colour" value="Sage" data-c="#7fa27c" data-c2="#47664a"><span class="sr">Sage</span></label>
+          <label style="--c:#34405e"><input type="radio" name="colour" value="Ink" data-c="#34405e" data-c2="#1b2238"><span class="sr">Ink</span></label>
+          <label style="--c:#e9e2d2"><input type="radio" name="colour" value="Chalk" data-c="#e9e2d2" data-c2="#a69f8d"><span class="sr">Chalk</span></label>
+        </div>
+      </fieldset>
+      <div>
+        <p class="lab" id="size-l" style="margin-bottom:10px">Size <b id="size-name"></b></p>
+        <tobi-segmented id="size" value="desk" aria-labelledby="size-l">
+          <button value="desk">Desk</button>
+          <button value="reading">Reading</button>
+          <button value="floor">Floor</button>
+        </tobi-segmented>
+      </div>
+      <div>
+        <p class="lab" style="margin-bottom:10px">Add-ons <b id="add-n">None</b></p>
+        <div class="adds" id="adds">
+          <label class="add"><tobi-checkbox value="bulb" data-name="Warm bulb" data-price="9"></tobi-checkbox><span><strong>Warm bulb</strong><small>2700 K, fitted before posting</small></span><b class="num">+$9</b></label>
+          <label class="add"><tobi-checkbox value="dimmer" data-name="Brass dimmer" data-price="18"></tobi-checkbox><span><strong>Brass dimmer</strong><small>A turned knob on the base</small></span><b class="num">+$18</b></label>
+          <label class="add"><tobi-checkbox value="cord" data-name="Fabric cord" data-price="12"></tobi-checkbox><span><strong>Fabric cord</strong><small>Braided, 2 m, rust red</small></span><b class="num">+$12</b></label>
+          <label class="add"><tobi-checkbox value="charge" data-name="Charging base" data-price="35"></tobi-checkbox><span><strong>Charging base</strong><small>A wider foot with a wireless pad</small></span><b class="num">+$35</b></label>
+        </div>
+      </div>
+      <dl class="num" id="summary"></dl>
+      <div class="two">
+        <button class="btn" data-glass data-glass-press type="button" id="save">Save this build</button>
+        <button class="btn primary" data-glass data-glass-press type="button" id="add">Add to bag</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const SIZES = { desk: ['Desk', 40, 120, 0.52], reading: ['Reading', 60, 150, 0.72], floor: ['Floor', 140, 210, 1] }
+  const $ = (id) => document.getElementById(id)
+  const lamp = $('lamp'), size = $('size'), boxes = [...document.querySelectorAll('#adds tobi-checkbox')], saved = []
+  const el = (tag, props, ...kids) => { const node = Object.assign(document.createElement(tag), props); node.append(...kids); return node }
+  const read = () => {
+    const colour = document.querySelector('[name=colour]:checked'), [label, cm, base] = SIZES[size.value]
+    const adds = boxes.filter((box) => box.checked)
+    return { colour: colour.value, c: colour.dataset.c, size: size.value, label, cm, base, adds: adds.map((box) => box.value), total: base + adds.reduce((sum, box) => sum + Number(box.dataset.price), 0) }
+  }
+  // 고른 것을 그림, 요약, 가격에 반영한다
+  const render = () => {
+    const build = read(), colour = document.querySelector('[name=colour]:checked')
+    lamp.style.setProperty('--c', build.c)
+    lamp.style.setProperty('--c2', colour.dataset.c2)
+    lamp.style.setProperty('--s', SIZES[build.size][3])
+    for (const box of boxes) lamp.classList.toggle(box.value, box.checked)
+    $('colour-name').textContent = build.colour
+    $('size-name').textContent = build.label + ', ' + build.cm + ' cm'
+    $('add-n').textContent = build.adds.length ? build.adds.length + ' chosen' : 'None'
+    $('tag').textContent = 'Height ' + build.cm + ' cm'
+    $('line').textContent = build.colour + ' · ' + build.label + (build.adds.length ? ' · ' + build.adds.length + (build.adds.length === 1 ? ' add-on' : ' add-ons') : '')
+    $('lamp-t').textContent = 'Arc task lamp in ' + build.colour.toLowerCase() + ', ' + build.cm + ' cm tall'
+    const row = (term, value, grand) => el('div', { className: grand ? 'grand' : '' }, el('dt', { textContent: term }), el('dd', { textContent: value }))
+    $('summary').replaceChildren(row(build.label + ' lamp, ' + build.colour.toLowerCase(), '$' + build.base), ...boxes.filter((box) => box.checked).map((box) => row(box.dataset.name, '+$' + box.dataset.price)), row('Total', '$' + build.total, true))
+    const price = $('price')
+    if (price.textContent !== '$' + build.total) {
+      price.textContent = '$' + build.total
+      price.classList.remove('bump')
+      void price.offsetWidth
+      price.classList.add('bump')
+    }
+  }
+  const renderSaved = () => {
+    $('none').hidden = saved.length > 0
+    $('saved-list').hidden = !saved.length
+    $('saved-list').replaceChildren(...saved.map((build, at) => {
+      const load = el('button', { type: 'button', className: 'mini load', textContent: 'Load' }), drop = el('button', { type: 'button', className: 'mini', textContent: 'Remove' })
+      const name = build.colour + ' ' + build.label.toLowerCase()
+      load.setAttribute('aria-label', 'Load the ' + name + ' build')
+      drop.setAttribute('aria-label', 'Remove the ' + name + ' build')
+      load.addEventListener('click', () => {
+        document.querySelector('[name=colour][value=' + build.colour + ']').checked = true
+        size.value = build.size
+        for (const box of boxes) box.checked = build.adds.includes(box.value)
+        render()
+        TobiGlass.toast('Loaded the ' + name + ' build')
+      })
+      drop.addEventListener('click', () => { saved.splice(at, 1); renderSaved(); $('saved-h').focus() })
+      const swatch = el('i')
+      swatch.style.setProperty('--c', build.c)
+      return el('li', {}, swatch, el('span', {}, el('b', { textContent: name }), el('small', { className: 'num', textContent: (build.adds.length || 'No') + (build.adds.length === 1 ? ' add-on' : ' add-ons') + ' · $' + build.total })), load, drop)
+    }))
+  }
+  $('colours').addEventListener('change', render)
+  size.addEventListener('change', render)
+  $('adds').addEventListener('change', render)
+  $('save').addEventListener('click', () => {
+    const build = read(), key = (b) => b.colour + b.size + b.adds.join()
+    if (saved.some((b) => key(b) === key(build))) return TobiGlass.toast('That build is already saved', { type: 'warning' })
+    if (saved.length === 3) return TobiGlass.toast('You can keep three builds', { description: 'Remove one to save another.', type: 'warning' })
+    saved.push(build)
+    renderSaved()
+    TobiGlass.toast('Build saved', { description: build.colour + ' ' + build.label.toLowerCase() + ' · $' + build.total, type: 'success' })
+  })
+  $('add').addEventListener('click', () => {
+    const build = read()
+    $('bag-n').textContent = Number($('bag-n').textContent) + 1
+    TobiGlass.toast('Added to your bag', { description: build.colour + ' ' + build.label.toLowerCase() + ' lamp · $' + build.total, type: 'success' })
+  })
+  $('bag').addEventListener('click', (event) => {
+    event.preventDefault()
+    const n = Number($('bag-n').textContent)
+    TobiGlass.toast('Opens your bag', { description: n ? n + (n === 1 ? ' lamp' : ' lamps') + ' waiting.' : 'Nothing in it yet.' })
+  })
+  $('saved-h').tabIndex = -1
+  render()
+</script>
+</body>
+</html>

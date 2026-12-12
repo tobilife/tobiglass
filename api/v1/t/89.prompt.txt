@@ -1,0 +1,227 @@
+Port this tobiglass template into my project.
+
+Template: Header with mega menu (#89, Navigation)
+What it is: A sticky glass header whose disclosure buttons open a mega menu: aria-expanded, Escape to close, arrow keys in, focus returned.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 89 "Header with mega menu" · MIT · https://tobilife.github.io/tobiglass/templates/#89 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Header with mega menu</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0d1b2a,#fff);--soft:light-dark(rgb(13 27 42/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(8 16 30/.44));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--accent:light-dark(#0b56c4,#8fbcff);--solid:#0b56c4;--rule:light-dark(rgb(13 27 42/.1),rgb(255 255 255/.12));--bg:linear-gradient(160deg,light-dark(#ecf3fc,#07101f),light-dark(#fdf2e4,#1a0f06))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b9d6ff,#123a7a)}.scene .m2{fill:light-dark(#ffd9a8,#7a430a)}.scene .m3{fill:light-dark(#c9f0e4,#0b4a40)}
+  .scene .river{fill:none;stroke:light-dark(rgb(150 200 255/.4),rgb(30 80 160/.35));stroke-width:90;stroke-linecap:round}
+  .scene .tl{fill:none;stroke-width:14;stroke-linejoin:round;stroke-linecap:round}
+  .scene .t1{stroke:light-dark(#e9a878,#c06421)}.scene .t2{stroke:light-dark(#90b9f7,#3765b8)}.scene .t3{stroke:light-dark(#6cceb4,#138a70)}.scene .t4{stroke:light-dark(#c7a7ea,#68459e);stroke-width:8;stroke-dasharray:2 18}
+  .scene .st,.scene .hub{fill:light-dark(#ffffff,#0b1526);stroke:light-dark(#a7bace,#758195);stroke-width:5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .top{position:sticky;top:16px;z-index:5;width:min(1080px,calc(100% - 32px));margin:16px auto 0}
+  .bar{height:60px;padding:0 10px 0 22px;border-radius:999px;display:flex;align-items:center;gap:6px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand svg{width:26px;height:26px}
+  .bar ul{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:2px}
+  .navb{appearance:none;border:0;background:none;color:var(--ink);font-weight:600;font-size:14.5px;line-height:1;height:40px;padding:0 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none;white-space:nowrap}
+  .navb:hover,.navb[aria-expanded=true]{background:light-dark(rgb(13 27 42/.08),rgb(255 255 255/.12))}
+  .navb .chev{width:14px;height:14px;stroke-width:2.2;transition:rotate .2s}
+  .navb[aria-expanded=true] .chev{rotate:180deg}
+  .bar .btn{height:40px;padding:0 18px;font-size:14px;margin-left:8px;white-space:nowrap}
+  .mega{position:absolute;top:70px;left:0;right:0;border-radius:32px;padding:26px;--glass-tint:light-dark(rgb(255 255 255/.8),rgb(10 18 34/.78));--glass-blur:12;display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,.9fr);gap:8px 26px;max-height:calc(100vh - 110px);overflow:auto;animation:drop .2s ease-out}
+  @keyframes drop{from{opacity:0;translate:0 -8px}}
+  @media (prefers-reduced-motion:reduce){.mega{animation:none}.navb .chev{transition:none}}
+  .mega h2{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin:2px 0 8px 12px}
+  .mega ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .item{display:grid;grid-template-columns:40px minmax(0,1fr);gap:2px 12px;align-items:center;padding:10px 12px;border-radius:16px;color:var(--ink);text-decoration:none}
+  .item:hover{background:light-dark(rgb(13 27 42/.07),rgb(255 255 255/.1))}
+  .item .tile{grid-row:span 2;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--c)}
+  .item b{font-size:15px;letter-spacing:-.005em;align-self:end}
+  .item span.d{font-size:13px;color:var(--soft);line-height:1.35;align-self:start}
+  .promo{border-radius:22px;padding:22px;color:#fff;background:linear-gradient(150deg,#0b56c4,#0f8a72);display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+  .promo small{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+  .promo b{font-size:20px;line-height:1.2;letter-spacing:-.015em}
+  .promo p{font-size:14px;opacity:.9}
+  .promo a{margin-top:auto;color:#fff;font-weight:600;text-underline-offset:3px;border-radius:6px}
+  .promo a:focus-visible{outline-color:#fff}
+  main{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:11vh 0 80px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(38px,7vw,76px);line-height:1;letter-spacing:-.04em;max-width:13ch;margin-top:14px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:50ch;margin:20px 0 28px}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .board{margin-top:64px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .dep{border-radius:26px;padding:20px 22px}
+  .dep .line{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+  .dep .line i{width:12px;height:12px;border-radius:50%;background:var(--c)}
+  .dep strong{display:block;font-size:30px;line-height:1.1;letter-spacing:-.03em;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+  .dep span.s{font-size:14px;color:var(--soft)}
+  @media (max-width:860px){.mega{grid-template-columns:1fr 1fr}.promo{grid-column:1/-1}.board{grid-template-columns:1fr}}
+  @media (max-width:640px){.bar{padding-left:16px}.bar .hide-s{display:none}.navb{padding:0 8px;font-size:14px;gap:3px}.bar{gap:2px;padding-right:8px}.bar .btn{padding:0 12px;font-size:13px;margin-left:2px}.brand span{display:none}.mega{grid-template-columns:1fr;padding:16px;border-radius:26px}main{padding-top:7vh}}
+  @media (max-width:360px){.bar{padding:0 6px 0 12px}.navb{padding:0 6px;font-size:13px}.bar .btn{padding:0 10px;white-space:normal;text-align:center;line-height:1.05}}
+  .navb,.item{transition:background-color .2s,color .2s}
+  .brand,.promo a{transition:opacity .2s}
+  .brand:hover,.promo a:hover{opacity:.75}
+  .dep{transition:box-shadow .25s}
+  .dep:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--c) 55%,transparent)}
+  @media (prefers-reduced-motion:reduce){.navb,.item,.brand,.promo a,.dep{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="380" rx="420" ry="340"/><ellipse class="m3" cx="760" cy="930" rx="560" ry="200"/></g><path class="river" d="M-50 610C260 520 420 700 700 640S1180 470 1650 560"/><path class="tl t1" d="M-50 250H430L650 470H1090L1300 260H1650"/><path class="tl t2" d="M230 -50V330L450 550V770L640 960V1050"/><path class="tl t3" d="M-50 840H520L720 640H1240L1440 840H1650"/><path class="tl t4" d="M1010 -50V210L1180 380V1050"/><circle class="st" cx="120" cy="250" r="13"/><circle class="st" cx="330" cy="250" r="13"/><circle class="st" cx="650" cy="470" r="13"/><circle class="st" cx="870" cy="470" r="13"/><circle class="st" cx="1090" cy="470" r="13"/><circle class="st" cx="1300" cy="260" r="13"/><circle class="st" cx="1500" cy="260" r="13"/><circle class="st" cx="230" cy="120" r="13"/><circle class="st" cx="230" cy="330" r="13"/><circle class="st" cx="450" cy="550" r="13"/><circle class="st" cx="450" cy="770" r="13"/><circle class="st" cx="150" cy="840" r="13"/><circle class="st" cx="520" cy="840" r="13"/><circle class="st" cx="720" cy="640" r="13"/><circle class="st" cx="960" cy="640" r="13"/><circle class="st" cx="1240" cy="640" r="13"/><circle class="st" cx="1440" cy="840" r="13"/><circle class="st" cx="1010" cy="100" r="13"/><circle class="st" cx="1180" cy="380" r="13"/><circle class="st" cx="1180" cy="820" r="13"/><rect class="hub" x="1140" y="610" width="80" height="60" rx="30"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="top">
+  <nav class="bar glass" data-glass aria-label="Main">
+    <a class="brand" href="#home" aria-label="Linea home"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#0b56c4"/><path d="M6 16h6l4-6h4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Linea</span></a>
+    <ul>
+      <li><button class="navb" aria-expanded="false" aria-controls="mega-product">Product<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></li>
+      <li><button class="navb" aria-expanded="false" aria-controls="mega-teams">Teams<svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button></li>
+      <li class="hide-s"><a class="navb" href="#pricing" data-toast="Opens the pricing page" data-toast-description="Plans per route and per depot.">Pricing</a></li>
+      <li class="hide-s"><a class="navb" href="#docs" data-toast="Opens the documentation">Docs</a></li>
+    </ul>
+    <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Starts a free trial" data-toast-description="The sign-up form is not part of this template.">Get started</a>
+  </nav>
+
+  <div class="mega glass" data-glass id="mega-product" hidden>
+    <section aria-labelledby="mp-1">
+      <h2 id="mp-1">Plan</h2>
+      <ul>
+        <li><a class="item" href="#timetables" data-toast="Opens Timetables" style="--c:#0b56c4"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><b>Timetables</b><span class="d">Build a service pattern and publish it in one pass.</span></a></li>
+        <li><a class="item" href="#network" data-toast="Opens Network editor" style="--c:#0f8a72"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 6H14l-4 12h5.5"/></svg></span><b>Network editor</b><span class="d">Draw routes, stops and interchanges on a live map.</span></a></li>
+        <li><a class="item" href="#fares" data-toast="Opens Fares" style="--c:#c86414"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2a2 2 0 000-4zM14 6v12"/></svg></span><b>Fares</b><span class="d">Zones, caps and concessions without a spreadsheet.</span></a></li>
+      </ul>
+    </section>
+    <section aria-labelledby="mp-2">
+      <h2 id="mp-2">Run</h2>
+      <ul>
+        <li><a class="item" href="#control" data-toast="Opens Control room" style="--c:#6a3fa8"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span><b>Control room</b><span class="d">Every vehicle, headway and delay on one screen.</span></a></li>
+        <li><a class="item" href="#alerts" data-toast="Opens Rider alerts" style="--c:#b3261a"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M6 17v-6a6 6 0 0112 0v6l2 2H4zM10 21h4"/></svg></span><b>Rider alerts</b><span class="d">Write a disruption once; it reaches signs and apps.</span></a></li>
+        <li><a class="item" href="#reports" data-toast="Opens Reports" style="--c:#3b5b7a"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><b>Reports</b><span class="d">Punctuality and ridership, ready for the board pack.</span></a></li>
+      </ul>
+    </section>
+    <aside class="promo">
+      <small>New in 4.2</small>
+      <b>Replacement buses in two clicks</b>
+      <p>Close a segment and Linea drafts the bridge route, the timetable and the notice.</p>
+      <a href="#release-4-2" data-toast="Opens the 4.2 release notes">Read the release notes</a>
+    </aside>
+  </div>
+
+  <div class="mega glass" data-glass id="mega-teams" hidden>
+    <section aria-labelledby="mt-1">
+      <h2 id="mt-1">By role</h2>
+      <ul>
+        <li><a class="item" href="#schedulers" data-toast="Opens Schedulers" style="--c:#0b56c4"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h13"/></svg></span><b>Schedulers</b><span class="d">Fewer clashes, cleaner rosters.</span></a></li>
+        <li><a class="item" href="#dispatch" data-toast="Opens Dispatchers" style="--c:#0f8a72"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0116 0v5H4zM8 17v2M16 17v2"/></svg></span><b>Dispatchers</b><span class="d">Act on a delay before it spreads.</span></a></li>
+        <li><a class="item" href="#comms" data-toast="Opens Customer teams" style="--c:#c86414"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><b>Customer teams</b><span class="d">One source for every channel.</span></a></li>
+      </ul>
+    </section>
+    <section aria-labelledby="mt-2">
+      <h2 id="mt-2">By operator</h2>
+      <ul>
+        <li><a class="item" href="#city-bus" data-toast="Opens City bus" style="--c:#6a3fa8"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="14" rx="3"/><path d="M5 12h14M8 21v-3M16 21v-3"/></svg></span><b>City bus</b><span class="d">High-frequency corridors and depots.</span></a></li>
+        <li><a class="item" href="#light-rail" data-toast="Opens Light rail" style="--c:#3b5b7a"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="14" rx="4"/><path d="M6 11h12M8 21l2-4M16 21l-2-4"/></svg></span><b>Light rail</b><span class="d">Signal-aware timing and turnbacks.</span></a></li>
+        <li><a class="item" href="#ferries" data-toast="Opens Ferries" style="--c:#b3261a"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17c2 2 4 2 6 0s4-2 6 0 4 2 6 0M5 14l1-5h12l1 5M12 9V4"/></svg></span><b>Ferries</b><span class="d">Tide windows and berth plans.</span></a></li>
+      </ul>
+    </section>
+    <aside class="promo">
+      <small>Case study</small>
+      <b>How Harrow Vale cut bunching by a third</b>
+      <p>A twelve-route operator, one control desk and a rule for holding at the hub.</p>
+      <a href="#harrow-vale" data-toast="Opens the Harrow Vale case study">Read the story</a>
+    </aside>
+  </div>
+</header>
+
+<main id="home">
+  <p class="eyebrow" data-reveal>Operations software for public transport</p>
+  <h1 data-reveal data-reveal-delay="70">Run the whole network from one line.</h1>
+  <p class="lead muted" data-reveal data-reveal-delay="140">Linea joins planning, the control room and rider information, so a change made once shows up everywhere it should.</p>
+  <div class="row" data-reveal data-reveal-delay="210">
+    <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Opens the booking calendar" data-toast-description="Pick a slot for a 30-minute walkthrough.">Book a walkthrough</a>
+    <a class="btn" data-glass data-glass-press href="#tour" data-toast="Starts the product tour">Take the tour</a>
+  </div>
+  <div class="board" data-reveal-stagger="90" data-reveal-delay="280">
+    <div class="dep glass" data-glass data-tilt="6" style="--c:#ff9d4d"><span class="line"><i></i>Orange line</span><strong data-count>96.4%</strong><span class="s">on time this week</span></div>
+    <div class="dep glass" data-glass data-tilt="6" style="--c:#6aa5ff"><span class="line"><i></i>Blue line</span><strong data-count>4 min</strong><span class="s">average headway at peak</span></div>
+    <div class="dep glass" data-glass data-tilt="6" style="--c:#5fd0b4"><span class="line"><i></i>Green line</span><strong data-count>18,240</strong><span class="s">boardings yesterday</span></div>
+  </div>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const triggers = [...document.querySelectorAll('.navb[aria-controls]')]
+  const panelOf = (t) => document.getElementById(t.getAttribute('aria-controls'))
+  const openTrigger = () => triggers.find((t) => t.getAttribute('aria-expanded') === 'true')
+
+  function setOpen(trigger, open) {
+    for (const t of triggers) {
+      const on = open && t === trigger
+      t.setAttribute('aria-expanded', String(on))
+      panelOf(t).hidden = !on
+    }
+  }
+
+  for (const t of triggers) {
+    t.addEventListener('click', () => setOpen(t, t.getAttribute('aria-expanded') !== 'true'))
+    // Arrow Down opens the panel and moves into it
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowDown') return
+      e.preventDefault()
+      setOpen(t, true)
+      panelOf(t).querySelector('a').focus()
+    })
+  }
+
+  // Escape closes and puts focus back on the button that opened the panel
+  document.addEventListener('keydown', (e) => {
+    const t = openTrigger()
+    if (e.key !== 'Escape' || !t) return
+    setOpen(t, false)
+    t.focus()
+  })
+  // a click or a focus move outside the header closes without moving focus
+  document.addEventListener('pointerdown', (e) => { if (!e.target.closest('.top')) setOpen(null, false) })
+  document.querySelector('.top').addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(null, false)
+  })
+  // following a link in the panel closes it
+  for (const a of document.querySelectorAll('.mega a')) a.addEventListener('click', () => setOpen(null, false))
+</script>
+</body>
+</html>

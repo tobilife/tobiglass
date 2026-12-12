@@ -1,0 +1,200 @@
+Port this tobiglass template into my project.
+
+Template: Account overview (#68, App)
+What it is: An invented bank overview: total balance with a hide switch, three account cards and a recent transactions table filtered by direction.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 68 "Account overview" · MIT · https://tobilife.github.io/tobiglass/templates/#68 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accounts — Harbour & Vale</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(5 14 30/.46));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#0f5c4a,#137a61);--hi:light-dark(#0c5a47,#7fe0c2);--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.09));--bg:linear-gradient(160deg,light-dark(#eef3f8,#050d1a),light-dark(#f7f1e6,#0d0f0a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#a8c8f0,#14336e)}.scene .m2{fill:light-dark(#a9ead2,#0c5a46)}.scene .m3{fill:light-dark(#f1dcae,#5a4310)}
+  .scene .gd{fill:none;stroke:light-dark(rgb(20 50 90/.1),rgb(190 215 255/.09));stroke-width:1.5}
+  .scene .t1{fill:light-dark(rgb(255 255 255/.55),rgb(20 44 84/.55));stroke:light-dark(#ffffff,rgb(150 190 255/.25));stroke-width:2}
+  .scene .t2{fill:light-dark(#cfe6dc,#0b3329);stroke:light-dark(#ffffff,rgb(130 230 200/.25));stroke-width:2}
+  .scene .t3{fill:light-dark(#b5d8c9,#07241d)}
+  .scene .cn{fill:light-dark(#f3d48a,#8a6a14);stroke:light-dark(#fff6da,#9c7c02);stroke-width:3}.scene .cn2{fill:none;stroke:light-dark(rgb(138 101 25/.4),rgb(255 230 150/.4));stroke-width:1.5}
+  .scene .tr{fill:none;stroke:light-dark(#83c8b2,#2c9479);stroke-width:3;stroke-linejoin:round;opacity:.7}.scene .pt{fill:light-dark(#ffffff,#04161a);stroke:light-dark(#83c8b2,#2c9479);stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:16px 0 56px}
+  .app,.stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .bar{min-height:60px;border-radius:30px;padding:8px 20px 8px 22px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+  .bar b,.bar label{white-space:nowrap}
+  .bar b{font-size:17px;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:9px}
+  .bar b svg{color:var(--hi)}
+  .bar label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer}
+  tobi-switch{--switch-on:var(--accent)}
+  .hero{border-radius:36px;padding:28px 30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:20px 28px;align-items:end;--glass-depth:36;--glass-bevel:22}
+  .total{font-size:clamp(44px,9vw,76px);font-weight:650;letter-spacing:-.05em;line-height:1;margin:8px 0 10px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .total small{font-size:.5em;font-weight:550;color:var(--soft);letter-spacing:-.02em}
+  .delta{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--hi)}
+  .hero .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  .spark{width:100%;height:auto;display:block}
+  .spark .a{fill:var(--hi);opacity:.14}.spark .l{fill:none;stroke:var(--hi);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.spark .d{fill:var(--hi)}
+  .spark-c{font-size:13px;text-align:right;margin-top:4px}
+  .accts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .acct{border-radius:28px;padding:18px 20px 20px;display:grid;gap:2px;min-width:0}
+  .acct h2{font-size:15px;display:flex;align-items:center;gap:8px}
+  .acct h2 i{width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+  .acct .bal{font-size:28px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:10px;line-height:1.2}
+  .acct p{font-size:13px}
+  .meter{height:6px;border-radius:9px;background:rgb(120 120 128/.28);margin-top:10px;overflow:hidden}
+  .meter i{display:block;height:100%;width:66%;background:var(--c);border-radius:inherit}
+  .panel{border-radius:34px;padding:22px 22px 14px}
+  .panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  .panel h2{font-size:20px;letter-spacing:-.02em}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.22);font-weight:650;font-size:14px}
+  tobi-segmented button{padding:7px 13px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  thead th{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);text-align:left;padding:8px 8px 8px 0}
+  tbody td,tbody th{padding:12px 8px 12px 0;border-top:1px solid var(--rule);text-align:left;font-weight:400;vertical-align:baseline}
+  tbody th{font-weight:600;overflow-wrap:anywhere}
+  tbody th small{display:none;font-weight:400;font-size:13px;color:var(--soft)}
+  td:first-child{white-space:nowrap;color:var(--soft);width:76px}
+  .cat{color:var(--soft)}
+  thead th:last-child,.amt{text-align:right;padding-right:0;white-space:nowrap}
+  .amt{font-weight:600}.amt.in{color:var(--hi)}
+  tr[hidden]{display:none}
+  .foot{font-size:13px;padding:10px 0 4px;border-top:1px solid var(--rule)}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  [data-amt].sw{animation:fade-in .3s ease-out both}
+  tbody tr.in{animation:fade-in .3s ease-out both}
+  @keyframes fade-in{from{opacity:0}}
+  tbody tr{transition:background-color .18s}
+  tbody tr:hover{background:light-dark(rgb(255 255 255/.32),rgb(255 255 255/.05))}
+  .meter i{animation:fill 1s cubic-bezier(.2,.7,.2,1) .5s both}
+  @keyframes fill{from{width:0}}
+  .acct{position:relative}
+  .acct::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .acct:hover::after{opacity:1}
+  @media (prefers-reduced-motion:reduce){[data-amt].sw,tbody tr.in,.meter i{animation:none}tbody tr,.acct::after{transition:none}}
+  @media (max-width:820px){.hero{grid-template-columns:minmax(0,1fr);padding:24px 22px}.accts{grid-template-columns:minmax(0,1fr);gap:12px}.spark-c{text-align:left}}
+  @media (max-width:600px){.cat{display:none}tbody th small{display:block}td:first-child{width:58px}.panel{padding:20px 16px 12px;border-radius:30px}.bar{padding:8px 14px 8px 18px}.bar b svg{display:none}.bar b{font-size:16px}.bar label span{font-size:13px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="180" rx="480" ry="280"/><ellipse class="m2" cx="1340" cy="360" rx="400" ry="300"/><ellipse class="m3" cx="620" cy="900" rx="560" ry="220"/></g><path class="gd" d="M0 120h1600"/><path class="gd" d="M0 230h1600"/><path class="gd" d="M0 340h1600"/><path class="gd" d="M0 450h1600"/><path class="gd" d="M0 560h1600"/><path class="gd" d="M0 670h1600"/><path class="gd" d="M0 780h1600"/><path class="gd" d="M0 890h1600"/><path class="t1" d="M-20 1020V760V720H160V660H320V690H520V560H690V600H880V470H1060V520H1230V380H1430V300H1620V1020z"/><path class="t2" d="M-20 1020V860V830H220V780H440V800H650V700H880V730H1100V630H1340V560H1620V1020z"/><path class="t3" d="M-20 1020V940V920H280V890H560V900H860V840H1120V860H1420V790H1620V1020z"/><path class="tr" d="M60 520L300 470L520 500L760 380L980 410L1220 250L1540 150"/><circle class="pt" cx="300" cy="470" r="8"/><circle class="pt" cx="760" cy="380" r="8"/><circle class="pt" cx="1220" cy="250" r="8"/><circle class="cn" cx="1180" cy="110" r="46"/><circle class="cn2" cx="1180" cy="110" r="33.1"/><circle class="cn" cx="1270" cy="150" r="30"/><circle class="cn2" cx="1270" cy="150" r="21.6"/><circle class="cn" cx="170" cy="640" r="34"/><circle class="cn2" cx="170" cy="640" r="24.5"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9.500L12 4l9 5.500M5 10v7M10 10v7M14 10v7M19 10v7M3.500 20h17"/></svg>Harbour &amp; Vale</b>
+    <label><span>Hide balances</span><tobi-switch id="hide" name="hide"></tobi-switch></label>
+  </header>
+  <main class="stack">
+    <section class="hero glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="h-total">
+      <div>
+        <h1 class="eyebrow" id="h-total">Total across 3 accounts</h1>
+        <p class="total" data-amt="£18,462.07"><span data-count>£18,462</span><small>.07</small></p>
+        <p class="delta"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h14M14.5 4.500L18 8l-3.5 3.500M20 16H6M9.5 12.500L6 16l3.5 3.5"/></svg><span data-amt="+£412.60 since 1 December">+£412.60 since 1 December</span></p>
+        <div class="acts">
+          <button class="btn primary" data-glass data-glass-press id="move" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 8h14M14.5 4.500L18 8l-3.5 3.500M20 16H6M9.5 12.500L6 16l3.5 3.5"/></svg>Move money</button>
+          <button class="btn" data-glass data-glass-press id="stmt" type="button"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 3.500h7l4 4V19a1.5 1.5 0 0 1-1.5 1.500h-9.500A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.500zM14 3.500V8h4M9 12.500h6M9 16h6"/></svg>Statements</button>
+        </div>
+      </div>
+      <figure style="margin:0">
+        <svg class="spark" viewBox="0 0 300 110" role="img" aria-label="Total balance over the last 30 days: a dip to about £16,900 on 6 December when rent left, then a rise to £18,462 after salary on 8 December."><path class="a" d="M4 52L40 48L76 55L112 50L148 58L184 90L220 86L256 30L296 26V110H4z"/><path class="l" d="M4 52L40 48L76 55L112 50L148 58L184 90L220 86L256 30L296 26"/><circle class="d" cx="296" cy="26" r="5"/></svg>
+        <figcaption class="spark-c muted">Last 30 days</figcaption>
+      </figure>
+    </section>
+    <ul class="accts" data-reveal-stagger="90" data-reveal-delay="160" aria-label="Accounts">
+      <li class="acct glass" data-glass data-tilt="4" style="--c:light-dark(#1d5fd1,#7db0ff)"><h2><i></i>Everyday</h2><p class="muted">Current account</p><p class="bal" data-amt="£2,340.18"><span data-count>£2,340.18</span></p><p class="muted">£1,417 left until payday on 8 January</p></li>
+      <li class="acct glass" data-glass data-tilt="4" style="--c:light-dark(#0f7a5c,#7fe0c2)"><h2><i></i>Rainy Day</h2><p class="muted">Easy-access savings · 3.10% AER</p><p class="bal" data-amt="£12,800.00"><span data-count>£12,800.00</span></p><p class="muted">£31.40 interest paid this month</p></li>
+      <li class="acct glass" data-glass data-tilt="4" style="--c:light-dark(#b5650a,#ffc46b)"><h2><i></i>Lisbon in spring</h2><p class="muted">Savings pot</p><p class="bal" data-amt="£3,321.89"><span data-count>£3,321.89</span></p><div class="meter" role="img" aria-label="66 percent of the goal"><i></i></div><p class="muted" style="margin-top:6px">66% of a £5,000 goal</p></li>
+    </ul>
+    <section class="panel glass" data-glass data-reveal aria-labelledby="h-tx">
+      <header>
+        <h2 id="h-tx">Recent transactions</h2>
+        <tobi-segmented id="dir" value="all" aria-label="Show transactions">
+          <button value="all">All</button><button value="in">Money in</button><button value="out">Money out</button>
+        </tobi-segmented>
+      </header>
+      <table>
+        <caption class="sr">Everyday account, 1 to 9 December</caption>
+        <thead><tr><th scope="col">Date</th><th scope="col">Description</th><th scope="col" class="cat">Category</th><th scope="col">Amount</th></tr></thead>
+        <tbody id="rows">
+          <tr data-dir="out"><td><time datetime="2026-12-09">9 Dec</time></td><th scope="row">Fennick &amp; Daughters Grocers<small>Groceries</small></th><td class="cat">Groceries</td><td class="amt" data-amt="−£64.20">−£64.20</td></tr>
+          <tr data-dir="in"><td><time datetime="2026-12-08">8 Dec</time></td><th scope="row">Salary · Brightwater Studio<small>Income</small></th><td class="cat">Income</td><td class="amt in" data-amt="+£3,180.00">+£3,180.00</td></tr>
+          <tr data-dir="out"><td><time datetime="2026-12-08">8 Dec</time></td><th scope="row">Tramline monthly pass<small>Transport</small></th><td class="cat">Transport</td><td class="amt" data-amt="−£58.00">−£58.00</td></tr>
+          <tr data-dir="out"><td><time datetime="2026-12-06">6 Dec</time></td><th scope="row">Rent · Marlow Court<small>Housing</small></th><td class="cat">Housing</td><td class="amt" data-amt="−£1,250.00">−£1,250.00</td></tr>
+          <tr data-dir="out"><td><time datetime="2026-12-05">5 Dec</time></td><th scope="row">Kiln Street Bakery<small>Eating out</small></th><td class="cat">Eating out</td><td class="amt" data-amt="−£11.80">−£11.80</td></tr>
+          <tr data-dir="in"><td><time datetime="2026-12-04">4 Dec</time></td><th scope="row">Refund · Larch Outdoor<small>Shopping</small></th><td class="cat">Shopping</td><td class="amt in" data-amt="+£42.50">+£42.50</td></tr>
+          <tr data-dir="out"><td><time datetime="2026-12-03">3 Dec</time></td><th scope="row">Northlight Energy<small>Bills</small></th><td class="cat">Bills</td><td class="amt" data-amt="−£96.40">−£96.40</td></tr>
+          <tr data-dir="out"><td><time datetime="2026-12-01">1 Dec</time></td><th scope="row">Transfer to Rainy Day<small>Savings</small></th><td class="cat">Savings</td><td class="amt" data-amt="−£300.00">−£300.00</td></tr>
+        </tbody>
+      </table>
+      <p class="foot muted" id="foot" role="status">Showing 8 of 8 transactions</p>
+    </section>
+  </main>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // Hiding swaps every figure for dots; the real text stays in data-amt.
+  const hero = document.querySelector('.total'), heroHTML = hero.innerHTML
+  document.getElementById('hide').addEventListener('change', (event) => {
+    const hidden = event.target.checked
+    for (const el of document.querySelectorAll('[data-amt]')) {
+      if (el === hero && !hidden) el.innerHTML = heroHTML
+      else el.textContent = hidden ? '••••' : el.dataset.amt
+      if (hidden) el.setAttribute('aria-label', 'Hidden'); else el.removeAttribute('aria-label')
+      // 바뀐 숫자는 잠깐 흐려졌다 들어온다
+      el.classList.remove('sw')
+      void el.offsetWidth
+      el.classList.add('sw')
+    }
+    TobiGlass.toast(hidden ? 'Balances hidden' : 'Balances shown')
+  })
+  const rows = [...document.querySelectorAll('#rows tr')]
+  document.getElementById('dir').addEventListener('change', (event) => {
+    const want = event.target.value
+    let shown = 0
+    for (const row of rows) {
+      const hide = want !== 'all' && row.dataset.dir !== want
+      row.classList.toggle('in', row.hidden && !hide)
+      row.hidden = hide
+      if (!hide) shown++
+    }
+    document.getElementById('foot').textContent = 'Showing ' + shown + ' of ' + rows.length + ' transactions'
+  })
+  document.getElementById('move').addEventListener('click', () => TobiGlass.toast('Opens the transfer form', { description: 'Demo: no money moves from this page.' }))
+  document.getElementById('stmt').addEventListener('click', () => TobiGlass.toast('December statement is not ready yet', { description: 'It will be available on 1 January.' }))
+</script>
+</body>
+</html>

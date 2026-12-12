@@ -1,0 +1,326 @@
+<!-- tobiglass template 224 "Snackbar stack" · MIT · https://tobilife.github.io/tobiglass/templates/#224 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Snackbar stack</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#24161c,#fff);--soft:light-dark(rgb(36 22 28/.7),rgb(255 255 255/.75));--tint:light-dark(rgb(255 255 255/.58),rgb(24 14 20/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#a02a64,#ff9ccb);--solid:#a8326e;--rule:light-dark(rgb(36 22 28/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(36 22 28/.05),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#fbeee6,#1a0e0a),light-dark(#e5f1f8,#081320))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f8c9b0,#6a2a14)}.scene .m2{fill:light-dark(#b8dcf0,#123a66)}.scene .m3{fill:light-dark(#f2d6e6,#4a1236)}
+  .scene .dot{fill:light-dark(rgb(36 22 28/.14),rgb(255 255 255/.1))}
+  .scene .cd{stroke:light-dark(#ffffff,rgb(255 255 255/.22));stroke-width:3}
+  .scene .k1{fill:light-dark(rgb(240 160 139/.55),rgb(170 70 40/.55))}.scene .k2{fill:light-dark(rgb(142 202 230/.6),rgb(30 90 150/.55))}.scene .k3{fill:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.07))}
+  .scene .cl{fill:none;stroke:light-dark(rgb(36 22 28/.22),rgb(255 255 255/.22));stroke-width:10;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:40px 0 200px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+  .head{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px 24px}
+  h1{font-size:clamp(34px,5.6vw,56px);line-height:1;letter-spacing:-.04em}
+  .head p{margin-top:10px;color:var(--soft);font-size:16px;max-width:52ch}
+  .stat{text-align:right}
+  .stat b{display:block;font-size:40px;line-height:1;letter-spacing:-.04em}
+  .stat span{font-size:13.5px;color:var(--soft)}
+  .shelf{border-radius:30px;padding:10px 12px}
+  .items{list-style:none;margin:0;padding:0}
+  .items li{display:grid;grid-template-rows:1fr;transition:grid-template-rows .3s ease,opacity .25s}
+  .items li.out{grid-template-rows:0fr;opacity:0}
+  .row{overflow:hidden;min-height:0}
+  .in{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px;border-radius:20px;transition:background-color .2s}
+  .in:hover{background-color:var(--hover)}
+  .cover{width:48px;height:60px;border-radius:10px;display:grid;place-items:end start;padding:6px;color:#fff;font-size:12px;font-weight:800;letter-spacing:.04em}
+  .in b{display:block;font-weight:600;font-size:15.5px;line-height:1.3}
+  .in small{color:var(--soft);font-size:13px}
+  .acts{display:flex;gap:2px}
+  .act{appearance:none;border:0;background:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--soft);cursor:pointer;transition:background-color .2s,color .2s}
+  .act:hover{background-color:var(--hover);color:var(--ink)}
+  .act[aria-pressed=true]{color:#d99a06}
+  .act[aria-pressed=true] .ic{fill:currentColor}
+  .act .ic{width:19px;height:19px}
+  .empty{padding:28px 16px;text-align:center;color:var(--soft)}
+  .side{display:grid;gap:16px;position:sticky;top:16px}
+  .panel{position:relative;border-radius:26px;padding:20px 22px}
+  .panel::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%)}
+  .panel h2{font-size:17px;letter-spacing:-.01em}
+  .set{display:grid;gap:8px;margin-top:16px}
+  .set>span{font-size:14px;font-weight:600}
+  tobi-segmented{--segmented-bg:var(--hover);--segmented-ring:var(--accent);font-size:13.5px;font-weight:600;max-width:100%}
+  .panel .row2{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+  .panel .btn{height:40px;padding:0 16px;font-size:14px}
+  .tips{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px;color:var(--soft)}
+  .tips li{display:flex;gap:10px}
+  .tips .ic{width:18px;height:18px;margin-top:1px;color:var(--accent)}
+  kbd{font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px;border-radius:6px;background:var(--hover);box-shadow:inset 0 -1px 0 var(--rule);color:var(--ink)}
+
+  /* the stack: newest at the bottom, fixed above the page */
+  .stack{position:fixed;z-index:5;left:50%;bottom:16px;translate:-50% 0;width:min(440px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+  .more{align-self:center;pointer-events:auto;font-size:12.5px;font-weight:700;color:#fff;padding:5px 12px;border-radius:99px;background:rgb(24 16 22/.7);box-shadow:0 6px 18px -8px rgb(0 0 0/.5)}
+  .snack{position:relative;pointer-events:auto;touch-action:pan-y;user-select:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px 12px;align-items:center;padding:12px 10px 14px 16px;border-radius:20px;color:#fff;overflow:hidden;--glass-tint:rgb(26 18 24/.72);--glass-blur:12;--glass-shadow:inset 0 0 0 1px rgb(255 255 255/.14),0 16px 40px -14px rgb(0 0 0/.55);animation:pop .32s cubic-bezier(.2,1.2,.4,1);transition:opacity .2s,translate .2s}
+  @keyframes pop{from{opacity:0;translate:0 18px;scale:.96}}
+  .snack.drag{transition:none}
+  .snack.leave{opacity:0;translate:0 12px}
+  .snack.fling{opacity:0;translate:var(--fx) 0}
+  .snack .ic{width:18px;height:18px;color:rgb(255 255 255/.85)}
+  .snack p{font-size:14.5px;line-height:1.35}
+  .snack p small{display:block;color:rgb(255 255 255/.7);font-size:13px}
+  .undo{appearance:none;border:0;background:rgb(255 255 255/.14);color:#ffc1dd;font-weight:700;font-size:14px;padding:8px 12px;border-radius:999px;cursor:pointer;transition:background-color .2s}
+  .undo:hover{background-color:rgb(255 255 255/.24)}
+  .x{appearance:none;border:0;background:none;color:rgb(255 255 255/.7);width:32px;height:32px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:background-color .2s,color .2s}
+  .x:hover{background-color:rgb(255 255 255/.14);color:#fff}
+  .snack :focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .life{position:absolute;left:14px;right:14px;bottom:5px;height:3px;border-radius:9px;background:rgb(255 255 255/.14);overflow:hidden}
+  .life i{display:block;height:100%;background:#ff9ccb;transform-origin:left;animation:drain var(--d) linear forwards}
+  .stack.hold .life i{animation-play-state:paused}
+  @keyframes drain{to{transform:scaleX(0)}}
+  @media (prefers-reduced-motion:reduce){.snack{animation:none;transition:none}.life i{animation:none}.items li,.in,.act,.undo,.x{transition:none}}
+  @media (max-width:860px){main{grid-template-columns:1fr}.side{position:static}}
+  @media (max-width:560px){.shelf{padding:6px}.in{grid-template-columns:minmax(0,1fr) auto;padding:10px}.cover{display:none}.stat{text-align:left}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-dots" width="48" height="48" patternUnits="userSpaceOnUse"><circle class="dot" cx="24" cy="24" r="3"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="260" rx="470" ry="320"/><ellipse class="m2" cx="1300" cy="640" rx="480" ry="320"/><ellipse class="m3" cx="1260" cy="120" rx="320" ry="180"/></g><rect width="1600" height="1000" fill="url(#scene-dots)"/><rect class="cd k1" x="-150" y="-95" width="300" height="190" rx="26" transform="translate(260 300) rotate(-16)"/><path class="cl" d="M-122 -59h135M-122 -35h90" transform="translate(260 300) rotate(-16)"/><rect class="cd k2" x="-150" y="-95" width="300" height="190" rx="26" transform="translate(260 300) rotate(-8)"/><path class="cl" d="M-122 -59h135M-122 -35h90" transform="translate(260 300) rotate(-8)"/><rect class="cd k3" x="-150" y="-95" width="300" height="190" rx="26" transform="translate(260 300) rotate(0)"/><path class="cl" d="M-122 -59h135M-122 -35h90" transform="translate(260 300) rotate(0)"/><rect class="cd k2" x="-140" y="-85" width="280" height="170" rx="26" transform="translate(1520 360) rotate(14)"/><path class="cl" d="M-112 -49h126M-112 -25h84" transform="translate(1520 360) rotate(14)"/><rect class="cd k3" x="-140" y="-85" width="280" height="170" rx="26" transform="translate(1520 360) rotate(6)"/><path class="cl" d="M-112 -49h126M-112 -25h84" transform="translate(1520 360) rotate(6)"/><rect class="cd k1" x="-140" y="-85" width="280" height="170" rx="26" transform="translate(1520 360) rotate(-2)"/><path class="cl" d="M-112 -49h126M-112 -25h84" transform="translate(1520 360) rotate(-2)"/><rect class="cd k3" x="-170" y="-100" width="340" height="200" rx="26" transform="translate(1240 780) rotate(-10)"/><path class="cl" d="M-142 -64h153M-142 -40h102" transform="translate(1240 780) rotate(-10)"/><rect class="cd k1" x="-170" y="-100" width="340" height="200" rx="26" transform="translate(1240 780) rotate(-3)"/><path class="cl" d="M-142 -64h153M-142 -40h102" transform="translate(1240 780) rotate(-3)"/><rect class="cd k2" x="-170" y="-100" width="340" height="200" rx="26" transform="translate(1240 780) rotate(5)"/><path class="cl" d="M-142 -64h153M-142 -40h102" transform="translate(1240 780) rotate(5)"/><rect class="cd k1" x="-130" y="-80" width="260" height="160" rx="26" transform="translate(330 830) rotate(12)"/><path class="cl" d="M-102 -44h117M-102 -20h78" transform="translate(330 830) rotate(12)"/><rect class="cd k3" x="-130" y="-80" width="260" height="160" rx="26" transform="translate(330 830) rotate(4)"/><path class="cl" d="M-102 -44h117M-102 -20h78" transform="translate(330 830) rotate(4)"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <div class="head">
+    <div data-reveal>
+      <h1>Reading shelf</h1>
+      <p>Archive, delete or star an article. Each action leaves a snackbar with Undo; several stack up, and extras wait in a queue.</p>
+    </div>
+    <p class="stat" data-reveal data-reveal-delay="80"><b data-count>23</b><span>articles read in November</span></p>
+  </div>
+
+  <section class="shelf glass" data-glass data-reveal data-reveal-delay="120" aria-labelledby="shelf-h">
+    <h2 class="vh" id="shelf-h">Saved articles</h2>
+    <ul class="items" id="items"></ul>
+    <p class="empty" id="empty" hidden>The shelf is empty. Undo a snackbar to bring something back.</p>
+  </section>
+
+  <aside class="side">
+    <section class="panel glass" data-glass data-tilt="4" data-reveal data-reveal-delay="160" aria-labelledby="set-h">
+      <h2 id="set-h">Snackbar settings</h2>
+      <div class="set"><span id="dur-l">Stays for</span><tobi-segmented id="dur" value="6000" aria-labelledby="dur-l"><button value="4000">4 s</button><button value="6000">6 s</button><button value="0">Until closed</button></tobi-segmented></div>
+      <div class="set"><span id="max-l">Shown at once</span><tobi-segmented id="max" value="3" aria-labelledby="max-l"><button value="1">1</button><button value="2">2</button><button value="3">3</button></tobi-segmented></div>
+      <div class="row2">
+        <button class="btn primary" data-glass data-glass-press type="button" id="burst">Send five at once</button>
+        <button class="btn" data-glass data-glass-press type="button" id="clear">Dismiss all</button>
+      </div>
+    </section>
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="220" aria-labelledby="how-h">
+      <h2 id="how-h" class="vh">How the stack behaves</h2>
+      <ul class="tips">
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="3.5" height="12" rx="1"/><rect x="13.5" y="6" width="3.5" height="12" rx="1"/></svg><span>Timers pause while the pointer or focus is on the stack.</span></li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14m-4-4l4 4-4 4"/></svg><span>Swipe a snackbar sideways to dismiss it.</span></li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg><span><kbd>Esc</kbd> closes the snackbar that has focus; <kbd>F6</kbd> jumps to the newest.</span></li>
+      </ul>
+    </section>
+  </aside>
+</main>
+
+<section class="stack" id="stack" aria-label="Notifications"><span class="more" id="more" hidden></span></section>
+<p class="vh" role="status" id="say"></p>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const stack = $('stack'), items = $('items'), still = matchMedia('(prefers-reduced-motion: reduce)')
+  const ICON = {
+    archive: '<path d="M4 5h16v4H4zM5 9v10h14V9M10 13h4"/>',
+    del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+    info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/>',
+  }
+  const DATA = [
+    ['The quiet economics of night trains', 'Harbour Review · 14 min', '#8a3b5a', 'HR'],
+    ['How a village library learned to lend tools', 'Commons Weekly · 9 min', '#2f6f8f', 'CW'],
+    ['Notes on slow software', 'Ada Okonjo · 11 min', '#b0603a', 'AO'],
+    ['Why bread rises faster in the mountains', 'Kitchen Physics · 6 min', '#4f6a2a', 'KP'],
+    ['A field guide to city lichens', 'Mosswork · 8 min', '#5a4a9a', 'MW'],
+    ['What tide tables do not tell you', 'Coastline Quarterly · 12 min', '#1f6f6a', 'CQ'],
+  ]
+  let dur = 6000, max = 3, seq = 0
+  const queue = [], live = new Map()
+  const rows = () => [...items.children]
+
+  function render() {
+    items.replaceChildren(...DATA.map(([t, by, c, k], i) => {
+      const li = document.createElement('li')
+      li.dataset.i = i
+      li.innerHTML = `<div class="row"><div class="in"><span class="cover" style="background:${c}" aria-hidden="true">${k}</span><span><b></b><small></small></span><span class="acts"><button class="act" type="button" data-a="star" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON.star}</svg></button><button class="act" type="button" data-a="archive"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON.archive}</svg></button><button class="act" type="button" data-a="del"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON.del}</svg></button></span></div></div>`
+      li.querySelector('b').textContent = t
+      li.querySelector('small').textContent = by
+      li.querySelector('[data-a=star]').setAttribute('aria-label', 'Star: ' + t)
+      li.querySelector('[data-a=archive]').setAttribute('aria-label', 'Archive: ' + t)
+      li.querySelector('[data-a=del]').setAttribute('aria-label', 'Delete: ' + t)
+      return li
+    }))
+  }
+
+  // ---- the stack ----
+  function notify(opts) {
+    queue.push({ id: ++seq, ...opts })
+    pump()
+  }
+  function pump() {
+    while (live.size < max && queue.length) show(queue.shift())
+    $('more').hidden = queue.length === 0
+    $('more').textContent = `+${queue.length} waiting`
+  }
+  function show(n) {
+    const el = document.createElement('div')
+    el.className = 'snack glass'
+    el.setAttribute('data-glass', '')
+    el.setAttribute('role', 'group')
+    el.setAttribute('aria-label', n.text)
+    el.innerHTML = `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n.icon]}</svg><p></p>${n.undo ? '<button class="undo" type="button">Undo</button>' : '<span></span>'}<button class="x" type="button" aria-label="Dismiss"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>${dur ? `<span class="life" aria-hidden="true"><i style="--d:${dur}ms"></i></span>` : ''}`
+    el.querySelector('p').textContent = n.text
+    if (n.sub) el.querySelector('p').append(Object.assign(document.createElement('small'), { textContent: n.sub }))
+    stack.append(el)
+    const s = { n, el, left: dur, since: performance.now(), timer: 0 }
+    live.set(n.id, s)
+    if (dur && !stack.classList.contains('hold')) s.timer = setTimeout(() => close(n.id), dur)
+    $('say').textContent = n.text + (n.undo ? '. Undo available.' : '')
+    el.querySelector('.undo')?.addEventListener('click', () => { n.undo(); close(n.id, true) })
+    el.querySelector('.x').addEventListener('click', () => close(n.id, true))
+    el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); close(n.id, true) } })
+    swipe(el, n.id)
+  }
+  function close(id, byHand, fling) {
+    const s = live.get(id)
+    if (!s) return
+    clearTimeout(s.timer)
+    live.delete(id)
+    // keep focus inside the stack, or hand it back to the page
+    const had = s.el.contains(document.activeElement)
+    s.el.classList.add(fling ? 'fling' : 'leave')
+    setTimeout(() => {
+      s.el.remove()
+      pump()
+      if (had) (stack.querySelector('.snack:last-of-type .x') ?? $('shelf-h').parentElement.querySelector('.act') ?? $('burst')).focus()
+    }, still.matches ? 0 : 200)
+  }
+
+  // pause every timer while the pointer or focus is on the stack
+  function hold(on) {
+    if (on === stack.classList.contains('hold')) return
+    stack.classList.toggle('hold', on)
+    const now = performance.now()
+    for (const [id, s] of live) {
+      if (!dur) continue
+      if (on) { clearTimeout(s.timer); s.left -= now - s.since }
+      else { s.since = now; s.timer = setTimeout(() => close(id), Math.max(400, s.left)) }
+    }
+  }
+  stack.addEventListener('pointerenter', () => hold(true))
+  stack.addEventListener('pointerleave', () => { if (!stack.contains(document.activeElement)) hold(false) })
+  stack.addEventListener('focusin', () => hold(true))
+  stack.addEventListener('focusout', (e) => { if (!stack.contains(e.relatedTarget) && !stack.matches(':hover')) hold(false) })
+  document.addEventListener('visibilitychange', () => hold(document.hidden))
+
+  function swipe(el, id) {
+    let x0 = null, dx = 0, t0 = 0
+    el.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || e.button !== 0) return
+      x0 = e.clientX; dx = 0; t0 = performance.now()
+      el.setPointerCapture(e.pointerId)
+      el.classList.add('drag')
+    })
+    el.addEventListener('pointermove', (e) => {
+      if (x0 === null) return
+      dx = e.clientX - x0
+      el.style.translate = `${dx}px 0`
+      el.style.opacity = String(Math.max(0.2, 1 - Math.abs(dx) / 260))
+    })
+    const end = () => {
+      if (x0 === null) return
+      x0 = null
+      el.classList.remove('drag')
+      const fast = Math.abs(dx) / (performance.now() - t0) > 0.6
+      el.style.translate = el.style.opacity = ''
+      if (Math.abs(dx) > 110 || (fast && Math.abs(dx) > 30)) { el.style.setProperty('--fx', (dx > 0 ? 120 : -120) + '%'); close(id, true, true) }
+    }
+    el.addEventListener('pointerup', end)
+    el.addEventListener('pointercancel', end)
+  }
+  // F6 moves focus to the newest snackbar
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'F6' || !live.size) return
+    e.preventDefault()
+    stack.querySelector('.snack:last-of-type .undo, .snack:last-of-type .x').focus()
+  })
+
+  // ---- actions on the shelf ----
+  function removeRow(li) {
+    const at = rows().indexOf(li)
+    // a row on its way out takes no more presses
+    li.inert = true
+    li.classList.add('out')
+    setTimeout(() => { li.remove(); $('empty').hidden = items.children.length > 0 }, still.matches ? 0 : 300)
+    return () => {
+      li.classList.add('out')
+      li.inert = false
+      items.insertBefore(li, rows()[at] ?? null)
+      $('empty').hidden = true
+      requestAnimationFrame(() => requestAnimationFrame(() => li.classList.remove('out')))
+    }
+  }
+  items.addEventListener('click', (e) => {
+    const b = e.target.closest('.act')
+    if (!b) return
+    const li = b.closest('li'), title = li.querySelector('b').textContent
+    const short = title.length > 34 ? title.slice(0, 32) + '…' : title
+    if (b.dataset.a === 'star') {
+      const on = b.getAttribute('aria-pressed') !== 'true'
+      b.setAttribute('aria-pressed', String(on))
+      return notify({ icon: 'star', text: on ? 'Starred' : 'Star removed', sub: short, undo: () => b.setAttribute('aria-pressed', String(!on)) })
+    }
+    const next = li.nextElementSibling?.querySelector('.act') ?? li.previousElementSibling?.querySelector('.act')
+    const restore = removeRow(li)
+    next?.focus()
+    notify({ icon: b.dataset.a, text: b.dataset.a === 'del' ? 'Deleted' : 'Archived', sub: short, undo: restore })
+  })
+
+  $('dur').addEventListener('change', (e) => { dur = Number(e.target.value); notify({ icon: 'info', text: dur ? `Snackbars now stay for ${dur / 1000} seconds` : 'Snackbars now stay until closed' }) })
+  $('max').addEventListener('change', (e) => { max = Number(e.target.value); pump(); notify({ icon: 'info', text: `Up to ${max} at once; the rest wait their turn` }) })
+  $('burst').addEventListener('click', () => {
+    const msgs = ['Synced 3 highlights', 'Offline copy saved', 'Reading streak: 12 days', 'Two new issues from Mosswork', 'Shelf backed up']
+    msgs.forEach((t) => notify({ icon: 'info', text: t }))
+    // 줄이 가득 차 대기열로만 들어가도 눌렀다는 것이 보이게
+    const b = $('burst')
+    clearTimeout(b.t)
+    b.textContent = live.size < max || !queue.length ? 'Sent five' : `Sent, ${queue.length} waiting`
+    b.t = setTimeout(() => (b.textContent = 'Send five at once'), 1600)
+  })
+  $('clear').addEventListener('click', () => {
+    queue.length = 0
+    for (const id of [...live.keys()]) close(id)
+    pump()
+    $('say').textContent = 'All snackbars dismissed'
+  })
+
+  render()
+</script>
+</body>
+</html>

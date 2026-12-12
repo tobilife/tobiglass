@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Documentation page</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0a1a2b,#ecf5ff);--soft:light-dark(rgb(10 26 43/.7),rgb(236 245 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(8 22 40/.46));--line:light-dark(rgb(255 255 255/.66),rgb(170 210 255/.16));--accent:light-dark(#075f96,#74ccff);--fill:light-dark(#0a69a6,#0b65a0);--hair:light-dark(rgb(10 26 43/.13),rgb(236 245 255/.14));--bg:linear-gradient(165deg,light-dark(#e9f3fc,#06101c),light-dark(#eef6f0,#081512))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button,input,textarea,select{font-family:inherit}
+  button:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  [hidden]{display:none!important}
+  .num{font-variant-numeric:tabular-nums}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .scene .m1{fill:light-dark(#b6daff,#0b3c70)}.scene .m2{fill:light-dark(#c1efdd,#0b4a3b)}.scene .m3{fill:light-dark(#d9d4ff,#27226c)}
+  .scene .dotp{fill:light-dark(rgb(13 70 119/.26),rgb(150 205 255/.2))}
+  .scene .ln{fill:none;stroke:light-dark(rgb(13 70 119/.34),rgb(150 205 255/.3));stroke-width:2;stroke-linejoin:round}
+  .scene .big{fill:none;stroke:light-dark(rgb(43 105 154/.3),rgb(116 204 255/.26));stroke-width:26;stroke-linecap:round;stroke-linejoin:round}
+  .scene .s1{fill:light-dark(#ffffff,#1b4a7c)}.scene .s2{fill:light-dark(#9dd0f7,#0f5a94)}.scene .s3{fill:light-dark(#a3e2c9,#0f6d56)}
+  .scene .slab{stroke:light-dark(rgb(13 70 119/.4),rgb(190 225 255/.4));stroke-width:2;stroke-linejoin:round}
+  .scene .node{fill:light-dark(#ffffff,#0d2a47);stroke:light-dark(rgb(128 190 244/.6),rgb(45 138 185/.55));stroke-width:2.5}
+  .scene .pip{fill:light-dark(#80bef4,#2d8ab9)}
+  .top{position:sticky;top:12px;z-index:5;margin:12px auto 0;width:min(1240px,calc(100% - 24px));height:54px;border-radius:999px;padding:0 8px 0 20px;display:flex;align-items:center;gap:22px;--glass-blur:10}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap}
+  .brand svg{width:22px;height:22px;color:var(--accent)}
+  .ver{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:light-dark(rgb(10 105 166/.12),rgb(116 204 255/.16));color:var(--accent);margin-right:auto}
+  .top a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.82;border-radius:8px}
+  .top a.link:hover{opacity:1}
+  .top .btn{height:38px;padding:0 16px;font-size:14px}
+  .shell{width:min(1240px,calc(100% - 24px));margin:0 auto;padding:22px 0 80px;display:grid;grid-template-columns:236px minmax(0,1fr) 216px;gap:20px;align-items:start}
+  .side{position:sticky;top:82px;border-radius:24px;padding:10px;max-height:calc(100vh - 100px);overflow:auto}
+  .side-toggle{display:none;appearance:none;border:0;background:none;color:var(--ink);font-size:15px;font-weight:600;width:100%;height:40px;padding:0 10px;border-radius:14px;cursor:pointer;align-items:center;justify-content:space-between}
+  .side-toggle svg{transition:rotate .2s}
+  .side-toggle[aria-expanded=true] svg{rotate:180deg}
+  .side h2{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);padding:12px 12px 6px}
+  .side ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .side a{display:block;padding:7px 12px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:14px;font-weight:500}
+  .side a:hover{background:light-dark(rgb(10 26 43/.06),rgb(236 245 255/.08))}
+  .side a[aria-current=page]{background:var(--fill);color:#fff;font-weight:600}
+  .doc{border-radius:28px;padding:clamp(22px,4.4vw,52px);background:light-dark(rgb(255 255 255/.93),rgb(9 20 34/.9));box-shadow:inset 0 0 0 1px light-dark(rgb(255 255 255/.9),rgb(170 210 255/.1)),0 30px 70px -40px rgb(0 0 0/.5);min-width:0}
+  .crumbs{font-size:13px;margin-bottom:14px}
+  .crumbs a{color:inherit;border-radius:6px}
+  h1{font-size:clamp(32px,4.6vw,48px);line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+  .lede{font-size:clamp(17px,1.9vw,20px);line-height:1.5;margin-top:14px;max-width:60ch;text-wrap:pretty}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;margin-top:18px;padding-bottom:26px;border-bottom:1px solid var(--hair)}
+  .doc section{padding-top:34px;scroll-margin-top:84px}
+  .doc h2{font-size:clamp(22px,2.6vw,27px);letter-spacing:-.025em;line-height:1.15;margin-bottom:12px}
+  .doc section p{font-size:16px;line-height:1.68;max-width:68ch;text-wrap:pretty}
+  .doc section p+p,.doc section p+.code,.doc .code+p,.doc .note+p,.doc p+.note,.doc p+.tbl,.doc .tbl+p{margin-top:14px}
+  .doc code{font:.9em/1.5 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  .doc p code,.doc td code{padding:2px 6px;border-radius:7px;background:light-dark(rgb(10 105 166/.1),rgb(116 204 255/.14))}
+  .doc p a{color:var(--accent);text-underline-offset:3px}
+  .code{margin:0;border-radius:18px;overflow:hidden;background:#0c1c30;color:#e6f0fb;box-shadow:inset 0 0 0 1px rgb(150 205 255/.16)}
+  .code figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 6px 6px 16px;font:600 12.5px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;color:rgb(230 240 251/.72);border-bottom:1px solid rgb(150 205 255/.14)}
+  .copy{appearance:none;border:0;cursor:pointer;height:32px;padding:0 12px;border-radius:10px;background:rgb(255 255 255/.1);color:#e6f0fb;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .copy:hover{background:rgb(255 255 255/.18)}
+  .copy:focus-visible,.code pre:focus-visible{outline-color:#74ccff}
+  .code pre{margin:0;padding:16px 18px;overflow-x:auto;font-size:14px;tab-size:2}
+  .code pre:focus-visible{outline-offset:-3px}
+  .code .k{color:#8fd0ff}.code .s{color:#a8ecc4}.code .c{color:#8da2ba;font-style:italic}.code .n{color:#ffc98a}
+  .note{display:flex;gap:12px;padding:14px 16px;border-radius:16px;background:light-dark(rgb(10 105 166/.09),rgb(116 204 255/.1));box-shadow:inset 3px 0 0 var(--accent);font-size:15px;line-height:1.55}
+  .note svg{color:var(--accent);margin-top:2px}
+  .tbl{overflow-x:auto;border-radius:16px;box-shadow:inset 0 0 0 1px var(--hair)}
+  table{border-collapse:collapse;width:100%;min-width:460px;font-size:14.5px}
+  th,td{text-align:left;padding:11px 16px;border-bottom:1px solid var(--hair);vertical-align:top}
+  thead th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  tbody tr:last-child>*{border-bottom:0}
+  .foot{margin-top:40px;padding-top:22px;border-top:1px solid var(--hair);display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;font-size:14px}
+  .foot .ask{margin-right:auto;font-weight:600}
+  .mini{appearance:none;cursor:pointer;height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--hair);background:none;color:var(--ink);font-size:14px;font-weight:600}
+  .mini[aria-pressed=true]{background:var(--ink);color:light-dark(#fff,#06101c);border-color:transparent}
+  .pager{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
+  .pager a{display:grid;gap:2px;padding:14px 18px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--hair);color:var(--ink);text-decoration:none;font-weight:600;min-width:0}
+  .pager a:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .pager a:last-child{text-align:right}
+  .pager small{font-size:12px;font-weight:600;color:var(--soft)}
+  .toc{position:sticky;top:82px;border-radius:24px;padding:16px 10px 12px}
+  .toc h2{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);padding:0 12px 8px}
+  .toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px;position:relative}
+  .toc a{display:block;padding:6px 12px;border-radius:10px;color:light-dark(rgb(10 26 43/.84),rgb(236 245 255/.74));text-decoration:none;font-size:14px;font-weight:500;box-shadow:inset 2px 0 0 transparent}
+  .toc a:hover{color:var(--ink)}
+  .toc a[aria-current]{color:var(--ink);font-weight:700;background:light-dark(rgb(10 105 166/.12),rgb(116 204 255/.16));box-shadow:inset 3px 0 0 var(--accent)}
+  @media (max-width:1040px){
+    .top a.link{display:none}
+    .shell{grid-template-columns:minmax(0,1fr);gap:12px;padding-top:12px}
+    .toc{order:-1;top:74px;z-index:4;border-radius:999px;padding:5px;--glass-blur:10}
+    .toc h2{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);padding:0}
+    .toc ol{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-radius:999px}
+    .toc a{white-space:nowrap;border-radius:999px;padding:7px 13px;box-shadow:none}
+    .toc a[aria-current]{box-shadow:none;background:var(--fill);color:#fff}
+    .side{position:static;max-height:none;border-radius:22px;padding:6px}
+    .side-toggle{display:flex}
+    .side.closed nav{display:none}
+    .doc section{scroll-margin-top:136px}
+  }
+  @media (max-width:520px){.pager{grid-template-columns:1fr}.pager a:last-child{text-align:left}}
+  @media (prefers-reduced-motion:reduce){.side-toggle svg{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-dots" width="40" height="40" patternUnits="userSpaceOnUse"><circle class="dotp" cx="20" cy="20" r="1.8"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="240" rx="420" ry="300"/><ellipse class="m2" cx="220" cy="700" rx="400" ry="320"/><ellipse class="m3" cx="860" cy="1000" rx="520" ry="190"/></g><rect width="1600" height="1000" fill="url(#scene-dots)"/><path class="ln" d="M178 206h150v140h120M178 206v300h-60M448 346v260h-110M118 506v220h220"/><rect class="node" x="118" y="166" width="120" height="80" rx="14"/><rect class="node" x="388" y="306" width="120" height="80" rx="14"/><rect class="node" x="58" y="466" width="120" height="80" rx="14"/><rect class="node" x="278" y="686" width="120" height="80" rx="14"/><circle class="pip" cx="148" cy="206" r="9"/><circle class="pip" cx="418" cy="346" r="9"/><circle class="pip" cx="88" cy="506" r="9"/><circle class="pip" cx="308" cy="726" r="9"/><path class="slab s3" d="M1320 560l250 120-250 120-250-120z"/><path class="slab s2" d="M1320 440l250 120-250 120-250-120z"/><path class="slab s1" d="M1320 320l250 120-250 120-250-120z"/><path class="ln" d="M1070 440v240M1570 440v240M1320 560v240"/><path class="big" d="M800 110l-90 80 90 80M1010 110l90 80-90 80M940 70l-70 240"/><path class="ln" d="M620 900h360M620 940h240M1040 900h120"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="top glass" data-glass>
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" d="M12 3l8 4.5-8 4.5-8-4.5zM4 12l8 4.5 8-4.5M4 16.5l8 4.5 8-4.5"/></svg>Plover</a>
+  <span class="ver">v3.2</span>
+  <a class="link" href="#guides" data-toast="Opens the guides index">Guides</a>
+  <a class="link" href="#api" data-toast="Opens the API reference">API reference</a>
+  <a class="link" href="#changelog" data-toast="Opens the changelog">Changelog</a>
+  <a class="btn primary" data-glass data-glass-press href="#install" data-toast="Opens the install guide">Install</a>
+</header>
+<div class="shell">
+  <aside class="side glass closed" data-glass id="side">
+    <button class="side-toggle" type="button" id="side-toggle" aria-expanded="false" aria-controls="side-nav">Browse the docs<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button>
+    <nav id="side-nav" aria-label="Documentation sections">
+      <h2 id="g1">Getting started</h2>
+      <ul aria-labelledby="g1">
+        <li><a href="#install" data-toast="Opens the install guide">Install</a></li>
+        <li><a href="#quick-start" data-toast="Opens the “Quick start” page">Quick start</a></li>
+        <li><a href="#concepts" data-toast="Opens the “Core concepts” page">Core concepts</a></li>
+      </ul>
+      <h2 id="g2">Queues</h2>
+      <ul aria-labelledby="g2">
+        <li><a href="#jobs" data-toast="Opens the “Defining jobs” page">Defining jobs</a></li>
+        <li><a href="#top" aria-current="page">Retries and backoff</a></li>
+        <li><a href="#scheduling" data-toast="Opens the “Scheduling” page">Scheduling</a></li>
+        <li><a href="#priorities" data-toast="Opens the “Priorities” page">Priorities</a></li>
+      </ul>
+      <h2 id="g3">Operations</h2>
+      <ul aria-labelledby="g3">
+        <li><a href="#metrics" data-toast="Opens the “Metrics” page">Metrics</a></li>
+        <li><a href="#shutdown" data-toast="Opens the “Graceful shutdown” page">Graceful shutdown</a></li>
+        <li><a href="#upgrading" data-toast="Opens the “Upgrading from 2.x” page">Upgrading from 2.x</a></li>
+      </ul>
+    </nav>
+  </aside>
+  <main class="doc" data-reveal>
+    <p class="crumbs muted"><a href="#guides" data-toast="Opens the guides index">Guides</a> / <a href="#queues" data-toast="Opens the Queues section of the guides">Queues</a> / Retries and backoff</p>
+    <h1>Retries and backoff</h1>
+    <p class="lede muted">A job that fails is put back on its queue and tried again later. This page covers how many times, how long to wait, and what happens when Plover gives up.</p>
+    <p class="meta muted"><span>Updated <time datetime="2026-12-02">2 December 2026</time></span><span>6 minute read</span><span>Applies to 3.0 and later</span></p>
+    <section id="overview" aria-labelledby="h-overview">
+      <h2 id="h-overview">Overview</h2>
+      <p>Every job carries an attempt counter. When a handler throws, or does not finish before its <code>timeout</code>, the worker records the error, raises the counter and schedules the next attempt. Nothing is lost if the worker itself stops: the job stays in the queue until an attempt is acknowledged.</p>
+      <p>Out of the box a job is tried <strong>five times</strong> with exponential backoff, which spreads the attempts over roughly eight minutes.</p>
+    </section>
+    <section id="configure" data-reveal aria-labelledby="h-configure">
+      <h2 id="h-configure">Configure retries</h2>
+      <p>Set a policy for a whole queue, then override it on the jobs that need something different.</p>
+      <figure class="code">
+        <figcaption><span>queues/email.js</span><button class="copy" type="button">Copy<span class="vh"> queues/email.js</span></button></figcaption>
+        <pre tabindex="0" aria-label="Code: queues/email.js"><code><span class="k">import</span> { queue } <span class="k">from</span> <span class="s">'plover'</span>
+
+<span class="k">export const</span> email = queue(<span class="s">'email'</span>, {
+  retry: {
+    attempts: <span class="n">5</span>,          <span class="c">// total tries, including the first</span>
+    backoff: <span class="s">'exponential'</span>,
+    base: <span class="s">'15s'</span>,
+    max: <span class="s">'10m'</span>,
+  },
+})</code></pre>
+      </figure>
+      <p>A job can narrow the policy but never widen it past the queue's <code>max</code>.</p>
+      <figure class="code">
+        <figcaption><span>jobs/send-receipt.js</span><button class="copy" type="button">Copy<span class="vh"> jobs/send-receipt.js</span></button></figcaption>
+        <pre tabindex="0" aria-label="Code: jobs/send-receipt.js"><code>email.define(<span class="s">'send-receipt'</span>, {
+  retry: { attempts: <span class="n">3</span> },
+  <span class="k">async</span> run({ orderId }, attempt) {
+    <span class="k">const</span> order = <span class="k">await</span> orders.find(orderId)
+    <span class="k">await</span> mailer.receipt(order, { idempotencyKey: order.id })
+  },
+})</code></pre>
+      </figure>
+      <div class="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><p><strong>Make handlers repeatable.</strong> A retry runs the whole handler again. Pass an idempotency key to anything that sends, charges or writes.</p></div>
+    </section>
+    <section id="strategies" data-reveal aria-labelledby="h-strategies">
+      <h2 id="h-strategies">Backoff strategies</h2>
+      <p>The strategy decides the wait before each new attempt. All three add up to 20% random jitter so that a burst of failures does not come back as a burst of retries.</p>
+      <div class="tbl" role="region" aria-label="Backoff strategies" tabindex="0">
+        <table>
+          <thead><tr><th scope="col">Strategy</th><th scope="col">Wait before attempt <i>n</i></th><th scope="col">Use it for</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>fixed</code></th><td><code>base</code></td><td>Polling something that will be ready soon</td></tr>
+            <tr><th scope="row"><code>linear</code></th><td><code>base × n</code></td><td>Rate-limited services with a steady quota</td></tr>
+            <tr><th scope="row"><code>exponential</code></th><td><code>base × 2ⁿ⁻¹</code>, capped at <code>max</code></td><td>Outages of unknown length; the default</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Need something else? Pass a function. It receives the attempt number and the last error, and returns milliseconds.</p>
+      <figure class="code">
+        <figcaption><span>custom backoff</span><button class="copy" type="button">Copy<span class="vh"> custom backoff</span></button></figcaption>
+        <pre tabindex="0" aria-label="Code: custom backoff"><code>retry: {
+  attempts: <span class="n">8</span>,
+  backoff: (attempt, error) =&gt;
+    error.status === <span class="n">429</span> ? error.retryAfter * <span class="n">1000</span> : attempt * <span class="n">30_000</span>,
+}</code></pre>
+      </figure>
+    </section>
+    <section id="dead-letters" data-reveal aria-labelledby="h-dead">
+      <h2 id="h-dead">Dead letters</h2>
+      <p>When the last attempt fails the job moves to the queue's dead-letter list with its payload, every error and the time of each try. It stays there for 14 days. Nothing is retried from the list on its own.</p>
+      <figure class="code">
+        <figcaption><span>terminal</span><button class="copy" type="button">Copy<span class="vh"> terminal commands</span></button></figcaption>
+        <pre tabindex="0" aria-label="Code: terminal"><code><span class="c"># see what gave up in the last day</span>
+plover dead list email --since 24h
+
+<span class="c"># put one job back, or all of them</span>
+plover dead retry email j_8f3k2
+plover dead retry email --all</code></pre>
+      </figure>
+      <p>To skip the retries for errors that will never succeed, throw <code>Plover.Fatal</code>. The job goes straight to the list.</p>
+    </section>
+    <section id="testing" data-reveal aria-labelledby="h-testing">
+      <h2 id="h-testing">Testing retries</h2>
+      <p>The test harness runs a queue in memory with a clock you control, so a policy that spans ten minutes is checked in a millisecond.</p>
+      <figure class="code">
+        <figcaption><span>send-receipt.test.js</span><button class="copy" type="button">Copy<span class="vh"> send-receipt.test.js</span></button></figcaption>
+        <pre tabindex="0" aria-label="Code: send-receipt.test.js"><code><span class="k">const</span> t = harness(email)
+mailer.failTimes(<span class="n">2</span>)
+
+<span class="k">await</span> t.enqueue(<span class="s">'send-receipt'</span>, { orderId: <span class="s">'o_41'</span> })
+<span class="k">await</span> t.advance(<span class="s">'1m'</span>)
+
+expect(t.attempts(<span class="s">'send-receipt'</span>)).toBe(<span class="n">3</span>)
+expect(t.dead()).toHaveLength(<span class="n">0</span>)</code></pre>
+      </figure>
+    </section>
+    <div class="foot">
+      <span class="ask" id="ask">Was this page helpful?</span>
+      <button class="mini" type="button" data-vote="Yes" aria-pressed="false" aria-describedby="ask">Yes</button>
+      <button class="mini" type="button" data-vote="No" aria-pressed="false" aria-describedby="ask">No</button>
+    </div>
+    <nav class="pager" aria-label="Previous and next page">
+      <a href="#jobs" data-toast="Opens the “Defining jobs” page"><small>Previous</small>Defining jobs</a>
+      <a href="#scheduling" data-toast="Opens the “Scheduling” page"><small>Next</small>Scheduling</a>
+    </nav>
+  </main>
+  <nav class="toc glass" data-glass aria-labelledby="toc-title">
+    <h2 id="toc-title">On this page</h2>
+    <ol id="toc">
+      <li><a href="#overview">Overview</a></li>
+      <li><a href="#configure">Configure retries</a></li>
+      <li><a href="#strategies">Backoff strategies</a></li>
+      <li><a href="#dead-letters">Dead letters</a></li>
+      <li><a href="#testing">Testing retries</a></li>
+    </ol>
+  </nav>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  // 지금 읽는 구획: 화면 위쪽 기준선을 지난 마지막 제목
+  const strip = document.getElementById('toc'), links = [...strip.querySelectorAll('a')]
+  const parts = links.map((a) => document.getElementById(a.hash.slice(1)))
+  let current = -1, queued = false
+  function mark() {
+    queued = false
+    const edge = matchMedia('(max-width:1040px)').matches ? 150 : 100
+    let now = 0
+    parts.forEach((part, i) => { if (part.getBoundingClientRect().top <= edge) now = i })
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) now = parts.length - 1
+    if (now === current) return
+    current = now
+    links.forEach((a, i) => (i === now ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')))
+    // 좁은 화면에서는 가로 띠 안에서만 굴린다
+    if (strip.scrollWidth > strip.clientWidth) strip.scrollLeft = links[now].offsetLeft - 12
+  }
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark) } }
+  addEventListener('scroll', queue, { passive: true })
+  addEventListener('resize', queue)
+  mark()
+  // 좁은 화면의 구획 메뉴
+  const side = document.getElementById('side'), toggle = document.getElementById('side-toggle')
+  toggle.addEventListener('click', () => toggle.setAttribute('aria-expanded', String(!side.classList.toggle('closed'))))
+  // 코드 복사: 클립보드를 못 쓰는 곳에서도 오류 없이 알린다
+  for (const button of document.querySelectorAll('.copy')) button.addEventListener('click', async () => {
+    const code = button.closest('.code').querySelector('code').textContent
+    try {
+      await navigator.clipboard.writeText(code)
+      TobiGlass.toast('Copied to clipboard', { type: 'success' })
+    } catch {
+      TobiGlass.toast('Could not copy', { description: 'Select the code and copy it by hand.', type: 'warning' })
+    }
+  })
+  const votes = [...document.querySelectorAll('[data-vote]')]
+  for (const vote of votes) vote.addEventListener('click', () => {
+    for (const other of votes) other.setAttribute('aria-pressed', String(other === vote))
+    TobiGlass.toast('Thanks for the feedback', { description: 'You answered: ' + vote.dataset.vote })
+  })
+</script>
+</body>
+</html>

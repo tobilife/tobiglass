@@ -1,0 +1,308 @@
+<!-- tobiglass template 198 "Signature pad" · MIT · https://tobilife.github.io/tobiglass/templates/#198 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signature pad</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1a2140,#fff);--soft:light-dark(rgb(26 33 64/.72),rgb(255 255 255/.75));--tint:light-dark(rgb(255 255 255/.62),rgb(14 14 24/.58));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#2a3f9c,#b3c0ff);--solid:#3049b2;--danger:light-dark(#b0261c,#ffab9c);--rule:light-dark(rgb(26 33 64/.13),rgb(255 255 255/.14));--hover:light-dark(rgb(42 63 156/.08),rgb(179 192 255/.13));--field:light-dark(rgb(255 255 255/.78),rgb(0 0 0/.32));--paper:light-dark(#fffdf8,#ece7da);--bg:linear-gradient(165deg,light-dark(#f7f0e2,#15110b),light-dark(#e4eaf6,#090e1e))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,select{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(34px,6.2vw,60px);line-height:1;letter-spacing:-.04em;margin-top:10px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,18px);max-width:54ch;margin-top:14px}
+  .link{appearance:none;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--accent);font-weight:600;font-size:14.5px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  .foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  @media (prefers-reduced-motion:reduce){.link{transition:none}}
+  .scene .m1{fill:light-dark(#f3ddb8,#4a3410)}.scene .m2{fill:light-dark(#c9d3f5,#1c2a70)}.scene .m3{fill:light-dark(#e6d9ee,#34204e)}
+  .scene .ink{fill:none;stroke-linecap:round;stroke-linejoin:round}
+  .scene .ink.a{stroke:light-dark(rgb(42 63 156/.24),rgb(150 168 255/.34));stroke-width:9}
+  .scene .ink.b{stroke:light-dark(rgb(26 33 64/.26),rgb(255 255 255/.22));stroke-width:4}
+  .scene .ink.c{stroke:light-dark(rgb(26 33 64/.3),rgb(255 255 255/.24));stroke-width:2}
+  .scene .nib{fill:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.1));stroke:light-dark(rgb(26 33 64/.5),rgb(255 255 255/.4));stroke-width:3;stroke-linejoin:round}
+  .scene .nibh{fill:light-dark(rgb(26 33 64/.5),rgb(255 255 255/.5))}
+  .scene .bottle{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.26));stroke-width:3;stroke-linejoin:round}
+  .scene .inkfill{fill:light-dark(rgb(52 70 128/.5),rgb(77 98 187/.6))}
+  .scene .cork{fill:light-dark(rgb(221 174 119/.7),rgb(130 92 48/.8))}
+  .scene .blot{fill:light-dark(rgb(52 70 128/.36),rgb(150 168 255/.36))}
+  kbd{font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:7px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);white-space:nowrap}
+
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:44px 0 90px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:14px 20px;align-items:start}
+  .intro{grid-column:1/-1;margin-bottom:14px}
+  .side{display:grid;gap:14px;min-width:0}
+  .doc{position:relative;border-radius:28px;padding:22px 24px}
+  .doc::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .doc small{font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+  .doc h2{font-size:21px;letter-spacing:-.02em;margin-top:4px;text-wrap:balance}
+  .doc p{margin-top:6px;font-size:14.5px;color:var(--soft)}
+  .doc dl{margin:16px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+  .doc dl div{padding-top:12px;border-top:1px solid var(--rule)}
+  .doc dt{font-size:13px;color:var(--soft)}
+  .doc dd{margin:0;font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.2}
+  .doc .link{position:relative;z-index:1;margin:12px 0 0 -10px}
+  .tips{border-radius:24px;padding:18px 22px;font-size:14.5px}
+  .tips h2{font-size:16px}
+  .tips ul{margin:8px 0 0;padding-left:18px;color:var(--soft);display:grid;gap:5px}
+  .card{border-radius:30px;padding:24px 26px 26px}
+  .hd{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-bottom:14px}
+  .hd h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:rgb(128 128 128/.18);max-width:100%}
+  tobi-segmented button{padding:8px 16px}
+  #hand{display:flex}#hand button{flex:1;min-width:0;padding:9px 4px}
+  /* the paper stays pale in both themes, so the ink and the saved image look the same */
+  .paper{position:relative;aspect-ratio:5/2;border-radius:18px;background:var(--paper);box-shadow:inset 0 0 0 1px rgb(26 33 64/.16),0 10px 24px -14px rgb(0 0 0/.4);overflow:hidden;color:#1a2140}
+  .paper::before{content:"";position:absolute;left:7%;right:7%;bottom:24%;border-bottom:2px dashed rgb(26 33 64/.28)}
+  .paper .x{position:absolute;left:7%;bottom:24%;margin-bottom:6px;font:600 20px/1 ui-serif,Georgia,serif;color:rgb(26 33 64/.45)}
+  .paper .ph{position:absolute;inset:0;display:grid;place-items:center;padding:0 16px 8%;text-align:center;font-size:14.5px;color:rgb(26 33 64/.72);pointer-events:none;transition:opacity .2s}
+  .paper.used .ph{opacity:0}
+  .paper:has(canvas:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+  canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  .typed{position:absolute;left:9%;right:7%;bottom:24%;margin-bottom:2px;font-size:clamp(30px,6.4vw,58px);line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:clip;color:#1a2140}
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+  .tool{appearance:none;border:0;height:38px;padding:0 14px;border-radius:12px;background:var(--hover);color:var(--ink);font-weight:600;font-size:14px;display:inline-flex;align-items:center;gap:7px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s,opacity .2s}
+  .tool:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .tool:disabled{opacity:.42;cursor:not-allowed}
+  .tool .ic{width:16px;height:16px}
+  .tools .n{margin-left:auto;font-size:13.5px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .f{display:grid;gap:6px;margin-top:14px}
+  .f label,.f .lab{font-weight:600;font-size:14.5px}
+  .f input{width:100%;min-width:0;height:46px;border:0;border-radius:14px;padding:0 14px;color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s}
+  .f input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .err{display:flex;gap:7px;align-items:flex-start;margin-top:12px;font-size:14px;font-weight:600;color:var(--danger);animation:in .2s ease-out}
+  .err .ic{width:16px;height:16px;margin-top:3px;stroke-width:2.2}
+  @keyframes in{from{opacity:0;translate:0 -6px}}
+  .agree{margin-top:14px;font-size:13.5px;color:var(--soft)}
+  .fn{font-size:13.5px;color:var(--soft)}
+  .card .foot{margin-top:16px;padding-top:18px;border-top:1px solid var(--rule)}
+  .done{animation:in .3s ease-out}
+  .done .top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .done .tick{width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;color:#fff;background:#0a8142}
+  .done .tick .ic{width:25px;height:25px;stroke-width:2.4}
+  .done h2{font-size:clamp(22px,3.6vw,28px);letter-spacing:-.03em;border-radius:6px}
+  .done .paper{margin-top:16px}
+  .done .paper img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .done dl{margin:14px 0 0;display:grid;grid-template-columns:auto minmax(0,1fr)}
+  .done dt,.done dd{margin:0;padding:9px 0;border-top:1px solid var(--rule)}
+  .done dt{color:var(--soft);padding-right:20px}
+  .done dd{font-weight:600;overflow-wrap:anywhere}
+  @media (prefers-reduced-motion:reduce){.err,.done{animation:none}.paper .ph,.tool,.f input{transition:none}}
+  @media (max-width:860px){main{grid-template-columns:1fr}.side{order:2}}
+  @media (max-width:560px){.card{padding:22px 18px 24px}main{padding-top:30px}.paper{aspect-ratio:2/1}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1280" cy="480" rx="440" ry="330"/><ellipse class="m3" cx="700" cy="980" rx="600" ry="180"/></g><path class="ink a" d="M-40 300C180 80 420 120 380 330S120 560 300 640S760 420 700 250S480 140 560 380S900 700 1100 520S1180 180 1010 260S980 620 1300 600S1560 380 1660 420"/><path class="ink b" d="M-40 760C200 640 300 900 520 800S700 600 820 760S1040 940 1200 800S1420 700 1660 820"/><path class="ink c" d="M120 120q90 -70 180 0t180 0M1060 100q70 60 150 0t150 0t150 0M200 920q120 -60 240 0M980 930q140 50 300 -10"/><path class="nib" d="M1338 196l92 -92 58 58 -92 92 -98 40zM1396 138l58 58"/><circle class="nibh" cx="1392" cy="200" r="9"/><path class="bottle" d="M196 716h96v40c40 14 62 46 62 82v76a22 22 0 0 1 -22 22h-176a22 22 0 0 1 -22 -22v-76c0 -36 22 -68 62 -82z"/><path class="inkfill" d="M138 850q52 -22 106 0t110 0v64a22 22 0 0 1 -22 22h-176a22 22 0 0 1 -22 -22z"/><rect class="cork" x="186" y="686" width="116" height="30" rx="8"/><circle class="blot" cx="537.9" cy="279.8" r="9.1"/><circle class="blot" cx="1496" cy="369.3" r="12.7"/><circle class="blot" cx="1064.7" cy="112.2" r="7"/><circle class="blot" cx="1439.2" cy="612.9" r="8.3"/><circle class="blot" cx="145.3" cy="369.8" r="6.8"/><circle class="blot" cx="1222.2" cy="107.1" r="8.2"/><circle class="blot" cx="805.2" cy="270.9" r="8.7"/><circle class="blot" cx="1474.5" cy="169.4" r="9.8"/><circle class="blot" cx="460" cy="705" r="12.5"/><circle class="blot" cx="790.4" cy="755.4" r="8.7"/><circle class="blot" cx="1064.1" cy="698.6" r="5.4"/><circle class="blot" cx="719.6" cy="643.9" r="8.3"/><circle class="blot" cx="395.7" cy="860" r="15.3"/><circle class="blot" cx="905.4" cy="298.8" r="7"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <div class="intro">
+    <p class="eyebrow" data-reveal>Alderbank Allotments · plot 14</p>
+    <h1 data-reveal data-reveal-delay="60">Sign your tenancy for 2027</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">Draw your signature with a mouse, a pen or a finger, or type your name instead. You see the result before anything is kept, and nothing leaves this page.</p>
+  </div>
+
+  <aside class="side">
+    <div class="doc glass" data-glass data-tilt="5" data-reveal data-reveal-delay="160">
+      <small>Agreement</small>
+      <h2>Plot 14, south terrace</h2>
+      <p>One growing year, from 1 January to 31 December 2027.</p>
+      <dl>
+        <div><dd data-count>£48</dd><dt>rent for the year</dt></div>
+        <div><dd data-count>125 m²</dd><dt>plot size</dt></div>
+      </dl>
+      <button class="link" type="button" data-toast="Opens the three-page agreement" data-toast-description="A PDF would open in a new tab.">Read the agreement</button>
+    </div>
+    <div class="tips glass" data-glass data-reveal data-reveal-delay="220">
+      <h2>Good to know</h2>
+      <ul><li>Drawing needs a pointer. With a keyboard or a screen reader, choose <b>Type</b>.</li><li><kbd>Ctrl</kbd> <kbd>Z</kbd> on the pad removes the last stroke.</li><li>A typed name counts the same as a drawn one here.</li></ul>
+    </div>
+  </aside>
+
+  <section class="card glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="sign-h">
+    <form id="form" novalidate>
+      <div class="hd"><h2 id="sign-h">Your signature</h2>
+        <tobi-segmented id="mode" value="draw" aria-label="How to sign"><button value="draw">Draw</button><button value="type">Type</button></tobi-segmented>
+      </div>
+      <div id="p-draw">
+        <div class="paper" id="paper">
+          <span class="x" aria-hidden="true">×</span>
+          <span class="ph" id="ph">Sign above the line</span>
+          <canvas id="pad" role="img" aria-label="Signature drawing area, empty" aria-describedby="draw-hint" tabindex="0"></canvas>
+        </div>
+        <div class="tools">
+          <button class="tool" type="button" id="undo" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6L4 11l5 5M4 11h10a5 5 0 010 10h-3"/></svg>Undo stroke</button>
+          <button class="tool" type="button" id="clear" disabled><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4.500h4V7M7 7l1 12.500h8L17 7"/></svg>Clear</button>
+          <span class="n" id="n" aria-live="polite">No strokes yet</span>
+        </div>
+        <p class="agree" id="draw-hint">Drawing needs a mouse, pen or finger. Without one, switch to Type.</p>
+      </div>
+      <div id="p-type" hidden>
+        <div class="paper"><span class="x" aria-hidden="true">×</span><span class="typed" id="typed" aria-hidden="true"></span></div>
+        <div class="f"><label for="name" id="name-l">Full name</label><input id="name" aria-labelledby="name-l" autocomplete="name" maxlength="40" placeholder="Odile Karlsen"></div>
+        <div class="f"><span class="lab" id="hand-l">Handwriting</span>
+          <tobi-segmented id="hand" value="flow" aria-labelledby="hand-l"><button value="flow">Flowing</button><button value="print">Upright</button><button value="formal">Formal</button></tobi-segmented>
+        </div>
+      </div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="foot"><button class="btn primary" data-glass data-glass-press type="submit">Accept and sign</button><span class="fn">You can still change it afterwards.</span></div>
+    </form>
+    <div class="done" id="done" hidden>
+      <div class="top"><span class="tick" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><h2 id="done-h" tabindex="-1">Signed. Welcome back to plot 14.</h2></div>
+      <div class="paper"><span class="x" aria-hidden="true">×</span><img id="result" alt=""></div>
+      <dl><dt>Method</dt><dd id="d-how"></dd><dt>Signed at</dt><dd id="d-when"></dd><dt>Kept where</dt><dd>In this page only. Nothing was uploaded.</dd></dl>
+      <div class="foot"><button class="btn" data-glass data-glass-press type="button" id="again">Sign again</button><button class="link" type="button" id="save">Save as PNG</button></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const pad = $('pad'), ctx = pad.getContext('2d'), paper = $('paper'), mode = $('mode'), nameBox = $('name'), err = $('err')
+  const INK = '#1a2140'
+  const HANDS = { flow: 'italic 500 1em "Snell Roundhand","Segoe Script","Apple Chancery","Brush Script MT",cursive', print: '500 1em "Bradley Hand","Segoe Print","Chalkboard SE","Comic Sans MS",cursive', formal: 'italic 400 1em "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif' }
+  // strokes are lists of points in 0..1 of the pad's width, so they survive a resize
+  let strokes = [], current = null
+
+  function trace(c, list, w) {
+    c.strokeStyle = c.fillStyle = INK; c.lineCap = c.lineJoin = 'round'; c.lineWidth = Math.max(1.8, w / 210)
+    for (const s of list) {
+      c.beginPath()
+      if (s.length === 1) { c.arc(s[0][0] * w, s[0][1] * w, c.lineWidth * .7, 0, 7); c.fill(); continue }
+      c.moveTo(s[0][0] * w, s[0][1] * w)
+      // curves through the midpoints: smoother than straight segments
+      for (let i = 1; i < s.length - 1; i++) c.quadraticCurveTo(s[i][0] * w, s[i][1] * w, (s[i][0] + s[i + 1][0]) / 2 * w, (s[i][1] + s[i + 1][1]) / 2 * w)
+      c.lineTo(s.at(-1)[0] * w, s.at(-1)[1] * w)
+      c.stroke()
+    }
+  }
+  function redraw() {
+    const box = pad.getBoundingClientRect(), d = devicePixelRatio || 1
+    if (pad.width !== Math.round(box.width * d) || pad.height !== Math.round(box.height * d)) { pad.width = Math.round(box.width * d); pad.height = Math.round(box.height * d) }
+    ctx.setTransform(d, 0, 0, d, 0, 0)
+    ctx.clearRect(0, 0, box.width, box.height)
+    trace(ctx, strokes, box.width)
+  }
+  function sync() {
+    redraw()
+    const n = strokes.length
+    $('undo').disabled = $('clear').disabled = !n
+    paper.classList.toggle('used', n > 0)
+    $('n').textContent = n ? `${n} ${n === 1 ? 'stroke' : 'strokes'}` : 'No strokes yet'
+    pad.setAttribute('aria-label', n ? `Signature drawing, ${n} ${n === 1 ? 'stroke' : 'strokes'}` : 'Signature drawing area, empty')
+  }
+  const point = (e) => { const box = pad.getBoundingClientRect(); return [(e.clientX - box.left) / box.width, (e.clientY - box.top) / box.width] }
+
+  pad.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    pad.setPointerCapture(e.pointerId)
+    current = [point(e)]
+    strokes.push(current)
+    fail('')
+    sync()
+  })
+  pad.addEventListener('pointermove', (e) => {
+    if (!current) return
+    for (const ev of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) {
+      const p = point(ev), last = current.at(-1)
+      if (Math.hypot(p[0] - last[0], p[1] - last[1]) > .004) current.push(p)
+    }
+    redraw()
+  })
+  const lift = () => { if (current) { current = null; sync() } }
+  pad.addEventListener('pointerup', lift)
+  pad.addEventListener('pointercancel', lift)
+  pad.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); strokes.pop(); sync() } })
+  new ResizeObserver(redraw).observe(pad)
+
+  // a disabled button cannot hold the focus: hand it to the pad when the last stroke goes
+  $('undo').addEventListener('click', () => { strokes.pop(); sync(); if (!strokes.length) pad.focus() })
+  $('clear').addEventListener('click', () => { strokes = []; sync(); pad.focus() })
+
+  function fail(text) {
+    err.hidden = !text
+    err.innerHTML = text ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.500v5.500M12 16.500v.1"/></svg>' : ''
+    if (text) err.append(text)
+  }
+  function showMode() {
+    const typing = mode.value === 'type'
+    $('p-draw').hidden = typing; $('p-type').hidden = !typing
+    fail('')
+    if (!typing) redraw()
+  }
+  function showTyped() {
+    $('typed').style.font = HANDS[$('hand').value] ?? HANDS.flow
+    $('typed').style.fontSize = ''
+    $('typed').textContent = nameBox.value.trim() || nameBox.placeholder
+    $('typed').style.opacity = nameBox.value.trim() ? 1 : .3
+  }
+  mode.addEventListener('change', showMode)
+  nameBox.addEventListener('input', () => { showTyped(); fail('') })
+  $('hand').addEventListener('change', showTyped)
+
+  // the accepted signature as a PNG: the strokes, or the typed name set in the chosen hand
+  function picture() {
+    const out = document.createElement('canvas'), c = out.getContext('2d')
+    out.width = 1000; out.height = 400
+    if (mode.value === 'draw') { trace(c, strokes, 1000); return out.toDataURL('image/png') }
+    const text = nameBox.value.trim()
+    let size = 130
+    do { c.font = HANDS[$('hand').value].replace('1em', size + 'px'); size -= 6 } while (c.measureText(text).width > 820 && size > 30)
+    c.fillStyle = INK; c.textBaseline = 'alphabetic'
+    c.fillText(text, 90, 296)
+    return out.toDataURL('image/png')
+  }
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const drawing = mode.value === 'draw', text = nameBox.value.trim()
+    if (drawing) {
+      const length = strokes.reduce((sum, s) => sum + s.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - s[i][0], p[1] - s[i][1]), 0), 0)
+      if (!strokes.length) return fail('Draw your signature on the pad first, or switch to Type.')
+      if (length < .12) return fail('That is too short to be a signature. Sign with your name or initials.')
+    } else if (text.length < 2) { fail('Type your full name to sign.'); nameBox.focus(); return }
+    $('result').src = picture()
+    $('result').alt = drawing ? 'Your drawn signature' : `Typed signature: ${text}`
+    $('d-how').textContent = drawing ? `Drawn, ${strokes.length} ${strokes.length === 1 ? 'stroke' : 'strokes'}` : `Typed as ${text}`
+    $('d-when').textContent = new Date().toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })
+    $('form').hidden = true; $('done').hidden = false
+    $('done-h').focus()
+  })
+  $('again').addEventListener('click', () => {
+    $('done').hidden = true; $('form').hidden = false
+    showMode()
+    mode.value === 'draw' ? pad.focus() : nameBox.focus()
+  })
+  $('save').addEventListener('click', () => {
+    const a = document.createElement('a')
+    a.href = $('result').src; a.download = 'signature-plot-14.png'
+    a.click()
+    TobiGlass.toast('Saved signature-plot-14.png', { type: 'success', description: 'The file went to your downloads, not to a server.' })
+  })
+  showTyped(); sync()
+</script>
+</body>
+</html>

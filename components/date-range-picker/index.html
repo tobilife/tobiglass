@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Date range picker · tobiGlass React</title>
+<meta name="description" content="A start and an end: two date fields and a round glass button, or one glass button that writes the range, opening two months in a glass popup with the range drawn as a band and optional presets. Typing, keys, the popup and both form values come from UI SDK DatePicker in range mode.">
+<style>
+.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.top>div{width:var(--top-width,min(1180px,calc(100% - 32px)));margin:0 auto;height:60px;display:flex;align-items:center;gap:14px}
+.mark{display:inline-flex;align-items:center;gap:9px;margin-right:auto;color:var(--ink);text-decoration:none;font-size:16px;font-weight:400;letter-spacing:-.02em}
+.mark i{width:22px;height:22px;border-radius:8px;background:conic-gradient(from 210deg,#ff7a59,#ffc857,#5ad1ff,#7b6cff,#ff7a59);box-shadow:inset 0 0 0 1px rgb(255 255 255/.5),inset 0 6px 8px rgb(255 255 255/.45)}
+.mark span{font-weight:350}.mark b{font-weight:650}
+.top nav{display:flex;gap:2px;padding:4px;border:1px solid var(--line);background:var(--tint);border-radius:999px;min-width:0;overflow-x:auto;scrollbar-width:none}
+.top nav::-webkit-scrollbar{display:none}
+.top nav a{flex:none;color:var(--soft);text-decoration:none;font-weight:550;font-size:13.5px;padding:6px 12px;border-radius:999px;transition:color .12s,background-color .12s}
+.top nav a:hover,.top nav a[aria-current]{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,var(--tint))}
+.top nav a:focus-visible{outline:2px solid var(--accent,Highlight);outline-offset:-2px}
+.top .icon-btn{appearance:none;border:1px solid var(--line);background:var(--tint);color:var(--ink);width:38px;height:38px;border-radius:999px;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+.top .icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.top .icon-btn .sun{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .top .icon-btn .sun{display:block}:root:not([data-theme=light]) .top .icon-btn .moon{display:none}}
+:root[data-theme=dark] .top .icon-btn .sun{display:block}:root[data-theme=dark] .top .icon-btn .moon{display:none}
+@media (max-width:640px){.top{position:static}.top>div{height:auto;flex-wrap:wrap;gap:8px 10px;padding:10px 0}.top nav{order:3;flex:1 0 100%}.top nav a{flex:1 0 auto;text-align:center;padding:7px 6px;font-size:13px}.top nav a[href^="https"]{display:none}}
+@media (prefers-reduced-motion:reduce){.top nav a{transition:none}}
+*{box-sizing:border-box}
+:root{color-scheme:light dark;--ink:light-dark(#0b0b0f,#f5f5f7);--soft:light-dark(#5d5d67,#a1a1aa);--tint:light-dark(#fff,#131316);--raise:light-dark(#f2f2f5,#1a1a1e);--line:light-dark(#e7e7ec,#232328);--accent:light-dark(#0a66ff,#4da3ff);--bg:light-dark(#fafafa,#09090b);--chip:light-dark(#f0f0f3,#1c1c20);--code:light-dark(#f4f4f6,#141417);--shadow:0 1px 2px rgb(0 0 0/.04),0 10px 30px -14px rgb(0 0 0/.18);--dur-1:.12s;--dur-2:.2s;--ease:cubic-bezier(.22,1,.36,1);--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--top-width:min(1040px,calc(100% - 32px))}
+@media (prefers-reduced-motion:reduce){:root{--dur-1:0s;--dur-2:0s}}
+html,body{overflow-x:clip}
+header,main,footer{width:min(1040px,calc(100% - 32px));margin:0 auto}
+body{margin:0;min-height:100vh;font:15px/1.6 var(--sans);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+header{padding:48px 0 12px;display:grid;gap:14px}
+.crumb{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.crumb a{color:inherit;text-decoration:none}.crumb a:hover{color:var(--ink)}
+h1{margin:0;font-size:clamp(34px,5.6vw,56px);letter-spacing:-.045em;line-height:1}
+h2{margin:44px 0 14px;font-size:22px;letter-spacing:-.025em}
+p{margin:0}
+.lede{font-size:clamp(16px,2vw,18px);color:var(--soft);max-width:60ch}
+.muted{color:var(--soft)}
+a{color:var(--accent);font-weight:600}
+pre{margin:0;padding:16px 18px;border-radius:18px;background:var(--code);border:1px solid var(--line);overflow-x:auto;font:13px/1.65 var(--mono)}
+code{font:13px var(--mono);background:var(--chip);padding:1px 5px;border-radius:6px}
+pre code{background:none;padding:0}
+.stage{position:relative;display:grid;place-items:center;min-height:340px;padding:44px 20px;border-radius:28px;overflow:hidden;border:1px solid var(--line);background:radial-gradient(55% 70% at 12% 15%,light-dark(#ffb199,#7a2a4a) 0,transparent 62%),radial-gradient(50% 65% at 88% 22%,light-dark(#8ec5ff,#1d3f8a) 0,transparent 62%),radial-gradient(45% 55% at 75% 95%,light-dark(#ffe29a,#4a3d10) 0,transparent 62%),radial-gradient(55% 65% at 30% 100%,light-dark(#c9b6ff,#3b1f6e) 0,transparent 65%),light-dark(#f4efe9,#0b0c12)}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(light-dark(rgb(11 11 15/.12),rgb(255 255 255/.12)) 1px,transparent 1.4px) 0 0/24px 24px;mask-image:radial-gradient(80% 80% at 50% 50%,#000 20%,transparent 80%);-webkit-mask-image:radial-gradient(80% 80% at 50% 50%,#000 20%,transparent 80%)}
+.stage>div{position:relative;max-width:100%}
+.cols{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.cols section{border:1px solid var(--line);background:var(--tint);border-radius:22px;padding:4px 20px 18px}
+.cols h2{margin:16px 0 4px;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.cols ul{margin:8px 0 0;padding-left:20px;display:grid;gap:4px}
+.table{border:1px solid var(--line);border-radius:20px;background:var(--tint);overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;vertical-align:top;padding:12px 16px;border-top:1px solid var(--line)}
+thead th{border-top:0;color:var(--soft);font:600 11px/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+td:first-child{white-space:nowrap}
+/* 설치 명령: 라디오가 탭이다 (스크립트 없이 고르고, 키보드 화살표로 옮긴다) */
+.pm{border:1px solid var(--line);border-radius:20px;background:var(--code);overflow:hidden}
+.pm fieldset{min-width:0;margin:0;padding:6px;border:0;border-bottom:1px solid var(--line);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.pm legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.pm label{position:relative;flex:none;padding:6px 12px;border-radius:999px;font:600 13px/1 var(--sans);color:var(--soft);cursor:pointer;transition:color var(--dur-1),background-color var(--dur-1)}
+.pm label:hover{color:var(--ink)}
+.pm input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.pm label:has(:checked){color:var(--ink);background:var(--tint);box-shadow:0 1px 3px rgb(0 0 0/.1),inset 0 0 0 1px var(--line)}
+.pm label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+.cmd{display:none;align-items:center;gap:10px;padding:10px 10px 10px 18px;font:13.5px var(--mono)}
+.cmd code{background:none;padding:0;flex:1;overflow-x:auto;white-space:nowrap}
+.copy-btn{appearance:none;border:1px solid var(--line);background:var(--tint);color:var(--soft);font:600 12px/1 var(--sans);height:30px;padding:0 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex:none;transition:color var(--dur-1),background-color var(--dur-1)}
+.copy-btn:hover{color:var(--ink);background:var(--raise)}
+.copy-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.copy-btn[data-state=done]{color:light-dark(#1a7f37,#3fd17a)}
+.codecard{border:1px solid var(--line);border-radius:20px;background:var(--code);overflow:hidden}
+.codecard .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line);font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.codecard pre{border:0;border-radius:0;background:none}
+/* 목록: 라디오로 거른다 (스크립트 없이, :has 로) */
+.filters{min-width:0;margin:8px 0 0;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--tint);display:inline-flex;max-width:100%;gap:2px;overflow-x:auto;scrollbar-width:none}
+.filters legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.filters label{position:relative;flex:none;display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font:600 13px/1 var(--sans);color:var(--soft);cursor:pointer;transition:color var(--dur-1),background-color var(--dur-1)}
+.filters label small{font:600 11px/1 var(--mono);opacity:.7}
+.filters label:hover{color:var(--ink)}
+.filters input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}
+.filters label:has(:checked){color:var(--bg);background:var(--ink)}
+.filters label:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));padding:20px 0 40px}
+.grid a{position:relative;display:grid;align-content:start;gap:8px;padding:20px 20px 22px;border:1px solid var(--line);border-radius:24px;background:var(--tint);color:var(--ink);text-decoration:none;font-weight:400;box-shadow:var(--shadow);transition:translate var(--dur-2) var(--ease),border-color var(--dur-2)}
+.grid a:hover{translate:0 -3px;border-color:color-mix(in srgb,var(--ink) 22%,var(--line))}
+.grid a::after{content:"→";position:absolute;right:20px;top:18px;color:var(--soft);transition:translate var(--dur-2) var(--ease)}
+.grid a:hover::after{translate:3px 0;color:var(--ink)}
+@media (prefers-reduced-motion:no-preference){
+.grid a{transition:translate .35s cubic-bezier(.3,1.5,.4,1),scale .35s cubic-bezier(.3,1.5,.4,1),opacity .3s,border-color var(--dur-2),box-shadow var(--dur-2)}
+.grid a:hover{translate:0 -5px;box-shadow:0 22px 40px -24px rgb(0 0 0/.45)}
+.grid a:active{scale:.98}
+@starting-style{.grid a{opacity:0;scale:.94}}
+.copy-btn,.filters label,.pm label{transition:color var(--dur-1),background-color var(--dur-1),scale .3s cubic-bezier(.3,1.6,.4,1)}
+.copy-btn:active,.filters label:active,.pm label:active{scale:.93}
+.copy-btn[data-state=done] svg{animation:pop .42s cubic-bezier(.3,1.6,.4,1)}
+@keyframes pop{from{scale:.4;rotate:-20deg}}
+}
+.grid .group{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+.grid strong{font-size:18px;letter-spacing:-.02em}
+details summary{cursor:pointer;color:var(--soft);font-weight:600;margin:12px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+footer{margin:56px auto 40px;padding-top:24px;border-top:1px solid var(--line);color:var(--soft);font-size:13px}
+@media (max-width:560px){td:first-child{white-space:normal}}
+.pm:has([value=npm]:checked) [data-pm=npm]{display:flex}
+.pm:has([value=pnpm]:checked) [data-pm=pnpm]{display:flex}
+.pm:has([value=yarn]:checked) [data-pm=yarn]{display:flex}
+.pm:has([value=bun]:checked) [data-pm=bun]{display:flex}
+.pm:has([value=shadcn]:checked) [data-pm=shadcn]{display:flex}
+.filters:has([value=actions]:checked)~.grid>a:not([data-group=actions]){display:none}
+.filters:has([value=selection]:checked)~.grid>a:not([data-group=selection]){display:none}
+.filters:has([value=inputs]:checked)~.grid>a:not([data-group=inputs]){display:none}
+.filters:has([value=navigation]:checked)~.grid>a:not([data-group=navigation]){display:none}
+.filters:has([value=overlays]:checked)~.grid>a:not([data-group=overlays]){display:none}
+.filters:has([value=feedback]:checked)~.grid>a:not([data-group=feedback]){display:none}
+.filters:has([value=display]:checked)~.grid>a:not([data-group=display]){display:none}
+.filters:has([value=layout]:checked)~.grid>a:not([data-group=layout]){display:none}
+.filters:has([value=media]:checked)~.grid>a:not([data-group=media]){display:none}
+.filters:has([value=desktop]:checked)~.grid>a:not([data-group=desktop]){display:none}
+.btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--tobi-ink,light-dark(#0b1020,#fff));height:46px;padding:0 22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;--glass-tint:var(--tobi-tint,light-dark(rgb(255 255 255/.34),rgb(255 255 255/.09)));--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--tobi-line,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16))),0 8px 22px -10px rgb(0 0 0/.35)}
+.btn.primary{color:#fff;--glass-tint:rgb(0 90 232/.94)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.stack{display:grid;gap:14px;justify-items:start}
+</style>
+<script>try { const t = localStorage.getItem('tobiglass-theme'); if (t) document.documentElement.dataset.theme = t } catch {}</script>
+</head>
+<body>
+<div class="top"><div><a class="mark" href="../../" aria-label="tobiGlass home"><i aria-hidden="true"></i><span>tobi</span><b>Glass</b></a><nav aria-label="Site"><a href="../../components/" aria-current="page">Components</a><a href="../../templates/">Templates</a><a href="../../icons/">Icons</a><a href="../../themes/">Themes</a><a href="https://github.com/tobilife/tobiglass">GitHub</a></nav><button class="icon-btn" id="theme" type="button" aria-label="Switch theme"><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button></div></div>
+<header>
+  <p class="crumb"><a href="../">Components</a> / Inputs</p>
+  <h1>Date range picker</h1>
+  <p class="lede">A start and an end: two date fields and a round glass button, or one glass button that writes the range, opening two months in a glass popup with the range drawn as a band and optional presets. Typing, keys, the popup and both form values come from UI SDK DatePicker in range mode.</p>
+</header>
+<main>
+  <div class="stage" aria-label="Live example"><div id="demo"></div></div>
+  <h2>Install</h2>
+  <div class="pm">
+    <fieldset><legend>Package manager</legend><label>npm<input type="radio" name="pm" value="npm" checked></label><label>pnpm<input type="radio" name="pm" value="pnpm"></label><label>yarn<input type="radio" name="pm" value="yarn"></label><label>bun<input type="radio" name="pm" value="bun"></label><label>shadcn<input type="radio" name="pm" value="shadcn"></label></fieldset>
+    <div class="cmd" data-pm="npm"><code id="cmd-npm">npm install tobiglass @ui-sdk/react @ui-sdk/core</code><button class="copy-btn" type="button" data-copy="#cmd-npm" aria-label="Copy install command"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div>
+    <div class="cmd" data-pm="pnpm"><code id="cmd-pnpm">pnpm add tobiglass @ui-sdk/react @ui-sdk/core</code><button class="copy-btn" type="button" data-copy="#cmd-pnpm" aria-label="Copy install command"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div>
+    <div class="cmd" data-pm="yarn"><code id="cmd-yarn">yarn add tobiglass @ui-sdk/react @ui-sdk/core</code><button class="copy-btn" type="button" data-copy="#cmd-yarn" aria-label="Copy install command"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div>
+    <div class="cmd" data-pm="bun"><code id="cmd-bun">bun add tobiglass @ui-sdk/react @ui-sdk/core</code><button class="copy-btn" type="button" data-copy="#cmd-bun" aria-label="Copy install command"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div>
+    <div class="cmd" data-pm="shadcn"><code id="cmd-shadcn">npx shadcn@latest add https://tobilife.github.io/tobiglass/r/date-range-picker.json</code><button class="copy-btn" type="button" data-copy="#cmd-shadcn" aria-label="Copy install command"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div>
+  </div>
+  <p class="muted" style="margin-top:12px">React 19 and UI SDK are peer dependencies. The shadcn CLI adds <code>components/ui/glass-date-range-picker.tsx</code>, which re-exports the component.</p>
+  <h2>Usage</h2>
+  <div class="codecard"><div class="bar">date-range-picker.jsx<button class="copy-btn" type="button" data-copy="#source" aria-label="Copy the example"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div><pre><code id="source">import { DateRangePicker } from 'tobiglass/react/date-range-picker'
+
+export default function Demo() {
+  return (
+    &lt;div style={{ display: 'grid', gap: 16, justifyItems: 'start' }}&gt;
+      &lt;DateRangePicker startName=&quot;check_in&quot; endName=&quot;check_out&quot; startLabel=&quot;Check-in&quot; endLabel=&quot;Check-out&quot; defaultValue={['2026-12-21', '2026-12-27']} presets={[{ label: 'Christmas week', value: ['2026-12-21', '2026-12-27'] }, { label: 'New Year', value: ['2026-12-30', '2027-01-02'] }]} /&gt;
+      &lt;DateRangePicker variant=&quot;button&quot; name=&quot;trip&quot; /&gt;
+    &lt;/div&gt;
+  )
+}</code></pre></div>
+  <details><summary>The page CSS the example uses</summary><pre><code>.btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--tobi-ink,light-dark(#0b1020,#fff));height:46px;padding:0 22px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;--glass-tint:var(--tobi-tint,light-dark(rgb(255 255 255/.34),rgb(255 255 255/.09)));--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--tobi-line,light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16))),0 8px 22px -10px rgb(0 0 0/.35)}
+.btn.primary{color:#fff;--glass-tint:rgb(0 90 232/.94)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.stack{display:grid;gap:14px;justify-items:start}</code></pre></details>
+  <pre style="margin-top:12px"><code>import { DateRangePicker } from 'tobiglass/react/date-range-picker'</code></pre>
+  <div class="cols" style="margin-top:44px">
+    <section><h2>Use it for</h2><ul><li>Check-in and check-out, trips, report periods.</li><li>Filters with ready-made ranges, like the last 7 days, as presets.</li></ul></section>
+    <section><h2>Not for</h2><ul><li>One date: use DatePicker.</li><li>A range that must stay in view on the page: use Calendar with <code>mode=&quot;range&quot;</code>.</li></ul></section>
+  </div>
+  <h2>Props</h2>
+  <div class="table"><table><thead><tr><th>Prop</th><th>Type</th><th>What it does</th></tr></thead><tbody><tr><td><code>value, defaultValue, onValueChange</code></td><td><code>[string, string] | null</code></td><td>The range as ISO dates. It changes once both ends are picked.</td></tr><tr><td><code>variant</code></td><td><code>'fields' | 'button'</code></td><td>Two fields and a round button (default), or one button that shows the range.</td></tr><tr><td><code>name, startName, endName</code></td><td><code>string</code></td><td>Both ends submit under <code>name</code>, or under their own names.</td></tr><tr><td><code>presets</code></td><td><code>{ label: string, value: [string, string] }[]</code></td><td>Ready-made ranges under the calendar. Work out relative dates yourself.</td></tr><tr><td><code>months, min, max, unavailable, minDays, maxDays, locale</code></td><td><code>UI SDK DatePicker</code></td><td>Two months by default; the rest as in Calendar.</td></tr><tr><td><code>startLabel, endLabel, label, previousLabel, nextLabel</code></td><td><code>string</code></td><td>Names: &quot;Start date&quot;, &quot;End date&quot;, &quot;Choose dates&quot; (the button), and the month buttons.</td></tr><tr><td><code>glass, press</code></td><td><code>Partial&lt;GlassOptions&gt;, boolean</code></td><td>The popup glass and the gel press of the button.</td></tr></tbody></table></div>
+  <p class="muted" style="margin-top:14px">Behaviour (roles, keyboard, focus, form value) comes from <a href="https://github.com/vercel-labs/ui">UI SDK</a> date-picker; every prop it takes passes through. Glass respects reduced transparency and forced colours; motion respects reduced motion.</p>
+</main>
+<footer>MIT licensed. <a href="https://github.com/tobilife/tobiglass">GitHub</a> · <a href="../../llms.txt">llms.txt</a></footer>
+<p id="copy-status" role="status" aria-live="polite" style="position:fixed;left:-9999px"></p>
+<script>document.getElementById('theme').addEventListener('click', () => {
+  const root = document.documentElement
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  root.dataset.theme = dark ? 'light' : 'dark'
+  try { localStorage.setItem('tobiglass-theme', root.dataset.theme) } catch {}
+})
+const copyStatus = document.getElementById('copy-status')
+for (const button of document.querySelectorAll('[data-copy]')) {
+  const label = button.querySelector('span')
+  let timer = 0
+  const say = (state, text) => {
+    button.dataset.state = state
+    label.textContent = text
+    copyStatus.textContent = state === 'done' ? 'Copied to the clipboard' : 'Could not copy: select the text and copy it'
+    clearTimeout(timer)
+    timer = setTimeout(() => { delete button.dataset.state; label.textContent = 'Copy' }, 1600)
+  }
+  button.addEventListener('click', () => {
+    const text = document.querySelector(button.dataset.copy).textContent
+    label.textContent = 'Copying'
+    navigator.clipboard?.writeText(text).then(() => say('done', 'Copied'), () => say('failed', 'Select it')) ?? say('failed', 'Select it')
+  })
+}</script>
+<script type="module" src="../js/date-range-picker.js"></script>
+</body>
+</html>

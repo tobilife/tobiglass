@@ -1,0 +1,360 @@
+Port this tobiglass template into my project.
+
+Template: Stacked area chart (#139, Data)
+What it is: A stacked area chart of three series over twelve months with pattern-coded bands, series toggles, an absolute or share switch, a month readout and a table.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 139 "Stacked area chart" · MIT · https://tobilife.github.io/tobiglass/templates/#139 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stacked area chart</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0a1d33,#eef6ff);--soft:light-dark(rgb(10 29 51/.74),rgb(238 246 255/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(6 20 40/.46));--panel:light-dark(rgb(255 255 255/.8),rgb(7 20 40/.76));--line:light-dark(rgb(255 255 255/.78),rgb(190 220 255/.16));--rule:light-dark(rgb(10 29 51/.14),rgb(238 246 255/.15));--accent:light-dark(#0d5c9e,#7cc4ff);--primary:#0d5c9e;--bg:linear-gradient(180deg,light-dark(#e3f0fc,#061426),light-dark(#e2f6ee,#04201c));--tipbg:light-dark(#0a1d33,#eef6ff);--tipink:light-dark(#fff,#0a1d33);--s-solar:light-dark(#e09a1a,#f3b63f);--s-wind:light-dark(#2f7fd1,#5aa2ee);--s-hydro:light-dark(#178a7c,#35b3a2);--mark:light-dark(rgb(255 255 255/.75),rgb(4 16 32/.6))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+  .top>div:first-child{flex:1 1 420px;min-width:0}
+  .top p.muted{font-size:16.5px;max-width:58ch}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-content:start}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .fact{position:relative;border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;align-content:start;--glass-tint:var(--panel);--glass-blur:12;transition:box-shadow .25s}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact>span{font-size:13.5px}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  /* the pointer highlight sits on an overlay, so the glass tint stays */
+  .shine{position:relative}
+  .shine::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .shine:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px;max-height:340px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  /* 표 펼침: 공용 꺾쇠 줄(44px)을 쓴다. 표는 들여 쓰지 않고 카드 폭을 다 쓰며, 글자 크기와 색은 페이지 것을 따른다 */
+  tobi-disclosure>details{border-top:1px solid var(--rule);padding-top:4px}
+  tobi-disclosure>details>.tablewrap{margin:10px 0 0;color:inherit;font-size:inherit;line-height:inherit}
+  .plot{position:relative;min-width:0;border-radius:12px}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot text,.cht text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.title,.cht text.title{font-weight:600}
+  .plot .grid{stroke:var(--rule);stroke-width:1}
+  .plot .zero{stroke:light-dark(rgb(20 20 30/.5),rgb(245 245 255/.5));stroke-width:1}
+  .tip{position:absolute;top:0;left:0;z-index:1;pointer-events:none;padding:9px 12px;border-radius:12px;font-size:13px;background:var(--tipbg);color:var(--tipink);box-shadow:0 10px 24px -10px rgb(0 0 0/.5);display:grid;gap:2px;white-space:nowrap}
+  .tip[hidden]{display:none}
+  .tip b{font-size:15px;font-variant-numeric:tabular-nums}
+  .readout{font-size:14px;min-height:1.5em}
+  @media (max-width:680px){.facts{grid-template-columns:minmax(0,1fr);gap:14px}.btn{padding:0 18px}}
+  @media (prefers-reduced-motion:reduce){.btn,.fact,.shine::after,tbody tr,summary{transition:none}}
+  .scene .m1{fill:light-dark(#b9dcfb,#0f3a72)}.scene .m2{fill:light-dark(#bdeedd,#0b4a40)}.scene .m3{fill:light-dark(#ffe4b0,#5c3d08)}
+  .scene .w{stroke:light-dark(rgb(255 255 255/.95),rgb(190 220 255/.24));stroke-width:2}
+  .scene .w1{fill:light-dark(#cfe5fb,#0e305c)}.scene .w2{fill:light-dark(#b5d8f6,#0b2850)}.scene .w3{fill:light-dark(#bfe9df,#0a3a3a)}.scene .w4{fill:light-dark(#e0f5ee,#06282a)}
+  .scene .sun{fill:light-dark(#fdd88f,#b07007);stroke:light-dark(rgb(255 255 255/.95),rgb(255 230 180/.3));stroke-width:2}
+  .scene .ray{fill:none;stroke:light-dark(rgb(10 29 51/.2),rgb(238 246 255/.2));stroke-width:1.5}
+  .scene .gust{fill:none;stroke:light-dark(rgb(10 29 51/.26),rgb(238 246 255/.26));stroke-width:2;stroke-linecap:round}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .series{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;border:0;font:inherit;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 10px;border-radius:999px;font-weight:600;font-size:14px;background:color-mix(in srgb,var(--ink) 7%,transparent);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,box-shadow .2s,opacity .2s}
+  .chip:hover{background-color:color-mix(in srgb,var(--ink) 12%,transparent)}
+  .chip svg{width:20px;height:20px;border-radius:6px;flex:none}
+  .chip .tick{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;border-radius:0;transition:opacity .2s}
+  .chip[aria-pressed=false]{opacity:.62;box-shadow:inset 0 0 0 1px var(--rule);text-decoration:line-through}
+  .chip[aria-pressed=false] .tick{opacity:0}
+  .plot{touch-action:pan-y}
+  .plot svg{height:380px}
+  .plot .band{stroke:var(--mark);stroke-width:1.5;stroke-linejoin:round;transition:d .4s ease}
+  .plot text.bl{fill:var(--ink);font-weight:700;paint-order:stroke;stroke:light-dark(rgb(255 255 255/.85),rgb(4 16 32/.8));stroke-width:4px;stroke-linejoin:round}
+  .plot .cross{stroke:light-dark(rgb(10 29 51/.6),rgb(238 246 255/.65));stroke-width:1;stroke-dasharray:3 3}
+  .tip .row{display:flex;justify-content:space-between;gap:16px}
+  .tip .row b{font-size:13px}
+  @media (max-width:640px){.plot svg{height:320px}}
+  @media (prefers-reduced-motion:reduce){.chip,.chip .tick,.plot .band{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="460" ry="280"/><ellipse class="m3" cx="1240" cy="260" rx="380" ry="260"/><ellipse class="m2" cx="800" cy="940" rx="700" ry="220"/></g><circle class="ray" cx="1240" cy="330" r="190"/><circle class="ray" cx="1240" cy="330" r="250"/><circle class="sun" cx="1240" cy="330" r="130"/><path class="gust" transform="translate(-40 250)" d="M80 180h260q50 0 50-40t-44-36M40 250h420M120 320h200q44 0 44 36t-38 32M620 140h180M560 210h320q40 0 40-32"/><path class="w w1" d="M-10 520Q190 430 400 520T800 520 1200 520 1610 520V1010H-10z"/><path class="w w2" d="M-10 640Q150 570 300 640T620 640 940 640 1260 640 1610 640V1010H-10z"/><path class="w w3" d="M-10 760Q240 680 500 760T1000 760 1500 760 1610 740V1010H-10z"/><path class="w w4" d="M-10 880Q130 820 280 880T580 880 880 880 1180 880 1480 880 1610 870V1010H-10z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Tidewater Energy Co-op · generation</p>
+      <h1>Where the year's power came from</h1>
+      <p class="muted">Monthly output from the co-op's solar roofs, the Kelder Ridge turbines and the two river stations, December 2025 to November 2026.</p>
+    </div>
+    <div class="acts">
+      <a class="btn" data-glass data-glass-press href="#data">Monthly table</a>
+      <button class="btn primary" data-glass data-glass-press type="button" data-toast="Opens the members' annual report" data-toast-description="A 14-page PDF with the audited figures.">Annual report</button>
+    </div>
+  </header>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="chart-title">
+    <div class="bar">
+      <h2 id="chart-title">Generation by source</h2>
+      <tobi-segmented id="mode" value="abs" aria-label="Scale">
+        <button value="abs">MWh</button>
+        <button value="share">Share of total</button>
+      </tobi-segmented>
+    </div>
+    <div class="tools">
+      <div class="series" id="series" role="group" aria-label="Series shown"></div>
+    </div>
+    <div class="plot" id="plot" tabindex="0" role="group" aria-label="Stacked area chart. Use the left and right arrow keys to read each month.">
+      <svg id="chart" role="img" aria-label="Stacked area chart of generation by source."></svg>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <p class="readout muted" id="readout" aria-live="polite">Hover the chart, or focus it and press the arrow keys, to read a month.</p>
+    <tobi-disclosure>
+      <details id="data">
+        <summary>Show these numbers as a table</summary>
+        <div class="tablewrap" tabindex="0" role="region" aria-label="Generation by source, data table">
+          <table>
+            <caption class="sr" id="cap">Monthly generation by source</caption>
+            <thead><tr><th scope="col">Month</th><th scope="col">Solar</th><th scope="col">Wind</th><th scope="col">Hydro</th><th scope="col">Total</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </tobi-disclosure>
+    <p class="src muted">Source: Tidewater metering, settled monthly figures. Bands are stacked hydro, wind, solar from the bottom. Sample data.</p>
+  </section>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Generated in 12 months</span><b id="f-total"></b><span class="muted" id="f-totalsub"></span></div>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Largest source</span><b id="f-lead"></b><span class="muted" id="f-leadsub"></span></div>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Strongest month</span><b id="f-peak"></b><span class="muted" id="f-peaksub"></span></div>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const fmt = (n) => n.toLocaleString('en-US')
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const MONTHS = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov']
+  const LONG = ['December 2025', 'January 2026', 'February 2026', 'March 2026', 'April 2026', 'May 2026', 'June 2026', 'July 2026', 'August 2026', 'September 2026', 'October 2026', 'November 2026']
+  // 아래에서 위로 쌓는 순서. 띠는 색과 무늬 둘 다로 구분한다
+  const SERIES = [
+    { key: 'hydro', name: 'Hydro', mark: 'dotted', on: true, values: [418, 402, 426, 488, 534, 522, 468, 412, 388, 396, 432, 446] },
+    { key: 'wind', name: 'Wind', mark: 'hatched', on: true, values: [642, 668, 604, 548, 432, 348, 286, 262, 304, 418, 566, 624] },
+    { key: 'solar', name: 'Solar', mark: 'plain', on: true, values: [92, 104, 168, 286, 402, 498, 548, 562, 486, 352, 214, 118] },
+  ]
+  const TABLE_ORDER = ['solar', 'wind', 'hydro']
+  const svg = byId('chart'), plot = byId('plot'), tip = byId('tip'), mode = byId('mode'), readout = byId('readout')
+  const fill = (s) => (s.mark === 'plain' ? 'var(--s-' + s.key + ')' : 'url(#pat-' + s.key + ')')
+  function defs() {
+    const d = el('defs', {})
+    const hatch = el('pattern', { id: 'pat-wind', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' })
+    hatch.append(el('rect', { width: 8, height: 8, fill: 'var(--s-wind)' }), el('rect', { width: 2.5, height: 8, fill: 'var(--mark)' }))
+    const dots = el('pattern', { id: 'pat-hydro', width: 9, height: 9, patternUnits: 'userSpaceOnUse' })
+    dots.append(el('rect', { width: 9, height: 9, fill: 'var(--s-hydro)' }), el('circle', { cx: 2.5, cy: 2.5, r: 1.4, fill: 'var(--mark)' }), el('circle', { cx: 7, cy: 7, r: 1.4, fill: 'var(--mark)' }))
+    d.append(hatch, dots)
+    return d
+  }
+  // 띠는 한 번 만들어 두고 d 만 바꾼다: 바뀔 때 부드럽게 움직인다
+  svg.append(defs())
+  const layer = el('g', {}), front = el('g', {}), back = el('g', {})
+  svg.append(back, layer, front)
+  for (const s of SERIES) {
+    s.path = el('path', { class: 'band', fill: fill(s) })
+    layer.append(s.path)
+    // 범례 겸 토글
+    const chip = tag('button', 'chip'), sw = el('svg', { viewBox: '0 0 20 20', 'aria-hidden': 'true' }), tick = el('svg', { class: 'tick', viewBox: '0 0 14 14', 'aria-hidden': 'true' })
+    chip.type = 'button'
+    chip.setAttribute('aria-pressed', 'true')
+    sw.append(el('rect', { width: 20, height: 20, fill: fill(s) }))
+    tick.append(el('path', { d: 'M2 7.5 5.5 11 12 3.5' }))
+    chip.append(sw, tag('span', '', s.name), tag('span', 'sr', ', ' + s.mark + ' band'), tick)
+    chip.addEventListener('click', () => {
+      if (s.on && SERIES.filter((x) => x.on).length === 1) {
+        TobiGlass.toast('Keep one series on', { description: 'The chart needs at least one source to draw.', type: 'warning' })
+        return
+      }
+      s.on = !s.on
+      chip.setAttribute('aria-pressed', String(s.on))
+      render()
+      readout.textContent = s.name + (s.on ? ' shown.' : ' hidden.') + ' Showing ' + SERIES.filter((x) => x.on).map((x) => x.name.toLowerCase()).join(', ') + '.'
+    })
+    s.chip = chip
+  }
+  byId('series').append(...TABLE_ORDER.map((k) => SERIES.find((s) => s.key === k).chip))
+  let at = -1, geo = null
+  const totals = () => MONTHS.map((_, i) => SERIES.reduce((sum, s) => sum + (s.on ? s.values[i] : 0), 0))
+  const share = () => mode.value === 'share'
+  const show = (v, total) => (share() ? (v / total * 100).toFixed(1) + '%' : fmt(v) + ' MWh')
+  function draw() {
+    const W = Math.max(280, plot.clientWidth), H = svg.clientHeight || 380
+    const left = 48, right = 18, top = 30, bottom = 50
+    const pw = W - left - right, ph = H - top - bottom, tot = totals(), top100 = share()
+    const max = top100 ? 100 : 1500
+    const x = (i) => left + (pw * i) / (MONTHS.length - 1), y = (v) => top + ph - (v / max) * ph
+    geo = { W, left, pw, x, y, top }
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    back.replaceChildren(el('text', { class: 'title', x: 0, y: 12 }, top100 ? 'Share of the shown total' : 'Megawatt-hours per month'))
+    const ticks = top100 ? [0, 25, 50, 75, 100] : [0, 500, 1000, 1500]
+    for (const t of ticks) {
+      back.append(el('line', { class: t ? 'grid' : 'zero', x1: left, x2: W - right, y1: y(t), y2: y(t) }))
+      back.append(el('text', { x: left - 8, y: y(t) + 4, 'text-anchor': 'end' }, top100 ? t + '%' : fmt(t)))
+    }
+    MONTHS.forEach((m, i) => {
+      if (W < 480 && i % 2) return
+      back.append(el('line', { class: 'zero', x1: x(i), x2: x(i), y1: y(0), y2: y(0) + 5 }))
+      back.append(el('text', { x: x(i), y: y(0) + 20, 'text-anchor': 'middle' }, m))
+    })
+    back.append(el('text', { class: 'title', x: left + pw / 2, y: H - 4, 'text-anchor': 'middle' }, 'Month, Dec 2025 to Nov 2026'))
+    front.replaceChildren()
+    const base = MONTHS.map(() => 0)
+    for (const s of SERIES) {
+      const lo = base.slice()
+      const hi = lo.map((b, i) => b + (s.on ? (top100 ? s.values[i] / tot[i] * 100 : s.values[i]) : 0))
+      s.path.setAttribute('d', 'M' + hi.map((v, i) => x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('L') + 'L' + lo.map((v, i) => x(i).toFixed(1) + ' ' + y(v).toFixed(1)).reverse().join('L') + 'z')
+      s.path.style.visibility = s.on ? 'visible' : 'hidden'
+      hi.forEach((v, i) => { base[i] = v })
+      // 띠 안에 이름을 바로 적는다: 가장 두꺼운 달에
+      if (s.on) {
+        let best = 1
+        for (let i = 1; i < MONTHS.length - 1; i++) if (hi[i] - lo[i] > hi[best] - lo[best]) best = i
+        if (y(lo[best]) - y(hi[best]) > 22) front.append(el('text', { class: 'bl', x: x(best), y: (y(lo[best]) + y(hi[best])) / 2 + 4, 'text-anchor': 'middle' }, s.name))
+      }
+    }
+    front.append(el('line', { class: 'cross', id: 'cross', y1: top - 4, y2: y(0), visibility: 'hidden' }))
+    const shown = SERIES.filter((s) => s.on).map((s) => s.name.toLowerCase())
+    svg.setAttribute('aria-label', 'Stacked area chart, ' + (top100 ? 'share of the shown total from 0 to 100%' : '0 to 1,500 MWh per month') + ', December 2025 to November 2026, showing ' + shown.join(', ') +
+      '. Wind is largest in winter and solar in summer; hydro stays near 400 to 530 MWh. Every month is listed in the table below the chart.')
+    if (at >= 0) point(at, false)
+  }
+  function point(i, speak) {
+    at = Math.max(0, Math.min(MONTHS.length - 1, i))
+    const cx = geo.x(at), cross = byId('cross'), tot = totals()[at], on = SERIES.filter((s) => s.on).reverse()
+    cross.setAttribute('x1', cx); cross.setAttribute('x2', cx); cross.setAttribute('visibility', 'visible')
+    tip.replaceChildren(tag('span', '', LONG[at]), ...on.map((s) => {
+      const row = tag('span', 'row')
+      row.append(tag('span', '', s.name), tag('b', '', show(s.values[at], tot)))
+      return row
+    }))
+    if (on.length > 1) {
+      const row = tag('span', 'row')
+      row.append(tag('span', '', 'Total'), tag('b', '', fmt(tot) + ' MWh'))
+      tip.append(row)
+    }
+    tip.hidden = false
+    tip.style.left = Math.min(geo.W - tip.offsetWidth, Math.max(0, cx + (at > 6 ? -tip.offsetWidth - 12 : 12))) + 'px'
+    tip.style.top = geo.top + 'px'
+    if (speak !== false) readout.textContent = LONG[at] + ': ' + on.map((s) => s.name.toLowerCase() + ' ' + show(s.values[at], tot)).join(', ') + (on.length > 1 ? '; total ' + fmt(tot) + ' MWh.' : '.')
+  }
+  function clear() {
+    at = -1
+    tip.hidden = true
+    byId('cross').setAttribute('visibility', 'hidden')
+  }
+  function render() {
+    const tot = totals(), sum = tot.reduce((a, b) => a + b, 0), on = SERIES.filter((s) => s.on)
+    byId('rows').replaceChildren(...MONTHS.map((_, i) => {
+      const row = tag('tr'), head = tag('th', '', LONG[i])
+      head.scope = 'row'
+      row.append(head, ...TABLE_ORDER.map((k) => {
+        const s = SERIES.find((x) => x.key === k)
+        return tag('td', '', s.on ? show(s.values[i], tot[i]) : 'hidden')
+      }), tag('td', '', fmt(tot[i]) + ' MWh'))
+      return row
+    }))
+    byId('cap').textContent = 'Monthly generation by source, ' + (share() ? 'as a share of the shown total' : 'in megawatt-hours')
+    const lead = on.map((s) => ({ s, sum: s.values.reduce((a, b) => a + b, 0) })).sort((a, b) => b.sum - a.sum)[0]
+    const peak = tot.indexOf(Math.max(...tot))
+    fig('f-total', fmt(sum) + ' MWh')
+    byId('f-totalsub').textContent = on.length === 3 ? 'all three sources' : on.map((s) => s.name.toLowerCase()).join(' and ') + ' only'
+    fig('f-lead', lead.s.name + ' ' + (lead.sum / sum * 100).toFixed(0) + '%')
+    byId('f-leadsub').textContent = fmt(lead.sum) + ' MWh of the shown total'
+    fig('f-peak', fmt(tot[peak]) + ' MWh')
+    byId('f-peaksub').textContent = 'in ' + LONG[peak]
+    draw()
+  }
+  plot.addEventListener('pointermove', (e) => {
+    const px = e.clientX - plot.getBoundingClientRect().left
+    point(Math.round(((px - geo.left) / geo.pw) * (MONTHS.length - 1)))
+  })
+  plot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clear() })
+  plot.addEventListener('keydown', (e) => {
+    const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+    if (move) point(at < 0 ? MONTHS.length - 1 : at + move)
+    else if (e.key === 'Home') point(0)
+    else if (e.key === 'End') point(MONTHS.length - 1)
+    else if (e.key === 'Escape') clear()
+    else return
+    e.preventDefault()
+  })
+  plot.addEventListener('blur', clear)
+  mode.addEventListener('change', render)
+  document.querySelector('a[href="#data"]').addEventListener('click', () => { byId('data').open = true })
+  new ResizeObserver(draw).observe(plot)
+  render()
+</script>
+</body>
+</html>

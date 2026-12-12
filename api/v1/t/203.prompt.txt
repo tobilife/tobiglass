@@ -1,0 +1,302 @@
+Port this tobiglass template into my project.
+
+Template: Workspace switcher (#203, Auth)
+What it is: Pick a workspace after sign-in: a searchable list with roles and a role filter, a pending invite, join by invite code, and create a new one in a dialog.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 203 "Workspace switcher" · MIT · https://tobilife.github.io/tobiglass/templates/#203 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Choose a workspace</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0d1f17,#effbf4);--soft:light-dark(rgb(13 31 23/.7),rgb(239 251 244/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.15));--edge:light-dark(rgb(13 31 23/.16),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.58),rgb(0 0 0/.24));--hover:light-dark(rgb(13 31 23/.05),rgb(255 255 255/.07));--accent:light-dark(#026c44,#72e2ae);--on-accent:light-dark(#fff,#03261a);--bad:light-dark(#b3261e,#ff9a8f);--bg:linear-gradient(160deg,light-dark(#e8faf0,#06160f),light-dark(#fff8e2,#141005))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bdf0d4,#0c4a33)}.scene .m2{fill:light-dark(#ffe7a0,#4f3a05)}.scene .m3{fill:light-dark(#d2ecff,#0f2d4a)}
+  .scene{--ft:light-dark(#ffffff,#1d5541);--fl:light-dark(#d9f4e6,#123a2d);--fr:light-dark(#b4e3cb,#0a271e);--eg:light-dark(rgb(13 112 72/.3),rgb(114 226 174/.22))}
+  .scene .gold{--ft:light-dark(#fff6d2,#5e4806);--fl:light-dark(#ffe89a,#453404);--fr:light-dark(#efd589,#2f2302);--eg:light-dark(rgb(146 111 37/.3),rgb(255 220 120/.2))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn.sm{height:38px;padding:0 15px;font-size:14px}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .wrap{width:min(1100px,calc(100% - 28px));margin:0 auto;padding:22px 0 80px}
+  .head{display:flex;align-items:center;flex-wrap:wrap;gap:12px 18px}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;margin-right:auto;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:30px;height:30px;flex:none;color:var(--accent)}
+  .me{display:flex;align-items:center;gap:10px;padding:5px 6px 5px 5px;border-radius:999px;min-width:0;max-width:100%}
+  .me .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;background:linear-gradient(135deg,#d9822b,#a43d63);flex:none}
+  .me span{font-size:14px;min-width:0;overflow-wrap:anywhere}
+  .intro{margin:52px 0 28px;display:grid;gap:10px}
+  h1{font-size:clamp(34px,5.2vw,58px);line-height:1;letter-spacing:-.045em}
+  .lead{font-size:17px;max-width:56ch}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,350px);gap:20px;align-items:start}
+  .picker{border-radius:30px;padding:22px;display:grid;gap:16px;min-width:0}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .search{position:relative;flex:1 1 220px;min-width:0}
+  .search svg{position:absolute;left:14px;top:50%;width:18px;height:18px;translate:0 -50%;color:var(--soft);pointer-events:none}
+  .input{appearance:none;border:0;margin:0;font:inherit;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  .search .input{padding-left:42px}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  tobi-segmented{--segmented-bg:var(--field);max-width:100%;flex-wrap:wrap}
+  .list{border:0;margin:0;padding:0;display:grid;gap:4px;min-width:0}
+  .ws{position:relative;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:2px 14px;align-items:center;padding:12px;border-radius:18px;cursor:pointer;transition:background-color .2s,box-shadow .2s}
+  .ws:hover{background:var(--hover)}
+  .ws input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .ws:has(input:checked){background:color-mix(in srgb,var(--accent) 12%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
+  .ws:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+  .ws.new{animation:pop .5s cubic-bezier(.2,.7,.2,1)}
+  @keyframes pop{from{opacity:0;translate:0 -8px}}
+  .tile{grid-row:span 2;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff}
+  .ws b{font-size:15.5px;letter-spacing:-.01em;overflow-wrap:anywhere}
+  .ws small{font-size:13px;color:var(--soft)}
+  .role{grid-row:span 2;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--edge);color:var(--soft)}
+  .role.owner{color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 55%,transparent)}
+  .empty{padding:26px 12px;text-align:center;display:grid;gap:8px;justify-items:center}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:4px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.7}
+  .foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:14px;border-top:1px solid var(--edge)}
+  .def{display:flex;gap:10px;align-items:center;font-size:14px}
+  .def label{cursor:pointer}
+  .go{flex:0 1 auto;max-width:100%}
+  .go span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prog{height:4px;border-radius:4px;background:var(--edge);overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width 1.2s cubic-bezier(.3,.7,.3,1)}
+  .side{display:grid;gap:20px;min-width:0}
+  .card{border-radius:26px;padding:22px;display:grid;gap:12px;min-width:0}
+  .card h2{font-size:18px;letter-spacing:-.01em}
+  .card p{font-size:14px}
+  .invite{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:center}
+  .invite .tile{width:40px;height:40px;font-size:15px;border-radius:12px}
+  .invite .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .code{font:600 17px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase}
+  .err{color:var(--bad);font-size:13.5px;font-weight:600}
+  .err:empty{display:none}
+  .lbl{font-size:13px;font-weight:600}
+  .new-card{position:relative}
+  .new-card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%);opacity:0;transition:opacity .3s}
+  .new-card:hover::after{opacity:1}
+  .free{font-size:14px}
+  .free b{font-size:28px;letter-spacing:-.03em;color:var(--accent);margin-right:4px}
+  tobi-dialog{--dialog-tint:light-dark(rgb(248 255 251/.74),rgb(8 34 24/.68));--dialog-width:460px;color:var(--ink)}
+  tobi-dialog h2{font-size:22px;letter-spacing:-.02em}
+  tobi-dialog form{display:grid;gap:12px;margin-top:14px}
+  .slug{font-size:13.5px;color:var(--soft);overflow-wrap:anywhere}
+  .slug b{color:var(--ink)}
+  .dacts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:8px}
+  @media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}}
+  @media (max-width:520px){.picker{padding:16px 12px;border-radius:26px}.ws{grid-template-columns:40px minmax(0,1fr);padding:10px}.ws .role{grid-row:auto;grid-column:2;justify-self:start}.tile{width:40px;height:40px;grid-row:span 3}.ws small{grid-column:2}.intro{margin:34px 0 22px}.me span{display:none}.go{flex:1 1 100%}}
+  @media (prefers-reduced-motion:reduce){.ws,.input,.brand,.text,.new-card::after,.prog i{transition:none}.ws.new{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-cube"><path style="fill:var(--ft)" d="M0 0 78 45 0 90-78 45Z"/><path style="fill:var(--fl)" d="M-78 45 0 90V180L-78 135Z"/><path style="fill:var(--fr)" d="M78 45 0 90V180L78 135Z"/><path style="fill:none;stroke:var(--eg);stroke-width:1.2;stroke-linejoin:round" d="M0 0 78 45 0 90-78 45ZM0 90V180M-78 45V135L0 180 78 135V45"/></g><g id="scene-city"><use href="#scene-cube" x="0" y="0"/><use href="#scene-cube" x="0" y="-90"/><use href="#scene-cube" x="0" y="-180"/><use href="#scene-cube" x="-78" y="45"/><use href="#scene-cube" x="-78" y="-45"/><use href="#scene-cube" x="78" y="45"/><use href="#scene-cube" x="-234" y="135"/><use href="#scene-cube" x="-78" y="135"/><use href="#scene-cube" x="-78" y="45"/><use href="#scene-cube" x="-78" y="-45"/><use href="#scene-cube" x="-78" y="-135"/><use href="#scene-cube" x="78" y="135"/><use href="#scene-cube" x="234" y="135"/><use href="#scene-cube" x="234" y="45"/><use href="#scene-cube" x="-234" y="225"/><use href="#scene-cube" x="-78" y="225"/><use href="#scene-cube" x="-78" y="135"/><use href="#scene-cube" x="78" y="225"/><use href="#scene-cube" x="234" y="225"/><use href="#scene-cube" x="234" y="135"/><use href="#scene-cube" x="234" y="45"/><use href="#scene-cube" x="-234" y="315"/><use href="#scene-cube" x="-234" y="225"/><use href="#scene-cube" x="-234" y="135"/><use href="#scene-cube" x="-78" y="315"/><use href="#scene-cube" x="-78" y="225"/><use href="#scene-cube" x="78" y="315"/><use href="#scene-cube" x="234" y="315"/><use href="#scene-cube" x="234" y="225"/><use href="#scene-cube" x="-234" y="405"/><use href="#scene-cube" x="-78" y="405"/><use href="#scene-cube" x="78" y="405"/><use href="#scene-cube" x="78" y="315"/><use href="#scene-cube" x="234" y="405"/><use href="#scene-cube" x="-78" y="495"/><use href="#scene-cube" x="78" y="495"/><use href="#scene-cube" x="78" y="405"/><use href="#scene-cube" x="78" y="315"/><use href="#scene-cube" x="234" y="495"/><use href="#scene-cube" x="234" y="405"/><use href="#scene-cube" x="-78" y="585"/><use href="#scene-cube" x="-78" y="495"/><use href="#scene-cube" x="78" y="585"/></g></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1250" cy="300" rx="480" ry="340"/><ellipse class="m2" cx="260" cy="880" rx="440" ry="260"/><ellipse class="m3" cx="300" cy="120" rx="360" ry="220"/></g><use href="#scene-city" transform="translate(1120 250) scale(.92)"/><use href="#scene-city" class="gold" transform="translate(170 760) scale(.5)"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="wrap">
+  <header class="head" data-reveal>
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M16 7 25 12v8l-9 5-9-5v-8Zm0 0v18M7 12l9 5 9-5" fill="none" stroke="var(--on-accent)" stroke-width="1.8" stroke-linejoin="round"/></svg>Fieldwork</a>
+    <div class="me glass" data-glass><span class="av" aria-hidden="true">TO</span><span>tomasz.okafor@mailbox.example</span><button class="btn sm" data-glass data-glass-press type="button" data-toast="Signs you out of Fieldwork" data-toast-description="You would return to the sign-in page.">Sign out</button></div>
+  </header>
+
+  <section class="intro" data-reveal-stagger="80" aria-labelledby="h1">
+    <h1 id="h1">Where to today, Tomasz?</h1>
+    <p class="lead muted">You belong to several workspaces. Pick one to open, join a new one with a code, or start your own.</p>
+  </section>
+
+  <div class="grid">
+    <form class="picker glass" data-glass data-reveal id="pick" novalidate aria-labelledby="pick-h">
+      <h2 class="vh" id="pick-h">Your workspaces</h2>
+      <div class="bar">
+        <div class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input class="input" id="q" type="search" placeholder="Search workspaces" aria-label="Search workspaces" autocomplete="off"></div>
+        <tobi-segmented id="role" value="all" aria-label="Filter by role"><button value="all">All</button><button value="owner">Owner</button><button value="member">Member</button><button value="guest">Guest</button></tobi-segmented>
+      </div>
+      <fieldset class="list" id="list"><legend class="vh">Workspace</legend></fieldset>
+      <div class="empty" id="empty" hidden><p><b>No workspaces match.</b></p><p class="muted" id="empty-t"></p><button class="text" type="button" id="clear">Clear search and filter</button></div>
+      <div class="foot">
+        <div class="def"><tobi-switch id="default" aria-labelledby="default-l"></tobi-switch><label for="default" id="default-l">Always open this one</label></div>
+        <button class="btn primary go" data-glass data-glass-press type="submit" id="go"><span id="go-t">Open Larchwood Studio</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="prog" id="prog" hidden aria-hidden="true"><i></i></div>
+      <p class="vh" role="status" id="live"></p>
+    </form>
+
+    <aside class="side">
+      <section class="card glass" data-glass data-reveal data-reveal-delay="60" id="inv" aria-labelledby="inv-h">
+        <h2 id="inv-h">Waiting for you</h2>
+        <div class="invite"><span class="tile" style="background:#2f6fb3" aria-hidden="true">N</span><div><b>Northgate Rowing Club</b><p class="muted">Imelda Varga invited you as a member, 2 days ago.</p></div>
+          <div class="acts"><button class="btn sm primary" data-glass data-glass-press type="button" id="accept">Accept</button><button class="btn sm" data-glass data-glass-press type="button" id="decline">Decline</button></div></div>
+      </section>
+      <form class="card glass" data-glass data-reveal data-reveal-delay="120" id="join" novalidate aria-labelledby="join-h">
+        <h2 id="join-h">Join with a code</h2>
+        <p class="muted">Ask an admin for the eight-character code from their invite settings.</p>
+        <label class="lbl" for="code" id="code-l">Invite code</label>
+        <input class="input code" id="code" placeholder="ABCD-1234" maxlength="9" autocomplete="off" spellcheck="false" aria-labelledby="code-l" aria-describedby="code-e code-h">
+        <p class="err" id="code-e" role="alert"></p>
+        <p class="muted" id="code-h" style="font-size:13px">Demo: try MOSS-2041.</p>
+        <button class="btn" data-glass data-glass-press type="submit">Join workspace</button>
+      </form>
+      <section class="card glass new-card" data-glass data-tilt="5" data-reveal data-reveal-delay="180" aria-labelledby="new-h">
+        <h2 id="new-h">Start something new</h2>
+        <p class="free muted"><b data-count>10</b>people free, forever. Add more when you need them.</p>
+        <button class="btn primary" data-glass data-glass-press type="button" id="create"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Create a workspace</button>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<tobi-dialog id="dlg" label="Create a workspace">
+  <h2>Create a workspace</h2>
+  <form id="new" novalidate>
+    <label class="lbl" for="name" id="name-l">Workspace name</label>
+    <input class="input" id="name" placeholder="e.g. Harbour Lane Bakery" autocomplete="off" aria-labelledby="name-l" aria-describedby="name-e slug">
+    <p class="err" id="name-e" role="alert"></p>
+    <p class="slug" id="slug">Address: fieldwork.example/<b>your-team</b></p>
+    <span class="lbl" id="size-l">Team size</span>
+    <tobi-segmented id="size" value="small" aria-labelledby="size-l"><button value="solo">Just me</button><button value="small">2 to 10</button><button value="large">11 or more</button></tobi-segmented>
+    <div class="dacts"><button class="btn" data-glass data-glass-press type="button" data-close="cancel">Cancel</button><button class="btn primary" data-glass data-glass-press type="submit">Create</button></div>
+  </form>
+</tobi-dialog>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const list = $('list'), q = $('q'), role = $('role'), dlg = $('dlg')
+  const colours = ['#1f8a5b', '#b4601c', '#6b4bc2', '#b23a5a', '#2f6fb3', '#7a8a1c']
+  let spaces = [
+    { id: 'larchwood', name: 'Larchwood Studio', role: 'owner', people: 24, seen: 'Open now in another tab' },
+    { id: 'tidewater', name: 'Tidewater Lettings', role: 'member', people: 61, seen: 'Last opened yesterday' },
+    { id: 'quarry', name: 'Quarry Hill Primary PTA', role: 'member', people: 18, seen: 'Last opened 3 days ago' },
+    { id: 'saltmarsh', name: 'Saltmarsh Festival 2027', role: 'guest', people: 112, seen: 'Last opened last week' },
+    { id: 'okafor', name: 'Okafor family', role: 'owner', people: 5, seen: 'Last opened in October' },
+  ]
+  let chosen = 'larchwood', fresh = ''
+  const label = { owner: 'Owner', member: 'Member', guest: 'Guest' }, as = { owner: 'an owner', member: 'a member', guest: 'a guest' }
+  const tint = (id) => colours[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % colours.length]
+  // 목록을 그린다: 검색어와 역할로 거른다
+  function render() {
+    const term = q.value.trim().toLowerCase(), want = role.value
+    const shown = spaces.filter((s) => (want === 'all' || s.role === want) && s.name.toLowerCase().includes(term))
+    list.querySelectorAll('.ws').forEach((n) => n.remove())
+    for (const s of shown) {
+      const row = document.createElement('label')
+      row.className = 'ws' + (s.id === fresh ? ' new' : '')
+      row.innerHTML = '<input type="radio" name="ws"><span class="tile" aria-hidden="true"></span><b></b><em class="role"></em><small></small>'
+      const [input, tile, name, badge, meta] = row.children
+      input.value = s.id
+      input.checked = s.id === chosen
+      tile.textContent = s.name[0]
+      tile.style.background = tint(s.id)
+      name.textContent = s.name
+      badge.textContent = label[s.role]
+      badge.className = 'role ' + s.role
+      badge.style.fontStyle = 'normal'
+      meta.textContent = s.people + (s.people === 1 ? ' person' : ' people') + ' · ' + s.seen
+      list.append(row)
+    }
+    $('empty').hidden = shown.length > 0
+    $('empty-t').textContent = term ? 'Nothing called "' + q.value.trim() + '"' + (want === 'all' ? '.' : ' where you are ' + as[want] + '.') : 'You are not ' + as[want] + ' anywhere yet.'
+    syncGo()
+  }
+  function syncGo() {
+    const s = spaces.find((x) => x.id === chosen)
+    $('go-t').textContent = s ? 'Open ' + s.name : 'Choose a workspace'
+  }
+  list.addEventListener('change', (e) => { chosen = e.target.value; syncGo() })
+  q.addEventListener('input', render)
+  role.addEventListener('change', render)
+  $('clear').addEventListener('click', () => { q.value = ''; role.value = 'all'; render(); q.focus() })
+  function add(space, message) {
+    spaces = [space, ...spaces.filter((s) => s.id !== space.id)]
+    chosen = fresh = space.id
+    q.value = ''
+    role.value = 'all'
+    render()
+    $('live').textContent = message
+    TobiGlass.toast.success(message, { description: 'It is selected in your list. Open it when you are ready.' })
+  }
+  $('accept').addEventListener('click', () => { add({ id: 'northgate', name: 'Northgate Rowing Club', role: 'member', people: 47, seen: 'Joined just now' }, 'You joined Northgate Rowing Club'); $('inv').hidden = true })
+  $('decline').addEventListener('click', () => {
+    $('inv').hidden = true
+    TobiGlass.toast('Invite declined', { description: 'Imelda Varga will not be told why.', action: { label: 'Undo', onClick: () => { $('inv').hidden = false; $('accept').focus() } } })
+    $('code').focus()
+  })
+  // 초대 코드: 대문자와 하이픈을 맞춰 준다
+  const code = $('code')
+  code.addEventListener('input', () => {
+    const raw = code.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+    code.value = raw.length > 4 ? raw.slice(0, 4) + '-' + raw.slice(4) : raw
+    code.removeAttribute('aria-invalid')
+    $('code-e').textContent = ''
+  })
+  $('join').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = (m) => { $('code-e').textContent = m; code.setAttribute('aria-invalid', 'true'); code.focus() }
+    if (code.value.length !== 9) return bad('Invite codes have eight letters and numbers, like ABCD-1234.')
+    if (code.value !== 'MOSS-2041') return bad('That code is not valid or has expired. Ask for a new one.')
+    if (spaces.some((s) => s.id === 'mossbank')) return bad('You are already in Mossbank Allotments.')
+    add({ id: 'mossbank', name: 'Mossbank Allotments', role: 'guest', people: 33, seen: 'Joined just now' }, 'You joined Mossbank Allotments as a guest')
+    code.value = ''
+  })
+  // 새 작업 공간
+  const nameIn = $('name'), slugOf = (v) => v.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_-]+/g, '-').slice(0, 32)
+  nameIn.addEventListener('input', () => { $('slug').lastElementChild.textContent = slugOf(nameIn.value) || 'your-team'; $('name-e').textContent = ''; nameIn.removeAttribute('aria-invalid') })
+  $('create').addEventListener('click', () => { $('new').reset(); $('size').value = 'small'; $('slug').lastElementChild.textContent = 'your-team'; dlg.show(); setTimeout(() => nameIn.focus(), 60) })
+  $('new').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const name = nameIn.value.trim(), slug = slugOf(name)
+    if (name.length < 2 || !slug) { $('name-e').textContent = 'Give it a name of at least two letters.'; nameIn.setAttribute('aria-invalid', 'true'); return nameIn.focus() }
+    if (spaces.some((s) => s.id === slug)) { $('name-e').textContent = 'You already have a workspace at that address.'; nameIn.setAttribute('aria-invalid', 'true'); return nameIn.focus() }
+    dlg.close('create')
+    add({ id: slug, name, role: 'owner', people: 1, seen: 'Created just now' }, name + ' is ready')
+  })
+  $('pick').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const s = spaces.find((x) => x.id === chosen)
+    if (!s) return TobiGlass.toast('Choose a workspace first', { type: 'warning' })
+    const bar = $('prog')
+    bar.hidden = false
+    bar.firstElementChild.style.width = '0'
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.firstElementChild.style.width = '100%' }))
+    $('live').textContent = 'Opening ' + s.name
+    setTimeout(() => {
+      TobiGlass.toast.success('Opens ' + s.name, { description: ($('default').checked ? 'It will open straight away next time. ' : '') + 'Demo: this would load the workspace.' })
+      bar.hidden = true
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 1300)
+  })
+  render()
+</script>
+</body>
+</html>

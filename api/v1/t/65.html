@@ -1,0 +1,229 @@
+<!-- tobiglass template 65 "Music library" · MIT · https://tobilife.github.io/tobiglass/templates/#65 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Music library</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.42),rgb(3 22 26/.42));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#0c7a6e,#0f8f81);--hi:light-dark(#066a60,#6fe3d2);--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.09));--bg:linear-gradient(160deg,light-dark(#e3f6f1,#04161a),light-dark(#fff2dc,#160d04))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#7fdccb,#0b5c58)}.scene .m2{fill:light-dark(#ffc978,#7a4208)}.scene .m3{fill:light-dark(#a8c9ff,#1c2f7a)}
+  .scene .disc{fill:light-dark(rgb(255 255 255/.6),rgb(2 14 17/.7));stroke:light-dark(rgb(255 255 255/.95),rgb(140 230 215/.3));stroke-width:3}
+  .scene .gr{fill:none;stroke:light-dark(rgb(12 90 82/.16),rgb(140 230 215/.13));stroke-width:1.5}
+  .scene .lab{fill:light-dark(#f1bd7e,#b3610f)}.scene .lab2{fill:light-dark(#ffe1ad,#7a3f06)}.scene .hole{fill:light-dark(#ffffff,#04161a)}
+  .scene .st{fill:none;stroke:light-dark(rgb(12 90 82/.3),rgb(140 230 215/.24));stroke-width:1.5}
+  .scene .nt{fill:light-dark(#6fcbbc,#1e9386)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#106f64,#087e71) 92%,transparent);--glass-solid:light-dark(#106f64,#087e71);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:16px 0 150px}
+  .bar{position:sticky;top:16px;z-index:2;height:60px;border-radius:999px;padding:0 22px;display:flex;align-items:center;gap:22px}
+  .bar b{font-size:17px;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:8px}
+  .bar b .ico{color:var(--hi)}
+  .bar a{color:var(--ink);text-decoration:none;font-weight:550;opacity:.72;border-radius:8px}
+  .bar a:hover,.bar a[aria-current]{opacity:1}
+  .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;margin:44px 4px 22px}
+  .head h1{font-size:clamp(38px,7vw,64px);letter-spacing:-.045em;line-height:1;margin:6px 0 8px}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.22);font-weight:650;font-size:14px}
+  tobi-segmented button{padding:8px 14px}
+  .grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .album{border-radius:28px;padding:12px 12px 16px;min-width:0}
+  .album[hidden]{display:none}
+  .cover{position:relative;margin-bottom:12px}
+  .art{aspect-ratio:1;border-radius:18px;box-shadow:0 14px 30px -16px rgb(0 0 0/.5),inset 0 0 0 1px rgb(255 255 255/.18)}
+  .album h3{font-size:16px;letter-spacing:-.01em;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .album p{font-size:13px;padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .album.is-cur h3{color:var(--hi)}
+  .pl{appearance:none;border:0;cursor:pointer;position:absolute;right:10px;bottom:10px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#0b1020;background:rgb(255 255 255/.92);box-shadow:0 8px 18px -6px rgb(0 0 0/.5);transition:scale .15s}
+  .pl:hover{scale:1.06}
+  .pl[aria-pressed=true]{background:light-dark(#0c7a6e,#077e71);color:#fff}
+  [aria-pressed=true]>.i-play,[aria-pressed=false]>.i-pause{display:none}
+  .a1{background:radial-gradient(circle at 70% 28%,#ffe9a8 0 13%,transparent 13.5%),linear-gradient(180deg,#1d6f7a 0 58%,#0c3d4f 58% 72%,#f2b05e 72%)}
+  .a2{background:repeating-radial-gradient(circle at 50% 110%,#ff6b4a 0 18px,#ffd9a0 18px 36px)}
+  .a3{background:repeating-linear-gradient(115deg,#1b2a6b 0 22px,#3c57c4 22px 44px,#e8ecff 44px 50px)}
+  .a4{background:conic-gradient(from 210deg at 50% 62%,#b3541e,#f0a04b,#ffe0a3,#f0a04b,#7a2e12,#b3541e)}
+  .a5{background:radial-gradient(circle at 28% 34%,#ffd447 0 9%,transparent 9.5%),radial-gradient(circle at 74% 70%,#ff5d8f 0 22%,transparent 22.5%),linear-gradient(135deg,#121a3a,#3a1c5c)}
+  .a6{background:repeating-conic-gradient(from 0deg at 50% 50%,#eaf7f2 0 15deg,#12806f 15deg 30deg)}
+  .a7{background:radial-gradient(ellipse 60% 34% at 50% 100%,#2f7d4f 0 99%,transparent 100%),radial-gradient(circle at 50% 46%,#fff 0 20%,transparent 20.5%),linear-gradient(180deg,#bfe3ff,#f7d9ea)}
+  .a8{background:linear-gradient(90deg,#f4efe4 0 50%,transparent 50%),repeating-linear-gradient(180deg,#22313f 0 14px,#d96c4a 14px 28px)}
+  .np{position:fixed;left:0;right:0;bottom:16px;z-index:3;margin:0 auto;width:min(860px,calc(100% - 24px));border-radius:30px;padding:10px 16px 10px 10px;display:grid;grid-template-columns:56px minmax(0,1fr) auto minmax(0,250px);gap:6px 14px;align-items:center;--glass-depth:36;--glass-blur:10}
+  .np .art{width:56px;border-radius:14px}
+  .np-t{min-width:0;display:grid;line-height:1.3}
+  .np-t b,.np-t span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .np-t span{font-size:13px}
+  .tr{display:flex;align-items:center;gap:4px}
+  .tr .skip{appearance:none;border:0;background:none;color:var(--ink);width:40px;height:40px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+  .tr .skip:hover{background:var(--well)}
+  .tr .btn{width:46px;padding:0}
+  .seek{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;font-size:12px;font-variant-numeric:tabular-nums;color:var(--soft)}
+  tobi-slider{--slider-width:100%;--slider-fill:var(--hi);--slider-rail:rgb(120 120 128/.35)}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  #library{scroll-margin-top:92px}
+  .album h3{transition:color .2s}
+  .art{transition:box-shadow .2s}
+  .album:hover .art{box-shadow:0 20px 36px -16px rgb(0 0 0/.6),inset 0 0 0 1px rgb(255 255 255/.3)}
+  .album.in{animation:fade-in .32s ease-out both}
+  .np .chg{animation:fade-in .35s ease-out both}
+  @keyframes fade-in{from{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.album h3,.art{transition:none}.album.in,.np .chg{animation:none}}
+  @media (max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bar a:not([aria-current]){display:none}.album{border-radius:24px;padding:10px 10px 14px}.np{grid-template-columns:48px minmax(0,1fr) auto;padding:10px 12px 12px 10px}.np .art{width:48px}.seek{grid-column:1/-1;padding:0 4px}.tr .prev{display:none}.app{padding-bottom:170px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="180" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="760" rx="440" ry="300"/><ellipse class="m3" cx="900" cy="80" rx="380" ry="180"/></g><circle class="disc" cx="1290" cy="250" r="340"/><path class="gr" d="M994 250a296 296 0 1 0 592 0a296 296 0 1 0 -592 0M1038 250a252 252 0 1 0 504 0a252 252 0 1 0 -504 0M1082 250a208 208 0 1 0 416 0a208 208 0 1 0 -416 0M1126 250a164 164 0 1 0 328 0a164 164 0 1 0 -328 0"/><circle class="lab" cx="1290" cy="250" r="112.2"/><circle class="lab2" cx="1290" cy="250" r="68"/><circle class="hole" cx="1290" cy="250" r="11.9"/><circle class="disc" cx="190" cy="870" r="280"/><path class="gr" d="M-46 870a236 236 0 1 0 472 0a236 236 0 1 0 -472 0M-2 870a192 192 0 1 0 384 0a192 192 0 1 0 -384 0M42 870a148 148 0 1 0 296 0a148 148 0 1 0 -296 0"/><circle class="lab" cx="190" cy="870" r="92.4"/><circle class="lab2" cx="190" cy="870" r="56"/><circle class="hole" cx="190" cy="870" r="9.8"/><path class="st" d="M-20 470C260 320 520 600 800 470S1340 330 1620 500M-20 496C260 346 520 626 800 496S1340 356 1620 526M-20 522C260 372 520 652 800 522S1340 382 1620 552M-20 548C260 398 520 678 800 548S1340 408 1620 578M-20 574C260 424 520 704 800 574S1340 434 1620 604"/><circle class="nt" cx="180" cy="408" r="13"/><circle class="nt" cx="470" cy="548" r="11"/><circle class="nt" cx="1010" cy="500" r="13"/><circle class="nt" cx="1420" cy="470" r="12"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass>
+    <b><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18V5.500l10-2V16"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>Loomtone</b>
+    <a href="#library" aria-current="page">Library</a>
+    <a href="#radio" data-toast="Opens Radio" data-toast-description="Stations built from the albums in your library.">Radio</a>
+    <a href="#search" data-toast="Opens search" data-toast-description="Find albums, artists and tracks across Loomtone.">Search</a>
+  </header>
+  <main id="library">
+    <div class="head" data-reveal>
+      <div>
+        <p class="eyebrow">Your library</p>
+        <h1>Albums</h1>
+        <p class="muted" id="count" role="status">8 albums · 29 hours of music</p>
+      </div>
+      <tobi-segmented id="filter" value="all" aria-label="Filter albums">
+        <button value="all">All</button><button value="recent">Recent</button><button value="saved">Downloaded</button>
+      </tobi-segmented>
+    </div>
+    <ul class="grid" id="grid" data-reveal-stagger="60" data-reveal-delay="120">
+    <li class="album glass" data-glass data-tilt="5" data-title="Salt Harbour" data-artist="Maren Okoye" data-len="227" data-tags="recent saved" data-art="a1">
+      <div class="cover"><div class="art a1" role="img" aria-label="Cover of Salt Harbour"></div><button class="pl" type="button" aria-pressed="false" aria-label="Play Salt Harbour by Maren Okoye"><svg class="ico i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.500v13l11-6.5z" fill="currentColor" stroke="none"/></svg><svg class="ico i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></button></div>
+      <h3>Salt Harbour</h3>
+      <p class="muted">Maren Okoye · 2026</p>
+    </li>
+    <li class="album glass" data-glass data-tilt="5" data-title="Paper Lanterns" data-artist="The Quiet Division" data-len="198" data-tags="recent" data-art="a2">
+      <div class="cover"><div class="art a2" role="img" aria-label="Cover of Paper Lanterns"></div><button class="pl" type="button" aria-pressed="false" aria-label="Play Paper Lanterns by The Quiet Division"><svg class="ico i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.500v13l11-6.5z" fill="currentColor" stroke="none"/></svg><svg class="ico i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></button></div>
+      <h3>Paper Lanterns</h3>
+      <p class="muted">The Quiet Division · 2025</p>
+    </li>
+    <li class="album glass" data-glass data-tilt="5" data-title="Low Tide Radio" data-artist="Ilse Varga Trio" data-len="254" data-tags="saved" data-art="a3">
+      <div class="cover"><div class="art a3" role="img" aria-label="Cover of Low Tide Radio"></div><button class="pl" type="button" aria-pressed="false" aria-label="Play Low Tide Radio by Ilse Varga Trio"><svg class="ico i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.500v13l11-6.5z" fill="currentColor" stroke="none"/></svg><svg class="ico i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></button></div>
+      <h3>Low Tide Radio</h3>
+      <p class="muted">Ilse Varga Trio · 2024</p>
+    </li>
+    <li class="album glass" data-glass data-tilt="5" data-title="Copper Season" data-artist="Dunmore &amp; Pell" data-len="183" data-tags="recent" data-art="a4">
+      <div class="cover"><div class="art a4" role="img" aria-label="Cover of Copper Season"></div><button class="pl" type="button" aria-pressed="false" aria-label="Play Copper Season by Dunmore &amp; Pell"><svg class="ico i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.500v13l11-6.5z" fill="currentColor" stroke="none"/></svg><svg class="ico i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></button></div>
+      <h3>Copper Season</h3>
+      <p class="muted">Dunmore &amp; Pell · 2026</p>
+    </li>
+    <li class="album glass" data-glass data-tilt="5" data-title="Night Bus North" data-artist="Halden" data-len="241" data-tags="saved" data-art="a5">
+      <div class="cover"><div class="art a5" role="img" aria-label="Cover of Night Bus North"></div><button class="pl" type="button" aria-pressed="false" aria-label="Play Night Bus North by Halden"><svg class="ico i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.500v13l11-6.5z" fill="currentColor" stroke="none"/></svg><svg class="ico i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></button></div>
+      <h3>Night Bus North</h3>
+      <p class="muted">Halden · 2023</p>
+    </li>
+    <li class="album glass" data-glass data-tilt="5" data-title="Small Engines" data-artist="Tove Arendt" data-len="206" data-tags="" data-art="a6">
+      <div class="cover"><div class="art a6" role="img" aria-label="Cover of Small Engines"></div><button class="pl" type="button" aria-pressed="false" aria-label="Play Small Engines by Tove Arendt"><svg class="ico i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.500v13l11-6.5z" fill="currentColor" stroke="none"/></svg><svg class="ico i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></button></div>
+      <h3>Small Engines</h3>
+      <p class="muted">Tove Arendt · 2025</p>
+    </li>
+    <li class="album glass" data-glass data-tilt="5" data-title="Glasshouse Suite" data-artist="Orchestra Miravel" data-len="312" data-tags="saved" data-art="a7">
+      <div class="cover"><div class="art a7" role="img" aria-label="Cover of Glasshouse Suite"></div><button class="pl" type="button" aria-pressed="false" aria-label="Play Glasshouse Suite by Orchestra Miravel"><svg class="ico i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.500v13l11-6.5z" fill="currentColor" stroke="none"/></svg><svg class="ico i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></button></div>
+      <h3>Glasshouse Suite</h3>
+      <p class="muted">Orchestra Miravel · 2022</p>
+    </li>
+    <li class="album glass" data-glass data-tilt="5" data-title="Field Notes II" data-artist="Kestrel Row" data-len="175" data-tags="recent saved" data-art="a8">
+      <div class="cover"><div class="art a8" role="img" aria-label="Cover of Field Notes II"></div><button class="pl" type="button" aria-pressed="false" aria-label="Play Field Notes II by Kestrel Row"><svg class="ico i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.500v13l11-6.5z" fill="currentColor" stroke="none"/></svg><svg class="ico i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></button></div>
+      <h3>Field Notes II</h3>
+      <p class="muted">Kestrel Row · 2026</p>
+    </li>
+    </ul>
+  </main>
+</div>
+<section class="np glass" data-glass aria-label="Now playing">
+  <div class="art a1" id="np-art" aria-hidden="true"></div>
+  <div class="np-t"><b id="np-title">Salt Harbour</b><span class="muted" id="np-artist">Maren Okoye</span></div>
+  <div class="tr">
+    <button class="skip prev" id="prev" type="button" aria-label="Previous album"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 6l-9 6 9 6z" fill="currentColor"/><path d="M5.5 6v12"/></svg></button>
+    <button class="btn primary" data-glass data-glass-press id="play" type="button" aria-pressed="false" aria-label="Play"><svg class="ico i-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.500v13l11-6.5z" fill="currentColor" stroke="none"/></svg><svg class="ico i-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.5 6v12M15.5 6v12" stroke-width="3"/></svg></button>
+    <button class="skip" id="next" type="button" aria-label="Next album"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l9 6-9 6z" fill="currentColor"/><path d="M18.5 6v12"/></svg></button>
+  </div>
+  <div class="seek"><span id="now">0:00</span><tobi-slider id="seek" min="0" max="227" step="1" value="0" aria-label="Seek"></tobi-slider><span id="dur">3:47</span></div>
+</section>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const cards = [...document.querySelectorAll('.album')]
+  const seek = document.getElementById('seek'), play = document.getElementById('play'), art = document.getElementById('np-art')
+  const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+  let cur = 0, on = false, timer = 0
+  const tick = () => {
+    document.getElementById('now').textContent = mmss(seek.value)
+    seek.setAttribute('aria-valuetext', mmss(seek.value) + ' of ' + mmss(+cards[cur].dataset.len))
+  }
+  // One album plays at a time: the card buttons and the bar button show the same state.
+  const paint = () => {
+    cards.forEach((card, i) => {
+      const button = card.querySelector('.pl'), active = on && i === cur
+      button.setAttribute('aria-pressed', String(active))
+      button.setAttribute('aria-label', (active ? 'Pause ' : 'Play ') + card.dataset.title + ' by ' + card.dataset.artist)
+      card.classList.toggle('is-cur', i === cur)
+    })
+    play.setAttribute('aria-pressed', String(on))
+    play.setAttribute('aria-label', on ? 'Pause' : 'Play')
+    document.getElementById('np-title').textContent = cards[cur].dataset.title
+    document.getElementById('np-artist').textContent = cards[cur].dataset.artist
+    document.getElementById('dur').textContent = mmss(+cards[cur].dataset.len)
+    art.className = 'art ' + cards[cur].dataset.art
+    clearInterval(timer)
+    if (on) timer = setInterval(() => { if (seek.value >= +cards[cur].dataset.len) load(cur + 1); else { seek.value = seek.value + 1; tick() } }, 1000)
+    tick()
+  }
+  const load = (i) => {
+    cur = (i + cards.length) % cards.length
+    seek.setAttribute('max', cards[cur].dataset.len)
+    seek.value = 0
+    paint()
+    // 곡이 바뀌면 표지와 제목이 잠깐 흐려졌다 들어온다
+    for (const el of [art, document.querySelector('.np-t')]) {
+      el.classList.remove('chg')
+      void el.offsetWidth
+      el.classList.add('chg')
+    }
+  }
+  cards.forEach((card, i) => card.querySelector('.pl').addEventListener('click', () => {
+    if (i === cur) { on = !on; paint() } else { on = true; load(i) }
+  }))
+  play.addEventListener('click', () => { on = !on; paint() })
+  document.getElementById('prev').addEventListener('click', () => load(cur - 1))
+  document.getElementById('next').addEventListener('click', () => load(cur + 1))
+  seek.addEventListener('input', tick)
+  document.getElementById('filter').addEventListener('change', (event) => {
+    const want = event.target.value
+    let shown = 0
+    for (const card of cards) {
+      const hide = want !== 'all' && !card.dataset.tags.split(' ').includes(want)
+      card.classList.toggle('in', card.hidden && !hide)
+      card.hidden = hide
+      if (!hide) shown++
+    }
+    document.getElementById('count').textContent = shown + (shown === 1 ? ' album' : ' albums') + (want === 'all' ? ' · 29 hours of music' : want === 'recent' ? ' added this year' : ' available offline')
+  })
+  customElements.whenDefined('tobi-slider').then(paint)
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!-- tobiglass template 103 "Product comparison" · MIT · https://tobilife.github.io/tobiglass/templates/#103 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product comparison</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#191b1f,#f4f3f0);--soft:light-dark(rgb(25 27 31/.7),rgb(244 243 240/.74));--tint:light-dark(rgb(255 255 255/.6),rgb(20 21 24/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--accent:light-dark(#a33e11,#ffab70);--fill:light-dark(#bb4a10,#b3460e);--hair:light-dark(rgb(25 27 31/.13),rgb(244 243 240/.15));--solid:light-dark(#fbfaf8,#1c1d21);--bg:linear-gradient(160deg,light-dark(#f1f1ef,#0d0e10),light-dark(#e9edf2,#101318))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#b34200,#b3460e) 92%,transparent);--glass-solid:light-dark(#b34200,#b3460e);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button,input,textarea,select{font-family:inherit}
+  button:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  [hidden]{display:none!important}
+  .num{font-variant-numeric:tabular-nums}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .scene .m1{fill:light-dark(#ffd2b0,#6e2f0c)}.scene .m2{fill:light-dark(#c5d3e8,#1b2c4a)}.scene .m3{fill:light-dark(#e2e0da,#2c2a26)}
+  .scene .c1{fill:light-dark(rgb(239 168 128/.36),rgb(193 95 47/.42))}.scene .c2{fill:light-dark(rgb(120 150 200/.42),rgb(60 95 160/.42))}.scene .c3{fill:light-dark(rgb(255 255 255/.7),rgb(90 92 100/.4))}
+  .scene .ol{fill:none;stroke:light-dark(rgb(25 27 31/.3),rgb(244 243 240/.3));stroke-width:2}
+  .scene .tick{stroke:light-dark(rgb(25 27 31/.34),rgb(244 243 240/.34));stroke-width:2}
+  .scene .mark{fill:light-dark(#eea284,#b86a2d)}
+  .scene .rule{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.06));stroke:light-dark(rgb(25 27 31/.2),rgb(244 243 240/.2));stroke-width:1.5}
+  main{width:min(1040px,calc(100% - 28px));margin:0 auto;padding:44px 0 90px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .head{display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px 28px;padding:0 6px 6px}
+  .head>div{flex:1 1 380px;min-width:0}
+  h1{font-size:clamp(32px,5.4vw,56px);line-height:1;letter-spacing:-.04em;margin:10px 0 12px;text-wrap:balance}
+  .lede{font-size:clamp(16px,1.8vw,18.5px);max-width:54ch;text-wrap:pretty}
+  .diff{border-radius:999px;padding:10px 12px 10px 20px;display:flex;align-items:center;gap:12px;font-weight:600;font-size:14.5px;cursor:pointer}
+  tobi-switch{--switch-on:var(--fill);flex:none}
+  .card{border-radius:32px;padding:10px}
+  .scroll{position:relative;overflow-x:auto;border-radius:24px;background:var(--solid);box-shadow:inset 0 0 0 1px var(--hair)}
+  .scroll:focus-visible{outline-width:3px;outline-offset:3px;--solid:light-dark(#f3e4d8,#3a2c22)}
+  table{border-collapse:separate;border-spacing:0;width:100%;min-width:700px;font-size:15px}
+  caption{text-align:left;padding:14px 18px 0;font-size:13px;color:var(--soft);caption-side:top}
+  th,td{padding:14px 18px;text-align:left;vertical-align:top;border-bottom:1px solid var(--hair)}
+  col.first{width:168px}
+  tbody th,thead td{position:sticky;left:0;z-index:1;background:var(--solid);font-weight:600;font-size:14px;color:var(--soft);box-shadow:1px 0 0 var(--hair)}
+  thead th{vertical-align:bottom;padding-top:20px;font-weight:400}
+  thead svg{display:block;width:84px;height:84px;margin-bottom:10px}
+  thead b{display:block;font-size:19px;letter-spacing:-.02em}
+  thead .p{font-size:15px;font-weight:700}
+  thead .for{display:block;font-size:13px;color:var(--soft);margin-top:2px}
+  .pick{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--fill);color:#fff;margin-bottom:8px}
+  td.best,th.best{background:light-dark(rgb(187 74 16/.07),rgb(255 171 112/.09))}
+  tbody tr.group th{position:static;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);padding:18px 18px 8px;background:var(--solid);box-shadow:none}
+  tbody tr.group th span,caption .stick{position:sticky;left:18px;display:inline-block}
+  tbody tr:not(.group){transition:opacity .3s}
+  tbody tr:not(.group):hover>*{background-color:light-dark(#f3efe9,#26272c)}
+  tbody th,tbody td{transition:background-color .18s}
+  @starting-style{tbody tr:not(.group){opacity:0}}
+  @media (prefers-reduced-motion:reduce){tbody tr:not(.group),tbody th,tbody td{transition:none}}
+  td b{font-weight:700}
+  td small{display:block;font-size:13px;color:var(--soft)}
+  .yn{display:inline-flex;align-items:center;gap:7px}
+  .yn svg{width:18px;height:18px;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .yes svg{stroke:light-dark(#1b7a3c,#7be39a)}.no{color:var(--soft)}.no svg{stroke:currentColor}
+  tfoot td{border-bottom:0;padding:16px 18px 18px}
+  tfoot .btn{height:42px;padding:0 18px;font-size:14px;white-space:nowrap}
+  .hint{display:none;font-size:13px;padding:10px 12px 2px;align-items:center;gap:8px}
+  .after{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:13.5px;padding:2px 8px}
+  @media (max-width:760px){.hint{display:flex}col.first{width:124px}th,td{padding:12px 14px}main{padding-top:24px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1280" cy="260" rx="420" ry="300"/><ellipse class="m2" cx="260" cy="620" rx="420" ry="320"/><ellipse class="m3" cx="900" cy="980" rx="560" ry="200"/></g><circle class="c1" cx="1120" cy="330" r="250"/><circle class="c2" cx="1370" cy="330" r="250"/><circle class="c3" cx="1245" cy="545" r="250"/><circle class="ol" cx="1120" cy="330" r="250"/><circle class="ol" cx="1370" cy="330" r="250"/><circle class="ol" cx="1245" cy="545" r="250"/><circle class="mark" cx="1245" cy="402" r="12"/><rect class="rule" x="-20" y="150" width="620" height="84" rx="10" transform="rotate(-8 290 190)"/><g class="tick" transform="rotate(-8 290 190)"><path d="M20 150v34M60 150v20M100 150v20M140 150v20M180 150v34M220 150v20M260 150v20M300 150v20M340 150v34M380 150v20M420 150v20M460 150v20M500 150v34M540 150v20M580 150v20"/></g><path class="ol" d="M90 560h420M90 640h300M90 720h380M90 800h240"/><circle class="mark" cx="510" cy="560" r="10"/><circle class="c2" cx="390" cy="640" r="10"/><circle class="mark" cx="470" cy="720" r="10"/><circle class="c2" cx="330" cy="800" r="10"/><path class="ol" d="M700 900h260v-70M700 900v-140h120"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="head" data-reveal>
+    <div>
+      <p class="eyebrow">Lumen audio · Compare</p>
+      <h1>Which Arc is yours?</h1>
+      <p class="lede muted">Three wireless headphones from the same bench. They share drivers and tuning; they differ in how long they last, how much they block out and what they weigh.</p>
+    </div>
+    <label class="diff glass" data-glass>Differences only<tobi-switch id="diff"></tobi-switch></label>
+  </header>
+  <section class="card glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="cap">
+    <div class="scroll" role="region" aria-labelledby="cap" tabindex="0">
+      <table>
+        <caption id="cap"><span class="stick">Lumen Arc range, compared. <span id="count" role="status">11 rows shown.</span></span></caption>
+        <colgroup><col class="first"><col><col><col></colgroup>
+        <thead>
+          <tr>
+            <td><span class="vh">Feature</span></td>
+            <th scope="col"><svg viewBox="0 0 84 84" aria-hidden="true" focusable="false"><path d="M16 50V40a26 26 0 0 1 52 0v10" fill="none" stroke="#8b929c" stroke-width="5"/><rect x="8" y="46" width="16" height="26" rx="8" fill="#5f6b7c"/><rect x="60" y="46" width="16" height="26" rx="8" fill="#5f6b7c"/></svg><b>Arc Lite</b><span class="p num">129 crowns</span><span class="for">Commutes and calls</span></th>
+            <th scope="col" class="best"><span class="pick">Our pick</span><svg viewBox="0 0 84 84" aria-hidden="true" focusable="false"><path d="M14 50V40a28 28 0 0 1 56 0v10" fill="none" stroke="#c9742f" stroke-width="7"/><rect x="5" y="42" width="20" height="32" rx="10" fill="#bb4a10"/><rect x="59" y="42" width="20" height="32" rx="10" fill="#bb4a10"/></svg><b>Arc 2</b><span class="p num">219 crowns</span><span class="for">Most people, most days</span></th>
+            <th scope="col"><svg viewBox="0 0 84 84" aria-hidden="true" focusable="false"><path d="M13 50V40a29 29 0 0 1 58 0v10" fill="none" stroke="#5d6675" stroke-width="9"/><rect x="3" y="38" width="24" height="38" rx="12" fill="#3d5a8c"/><rect x="57" y="38" width="24" height="38" rx="12" fill="#3d5a8c"/><circle cx="15" cy="57" r="5" fill="#c5d3e8"/><circle cx="69" cy="57" r="5" fill="#c5d3e8"/></svg><b>Arc Studio</b><span class="p num">349 crowns</span><span class="for">Long flights, close listening</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="group"><th scope="rowgroup" colspan="4"><span>Sound</span></th></tr>
+          <tr><th scope="row">Drivers</th><td>40 mm dynamic</td><td class="best">40 mm dynamic</td><td>40 mm dynamic</td></tr>
+          <tr><th scope="row">Noise cancelling</th><td><span class="yn no"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg>No</span><small>Passive seal only</small></td><td class="best"><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span><small>Up to 32 dB, four mics</small></td><td><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span><small>Up to 41 dB, eight mics</small></td></tr>
+          <tr><th scope="row">Hear-through mode</th><td><span class="yn no"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg>No</span></td><td class="best"><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span></td><td><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span></td></tr>
+          <tr><th scope="row">Lossless over cable</th><td><span class="yn no"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg>No</span></td><td class="best"><span class="yn no"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg>No</span></td><td><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span><small>24-bit, 96 kHz</small></td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4"><span>Battery</span></th></tr>
+          <tr><th scope="row">Listening time</th><td><b class="num">28 hours</b></td><td class="best"><b class="num">40 hours</b><small>32 with cancelling on</small></td><td><b class="num">60 hours</b><small>45 with cancelling on</small></td></tr>
+          <tr><th scope="row">Ten-minute charge</th><td class="num">3 hours</td><td class="best num">5 hours</td><td class="num">5 hours</td></tr>
+          <tr><th scope="row">Charging port</th><td>USB-C</td><td class="best">USB-C</td><td>USB-C</td></tr>
+          <tr class="group"><th scope="rowgroup" colspan="4"><span>Build</span></th></tr>
+          <tr><th scope="row">Weight</th><td class="num">198 g</td><td class="best num">246 g</td><td class="num">312 g</td></tr>
+          <tr><th scope="row">Folds flat</th><td><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span></td><td class="best"><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span></td><td><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span></td></tr>
+          <tr><th scope="row">Replaceable pads</th><td><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span></td><td class="best"><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span></td><td><span class="yn yes"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Yes</span><small>Pads and battery</small></td></tr>
+          <tr><th scope="row">Warranty</th><td>2 years</td><td class="best">3 years</td><td>5 years</td></tr>
+        </tbody>
+        <tfoot>
+          <tr>
+            <td></td>
+            <td><button class="btn" data-glass data-glass-press type="button" data-choose="Arc Lite">Choose<span class="vh"> Arc</span> Lite</button></td>
+            <td class="best"><button class="btn primary" data-glass data-glass-press type="button" data-choose="Arc 2">Choose Arc 2</button></td>
+            <td><button class="btn" data-glass data-glass-press type="button" data-choose="Arc Studio">Choose<span class="vh"> Arc</span> Studio</button></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p class="hint muted"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M15 7l5 5-5 5M9 7l-5 5 5 5"/></svg>Swipe the table sideways to see every model.</p>
+  </section>
+  <p class="after muted"><span>Free delivery on every model</span><span>45 days to change your mind</span><span>Spare pads and batteries sold for ten years</span></p>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // 차이만 보기: 세 칸의 글이 같은 줄을 숨긴다. 줄이 다 사라진 묶음은 제목도 숨긴다
+  const diff = document.getElementById('diff'), count = document.getElementById('count')
+  const rows = [...document.querySelectorAll('tbody tr')]
+  const same = (row) => new Set([...row.querySelectorAll('td')].map((cell) => cell.textContent.trim())).size === 1
+  diff.addEventListener('change', () => {
+    let shown = 0, group = null, inGroup = 0
+    const close = () => { if (group) group.hidden = inGroup === 0 }
+    for (const row of rows) {
+      if (row.classList.contains('group')) { close(); group = row; inGroup = 0; continue }
+      row.hidden = diff.checked && same(row)
+      if (!row.hidden) { shown++; inGroup++ }
+    }
+    close()
+    count.textContent = shown + ' rows shown.'
+  })
+  for (const button of document.querySelectorAll('[data-choose]')) button.addEventListener('click', () => {
+    TobiGlass.toast(button.dataset.choose + ' added to your bag', { description: 'Demo only: there is no checkout behind this page.', type: 'success' })
+  })
+</script>
+</body>
+</html>

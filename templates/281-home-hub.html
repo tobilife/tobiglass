@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home hub</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d1406,#fff);--soft:light-dark(rgb(29 20 6/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(16 14 30/.55));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.16));--accent:light-dark(#b45309,#c2620c);--hi:light-dark(#974700,#ffc067);--rule:light-dark(rgb(29 20 6/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--warm:light-dark(#f59e0b,#ffb547);--cool:light-dark(#2563eb,#8db4ff);--bg:linear-gradient(170deg,light-dark(#fbf3e6,#0c0d1d),light-dark(#e9edf8,#140f0a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd59a,#6b3a07)}.scene .m2{fill:light-dark(#c7d3ff,#1e2a6e)}.scene .m3{fill:light-dark(#ffc2b0,#4a1830)}
+  .scene .room{fill:light-dark(rgb(255 255 255/.42),rgb(255 255 255/.035));stroke:none}
+  .scene .wall{fill:none;stroke:light-dark(rgb(60 44 20/.34),rgb(255 226 190/.24));stroke-width:10;stroke-linecap:square}
+  .scene .door{fill:none;stroke:light-dark(rgb(60 44 20/.3),rgb(255 226 190/.2));stroke-width:2;stroke-dasharray:6 7}
+  .scene .lamp{fill:light-dark(#f7d189,#b16f09)}.scene .halo{fill:none;stroke:light-dark(rgb(221 169 107/.45),rgb(252 182 82/.35));stroke-width:2}
+  .scene .tile{fill:light-dark(rgb(124 142 207/.16),rgb(141 180 255/.08))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#a24b0a,#b0590f) 92%,transparent);--glass-solid:light-dark(#a24b0a,#b0590f);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  .app{width:min(1140px,calc(100% - 32px));margin:0 auto;padding:22px 0 64px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:20px;align-items:start}
+  /* room rail */
+  .rail{position:sticky;top:22px;border-radius:30px;padding:20px 12px 14px;display:grid;gap:6px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;padding:0 10px 12px;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .rooms{display:grid;gap:4px}
+  .room-btn{appearance:none;border:0;background:none;font:inherit;color:var(--ink);text-align:left;padding:10px 12px;border-radius:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 11px;align-items:center;cursor:pointer}
+  .room-btn:hover{background:rgb(120 120 128/.14)}
+  .room-btn[aria-pressed=true]{background:color-mix(in srgb,var(--warm) 24%,transparent)}
+  .room-btn .ico{grid-row:1/3;color:var(--hi)}
+  .room-btn b{font-weight:600}
+  .room-btn small{font-size:12.5px;color:var(--soft)}
+  .rail hr{border:0;border-top:1px solid var(--rule);margin:8px 6px}
+  .rail .away{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;font-weight:600;font-size:14px}
+  tobi-switch{--switch-on:var(--accent);--switch-ring:var(--hi)}
+  tobi-slider{--slider-fill:var(--warm);--slider-ring:var(--hi);--slider-width:100%}
+  /* main */
+  .main{display:grid;gap:18px;min-width:0}
+  .hello{padding:10px 4px 4px;display:flex;align-items:end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}
+  .hello h1{font-size:clamp(30px,5.4vw,50px);letter-spacing:-.04em;line-height:1.02;text-wrap:balance}
+  .hello p{margin-top:8px;font-size:16px}
+  .facts{display:flex;gap:10px;flex-wrap:wrap}
+  .fact{border-radius:22px;padding:10px 16px;display:grid;position:relative;min-width:118px}
+  .fact::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .fact:hover::after{opacity:1}
+  .fact span{font-size:12.5px;color:var(--soft);font-weight:600}
+  .fact strong{font-size:22px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card h2{font-size:19px;letter-spacing:-.02em}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:6px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  /* thermostat */
+  .thermo{display:grid;gap:14px;justify-items:center;text-align:center}
+  .thermo .head{width:100%}
+  .dial{position:relative;width:min(100%,260px);aspect-ratio:1;border-radius:50%;touch-action:none;cursor:grab;outline-offset:6px}
+  .dial:active{cursor:grabbing}
+  .dial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .dial .track{fill:none;stroke:rgb(120 120 128/.22);stroke-width:16;stroke-linecap:round}
+  .dial .fill{fill:none;stroke:url(#dial-grad);stroke-width:16;stroke-linecap:round;transition:opacity .3s}
+  .dial .tick{stroke:var(--soft);stroke-width:1.5;opacity:.5}
+  .dial .knob{fill:#fff;stroke:var(--accent);stroke-width:4;filter:drop-shadow(0 2px 4px rgb(0 0 0/.3))}
+  .dial .g1{stop-color:var(--cool)}.dial .g2{stop-color:var(--warm)}.dial .g3{stop-color:light-dark(#dc2626,#ff7a59)}
+  .dial .read{position:absolute;inset:0;display:grid;place-content:center;gap:2px;pointer-events:none}
+  .dial .read small{font-size:13px;font-weight:600;color:var(--soft)}
+  .dial .read b{font-size:58px;font-weight:650;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  .dial .read b sup{font-size:24px;font-weight:600;margin-left:2px}
+  .dial .read em{font-style:normal;font-size:13px;color:var(--soft)}
+  .dial.off .fill{opacity:.15}.dial.off .read b{color:var(--soft)}
+  .steps{display:flex;align-items:center;gap:14px}
+  .ib{appearance:none;border:0;width:44px;height:44px;flex:none;border-radius:50%;background:rgb(120 120 128/.16);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:18px;height:18px}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-weight:650;font-size:14px}
+  tobi-segmented button{padding:7px 14px}
+  .tstat{font-size:14px;min-height:1.5em;transition:color .3s}
+  /* lights */
+  .lights{list-style:none;margin:12px 0 0;padding:0}
+  .lights li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:auto auto;gap:6px 14px;align-items:center;padding:14px 4px;border-top:1px solid var(--rule);transition:opacity .3s}
+  .lights li:first-child{border-top:0}
+  @starting-style{.lights li{opacity:0}}
+  .bulb{grid-row:1/3;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgb(120 120 128/.14);color:var(--soft);transition:background-color .3s,color .3s,box-shadow .3s}
+  .on .bulb{background:color-mix(in srgb,var(--warm) calc(var(--b,0)*40% + 14%),transparent);color:var(--hi);box-shadow:0 0 calc(var(--b,0)*26px) color-mix(in srgb,var(--warm) 60%,transparent)}
+  .lights b{font-weight:600;overflow-wrap:anywhere}
+  .lights .lv{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;margin-left:6px;font-weight:500}
+  .lights .dim{grid-column:2/4;display:flex;align-items:center;gap:12px}
+  .lights .dim tobi-slider{flex:1;min-width:0}
+  .lights li:not(.on) .dim{opacity:.55}
+  .room-meta{font-size:14px}
+  /* scenes */
+  .scenes-h{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;padding:6px 4px 0}
+  .scenes-h h2{font-size:21px;letter-spacing:-.02em}
+  .scenes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .scn{appearance:none;border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;border-radius:26px;padding:18px;display:grid;gap:4px;min-height:132px;align-content:end;position:relative}
+  .scn .ico{width:26px;height:26px;color:var(--hi);margin-bottom:auto}
+  .scn b{font-size:16px;font-weight:650}
+  .scn small{font-size:13px;color:var(--soft);line-height:1.35}
+  .scn[aria-pressed=true]{--glass-tint:color-mix(in srgb,var(--warm) 34%,var(--tint))}
+  .scn[aria-pressed=true] small::before{content:"Active · "}
+  .scn:hover{--glass-tint:color-mix(in srgb,var(--warm) 16%,var(--tint))}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.fact::after,.dial .fill,.tstat,.lights li,.bulb{transition:none}.pop{animation:none}}
+  @media (max-width:920px){.grid{grid-template-columns:minmax(0,1fr)}.scenes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:720px){.app{grid-template-columns:minmax(0,1fr)}.rail{position:static;padding:14px 10px 10px}.brand{padding-bottom:6px}.rooms{grid-template-columns:repeat(2,minmax(0,1fr))}.rail hr{display:none}}
+  @media (max-width:520px){.card{padding:20px 16px;border-radius:28px}.scn{min-height:118px;padding:16px}.room-btn{padding:9px 10px;gap:0 8px}.facts{width:100%}.fact{min-width:0;flex:1}.fact strong{white-space:nowrap}.dial .read b{font-size:48px}}
+  @media (max-width:360px){.steps{gap:8px}.ib{width:40px;height:40px}#mode>button{padding:7px 10px;font-size:13px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1260" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="260" cy="760" rx="440" ry="300"/><ellipse class="m3" cx="760" cy="60" rx="420" ry="170"/></g><g transform="translate(0 110)"><rect class="room" x="60" y="80" width="520" height="380"/><rect class="room" x="1040" y="540" width="500" height="380"/><path class="tile" d="M1040 540h100v100h-100zM1240 540h100v100h-100zM1440 540h100v100h-100zM1140 640h100v100h-100zM1340 640h100v100h-100zM1040 740h100v100h-100zM1240 740h100v100h-100zM1440 740h100v100h-100zM1140 840h100v80h-100zM1340 840h100v80h-100z"/><path class="wall" d="M60 80H580V300M580 380V460H60V80M60 460V940H420M500 940H1040V540H1540V940H1120M1040 540V360M1040 280V80H1540V540M580 80H860M940 80H1040"/><path class="door" d="M580 300a80 80 0 0 1 80 80M420 940a80 80 0 0 1 80 -80M1040 360a80 80 0 0 1 -80 -80M860 80a80 80 0 0 0 80 80M1120 940a80 80 0 0 0 -80 -80"/><circle class="halo" cx="320" cy="270" r="70"/><circle class="halo" cx="320" cy="270" r="118"/><circle class="lamp" cx="320" cy="270" r="22"/><circle class="halo" cx="1290" cy="300" r="60"/><circle class="lamp" cx="1290" cy="300" r="18"/><circle class="halo" cx="760" cy="720" r="84"/><circle class="halo" cx="760" cy="720" r="140"/><circle class="lamp" cx="760" cy="720" r="26"/><circle class="lamp" cx="1290" cy="730" r="14"/><circle class="halo" cx="1290" cy="730" r="50"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <nav class="rail glass" data-glass aria-label="Rooms">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 11 12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>Hearth</a>
+    <div class="rooms" id="rooms"></div>
+    <hr>
+    <label class="away"><span>Away mode</span><tobi-switch id="away" aria-label="Away mode"></tobi-switch></label>
+  </nav>
+
+  <div class="main">
+    <header class="hello" data-reveal>
+      <div>
+        <h1>Good evening, Rosa</h1>
+        <p class="muted" id="summary">Lights and heat for 14 Larkspur Road</p>
+      </div>
+      <div class="facts" data-reveal-stagger="80">
+        <div class="fact glass" data-glass data-tilt="5"><span>Outside</span><strong data-count>6°</strong></div>
+        <div class="fact glass" data-glass data-tilt="5"><span>Energy today</span><strong data-count>7.4 kWh</strong></div>
+      </div>
+    </header>
+
+    <div class="grid">
+      <section class="card thermo glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="th-h">
+        <div class="head"><h2 id="th-h">Thermostat</h2><span class="muted" id="inside">Inside 19.5°</span></div>
+        <div class="dial" id="dial" tabindex="0" role="slider" aria-labelledby="th-h" aria-valuemin="10" aria-valuemax="30" aria-valuenow="21" aria-valuetext="21 degrees">
+          <svg viewBox="0 0 240 240" aria-hidden="true" focusable="false"><defs><linearGradient id="dial-grad" x1="0" y1="1" x2="1" y2="0"><stop class="g1" offset="0"/><stop class="g2" offset=".6"/><stop class="g3" offset="1"/></linearGradient></defs><g id="ticks"></g><path class="track" id="track"/><path class="fill" id="fill"/><circle class="knob" id="knob" r="11"/></svg>
+          <div class="read"><small id="mode-l">Heating to</small><b><span id="set">21</span><sup>°</sup></b><em>Drag, or use the arrow keys</em></div>
+        </div>
+        <div class="steps">
+          <button class="ib" type="button" id="down" aria-label="Half a degree cooler"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+          <tobi-segmented id="mode" value="heat" aria-label="Heating mode"><button value="heat">Heat</button><button value="eco">Eco</button><button value="off">Off</button></tobi-segmented>
+          <button class="ib" type="button" id="up" aria-label="Half a degree warmer"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <p class="tstat muted" id="tstat" aria-live="polite"></p>
+      </section>
+
+      <section class="card glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="room-h" id="lights-card">
+        <div class="head"><h2 id="room-h">Living room</h2><button class="link" type="button" id="alloff">Turn all off</button></div>
+        <p class="room-meta muted" id="room-meta"></p>
+        <ul class="lights" id="lights" aria-labelledby="room-h"></ul>
+      </section>
+    </div>
+
+    <div class="scenes-h" data-reveal><h2 id="sc-h">Scenes</h2><span class="muted">One press sets every room and the heat</span></div>
+    <div class="scenes" id="scenes" role="group" aria-labelledby="sc-h" data-reveal-stagger="70"></div>
+    <p class="sr" id="status" role="status"></p>
+  </div>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const icon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const say = (t) => { $('#status').textContent = t }
+  const BULB = 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z'
+  // 방마다 조명과 밝기 (0이면 꺼짐)
+  const ROOMS = [
+    { id: 'living', name: 'Living room', ico: 'M4 18v-5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5M6 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3M4 18h16M6 18v2M18 18v2', lights: [['Floor lamp', 70, true], ['Ceiling pendant', 40, true], ['Shelf strip', 25, false]] },
+    { id: 'kitchen', name: 'Kitchen', ico: 'M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 0-3 2.5-3 6h3v12', lights: [['Island pendants', 90, true], ['Under-cabinet', 60, true]] },
+    { id: 'bedroom', name: 'Bedroom', ico: 'M3 19v-8M3 14h18v5M21 14v-2a3 3 0 0 0-3-3h-7v5M7 11.5a1.5 1.5 0 1 0 0-.01', lights: [['Bedside left', 30, false], ['Bedside right', 30, false], ['Wardrobe', 80, false]] },
+    { id: 'office', name: 'Office', ico: 'M4 5h16v10H4zM9 19h6M12 15v4', lights: [['Desk lamp', 85, true], ['Ceiling', 50, false]] },
+  ]
+  ROOMS.forEach((r) => { r.lights = r.lights.map(([name, level, on]) => ({ name, level, on })) })
+  const SCENES = [
+    { id: 'morning', name: 'Morning', note: 'Kitchen bright, heat to 20°', ico: 'M12 3v2M5.6 5.6 7 7M3 12h2M19 12h2M17 7l1.4-1.4M7 16a5 5 0 0 1 10 0M3 20h18', set: { kitchen: 100, living: 50, office: 0, bedroom: 30 }, temp: 20, mode: 'heat' },
+    { id: 'focus', name: 'Focus', note: 'Office only, cool white', ico: 'M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0', set: { office: 100, living: 0, kitchen: 0, bedroom: 0 }, temp: 20.5, mode: 'heat' },
+    { id: 'movie', name: 'Movie night', note: 'Living room low, rest off', ico: 'M4 6h16v11H4zM8 21h8M10 9.5v4l3.5-2z', set: { living: 15, kitchen: 0, office: 0, bedroom: 0 }, temp: 21.5, mode: 'heat' },
+    { id: 'night', name: 'Good night', note: 'All off, heat on eco', ico: 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z', set: { living: 0, kitchen: 0, office: 0, bedroom: 0 }, temp: 17, mode: 'eco' },
+  ]
+  const INSIDE = 19.5
+  let room = ROOMS[0], scene = null
+  const state = { temp: 21, mode: 'heat' }
+
+  // 방 목록
+  const roomBtns = ROOMS.map((r) => {
+    const b = el('button', { class: 'room-btn', type: 'button', 'aria-pressed': String(r === room), html: icon(r.ico) }, el('b', { text: r.name }), el('small'))
+    b.addEventListener('click', () => { room = r; paintRooms(); paintLights(); say(r.name + ' selected') })
+    $('#rooms').append(b)
+    return b
+  })
+  const onCount = (r) => r.lights.filter((l) => l.on).length
+  const paintRooms = () => {
+    ROOMS.forEach((r, i) => {
+      roomBtns[i].setAttribute('aria-pressed', String(r === room))
+      roomBtns[i].querySelector('small').textContent = onCount(r) ? onCount(r) + ' of ' + r.lights.length + ' on' : 'All off'
+    })
+    const total = ROOMS.reduce((s, r) => s + onCount(r), 0)
+    $('#summary').textContent = (total ? total + (total === 1 ? ' light' : ' lights') + ' on' : 'Every light is off') + ' · ' + (state.mode === 'off' ? 'heating off' : 'heat set to ' + state.temp + '°')
+  }
+
+  // 조명: 스위치와 밝기 슬라이더
+  const paintLights = () => {
+    $('#room-h').textContent = room.name
+    $('#lights').replaceChildren(...room.lights.map((l) => {
+      const sw = el('tobi-switch', { 'aria-label': l.name })
+      const sl = el('tobi-slider', { min: '1', max: '100', step: '1', value: String(l.level), 'aria-label': l.name + ' brightness' })
+      const lv = el('span', { class: 'lv' })
+      const li = el('li', {}, el('span', { class: 'bulb', html: icon(BULB) }), el('b', {}, l.name, lv), sw, el('div', { class: 'dim' }, sl))
+      const sync = () => { li.classList.toggle('on', l.on); li.style.setProperty('--b', l.level / 100); lv.textContent = l.on ? l.level + '%' : 'Off'; sw.checked = l.on }
+      sw.addEventListener('change', () => { l.on = sw.checked; sync(); manual(); say(l.name + (l.on ? ' on at ' + l.level + '%' : ' off')) })
+      sl.addEventListener('input', () => { l.level = Math.round(sl.value); l.on = true; sync() })
+      sl.addEventListener('change', () => { manual(); say(l.name + ' at ' + l.level + '%') })
+      sync()
+      return li
+    }))
+    paintMeta()
+  }
+  const paintMeta = () => {
+    const n = onCount(room)
+    $('#room-meta').textContent = n ? n + ' of ' + room.lights.length + ' lights on in this room' : 'All lights in this room are off'
+    $('#alloff').disabled = n === 0
+  }
+  // 손으로 바꾸면 장면은 풀린다
+  const manual = () => { scene = null; paintScenes(); paintRooms(); paintMeta() }
+  $('#alloff').addEventListener('click', () => {
+    room.lights.forEach((l) => { l.on = false })
+    paintLights(); manual(); $('#lights tobi-switch').focus()
+    TobiGlass.toast('Lights off in the ' + room.name.toLowerCase())
+  })
+
+  // 온도 다이얼: 135°에서 405°까지 270° 호
+  const C = 120, R = 96, MIN = 10, MAX = 30
+  const pt = (deg, r = R) => { const a = deg * Math.PI / 180; return [(C + r * Math.cos(a)).toFixed(2), (C + r * Math.sin(a)).toFixed(2)] }
+  const arc = (from, to) => { const [x1, y1] = pt(from), [x2, y2] = pt(to); return 'M' + x1 + ' ' + y1 + 'A' + R + ' ' + R + ' 0 ' + (to - from > 180 ? 1 : 0) + ' 1 ' + x2 + ' ' + y2 }
+  const angleOf = (v) => 135 + (v - MIN) / (MAX - MIN) * 270
+  $('#track').setAttribute('d', arc(135, 405))
+  for (let v = MIN; v <= MAX; v++) { const a = angleOf(v), [x1, y1] = pt(a, 116), [x2, y2] = pt(a, v % 5 ? 112 : 106); const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line'); Object.entries({ class: 'tick', x1, y1, x2, y2 }).forEach(([k, v]) => ln.setAttribute(k, v)); $('#ticks').append(ln) }
+  const dial = $('#dial')
+  const paintDial = () => {
+    const a = angleOf(state.temp), [kx, ky] = pt(a)
+    $('#fill').setAttribute('d', arc(135, Math.max(135.5, a)))
+    $('#knob').setAttribute('cx', kx); $('#knob').setAttribute('cy', ky)
+    $('#set').textContent = state.temp
+    dial.setAttribute('aria-valuenow', state.temp)
+    dial.setAttribute('aria-valuetext', state.temp + ' degrees, ' + (state.mode === 'off' ? 'heating off' : state.mode + ' mode'))
+    dial.classList.toggle('off', state.mode === 'off')
+    dial.setAttribute('aria-disabled', String(state.mode === 'off'))
+    $('#mode-l').textContent = state.mode === 'off' ? 'Heating off' : state.mode === 'eco' ? 'Eco, holding' : 'Heating to'
+    $('#up').disabled = state.mode === 'off' || state.temp >= MAX
+    $('#down').disabled = state.mode === 'off' || state.temp <= MIN
+    const diff = state.temp - INSIDE
+    $('#tstat').textContent = state.mode === 'off' ? 'The boiler stays off until you pick Heat or Eco.' : diff > 0 ? 'Reaches ' + state.temp + '° in about ' + Math.max(5, Math.round(diff * 18)) + ' minutes' : 'Already warm enough. The boiler is resting.'
+    paintRooms()
+  }
+  const setTemp = (v, quiet) => {
+    if (state.mode === 'off') return
+    const next = Math.min(MAX, Math.max(MIN, Math.round(v * 2) / 2))
+    if (next === state.temp) return
+    state.temp = next; scene = null; paintScenes(); paintDial()
+    if (!quiet) say('Heat set to ' + next + ' degrees')
+  }
+  $('#up').addEventListener('click', () => setTemp(state.temp + 0.5))
+  $('#down').addEventListener('click', () => setTemp(state.temp - 0.5))
+  dial.addEventListener('keydown', (e) => {
+    const step = { ArrowUp: 0.5, ArrowRight: 0.5, ArrowDown: -0.5, ArrowLeft: -0.5, PageUp: 2, PageDown: -2 }[e.key]
+    if (step) { e.preventDefault(); setTemp(state.temp + step) }
+    else if (e.key === 'Home') { e.preventDefault(); setTemp(MIN) }
+    else if (e.key === 'End') { e.preventDefault(); setTemp(MAX) }
+  })
+  const fromPointer = (e) => {
+    const box = dial.getBoundingClientRect()
+    let a = Math.atan2(e.clientY - box.top - box.height / 2, e.clientX - box.left - box.width / 2) * 180 / Math.PI
+    if (a < 90) a += 360
+    a = Math.min(405, Math.max(135, a))
+    setTemp(MIN + (a - 135) / 270 * (MAX - MIN), true)
+  }
+  dial.addEventListener('pointerdown', (e) => { if (state.mode === 'off') return; dial.setPointerCapture(e.pointerId); dial.focus(); fromPointer(e) })
+  dial.addEventListener('pointermove', (e) => { if (dial.hasPointerCapture(e.pointerId)) fromPointer(e) })
+  dial.addEventListener('pointerup', () => say('Heat set to ' + state.temp + ' degrees'))
+  const mode = $('#mode')
+  mode.addEventListener('change', () => { state.mode = mode.value; scene = null; paintScenes(); paintDial(); say(mode.value === 'off' ? 'Heating off' : 'Mode: ' + mode.value) })
+
+  // 장면
+  const sceneBtns = SCENES.map((s) => {
+    const b = el('button', { class: 'scn glass', type: 'button', 'data-glass': '', 'data-glass-press': '', 'aria-pressed': 'false', html: icon(s.ico) }, el('b', { text: s.name }), el('small', { text: s.note }))
+    b.addEventListener('click', () => apply(s))
+    $('#scenes').append(b)
+    return b
+  })
+  const paintScenes = () => SCENES.forEach((s, i) => sceneBtns[i].setAttribute('aria-pressed', String(scene === s)))
+  const apply = (s) => {
+    ROOMS.forEach((r) => { const v = s.set[r.id] ?? 0; r.lights.forEach((l, i) => { l.on = v > 0 && !(i > 0 && v < 20); if (v) l.level = v }) })
+    state.mode = s.mode; mode.value = s.mode; state.temp = s.temp
+    scene = s
+    paintLights(); paintDial(); paintScenes()
+    TobiGlass.toast.success(s.name + ' is on', { description: s.note })
+    say('Scene ' + s.name + ' applied')
+  }
+  $('#away').addEventListener('change', () => {
+    const on = $('#away').checked
+    if (on) { apply(SCENES[3]); state.temp = 15; paintDial() }
+    TobiGlass.toast(on ? 'Away mode on' : 'Away mode off', { description: on ? 'Lights off, heat held at 15° until you come back.' : 'Heat returns to your schedule.' })
+  })
+
+  paintRooms(); paintLights(); paintDial()
+</script>
+</body>
+</html>

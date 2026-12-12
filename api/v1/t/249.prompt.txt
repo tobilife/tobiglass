@@ -1,0 +1,377 @@
+Port this tobiglass template into my project.
+
+Template: Job application with review (#249, Forms)
+What it is: Apply for a role in two stages: details with a CV file picker that stays in the browser, then a review page with edit links before sending.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 249 "Job application with review" · MIT · https://tobilife.github.io/tobiglass/templates/#249 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply: Senior Product Designer</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0c1a1a,#fff);--soft:light-dark(rgb(12 26 26/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.48),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(12 26 26/.18),rgb(255 255 255/.22));--field:light-dark(rgb(255 255 255/.62),rgb(0 0 0/.26));--accent:light-dark(#0c6a62,#5eead4);--on-accent:light-dark(#fff,#042f2c);--warm:light-dark(#aa3504,#fdba74);--bad:light-dark(#b42318,#ff9b8f);--bg:linear-gradient(160deg,light-dark(#eefaf6,#04171a),light-dark(#fff3e8,#140d06))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b6eadf,#0b4d47)}.scene .m2{fill:light-dark(#ffd6b8,#6b2c0c)}.scene .m3{fill:light-dark(#c9dcff,#18306b)}
+  .scene{--dot:light-dark(rgb(15 118 110/.32),rgb(94 234 212/.2))}
+  .scene .sh1{fill:light-dark(rgb(255 255 255/.78),rgb(9 44 44/.85));stroke:light-dark(#9fd9cf,#1d6b63);stroke-width:2}
+  .scene .sh2{fill:light-dark(rgb(255 248 240/.9),rgb(30 24 14/.85));stroke:light-dark(#f4c39d,#7a4a22);stroke-width:2}
+  .scene .ac{fill:light-dark(#eba57b,#b54f2e)}.scene .tx{fill:light-dark(rgb(15 60 60/.2),rgb(160 240 225/.22))}.scene .tl{fill:none;stroke:light-dark(rgb(15 60 60/.2),rgb(160 240 225/.22));stroke-width:8;stroke-linecap:round}
+  .scene .ln{fill:none;stroke:light-dark(rgb(15 118 110/.25),rgb(94 234 212/.16));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,light-dark(#037169,#5eead4) 92%,transparent);--glass-solid:light-dark(#037169,#5eead4);--glass-solid-text:var(--on-accent)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:30px;height:30px;color:var(--accent)}
+  .top{width:min(1120px,calc(100% - 32px));margin:20px auto 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+  .top a.link{color:var(--ink);font-weight:600;text-decoration:none;opacity:.8;transition:opacity .2s;border-radius:6px}
+  .top a.link:hover{opacity:1}
+  .wrap{width:min(1120px,calc(100% - 32px));margin:28px auto 64px;display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:22px;align-items:start}
+  aside{position:sticky;top:20px;display:grid;gap:14px}
+  .role{position:relative;padding:28px;border-radius:30px;display:grid;gap:14px}
+  .role::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .role:hover::after{opacity:1}
+  .role .tag{font-size:13px;font-weight:600;color:var(--warm)}
+  .role h1{font-size:clamp(28px,3.4vw,38px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+  .role ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px}
+  .role li{display:flex;gap:10px;align-items:center}
+  .role li svg{width:18px;height:18px;flex:none;color:var(--accent)}
+  .facts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .facts div{padding:16px 18px;border-radius:22px}
+  .facts strong{display:block;font-size:28px;letter-spacing:-.02em;line-height:1.1}
+  .facts span{font-size:13px;color:var(--soft)}
+  .card{padding:30px;border-radius:32px;display:grid;gap:22px;min-width:0}
+  .steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;font-weight:600}
+  .steps li{display:flex;align-items:center;gap:8px;color:var(--soft);transition:color .25s}
+  .steps i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;box-shadow:inset 0 0 0 1.5px var(--edge);transition:background-color .25s,color .25s,box-shadow .25s}
+  .steps li[aria-current=step]{color:var(--ink)}
+  .steps li[aria-current=step] i,.steps li.done i{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .stage{display:grid;gap:20px;min-width:0}
+  .stage h2{font-size:24px;letter-spacing:-.02em}
+  fieldset{border:0;margin:0;padding:0;display:grid;gap:14px;min-width:0}
+  legend{padding:0;font-weight:700;font-size:15px;margin-bottom:4px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft);font-size:12.5px}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;font-size:15px;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background-color .2s}
+  textarea.input{height:auto;min-height:120px;padding:12px 14px;resize:vertical;line-height:1.5}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .count{justify-self:end;font-weight:500;font-size:12.5px;color:var(--soft);transition:color .2s}
+  .count.over{color:var(--bad)}
+  .drop{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;padding:18px;border-radius:20px;background:var(--field);box-shadow:inset 0 0 0 1.5px var(--edge);border:0;cursor:pointer;transition:box-shadow .2s,background-color .2s}
+  .drop:hover,.drop.over{box-shadow:inset 0 0 0 2px var(--accent)}
+  .drop.bad{box-shadow:inset 0 0 0 2px var(--bad)}
+  .drop svg{grid-row:span 2;width:40px;height:40px;color:var(--accent)}
+  .drop b{font-size:15px}
+  .drop span{font-weight:400;color:var(--soft)}
+  .drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+  .drop:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+  .file{display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:16px;background:color-mix(in srgb,var(--accent) 12%,var(--field));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent);animation:pop .3s ease-out}
+  .file svg{width:26px;height:30px;flex:none;color:var(--accent)}
+  .file div{min-width:0;flex:1}
+  .file b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file span{font-size:13px;color:var(--soft)}
+  @keyframes pop{from{opacity:0;translate:0 6px}}
+  .x{appearance:none;border:0;background:none;color:var(--ink);font:inherit;font-weight:600;font-size:13px;padding:8px 10px;border-radius:10px;cursor:pointer;transition:background-color .2s}
+  .x:hover{background:light-dark(rgb(12 26 26/.08),rgb(255 255 255/.1))}
+  tobi-segmented{--segmented-bg:var(--field);--segmented-ring:var(--accent);max-width:100%;flex-wrap:wrap}
+  tobi-checkbox{--checkbox-on:var(--accent)}
+  .opt{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
+  .opt tobi-checkbox{margin-top:1px;flex:none}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding-top:6px;border-top:1px solid var(--edge);padding-top:18px}
+  .actions .row{display:flex;flex-wrap:wrap;gap:10px}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:6px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.72}
+  .summary{display:grid;gap:4px;padding:16px 18px;border-radius:18px;background:color-mix(in srgb,var(--bad) 10%,var(--field));box-shadow:inset 0 0 0 1.5px var(--bad)}
+  .summary b{color:var(--bad)}
+  .summary ul{margin:0;padding-left:18px}
+  .summary a{color:var(--ink);font-weight:600}
+  .review{display:grid;gap:12px}
+  .review section{padding:16px 18px;border-radius:20px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);display:grid;gap:10px}
+  .review header{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .review h3{font-size:15px}
+  dl{margin:0;display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:6px 16px;font-size:14px}
+  dt{color:var(--soft)}
+  dd{margin:0;overflow-wrap:anywhere;white-space:pre-line}
+  .sent{display:grid;gap:16px;justify-items:start}
+  .badge{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent)}
+  .badge svg{width:30px;height:30px}
+  .badge path{stroke-dasharray:30;animation:draw .5s .1s ease-out both}
+  @keyframes draw{from{stroke-dashoffset:30}}
+  .next{list-style:none;margin:0;padding:0;display:grid;gap:0;counter-reset:n;width:100%}
+  .next li{display:grid;grid-template-columns:32px 1fr;gap:12px;padding:10px 0;border-top:1px solid var(--edge)}
+  .next li::before{counter-increment:n;content:counter(n);width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+  .ref{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:700}
+  @keyframes stage-in{from{translate:0 12px}}
+  .stage-in{animation:stage-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (max-width:880px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+  @media (max-width:560px){.card{padding:22px 18px;border-radius:26px}.role{padding:22px}.grid{grid-template-columns:minmax(0,1fr)}dl{grid-template-columns:minmax(0,1fr)}dd{margin-bottom:6px}.actions{flex-direction:column-reverse;align-items:stretch}.actions .row{flex-direction:column}.actions .btn{width:100%}}
+  @media (prefers-reduced-motion:reduce){.stage-in,.file{animation:none}.badge path{animation:none}.input,.drop,.x,.text,.steps li,.steps i,.count,.brand,.top a.link,.role::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-dots" width="60" height="60" patternUnits="userSpaceOnUse"><circle cx="30" cy="30" r="2.2" style="fill:var(--dot)"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="260" rx="420" ry="300"/><ellipse class="m2" cx="1380" cy="700" rx="460" ry="320"/><ellipse class="m3" cx="1300" cy="120" rx="300" ry="200"/></g><rect width="1600" height="1000" fill="url(#scene-dots)"/><g transform="translate(-60 520) rotate(-14)"><rect class="sh1" x="0" y="0" width="300" height="400" rx="18"/><circle class="ac" cx="54" cy="58" r="22"/><rect class="tx" x="92" y="44" width="150" height="12" rx="6"/><rect class="tx" x="92" y="64" width="100" height="9" rx="4.5"/><path class="tl" d="M36 124h228M36 152h191M36 180h154M36 208h207M36 236h170M36 264h223M36 292h186M36 320h149M36 348h202"/></g><g transform="translate(70 600) rotate(-4)"><rect class="sh2" x="0" y="0" width="300" height="400" rx="18"/><circle class="ac" cx="54" cy="58" r="22"/><rect class="tx" x="92" y="44" width="150" height="12" rx="6"/><rect class="tx" x="92" y="64" width="100" height="9" rx="4.5"/><path class="tl" d="M36 124h228M36 152h191M36 180h154M36 208h207M36 236h170M36 264h223M36 292h186M36 320h149M36 348h202"/></g><g transform="translate(1330 80) rotate(12)"><rect class="sh1" x="0" y="0" width="300" height="400" rx="18"/><circle class="ac" cx="54" cy="58" r="22"/><rect class="tx" x="92" y="44" width="150" height="12" rx="6"/><rect class="tx" x="92" y="64" width="100" height="9" rx="4.5"/><path class="tl" d="M36 124h228M36 152h191M36 180h154M36 208h207M36 236h170M36 264h223M36 292h186M36 320h149M36 348h202"/></g><g transform="translate(1240 160) rotate(3)"><rect class="sh2" x="0" y="0" width="300" height="400" rx="18"/><circle class="ac" cx="54" cy="58" r="22"/><rect class="tx" x="92" y="44" width="150" height="12" rx="6"/><rect class="tx" x="92" y="64" width="100" height="9" rx="4.5"/><path class="tl" d="M36 124h228M36 152h191M36 180h154M36 208h207M36 236h170M36 264h223M36 292h186M36 320h149M36 348h202"/></g><g transform="translate(1400 640) rotate(-8)"><rect class="sh2" x="0" y="0" width="300" height="400" rx="18"/><circle class="ac" cx="54" cy="58" r="22"/><rect class="tx" x="92" y="44" width="150" height="12" rx="6"/><rect class="tx" x="92" y="64" width="100" height="9" rx="4.5"/><path class="tl" d="M36 124h228M36 152h191M36 180h154M36 208h207M36 236h170M36 264h223M36 292h186M36 320h149M36 348h202"/></g><path class="ln" d="M0 470C300 420 420 520 700 480S1200 380 1600 450"/><path class="ln" d="M0 500C300 450 420 550 700 510S1200 410 1600 480"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="top" data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M9 22V10l7 7 7-7v12" fill="none" stroke="var(--on-accent)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Marlow Field</a>
+  <a class="link" href="#roles" data-toast="Opens all 11 open roles">All open roles</a>
+</header>
+<div class="wrap">
+  <aside aria-label="About the role">
+    <article class="role glass" data-glass data-tilt="4" data-reveal>
+      <span class="tag">Design · Lisbon or remote in Europe</span>
+      <h1>Senior Product Designer, Field Tools</h1>
+      <p class="muted">Shape the app that 40,000 survey crews use offline, in mud and in rain. You will own the capture flow end to end.</p>
+      <ul>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Full time, four-day week option</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4zM9 7V5h6v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>€72k to €88k, plus equity</li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" fill="currentColor"/></svg>Two studio weeks a year</li>
+      </ul>
+    </article>
+    <div class="facts" data-reveal-stagger="80">
+      <div class="glass" data-glass><strong data-count>3</strong><span>interview rounds</span></div>
+      <div class="glass" data-glass><strong data-count>14 days</strong><span>to a decision</span></div>
+    </div>
+  </aside>
+
+  <main class="card glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="form-h">
+    <ol class="steps" aria-label="Progress">
+      <li id="st-1" aria-current="step"><i>1</i>Your details</li>
+      <li id="st-2"><i>2</i>Review</li>
+      <li id="st-3"><i>3</i>Sent</li>
+    </ol>
+
+    <form class="stage" id="s-form" novalidate>
+      <h2 id="form-h" tabindex="-1">Tell us about you</h2>
+      <div class="summary" id="sum" role="alert" tabindex="-1" hidden><b id="sum-h">Fix 2 things to continue</b><ul id="sum-list"></ul></div>
+      <fieldset>
+        <legend>Contact</legend>
+        <div class="grid">
+          <div class="field"><label id="l-name" for="name">Full name</label><input class="input" id="name" aria-labelledby="l-name" name="name" autocomplete="name" aria-describedby="e-name" required><span class="error" id="e-name"></span></div>
+          <div class="field"><label id="l-email" for="email">Email</label><input class="input" id="email" aria-labelledby="l-email" name="email" type="email" autocomplete="email" aria-describedby="e-email" required><span class="error" id="e-email"></span></div>
+          <div class="field"><label id="l-loc" for="loc">Where you are based</label><input class="input" id="loc" aria-labelledby="l-loc" name="loc" autocomplete="address-level2" placeholder="City, country"></div>
+          <div class="field"><label id="l-link" for="link">Portfolio link <small>Optional, any public page</small></label><input class="input" id="link" aria-labelledby="l-link" name="link" type="url" inputmode="url" placeholder="https://" aria-describedby="e-link"><span class="error" id="e-link"></span></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend id="cv-l">CV</legend>
+        <label class="drop" id="drop" for="cv">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M11 4h13l9 9v21a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 4v9h9M20 30V19m-5 5 5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <b>Choose a file or drop it here</b>
+          <span>PDF or Word, up to 5 MB. It stays in your browser in this demo.</span>
+          <input id="cv" name="cv" type="file" accept=".pdf,.doc,.docx,application/pdf" aria-labelledby="cv-l" aria-describedby="e-cv">
+        </label>
+        <div class="file" id="file" hidden>
+          <svg viewBox="0 0 26 30" aria-hidden="true"><path d="M3 1h13l7 7v20a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 16h12M7 21h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <div><b id="file-name"></b><span id="file-size"></span></div>
+          <button class="x" type="button" id="file-x">Remove</button>
+        </div>
+        <p class="error" id="e-cv"></p>
+      </fieldset>
+      <fieldset>
+        <legend>A few answers</legend>
+        <div class="field"><label id="l-why" for="why">What would you change first in a field-data app, and why?</label><textarea class="input" id="why" aria-labelledby="l-why" name="why" maxlength="700" aria-describedby="why-c e-why" required></textarea><span class="count" id="why-c" aria-live="polite">0 of 600 characters</span><span class="error" id="e-why"></span></div>
+        <div class="field"><span id="start-l">When could you start?</span>
+          <tobi-segmented id="start" name="start" value="1 month" aria-labelledby="start-l"><button type="button" value="Now">Now</button><button type="button" value="1 month">1 month</button><button type="button" value="2 to 3 months">2 to 3 months</button></tobi-segmented>
+        </div>
+        <label class="opt"><tobi-checkbox name="keep" id="keep"></tobi-checkbox><span>Keep my application on file for similar roles for 12 months</span></label>
+      </fieldset>
+      <div class="actions">
+        <button class="text" type="button" id="sample">Fill with sample answers</button>
+        <div class="row"><button class="btn primary" data-glass data-glass-press type="submit">Review application<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      </div>
+    </form>
+
+    <div class="stage" id="s-review" hidden>
+      <h2 tabindex="-1">Check before you send</h2>
+      <p class="muted">Nothing has been sent yet. Use Edit to change any part; you come straight back here.</p>
+      <div class="review">
+        <section aria-labelledby="r1"><header><h3 id="r1">Contact</h3><button class="text" type="button" data-edit="name">Edit<span class="vh"> contact</span></button></header><dl id="r-contact"></dl></section>
+        <section aria-labelledby="r2"><header><h3 id="r2">CV</h3><button class="text" type="button" data-edit="cv">Edit<span class="vh"> CV</span></button></header><dl id="r-cv"></dl></section>
+        <section aria-labelledby="r3"><header><h3 id="r3">Answers</h3><button class="text" type="button" data-edit="why">Edit<span class="vh"> answers</span></button></header><dl id="r-answers"></dl></section>
+      </div>
+      <label class="opt"><tobi-checkbox id="agree"></tobi-checkbox><span>I confirm the details are true and agree to the <a class="text" href="#privacy" data-toast="Opens the candidate privacy notice">candidate privacy notice</a>.</span></label>
+      <p class="error" id="e-agree" role="alert"></p>
+      <div class="actions">
+        <button class="btn" data-glass data-glass-press type="button" id="back">Back to details</button>
+        <button class="btn primary" data-glass data-glass-press type="button" id="send">Send application</button>
+      </div>
+    </div>
+
+    <div class="stage sent" id="s-sent" hidden>
+      <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 tabindex="-1">Application sent</h2>
+      <p class="muted">Thanks, <b id="who"></b>. Your reference is <span class="ref" id="ref"></span>. Demo only: nothing left this page.</p>
+      <ol class="next">
+        <li><span><b>Within 5 working days</b><br><span class="muted">A designer on the team reads your CV and answers.</span></span></li>
+        <li><span><b>A 30-minute call</b><br><span class="muted">With the hiring manager, about your work and what you want next.</span></span></li>
+        <li><span><b>A paid portfolio session</b><br><span class="muted">Two hours walking us through one project. We pay €300 for your time.</span></span></li>
+      </ol>
+      <button class="btn" data-glass data-glass-press type="button" id="again">Start a new application</button>
+    </div>
+    <p class="vh" id="live" role="status"></p>
+  </main>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const form = $('s-form'), cv = $('cv'), why = $('why')
+  const stages = ['s-form', 's-review', 's-sent']
+  const MAX = 5 * 1024 * 1024
+  let file = null
+  // 한 번에 한 단계만 보인다. 새 단계의 제목으로 초점을 옮긴다
+  function show(id, focus) {
+    stages.forEach((s, i) => {
+      $(s).hidden = s !== id
+      $(s).classList.toggle('stage-in', s === id)
+      const li = $('st-' + (i + 1)), at = stages.indexOf(id)
+      li.toggleAttribute('aria-current', i === at)
+      if (i === at) li.setAttribute('aria-current', 'step')
+      li.classList.toggle('done', i < at)
+    })
+    $(id).scrollIntoView({ block: 'nearest' })
+    ;(focus || $(id).querySelector('h2')).focus({ preventScroll: focus ? false : true })
+  }
+  const size = (b) => (b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1) + ' MB')
+  function setFile(f) {
+    $('e-cv').textContent = ''
+    $('drop').classList.remove('bad')
+    if (f && !/\.(pdf|docx?)$/i.test(f.name)) return fileError('That file is a ' + (f.name.split('.').pop() || 'unknown') + ' file. Choose a PDF or Word document.')
+    if (f && f.size > MAX) return fileError('That file is ' + size(f.size) + '. Choose one under 5 MB.')
+    file = f || null
+    $('file').hidden = !file
+    $('drop').hidden = !!file
+    if (file) { $('file-name').textContent = file.name; $('file-size').textContent = size(file.size) + ' · ready, not uploaded'; $('live').textContent = file.name + ' added.' }
+  }
+  function fileError(msg) { cv.value = ''; $('drop').classList.add('bad'); $('e-cv').textContent = msg; file = null }
+  cv.addEventListener('change', () => setFile(cv.files[0]))
+  $('drop').addEventListener('dragover', (e) => { e.preventDefault(); $('drop').classList.add('over') })
+  $('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'))
+  $('drop').addEventListener('drop', (e) => { e.preventDefault(); $('drop').classList.remove('over'); setFile(e.dataTransfer.files[0]) })
+  $('file-x').addEventListener('click', () => { cv.value = ''; setFile(null); $('live').textContent = 'CV removed.'; cv.focus() })
+  const counter = () => {
+    const n = why.value.length
+    $('why-c').textContent = n + ' of 600 characters'
+    $('why-c').classList.toggle('over', n > 600)
+  }
+  why.addEventListener('input', counter)
+
+  const rules = {
+    name: (v) => (v.trim().length < 2 ? 'Enter your full name.' : ''),
+    email: (v) => (!v.trim() ? 'Enter your email address.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? '' : 'Enter an email like name@example.com.'),
+    link: (v) => (v.trim() && !/^https?:\/\/\S+\.\S+/.test(v.trim()) ? 'Start the link with https:// or leave it empty.' : ''),
+    why: (v) => (v.trim().length < 40 ? 'Write at least 40 characters so we can understand your thinking.' : v.length > 600 ? 'Shorten your answer to 600 characters.' : ''),
+  }
+  const labels = { name: 'Full name', email: 'Email', link: 'Portfolio link', why: 'Your answer', cv: 'CV' }
+  function validate() {
+    const problems = []
+    for (const [id, rule] of Object.entries(rules)) {
+      const msg = rule($(id).value)
+      $(id).setAttribute('aria-invalid', String(!!msg))
+      $('e-' + id).textContent = msg
+      if (msg) problems.push([id, msg])
+    }
+    if (!file) { $('e-cv').textContent = 'Add your CV as a PDF or Word file.'; $('drop').classList.add('bad'); problems.push(['cv', 'Add your CV.']) }
+    return problems
+  }
+  for (const id of Object.keys(rules)) $(id).addEventListener('input', () => { if ($(id).getAttribute('aria-invalid') === 'true') { const m = rules[id]($(id).value); $('e-' + id).textContent = m; $(id).setAttribute('aria-invalid', String(!!m)) } })
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const problems = validate()
+    const sum = $('sum')
+    if (problems.length) {
+      $('sum-h').textContent = problems.length === 1 ? 'Fix 1 thing to continue' : 'Fix ' + problems.length + ' things to continue'
+      $('sum-list').replaceChildren(...problems.map(([id, msg]) => {
+        const li = document.createElement('li'), a = document.createElement('a')
+        a.href = '#' + id
+        a.textContent = labels[id] + ': ' + msg
+        a.addEventListener('click', (ev) => { ev.preventDefault(); (id === 'cv' ? cv : $(id)).focus() })
+        li.append(a)
+        return li
+      }))
+      sum.hidden = false
+      return sum.focus()
+    }
+    sum.hidden = true
+    fillReview()
+    show('s-review')
+  })
+
+  function rows(dl, pairs) {
+    dl.replaceChildren(...pairs.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v || 'Not given'; return [dt, dd] }))
+  }
+  function fillReview() {
+    rows($('r-contact'), [['Name', $('name').value.trim()], ['Email', $('email').value.trim()], ['Based in', $('loc').value.trim()], ['Portfolio', $('link').value.trim()]])
+    rows($('r-cv'), [['File', file.name], ['Size', size(file.size)]])
+    rows($('r-answers'), [['First change', why.value.trim()], ['Can start', $('start').value], ['Keep on file', $('keep').checked ? 'Yes, for 12 months' : 'No']])
+  }
+  for (const b of document.querySelectorAll('[data-edit]')) b.addEventListener('click', () => show('s-form', b.dataset.edit === 'cv' ? (file ? $('file-x') : cv) : $(b.dataset.edit)))
+  $('back').addEventListener('click', () => show('s-form'))
+  $('agree').addEventListener('change', () => { if ($('agree').checked) $('e-agree').textContent = '' })
+  $('send').addEventListener('click', () => {
+    if (!$('agree').checked) { $('e-agree').textContent = 'Tick the box to confirm before sending.'; return $('agree').focus() }
+    $('who').textContent = $('name').value.trim().split(/\s+/)[0]
+    $('ref').textContent = 'MF-' + (4100 + Math.floor(Math.random() * 800)) + '-PD'
+    show('s-sent')
+    TobiGlass.toast.success('Application sent', { description: 'Demo only: your CV never left the browser.' })
+  })
+  $('again').addEventListener('click', () => {
+    form.reset(); setFile(null); counter(); $('agree').checked = false
+    for (const el of form.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid')
+    show('s-form')
+  })
+  $('sample').addEventListener('click', () => {
+    $('name').value = 'Inês Carvalho'
+    $('email').value = 'ines.carvalho@mailbox.example'
+    $('loc').value = 'Porto, Portugal'
+    $('link').value = 'https://ines-carvalho.example/work'
+    why.value = 'The sync status. Crews cannot tell what is saved on the device and what has reached the office, so they photograph every form twice. I would make that state visible on every record.'
+    counter()
+    const dt = new DataTransfer()
+    dt.items.add(new File(['%PDF-1.4 sample'.repeat(9000)], 'Ines_Carvalho_CV_2026.pdf', { type: 'application/pdf' }))
+    cv.files = dt.files
+    setFile(cv.files[0])
+    for (const el of form.querySelectorAll('[aria-invalid]')) el.removeAttribute('aria-invalid')
+    for (const el of form.querySelectorAll('.error')) el.textContent = ''
+    $('sum').hidden = true
+    $('live').textContent = 'Sample answers filled in.'
+  })
+</script>
+</body>
+</html>

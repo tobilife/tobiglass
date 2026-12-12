@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact us</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--accent:light-dark(#066777,#77e3ec);--on-accent:light-dark(#fff,#04222a);--bg:linear-gradient(160deg,light-dark(#e4fbf9,#04181d),light-dark(#ffeef4,#220a19))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.72;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  tobi-checkbox{--checkbox-on:#0a6878}tobi-switch{--switch-on:#0a6878}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 16px;border-radius:16px;width:100%;--glass-tint:var(--tint);--glass-bevel:8;--glass-depth:12;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{--glass-shadow:inset 0 0 0 2px #ff453a}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px}
+  .card{padding:32px;border-radius:32px;display:grid;gap:16px}
+  @media (max-width:480px){.card{padding:24px 20px;border-radius:28px}}
+  .scene .m1{fill:light-dark(#b5f0ee,#0b4a55)}.scene .m2{fill:light-dark(#ffc9dc,#6a1a40)}
+  .scene .u1{fill:light-dark(#aeeceb,#0d5a66)}.scene .u2{fill:light-dark(#ffc2d7,#7a2049)}.scene .u3{fill:light-dark(#ffe49a,#6a5410)}
+  .scene .uo{fill:none;stroke:light-dark(rgb(10 104 120/.4),rgb(119 227 236/.35));stroke-width:2.5}.scene .bd{fill:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.3))}
+  main{min-height:100vh;width:min(1040px,calc(100% - 32px));margin:0 auto;padding:40px 0;display:grid;grid-template-columns:1fr minmax(0,480px);gap:56px;align-items:center}
+  .intro{display:grid;gap:22px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .intro h1{font-size:clamp(36px,5vw,60px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .intro .lead{font-size:17px;max-width:38ch}
+  .facts{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+  .facts li{display:flex;gap:12px;align-items:center}
+  .facts svg{flex:none;width:22px;height:22px;color:var(--accent)}
+  .facts span{display:grid;font-weight:600}
+  .facts small{font-weight:400;font-size:14px;color:var(--soft)}
+  h2{font-size:22px;letter-spacing:-.02em}
+  h2:focus{outline:0}
+  form,#thanks{display:grid;gap:16px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  textarea.input{height:auto;min-height:132px;padding:12px 16px;resize:vertical;line-height:1.5;display:block}
+  .meta{display:flex;justify-content:space-between;gap:12px;font-weight:400}
+  .count{color:var(--soft);font-variant-numeric:tabular-nums;margin-left:auto}
+  tobi-segmented{--segmented-bg:light-dark(rgb(120 120 128/.2),rgb(0 0 0/.45));display:flex}
+  tobi-segmented button{flex:1;padding:8px 6px}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400;cursor:pointer}
+  .check tobi-checkbox{flex:none;margin-top:1px}
+  .btn{width:100%}
+  .quote{padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.06));display:grid;gap:4px;font-size:14px;overflow-wrap:anywhere}
+  .quote b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .badge{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .badge svg{width:26px;height:26px}
+  [hidden]{display:none!important}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,480px);justify-content:center;gap:28px;padding:28px 0 48px}.facts{display:none}}
+  @media (max-width:440px){.two{grid-template-columns:1fr}}
+  /* motion */
+  html{scroll-behavior:smooth}
+    .check{transition:color .2s}
+  .error{transition:opacity .25s}
+  #thanks>:not(.btn){transition:opacity .4s,translate .4s cubic-bezier(.2,.7,.2,1)}
+  @starting-style{#thanks>:not(.btn){opacity:0;translate:0 12px}.error{opacity:0}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.check,.error,#thanks>:not(.btn){transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="440" ry="300"/><ellipse class="m2" cx="1300" cy="760" rx="460" ry="300"/></g><path class="u1" d="M90 10H430A70 70 0 0 1 500 80V130A70 70 0 0 1 430 200H160L70 262L90 200H90A70 70 0 0 1 20 130V80A70 70 0 0 1 90 10Z"/><circle class="bd" cx="203" cy="105" r="14.3"/><circle class="bd" cx="260" cy="105" r="14.3"/><circle class="bd" cx="317" cy="105" r="14.3"/><path class="u2" d="M1050 40H1380A70 70 0 0 1 1450 110V160A70 70 0 0 1 1380 230H1380L1400 292L1310 230H1050A70 70 0 0 1 980 160V110A70 70 0 0 1 1050 40Z"/><path class="uo" d="M1190 330H1470A70 70 0 0 1 1540 400V520A70 70 0 0 1 1470 590H1470L1490 652L1400 590H1190A70 70 0 0 1 1120 520V400A70 70 0 0 1 1190 330Z"/><circle class="bd" cx="1252" cy="460" r="19.5"/><circle class="bd" cx="1330" cy="460" r="19.5"/><circle class="bd" cx="1408" cy="460" r="19.5"/><path class="u3" d="M320 830H520A70 70 0 0 1 590 900V910A70 70 0 0 1 520 980H390L300 1042L320 980H320A70 70 0 0 1 250 910V900A70 70 0 0 1 320 830Z"/><path class="uo" d="M-50 800H110A70 70 0 0 1 180 870V890A70 70 0 0 1 110 960H20L-70 1022L-50 960H-50A70 70 0 0 1 -120 890V870A70 70 0 0 1 -50 800Z"/><path class="u1" d="M770 690H1190A70 70 0 0 1 1260 760V860A70 70 0 0 1 1190 930H1190L1210 992L1120 930H770A70 70 0 0 1 700 860V760A70 70 0 0 1 770 690Z"/><path class="u2" d="M1410 700H1600A70 70 0 0 1 1670 770V810A70 70 0 0 1 1600 880H1480L1390 942L1410 880H1410A70 70 0 0 1 1340 810V770A70 70 0 0 1 1410 700Z"/><circle class="bd" cx="1451" cy="790" r="13.5"/><circle class="bd" cx="1505" cy="790" r="13.5"/><circle class="bd" cx="1559" cy="790" r="13.5"/><circle class="u3" cx="1500" cy="300" r="26"/><circle class="u2" cx="640" cy="760" r="18"/><circle class="u1" cx="900" cy="330" r="34"/><circle class="u3" cx="640" cy="90" r="14"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="intro" data-reveal-stagger="80">
+    <p class="eyebrow">Tallowfield Studio</p>
+    <h1>Tell us what you are building.</h1>
+    <p class="lead muted">A person on the team reads every message. Most get an answer the same working day.</p>
+    <ul class="facts" data-reveal-stagger="80" data-reveal-delay="240">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 6.5V12l3.5 2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Monday to Friday, 9 to 6<small>Replies within one working day</small></span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3.5 7.5 8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>hello@tallowfield.example<small>If you would rather write an email</small></span></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5s7-6.2 7-11.5a7 7 0 0 0-14 0c0 5.3 7 11.5 7 11.5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>14 Quarry Lane, Eastmoor<small>Visits by appointment</small></span></li>
+    </ul>
+  </section>
+  <div class="card glass" data-glass data-reveal data-reveal-delay="120">
+    <form id="form" novalidate>
+      <h2>Send a message</h2>
+      <div class="two">
+        <div class="field"><label for="name" id="l-name">Name</label>
+          <input class="input" data-glass id="name" name="name" autocomplete="name" required aria-labelledby="l-name" aria-describedby="e-name"><p class="error" id="e-name"></p></div>
+        <div class="field"><label for="email" id="l-email">Email</label>
+          <input class="input" data-glass id="email" name="email" type="email" autocomplete="email" required aria-labelledby="l-email" aria-describedby="e-email"><p class="error" id="e-email"></p></div>
+      </div>
+      <div class="field"><span id="l-topic">Topic</span>
+        <tobi-segmented name="topic" value="project" aria-labelledby="l-topic"><button value="project">Project</button><button value="support">Support</button><button value="press">Press</button><button value="other">Other</button></tobi-segmented>
+      </div>
+      <div class="field"><label for="message" id="l-message">Message</label>
+        <textarea class="input" data-glass id="message" name="message" maxlength="600" required placeholder="What are you making, and where are you stuck?" aria-labelledby="l-message" aria-describedby="e-message count"></textarea>
+        <div class="meta"><p class="error" id="e-message"></p><span class="count" id="count">0 of 600 characters</span></div>
+      </div>
+      <div class="field">
+        <label class="check"><tobi-checkbox id="consent" name="consent" aria-describedby="e-consent"></tobi-checkbox><span>Tallowfield may store this message and my email address to reply to me.</span></label>
+        <p class="error" id="e-consent"></p>
+      </div>
+      <button class="btn primary" data-glass data-glass-press type="submit">Send message</button>
+    </form>
+    <div id="thanks" hidden>
+      <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div><h2 id="thanks-title" tabindex="-1">Thanks. Your message is with us.</h2><p class="muted" id="thanks-line"></p></div>
+      <div class="quote"><b id="q-topic"></b><span id="q-text"></span></div>
+      <button class="btn" data-glass data-glass-press type="button" id="another">Write another message</button>
+    </div>
+  </div>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('form'), thanks = document.getElementById('thanks'), f = form.elements, consent = document.getElementById('consent')
+  const rules = {
+    name: () => (f.name.value.trim() ? '' : 'Enter your name.'),
+    email: () => (/^\S+@\S+\.\S+$/.test(f.email.value.trim()) ? '' : 'Enter an email address we can reply to.'),
+    message: () => (f.message.value.trim().length >= 20 ? '' : 'Write at least 20 characters so we can help.'),
+    consent: () => (consent.checked ? '' : 'We need your permission to store the message.'),
+  }
+  const check = (name) => {
+    const el = name === 'consent' ? consent : f[name], msg = rules[name]()
+    document.getElementById('e-' + name).textContent = msg
+    msg ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')
+    return msg ? el : null
+  }
+  form.addEventListener('input', (e) => {
+    const name = e.target.getAttribute?.('name')
+    if (name === 'message') document.getElementById('count').textContent = f.message.value.length + ' of 600 characters'
+    if (rules[name] && e.target.hasAttribute('aria-invalid')) check(name)
+  })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = Object.keys(rules).map(check).filter(Boolean)
+    if (bad.length) return bad[0].focus()
+    // 보낸 내용을 페이지에 그대로 보여 준다. 아무 곳에도 보내지 않는다
+    document.getElementById('thanks-line').textContent = 'We will reply to ' + f.email.value.trim() + ' within one working day.'
+    document.getElementById('q-topic').textContent = f.topic.value
+    document.getElementById('q-text').textContent = f.message.value.trim()
+    form.hidden = true
+    thanks.hidden = false
+    document.getElementById('thanks-title').focus()
+    TobiGlass.toast.success('Message sent', { description: 'Demo only: nothing left this page.' })
+  })
+  document.getElementById('another').addEventListener('click', () => {
+    form.reset()
+    document.getElementById('count').textContent = '0 of 600 characters'
+    thanks.hidden = true
+    form.hidden = false
+    f.message.focus()
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,325 @@
+<!-- tobiglass template 234 "Nonprofit donation page" · MIT · https://tobilife.github.io/tobiglass/templates/#234 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nonprofit donation page</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b2a2c,#eefbf8);--soft:light-dark(rgb(11 42 44/.7),rgb(238 251 248/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(6 30 34/.5));--line:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.15));--rule:light-dark(rgb(11 42 44/.14),rgb(255 255 255/.14));--accent:light-dark(#026a64,#5fe0cf);--abtn:light-dark(#0b7a74,#0c7f78);--sun:light-dark(#884f0a,#ffc861);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07));--bg:linear-gradient(180deg,light-dark(#fdf6e6,#061a1e),light-dark(#dff3f0,#03252a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffe2a6,#5a3f06)}.scene .m2{fill:light-dark(#a9e6dd,#0b4a4c)}.scene .m3{fill:light-dark(#ffd0b5,#3d2a40)}
+  .scene .w1{fill:light-dark(rgb(150 220 210/.4),rgb(10 90 92/.45))}.scene .w2{fill:light-dark(rgb(110 200 196/.38),rgb(8 72 80/.55))}.scene .w3{fill:light-dark(rgb(80 176 178/.34),rgb(6 56 66/.6))}.scene .w4{fill:light-dark(rgb(50 150 160/.32),rgb(4 40 50/.7))}
+  .scene .wl{fill:none;stroke:light-dark(rgb(255 255 255/.85),rgb(140 240 225/.25));stroke-width:2}
+  .scene .dr{fill:light-dark(rgb(255 255 255/.55),rgb(95 224 207/.16));stroke:light-dark(rgb(11 122 116/.35),rgb(95 224 207/.4));stroke-width:1.5}
+  .scene .rp{fill:none;stroke:light-dark(rgb(255 255 255/.7),rgb(140 240 225/.2));stroke-width:1.5}
+  .scene .sn{fill:light-dark(#f7cb86,#ad7203);opacity:.8}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0f6f6a,#087e77) 92%,transparent);--glass-solid:light-dark(#0f6f6a,#087e77);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1140px,calc(100% - 32px));margin:0 auto}
+  .top{padding:20px 0 0;display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:700;font-size:17px;margin-right:auto;border-radius:6px}
+  .brand svg{color:var(--accent)}
+  .top a.link{color:var(--ink);text-decoration:none;font-weight:500;opacity:.75;border-radius:6px}
+  .top a.link:hover{opacity:1}
+  .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px 44px;padding:56px 0 30px;align-items:start}
+  .story{display:grid;gap:22px}
+  .kicker{font-weight:600;color:var(--accent)}
+  h1{font-size:clamp(36px,5.6vw,68px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:50ch;text-wrap:pretty}
+  .appeal{border-radius:28px;padding:24px;display:grid;gap:14px}
+  .appeal-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px 16px;flex-wrap:wrap}
+  .raised{font-size:clamp(30px,4vw,42px);font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1}
+  .bar{position:relative;height:14px;border-radius:999px;background:light-dark(rgb(11 42 44/.1),rgb(255 255 255/.12));overflow:hidden}
+  .bar i{position:absolute;inset:0 auto 0 0;width:var(--w,0%);border-radius:inherit;background:linear-gradient(90deg,var(--accent),light-dark(#2aa69b,#9ff0e3));transition:width .9s cubic-bezier(.2,.8,.2,1)}
+  .bar b{position:absolute;top:0;bottom:0;left:var(--w2,0%);width:var(--g,0%);background:var(--sun);border-radius:999px;transition:left .9s cubic-bezier(.2,.8,.2,1),width .9s}
+  .marks{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .marks b{color:var(--ink)}
+  .give{position:sticky;top:16px;border-radius:32px;padding:24px;display:grid;gap:16px;--glass-bevel:24;--glass-depth:36;scroll-margin-top:16px}
+  .give h2{font-size:22px;letter-spacing:-.02em}
+  tobi-segmented{--segmented-bg:var(--card);display:flex;width:100%}
+  tobi-segmented button{flex:1}
+  .amts{border:0;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .amts legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
+  .amt{position:relative;cursor:pointer}
+  .amt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .amt span{display:grid;place-items:center;height:52px;border-radius:16px;font-weight:700;font-size:17px;font-variant-numeric:tabular-nums;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .18s,color .18s,box-shadow .18s}
+  .amt:hover span{box-shadow:inset 0 0 0 1px var(--accent)}
+  .amt input:checked+span{background:var(--accent);color:light-dark(#fff,#042226);box-shadow:none}
+  .amt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+  .other{display:flex;align-items:center;gap:8px;border-radius:16px;padding:0 14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .18s}
+  .other:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+  .other span{font-weight:700;color:var(--soft)}
+  .other input{flex:1;min-width:0;border:0;background:none;font:inherit;font-size:16px;font-weight:600;color:var(--ink);height:48px;outline:0}
+  .impact{display:flex;gap:12px;align-items:center;padding:14px;border-radius:18px;background:light-dark(rgb(255 201 112/.22),rgb(255 200 97/.1));transition:opacity .2s}
+  .impact.swap{opacity:.2}
+  .impact svg{color:var(--sun)}
+  .impact p{font-size:14px;font-weight:500;text-wrap:pretty}
+  .opt{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+  tobi-checkbox{--checkbox-on:var(--abtn)}
+  tobi-switch{--switch-on:var(--abtn)}
+  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .f{display:grid;gap:5px;font-size:13px;font-weight:600}
+  .f input{font:inherit;font-weight:400;font-size:15px;color:var(--ink);background:var(--card);border:0;border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 1px var(--rule);width:100%;min-width:0;transition:box-shadow .18s}
+  .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .honour{display:grid;grid-template-rows:0fr;margin-top:-16px;transition:grid-template-rows .3s ease,margin-top .3s ease}
+  .honour.on{grid-template-rows:1fr;margin-top:0}
+  .honour>div{overflow:hidden;min-height:0}
+  .honour .f{padding-top:2px}
+  .total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding-top:12px;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}
+  .total b{font-size:20px}
+  .give .btn.primary{width:100%;height:52px;font-size:16px}
+  .note{font-size:12.5px;text-align:center}
+  .thanks{display:grid;gap:12px;justify-items:center;text-align:center;padding:12px 0;animation:rise .4s ease-out both}
+  @keyframes rise{from{opacity:0;translate:0 10px}}
+  .thanks:focus{outline:none}
+  .thanks .seal{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:light-dark(#fff,#042226)}
+  .thanks h2{font-size:24px}
+  .sec{padding:40px 0 10px;scroll-margin-top:16px}
+  .sec>h2{font-size:clamp(26px,3.4vw,38px);letter-spacing:-.035em;text-wrap:balance}
+  .sec>p{max-width:56ch;margin-top:8px}
+  .funds{margin-top:22px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .fund{appearance:none;border:0;font:inherit;color:var(--ink);text-align:left;cursor:pointer;border-radius:24px;padding:20px;display:grid;gap:8px;align-content:start}
+  .fund .ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--card);color:var(--accent);box-shadow:inset 0 0 0 1px var(--rule)}
+  .fund strong{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .fund h3{font-size:16px}
+  .fund p{font-size:14px;color:var(--soft)}
+  .fund .go{font-size:13px;font-weight:650;color:var(--accent)}
+  .fund:hover .go{text-decoration:underline}
+  .split{margin-top:22px;border-radius:28px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px 40px;align-items:center}
+  .big{font-size:clamp(40px,6vw,72px);font-weight:750;letter-spacing:-.05em;line-height:1;color:var(--accent);font-variant-numeric:tabular-nums}
+  .stack{display:flex;height:22px;border-radius:999px;overflow:hidden;gap:3px}
+  .stack i{display:block}
+  .legend{display:flex;gap:8px 18px;flex-wrap:wrap;margin-top:12px;font-size:14px}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .legend span::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}
+  .voices{margin-top:22px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .voice{position:relative;border-radius:24px;padding:22px;display:grid;gap:12px;align-content:start}
+  .voice::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .voice:hover::after{opacity:1}
+  .voice blockquote{margin:0;font-size:16px;font-weight:500;text-wrap:pretty}
+  .voice p{font-size:13px}
+  footer{padding:40px 0 48px;font-size:13px;display:flex;gap:10px 22px;flex-wrap:wrap}
+  footer.muted{color:light-dark(rgb(11 42 44/.88),rgb(238 251 248/.74))}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:940px){.grid{grid-template-columns:minmax(0,1fr)}.give{position:static}.funds{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:minmax(0,1fr)}.voices{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){.grid{padding-top:36px}.give,.appeal{padding:18px}.amts{grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:minmax(0,1fr)}.funds{gap:10px}.fund{padding:16px;border-radius:20px}.fund strong{font-size:22px}.fund .ico{width:40px;height:40px}.top a.link{display:none}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.amt span,.other,.f input,.impact,.voice::after{transition:none}.bar i,.bar b{transition:none}.honour{transition:none}.thanks{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1240" cy="160" rx="460" ry="260"/><ellipse class="m2" cx="300" cy="800" rx="560" ry="300"/><ellipse class="m3" cx="200" cy="120" rx="300" ry="180"/></g><circle class="sn" cx="1250" cy="470" r="120"/><path class="w1" d="M-40 1040V560L-40 547.9L0 560.0L40 572.1L80 581.4L120 585.8L160 584.3L200 577.2L240 566.2L280 553.8L320 542.8L360 535.7L400 534.2L440 538.6L480 547.9L520 560.0L560 572.1L600 581.4L640 585.8L680 584.3L720 577.2L760 566.2L800 553.8L840 542.8L880 535.7L920 534.2L960 538.6L1000 547.9L1040 560.0L1080 572.1L1120 581.4L1160 585.8L1200 584.3L1240 577.2L1280 566.2L1320 553.8L1360 542.8L1400 535.7L1440 534.2L1480 538.6L1520 547.9L1560 560.0L1600 572.1L1640 581.4V1040Z"/><path class="wl" d="M-40 542.6L0 552.4L40 559.4L80 562.0L120 559.5L160 552.6L200 542.7L240 532.3L280 523.6L320 518.7L360 518.6L400 523.5L440 532.1L480 542.6L520 552.4L560 559.4L600 562.0L640 559.5L680 552.6L720 542.7L760 532.3L800 523.6L840 518.7L880 518.6L920 523.5L960 532.1L1000 542.6L1040 552.4L1080 559.4L1120 562.0L1160 559.5L1200 552.6L1240 542.7L1280 532.3L1320 523.6L1360 518.7L1400 518.6L1440 523.5L1480 532.1L1520 542.6L1560 552.4L1600 559.4L1640 562.0"/><path class="w2" d="M-40 1040V650L-40 671.3L0 678.0L40 680.0L80 677.0L120 669.5L160 658.7L200 646.5L240 634.8L280 625.7L320 620.7L360 620.6L400 625.4L440 634.3L480 645.8L520 658.1L560 669.0L600 676.7L640 679.9L680 678.2L720 671.7L760 661.6L800 649.5L840 637.6L880 627.7L920 621.5L960 620.1L1000 623.7L1040 631.7L1080 642.8L1120 655.1L1160 666.5L1200 675.1L1240 679.6L1280 679.1L1320 673.7L1360 664.4L1400 652.6L1440 640.4L1480 629.8L1520 622.6L1560 620.0L1600 622.4L1640 629.4V1040Z"/><path class="wl" d="M-40 655.6L0 655.3L40 650.8L80 642.9L120 632.7L160 622.2L200 612.9L240 606.5L280 604.0L320 605.9L360 611.8L400 620.8L440 631.3L480 641.6L520 649.9L560 654.9L600 655.8L640 652.3L680 645.1L720 635.4L760 624.7L800 615.0L840 607.7L880 604.2L920 605.0L960 610.0L1000 618.3L1040 628.6L1080 639.1L1120 648.1L1160 654.1L1200 656.0L1240 653.6L1280 647.2L1320 638.0L1360 627.4L1400 617.3L1440 609.2L1480 604.7L1520 604.4L1560 608.4L1600 616.0L1640 625.9"/><path class="w3" d="M-40 1040V750L-40 773.0L0 766.2L40 754.9L80 742.3L120 731.8L160 726.4L200 727.5L240 735.0L280 746.7L320 759.2L360 769.2L400 773.9L440 771.8L480 763.7L520 751.8L560 739.3L600 729.9L640 726.0L680 728.9L720 737.6L760 749.8L800 762.1L840 771.0L880 774.0L920 770.3L960 761.0L1000 748.5L1040 736.5L1080 728.3L1120 726.1L1160 730.6L1200 740.5L1240 753.0L1280 764.8L1320 772.3L1360 773.7L1400 768.4L1440 758.0L1480 745.4L1520 734.0L1560 727.1L1600 726.6L1640 732.6V1040Z"/><path class="wl" d="M-40 747.5L0 737.8L40 727.3L80 719.0L120 715.1L160 716.8L200 723.6L240 733.5L280 743.9L320 751.8L360 755.0L400 752.6L440 745.3L480 735.2L520 724.9L560 717.5L600 715.0L640 718.1L680 725.8L720 736.2L760 746.2L800 753.1L840 754.9L880 751.2L920 743.0L960 732.5L1000 722.7L1040 716.4L1080 715.3L1120 719.6L1160 728.3L1200 738.8L1240 748.3L1280 754.1L1320 754.5L1360 749.5L1400 740.4L1440 729.9L1480 720.7L1520 715.6L1560 715.9L1600 721.5L1640 730.9"/><path class="w4" d="M-40 1040V860L-40 859.7L0 847.6L40 837.9L80 832.6L120 832.8L160 838.3L200 848.1L240 860.3L280 872.4L320 882.1L360 887.4L400 887.2L440 881.7L480 871.9L520 859.7L560 847.6L600 837.9L640 832.6L680 832.8L720 838.3L760 848.1L800 860.3L840 872.4L880 882.1L920 887.4L960 887.2L1000 881.7L1040 871.9L1080 859.7L1120 847.6L1160 837.9L1200 832.6L1240 832.8L1280 838.3L1320 848.1L1360 860.3L1400 872.4L1440 882.1L1480 887.4L1520 887.2L1560 881.7L1600 871.9L1640 859.7V1040Z"/><path class="wl" d="M-40 832.4L0 825.8L40 823.0L80 824.6L120 830.2L160 838.8L200 848.5L240 857.6L280 864.2L320 867.0L360 865.4L400 859.8L440 851.2L480 841.5L520 832.4L560 825.8L600 823.0L640 824.6L680 830.2L720 838.8L760 848.5L800 857.6L840 864.2L880 867.0L920 865.4L960 859.8L1000 851.2L1040 841.5L1080 832.4L1120 825.8L1160 823.0L1200 824.6L1240 830.2L1280 838.8L1320 848.5L1360 857.6L1400 864.2L1440 867.0L1480 865.4L1520 859.8L1560 851.2L1600 841.5L1640 832.4"/><path class="dr" d="M180 130.6C190.4 156.6 206 169.6 206 182.6A26 26 0 1 1 154 182.6C154 169.6 169.6 156.6 180 130.6Z"/><path class="dr" d="M420 293.4C425.6 307.4 434 314.4 434 321.4A14 14 0 1 1 406 321.4C406 314.4 414.4 307.4 420 293.4Z"/><path class="dr" d="M640 105.80000000000001C647.2 123.8 658 132.8 658 141.8A18 18 0 1 1 622 141.8C622 132.8 632.8 123.8 640 105.80000000000001Z"/><path class="dr" d="M980 237.2C984.8 249.2 992 255.2 992 261.2A12 12 0 1 1 968 261.2C968 255.2 975.2 249.2 980 237.2Z"/><path class="dr" d="M1180 78.2C1188.8 100.2 1202 111.2 1202 122.2A22 22 0 1 1 1158 122.2C1158 111.2 1171.2 100.2 1180 78.2Z"/><path class="dr" d="M1440 299.6C1446.4 315.6 1456 323.6 1456 331.6A16 16 0 1 1 1424 331.6C1424 323.6 1433.6 315.6 1440 299.6Z"/><path class="dr" d="M300 401C304 411 310 416 310 421A10 10 0 1 1 290 421C290 416 296 411 300 401Z"/><path class="dr" d="M860 402.9C863.6 411.9 869 416.4 869 420.9A9 9 0 1 1 851 420.9C851 416.4 856.4 411.9 860 402.9Z"/><path class="dr" d="M1530 121C1534 131 1540 136 1540 141A10 10 0 1 1 1520 141C1520 136 1526 131 1530 121Z"/><ellipse class="rp" cx="420" cy="548" rx="46" ry="9"/><ellipse class="rp" cx="420" cy="548" rx="92" ry="18"/><ellipse class="rp" cx="420" cy="548" rx="138" ry="27"/><ellipse class="rp" cx="420" cy="548" rx="184" ry="36"/><ellipse class="rp" cx="1180" cy="640" rx="46" ry="9"/><ellipse class="rp" cx="1180" cy="640" rx="92" ry="18"/><ellipse class="rp" cx="1180" cy="640" rx="138" ry="27"/><ellipse class="rp" cx="1180" cy="640" rx="184" ry="36"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/><path d="M9.5 15a2.5 2.5 0 0 0 2.5 2.5"/></svg>Wellspring Commons</a>
+    <a class="link" href="#funds">What it funds</a>
+    <a class="link" href="#money">Where it goes</a>
+    <a class="btn sm primary" data-glass data-glass-press href="#give">Donate</a>
+  </header>
+  <div class="grid">
+    <div class="story">
+      <p class="kicker" data-reveal>Winter Wells Appeal · 19 days left</p>
+      <h1 data-reveal data-reveal-delay="60">A tap that works all year changes everything after it.</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="120">In the dry months, girls in the Tamsel valley walk two hours for water that makes their brothers ill. This winter we are drilling nine boreholes and training the people who will keep them running.</p>
+      <section class="appeal glass" data-glass data-reveal data-reveal-delay="180" aria-labelledby="appeal-h">
+        <div class="appeal-h"><h2 id="appeal-h" class="sr">Appeal progress</h2><p class="raised" id="raised">$186,420</p><p class="muted">of <b>$250,000</b> for nine wells</p></div>
+        <div class="bar" role="progressbar" id="bar" aria-label="Raised so far" aria-valuemin="0" aria-valuemax="250000" aria-valuenow="186420" aria-valuetext="$186,420 of $250,000"><i></i><b></b></div>
+        <div class="marks"><span><b id="donors">2,914</b> donors</span><span><b id="pct">75%</b> funded</span><span id="wells">6 of 9 wells paid for</span></div>
+      </section>
+    </div>
+
+    <section class="give glass" data-glass id="give" aria-labelledby="give-h">
+      <form id="form" novalidate>
+        <div id="ask" style="display:grid;gap:16px">
+          <h2 id="give-h">Make a gift</h2>
+          <tobi-segmented id="freq" value="once" aria-label="How often"><button value="once">Give once</button><button value="monthly">Monthly</button></tobi-segmented>
+          <fieldset class="amts" id="amts"><legend id="amts-l">Choose an amount</legend></fieldset>
+          <label class="other"><span>$</span><input id="custom" inputmode="decimal" placeholder="Other amount" aria-label="Other amount, in dollars"></label>
+          <div class="impact" id="impact" aria-live="polite"><svg class="ic" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M12 3c3 4 6 7.5 6 11a6 6 0 0 1-12 0c0-3.5 3-7 6-11z"/></svg><p id="impact-t"></p></div>
+          <label class="opt"><tobi-checkbox id="fees" checked></tobi-checkbox>Add 3% so the whole gift reaches the field</label>
+          <label class="opt" id="hon-l"><tobi-switch id="hon"></tobi-switch>Give in someone's name</label>
+          <div class="honour" id="honour"><div id="hon-box" inert><label class="f">Their name<input id="hon-name" autocomplete="off"></label></div></div>
+          <div class="fields">
+            <label class="f">Your name<input id="name" autocomplete="name" required></label>
+            <label class="f">Email for the receipt<input id="email" type="email" autocomplete="email" required></label>
+          </div>
+          <p class="total"><span>Total <span id="per" class="muted"></span></span><b id="total">$61.80</b></p>
+          <button class="btn primary" data-glass data-glass-press type="submit" id="submit">Give $61.80</button>
+          <p class="note muted">Next you choose how to pay on a secure page. Cancel a monthly gift any time.</p>
+        </div>
+        <div class="thanks" id="thanks" hidden tabindex="-1">
+          <span class="seal"><svg class="ic" viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+          <h2 id="thanks-h">Thank you</h2>
+          <p class="muted" id="thanks-t"></p>
+          <button class="btn sm" data-glass data-glass-press type="button" id="again">Make another gift</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <section class="sec" id="funds" aria-labelledby="funds-h">
+    <h2 id="funds-h" data-reveal>What your gift pays for</h2>
+    <p class="muted" data-reveal>Prices from this year's field budget. Choose one to give exactly that.</p>
+    <div class="funds" data-reveal-stagger="80">
+      <button class="fund glass" data-glass data-glass-press type="button" data-amt="25"><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3"/><path d="M7.5 15h9"/></svg></span><strong>$25</strong><h3>A water test</h3><p>Lab kit that checks one source for bacteria and arsenic.</p><span class="go">Give $25</span></button>
+      <button class="fund glass" data-glass data-glass-press type="button" data-amt="60"><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M6 4h12l-1.5 9a4.5 4.5 0 0 1-9 0z"/><path d="M12 17.5V21M9 21h6"/></svg></span><strong>$60</strong><h3>A family filter</h3><p>A ceramic filter that serves five people for a year.</p><span class="go">Give $60</span></button>
+      <button class="fund glass" data-glass data-glass-press type="button" data-amt="120"><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5V16c3 2 7 2 10 0v-4.5"/></svg></span><strong>$120</strong><h3>A school class</h3><p>Hygiene lessons and hand-wash stations for thirty pupils.</p><span class="go">Give $120</span></button>
+      <button class="fund glass" data-glass data-glass-press type="button" data-amt="250"><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2v14M8 6h8M6 22h12M9 22l3-6 3 6"/></svg></span><strong>$250</strong><h3>A metre of borehole</h3><p>Drilling one metre through rock to water that stays clean.</p><span class="go">Give $250</span></button>
+    </div>
+  </section>
+
+  <section class="sec" id="money" aria-labelledby="money-h">
+    <h2 id="money-h" data-reveal>Where last year's money went</h2>
+    <div class="split glass" data-glass data-reveal>
+      <div><p class="big" data-count>41,800</p><p class="muted">people now drink from a source we built or repaired, checked every quarter since.</p></div>
+      <div>
+        <div class="stack" role="img" aria-label="84% to programmes, 10% to fundraising, 6% to running costs"><i style="flex:84;background:var(--accent)"></i><i style="flex:10;background:var(--sun)"></i><i style="flex:6;background:light-dark(#7d8f91,#9fb3b5)"></i></div>
+        <div class="legend"><span style="--c:var(--accent)">84% wells, filters and training</span><span style="--c:var(--sun)">10% fundraising</span><span style="--c:light-dark(#7d8f91,#9fb3b5)">6% running costs</span></div>
+        <p class="muted" style="margin-top:12px;font-size:14px">Audited every year. <a href="#report" data-toast="Opens the 2025 annual report" data-toast-description="A 32-page PDF with the audited accounts.">Read the annual report</a>.</p>
+      </div>
+    </div>
+    <div class="voices" data-reveal-stagger="90">
+      <figure class="voice glass" data-glass data-tilt="5" style="margin:0"><blockquote>“My daughter is in school in the mornings now. Before the well, the mornings were for water.”</blockquote><p class="muted">Halima, Orro village</p></figure>
+      <figure class="voice glass" data-glass data-tilt="5" style="margin:0"><blockquote>“We fixed the pump ourselves in March. Two hours, one spanner, and the spare part was already in the box.”</blockquote><p class="muted">Desta, water committee, Senbet</p></figure>
+      <figure class="voice glass" data-glass data-tilt="5" style="margin:0"><blockquote>“Cases of diarrhoea at the clinic fell by two thirds in the first year.”</blockquote><p class="muted">Nurse Abeba, Tamsel health post</p></figure>
+    </div>
+  </section>
+  <footer class="muted"><span>Wellspring Commons · Registered charity 1184 220</span><a href="#top">Back to top</a><a href="#contact" data-toast="Opens the supporter care page" data-toast-description="Email or call us on weekdays, 9 to 5.">Contact supporter care</a></footer>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const fmt = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 })
+  const SETS = { once: [25, 60, 120, 250], monthly: [10, 20, 40, 80] }
+  const WHAT = {
+    once: (a) => a >= 250 ? 'drills ' + Math.floor(a / 250) + (a >= 500 ? ' metres' : ' metre') + ' of borehole through rock to clean water.' : a >= 120 ? 'brings hygiene lessons and hand-wash stations to a class of thirty.' : a >= 60 ? 'buys a ceramic filter that serves a family of five for a year.' : a >= 25 ? 'tests one water source for bacteria and arsenic.' : 'buys spare pump washers for a village committee.',
+    monthly: (a) => a >= 80 ? 'every month keeps a mechanic on the road for three villages.' : a >= 40 ? 'every month trains one new pump caretaker a quarter.' : a >= 20 ? 'every month tests water at four sources a year.' : 'every month adds up to a family filter by spring.',
+  }
+  const GOAL = 250000, WELL = GOAL / 9
+  let raised = 186420, donors = 2914, amount = 60
+
+  function paintBar(gift = 0) {
+    const pct = Math.min(100, (raised / GOAL) * 100)
+    const bar = $('bar')
+    bar.style.setProperty('--w', pct + '%')
+    bar.style.setProperty('--w2', pct + '%')
+    bar.style.setProperty('--g', Math.min(100 - pct, (gift / GOAL) * 100) + '%')
+    bar.setAttribute('aria-valuenow', raised)
+    bar.setAttribute('aria-valuetext', fmt(raised) + ' of ' + fmt(GOAL))
+    $('raised').textContent = fmt(Math.round(raised))
+    $('donors').textContent = donors.toLocaleString('en-US')
+    $('pct').textContent = Math.floor(pct) + '%'
+    $('wells').textContent = Math.min(9, Math.floor(raised / WELL)) + ' of 9 wells paid for'
+  }
+
+  const freq = $('freq'), amts = $('amts'), custom = $('custom')
+  function buildAmounts() {
+    for (const l of amts.querySelectorAll('.amt')) l.remove()
+    SETS[freq.value].forEach((a, k) => {
+      const l = document.createElement('label')
+      l.className = 'amt'
+      l.innerHTML = `<input type="radio" name="amount" value="${a}"><span>$${a}</span>`
+      amts.append(l)
+    })
+  }
+  function pick(a) {
+    amount = a
+    let hit = false
+    for (const r of amts.querySelectorAll('input')) { r.checked = Number(r.value) === a; hit ||= r.checked }
+    if (hit) custom.value = ''
+    update()
+  }
+  function update() {
+    const monthly = freq.value === 'monthly'
+    const total = amount * ($('fees').checked ? 1.03 : 1)
+    $('total').textContent = fmt(Math.round(total * 100) / 100)
+    $('per').textContent = monthly ? 'each month' : 'today'
+    $('submit').textContent = amount > 0 ? 'Give ' + fmt(Math.round(total * 100) / 100) + (monthly ? ' a month' : '') : 'Choose an amount'
+    const imp = $('impact'), text = amount > 0 ? fmt(amount) + ' ' + WHAT[freq.value](amount) : 'Any amount helps. Pick one above or type your own.'
+    if (text === $('impact-t').textContent) return
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) { $('impact-t').textContent = text; return }
+    imp.classList.add('swap')
+    clearTimeout(imp.t)
+    imp.t = setTimeout(() => { $('impact-t').textContent = text; imp.classList.remove('swap') }, 160)
+  }
+  amts.addEventListener('change', (e) => pick(Number(e.target.value)))
+  custom.addEventListener('input', () => {
+    custom.value = custom.value.replace(/[^\d.]/g, '')
+    for (const r of amts.querySelectorAll('input')) r.checked = false
+    amount = Math.max(0, Number(custom.value) || 0)
+    update()
+  })
+  freq.addEventListener('change', () => { buildAmounts(); pick(SETS[freq.value][1]) })
+  $('fees').addEventListener('change', update)
+  $('hon').addEventListener('change', () => {
+    const on = $('hon').checked
+    $('honour').classList.toggle('on', on)
+    $('hon-box').inert = !on
+    if (on) $('hon-name').focus({ preventScroll: true })
+  })
+  for (const b of document.querySelectorAll('.fund')) b.addEventListener('click', () => {
+    if (freq.value !== 'once') { freq.value = 'once'; buildAmounts() }
+    pick(Number(b.dataset.amt))
+    $('give').scrollIntoView({ block: 'start' })
+    amts.querySelector('input:checked')?.focus({ preventScroll: true })
+  })
+
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!(amount > 0)) { custom.focus(); TobiGlass.toast('Choose an amount first', { type: 'warning' }); return }
+    let bad = null
+    for (const el of [$('name'), $('email')]) {
+      const ok = el.type === 'email' ? /^\S+@\S+\.\S+$/.test(el.value) : el.value.trim() !== ''
+      el.setAttribute('aria-invalid', String(!ok))
+      if (!ok && !bad) bad = el
+    }
+    if (bad) { bad.focus(); TobiGlass.toast(bad.id === 'email' ? 'Add an email for your receipt' : 'Add your name', { type: 'warning' }); return }
+    const gift = amount, monthly = freq.value === 'monthly'
+    raised += gift
+    donors += 1
+    paintBar(gift)
+    const who = $('hon').checked && $('hon-name').value.trim() ? ' in honour of ' + $('hon-name').value.trim() : ''
+    $('thanks-h').textContent = 'Thank you, ' + $('name').value.trim().split(' ')[0]
+    $('thanks-t').textContent = 'Your ' + fmt(gift) + (monthly ? ' monthly gift' : ' gift') + who + ' is counted in the bar. Next, a secure page would take payment and send the receipt to ' + $('email').value + '.'
+    $('ask').hidden = true
+    $('thanks').hidden = false
+    $('thanks').focus()
+  })
+  $('again').addEventListener('click', () => {
+    $('form').reset()
+    $('thanks').hidden = true
+    $('ask').hidden = false
+    $('honour').classList.remove('on')
+    $('hon-box').inert = true
+    buildAmounts()
+    pick(SETS[freq.value][1])
+    $('name').focus()
+  })
+
+  buildAmounts()
+  pick(60)
+  paintBar()
+</script>
+</body>
+</html>

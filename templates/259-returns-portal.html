@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Returns portal</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d1a16,#f7f3ee);--soft:light-dark(rgb(29 26 22/.7),rgb(247 243 238/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#2c5a8c,#9cc6f2);--fill:light-dark(#2f5f94,#3468a3);--ok:light-dark(#2d6a3a,#93dba3);--err:light-dark(#b42318,#ff9d8f);--rule:light-dark(rgb(29 26 22/.16),rgb(255 255 255/.18));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#f4ece0,#17110a),light-dark(#e5ecf4,#0a1220))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#efd3ac,#4d3214)}.scene .m2{fill:light-dark(#bcd2ea,#173a66)}.scene .m3{fill:light-dark(#e8dccb,#2b2418)}
+  .scene .bt{fill:light-dark(#ecd2ab,#5a4024)}.scene .bl{fill:light-dark(#dcb886,#463018)}.scene .br{fill:light-dark(#d9af7b,#35230f)}
+  .scene .tp{fill:light-dark(#9fbfe0,#2c4f7a)}
+  .scene .eg{fill:none;stroke:light-dark(rgb(70 45 15/.35),rgb(255 230 200/.18));stroke-width:1.5;stroke-linejoin:round}
+  .scene .dl{fill:none;stroke:light-dark(rgb(29 26 22/.16),rgb(255 255 255/.12));stroke-width:1.5;stroke-dasharray:6 10}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn{white-space:nowrap;transition:opacity .2s ease}
+  button,select{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(1120px,calc(100% - 28px));min-height:58px;padding:9px 9px 9px 22px;border-radius:30px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:22px;height:22px;color:var(--accent)}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  @media (max-width:720px){.bar a.link{display:none}}
+  main{width:min(1120px,calc(100% - 28px));margin:0 auto;padding:40px 0 90px}
+  .head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:14px 30px;margin-bottom:24px}
+  .head h1{font-size:clamp(32px,5vw,54px);line-height:1;letter-spacing:-.04em}
+  .head p{max-width:52ch;margin-top:10px}
+  .facts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+  .facts b{font-weight:650}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:20px;align-items:start}
+  .items{padding:10px;border-radius:32px;display:grid}
+  .items h2{font-size:15px;font-weight:650;padding:14px 16px 6px}
+  .it{padding:14px 16px;border-radius:22px;display:grid;gap:12px;transition:background-color .25s ease}
+  .it+.it{border-top:1px solid var(--rule);border-radius:0 0 22px 22px}
+  .it.on{background:light-dark(rgb(255 255 255/.45),rgb(255 255 255/.05))}
+  .it.off :is(.pic,tobi-checkbox){opacity:.62}.it.off :is(h3,.price){color:var(--soft)}
+  .row{display:grid;grid-template-columns:auto 64px minmax(0,1fr) auto;gap:14px;align-items:center}
+  .pic{width:64px;height:64px;border-radius:16px;display:grid;place-items:center;background:light-dark(#f1e8da,#2b2620)}
+  .pic svg{width:46px;height:46px}
+  .row h3{font-size:15.5px;letter-spacing:-.01em;line-height:1.3}
+  .row p{font-size:13px}
+  .row .price{font-weight:700}
+  tobi-checkbox{--checkbox-on:var(--fill)}
+  .more{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding-left:38px;animation:in .3s ease}
+  @keyframes in{from{opacity:0}}
+  .f{display:grid;gap:6px;font-size:13px;font-weight:600}
+  .f select{width:100%;min-width:0;height:44px;border:0;border-radius:13px;padding:0 12px;font:inherit;font-weight:400;font-size:14px;color:inherit;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s ease}
+  .f select:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .f select[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--err)}
+  .f option{color:#1d1a16}
+  tobi-segmented{--segmented-bg:light-dark(rgb(29 26 22/.08),rgb(0 0 0/.25));justify-self:start;max-width:100%}
+  .note{grid-column:1/-1;font-size:13px;display:flex;gap:8px;align-items:center;color:var(--ok);font-weight:600}
+  .lock{font-size:13px;display:flex;gap:8px;align-items:center;padding-left:38px}
+  .side{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;position:sticky;top:16px}
+  .panel{padding:22px;border-radius:30px;display:grid;gap:16px}
+  .panel h2{font-size:18px;letter-spacing:-.02em}
+  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:8px}
+  legend{padding:0;font-size:13px;font-weight:650;margin-bottom:6px}
+  .drop{position:relative;cursor:pointer}
+  .drop input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .drop>span{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 14px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);font-size:14px;transition:box-shadow .2s ease,background-color .2s ease}
+  .drop small{display:block;color:var(--soft);font-size:12.5px}
+  .drop b{font-weight:650}
+  .drop em{font-style:normal;font-weight:650;font-size:13px}
+  .drop svg.i{color:var(--accent)}
+  .drop:hover input:not(:checked)+span{background:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.12))}
+  .drop input:checked+span{box-shadow:inset 0 0 0 2px var(--accent)}
+  .drop input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+  dl{margin:0;display:grid;gap:8px;font-size:14px}
+  dl div{display:flex;justify-content:space-between;gap:12px}
+  dt{color:var(--soft)}dd{margin:0;font-weight:600;transition:color .3s ease}
+  dl .grand{padding-top:12px;border-top:1px solid var(--rule)}
+  .grand dt{color:var(--ink);font-weight:650}.grand dd{font-size:24px;letter-spacing:-.03em}
+  .labelwrap{border-radius:18px}
+  .label{display:block;width:100%;height:auto;border-radius:14px;box-shadow:0 18px 40px -20px rgb(0 0 0/.5)}
+  .label .wm{transition:opacity .4s ease}
+  .label .ink{fill:#1d1a16}.label .soft{fill:#6b655c}.label .hair{stroke:#1d1a16;stroke-width:1.2;fill:none}
+  .status{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+  .status i{width:9px;height:9px;border-radius:50%;background:var(--soft);transition:background-color .3s ease}
+  .status.ready i{background:var(--ok)}
+  .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .acts .btn{flex:1 1 auto}
+  .err{color:var(--err);font-size:13px;font-weight:600}
+  @media (max-width:960px){.cols{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+  @media (max-width:560px){.row{grid-template-columns:auto 44px minmax(0,1fr) auto;gap:10px}.it{padding:12px 10px}.pic{width:44px;height:44px;border-radius:12px}.pic svg{width:34px;height:34px}.row h3{font-size:14.5px}.more{grid-template-columns:minmax(0,1fr);padding-left:0}.lock{padding-left:0}.panel{padding:18px}.items{padding:6px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.brand,.bar a.link,.it,.f select,.drop>span,dd,.label .wm,.status i{transition:none}.more{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-box"><path style="fill:var(--bt)" d="M0 -60l104 -60l104 60l-104 60z"/><path style="fill:var(--bl)" d="M0 -60l104 60v120l-104 -60z"/><path style="fill:var(--br)" d="M104 0l104 -60v120l-104 60z"/><path style="fill:var(--tp)" d="M40 -83l104 60l24 -14l-104 -60z"/><path style="fill:none;stroke:var(--eg);stroke-width:1.5;stroke-linejoin:round" d="M0 -60l104 -60l104 60v120l-104 60l-104 -60zM0 -60l104 60l104 -60M104 0v120"/></g></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="200" rx="420" ry="280"/><ellipse class="m2" cx="1360" cy="760" rx="460" ry="300"/><ellipse class="m3" cx="1300" cy="160" rx="320" ry="200"/></g><g class="boxes" style="--bt:light-dark(#ecd2ab,#5a4024);--bl:light-dark(#dcb886,#463018);--br:light-dark(#c9a06c,#35230f);--tp:light-dark(#a9c6e4,#2c4f7a);--eg:light-dark(rgb(70 45 15/.35),rgb(255 230 200/.2))"><use href="#scene-box" transform="translate(1180 820)"/><use href="#scene-box" transform="translate(1380 880) scale(.8)"/><use href="#scene-box" transform="translate(1260 640) scale(.72)"/><use href="#scene-box" transform="translate(40 900) scale(.9)"/><use href="#scene-box" transform="translate(220 960) scale(.6)"/><use href="#scene-box" transform="translate(1420 300) scale(.5)"/><use href="#scene-box" transform="translate(860 1000) scale(.7)"/></g><path class="dl" d="M300 860C520 700 760 760 980 640S1240 420 1500 360"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"/></svg>Larkspur Home</a>
+  <a class="link" href="#orders" data-toast="Opens your orders" data-toast-description="Six orders in the last year.">Orders</a>
+  <a class="link" href="#policy" data-toast="Opens the returns policy" data-toast-description="30 days, free to a locker or post office.">Returns policy</a>
+  <a class="btn" data-glass data-glass-press href="#help" data-toast="Opens customer care" data-toast-description="Chat or call, 8 am to 8 pm.">Help</a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <div>
+      <h1>Return or exchange</h1>
+      <p class="muted">Tick what is going back, tell us why, and choose where to drop it. Returns are free within <strong data-count>30</strong> days.</p>
+    </div>
+    <div class="facts num"><span><b>Order</b> LH-20418</span><span><b>Delivered</b> 2 Dec</span><span><b>Return by</b> 1 Jan</span></div>
+  </div>
+  <form class="cols" id="form" novalidate>
+    <section class="items glass" data-glass data-reveal aria-labelledby="items-h">
+      <h2 id="items-h">Items in this order</h2>
+      <div data-reveal-stagger="60" id="list">
+        <article class="it" data-id="duvet" data-name="Linen duvet cover" data-price="129" data-swap="Single|Double|King">
+          <div class="row"><tobi-checkbox aria-label="Return Linen duvet cover"></tobi-checkbox><div class="pic" aria-hidden="true"><svg viewBox="0 0 48 48"><rect x="6" y="10" width="36" height="28" rx="4" style="fill:#b9c8d6"/><rect x="10" y="14" width="12" height="8" rx="3" style="fill:#eef3f7"/><rect x="26" y="14" width="12" height="8" rx="3" style="fill:#eef3f7"/><path d="M6 26h36" style="stroke:#8aa0b5;stroke-width:2"/></svg></div><div><h3>Linen duvet cover</h3><p class="muted">Mist blue · Double</p></div><span class="price num">$129</span></div>
+        </article>
+        <article class="it" data-id="mugs" data-name="Stoneware mugs, set of 4" data-price="48" data-swap="Oat|Moss|Charcoal">
+          <div class="row"><tobi-checkbox aria-label="Return Stoneware mugs, set of 4"></tobi-checkbox><div class="pic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 14h20v20a6 6 0 0 1-6 6h-8a6 6 0 0 1-6-6z" style="fill:#c98d5b"/><path d="M30 18h4a5 5 0 0 1 0 10h-4" style="fill:none;stroke:#c98d5b;stroke-width:3"/><path d="M10 14h20v5H10z" style="fill:#e9d3b8"/></svg></div><div><h3>Stoneware mugs, set of 4</h3><p class="muted">Rust glaze</p></div><span class="price num">$48</span></div>
+        </article>
+        <article class="it" data-id="throw" data-name="Merino throw" data-price="96" data-swap="Sand|Slate|Rust">
+          <div class="row"><tobi-checkbox aria-label="Return Merino throw"></tobi-checkbox><div class="pic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M8 12h32v24H8z" style="fill:#8e9a7a"/><path d="M8 18h32M8 24h32M8 30h32" style="stroke:#c9d1b6;stroke-width:2"/><path d="M10 36v5M16 36v5M22 36v5M28 36v5M34 36v5" style="stroke:#8e9a7a;stroke-width:2"/></svg></div><div><h3>Merino throw</h3><p class="muted">Sage check</p></div><span class="price num">$96</span></div>
+        </article>
+        <article class="it off" data-id="board">
+          <div class="row"><tobi-checkbox disabled aria-label="Oak serving board cannot be returned"></tobi-checkbox><div class="pic" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 18h28a6 6 0 0 1 0 12H6z" style="fill:#c49a63"/><circle cx="38" cy="24" r="2.5" style="fill:#f1e8da"/><path d="M12 24h12" style="stroke:#8a6436;stroke-width:1.5"/></svg></div><div><h3>Oak serving board</h3><p class="muted">Engraved “Ada &amp; Theo”</p></div><span class="price num">$54</span></div>
+          <p class="lock muted"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Personalised items cannot be returned unless they arrive damaged.</p>
+        </article>
+      </div>
+    </section>
+    <div class="side">
+      <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="sum-h">
+        <h2 id="sum-h">Your return</h2>
+        <fieldset>
+          <legend>Drop it off at</legend>
+          <label class="drop"><input type="radio" name="drop" value="locker" data-place="Locker 14, Corn Exchange" checked><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M12 3v18"/></svg><span><b>Parcel locker</b><small>Corn Exchange · 0.4 mi · open 24 h</small></span><em>Free</em></span></label>
+          <label class="drop"><input type="radio" name="drop" value="post" data-place="Post counter, 18 Mill Lane"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 10l8-6 8 6v10H4zM9 20v-5h6v5"/></svg><span><b>Post office counter</b><small>Mill Lane · 0.9 mi · until 5:30 pm</small></span><em>Free</em></span></label>
+          <label class="drop"><input type="radio" name="drop" value="courier" data-place="Courier collects from your door" data-fee="3"><span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 6.5h11v9.5h-11zM13.5 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span><b>Courier collection</b><small>From your door, next weekday</small></span><em class="num">$3</em></span></label>
+        </fieldset>
+        <div style="display:grid;gap:8px">
+          <span id="to-l" style="font-size:13px;font-weight:650">Refund to</span>
+          <tobi-segmented id="to" value="card" aria-labelledby="to-l"><button value="card">Your card</button><button value="credit">Store credit +10%</button></tobi-segmented>
+        </div>
+        <dl class="num">
+          <div><dt>Items going back</dt><dd id="n">0</dd></div>
+          <div><dt>Exchanges</dt><dd id="ex">None</dd></div>
+          <div><dt>Collection</dt><dd id="fee">Free</dd></div>
+          <div class="grand"><dt id="grand-l">Refund</dt><dd id="total" aria-live="polite">$0.00</dd></div>
+        </dl>
+      </section>
+      <section class="panel glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="lab-h">
+        <h2 id="lab-h">Return label</h2>
+        <div class="labelwrap" data-tilt="4">
+          <svg class="label" viewBox="0 0 400 250" role="img" aria-labelledby="lab-desc">
+            <title id="lab-desc">Return label preview</title>
+            <rect width="400" height="250" rx="10" style="fill:#fbf8f2"/>
+            <rect x="12" y="12" width="376" height="226" rx="6" class="hair"/>
+            <text class="ink" x="26" y="42" font-size="20" font-weight="800" letter-spacing="2">RETURN</text>
+            <text class="soft" x="26" y="60" font-size="10">FROM</text>
+            <text class="ink" x="26" y="74" font-size="11.5">Ada Brennan, 7 Quay Row</text>
+            <text class="ink" x="26" y="88" font-size="11.5">Harrowgate HG4 2LE</text>
+            <text class="soft" x="26" y="110" font-size="10">TO</text>
+            <text class="ink" x="26" y="124" font-size="11.5" font-weight="700">Larkspur Home Returns</text>
+            <text class="ink" x="26" y="138" font-size="11.5">Unit 4, Fenwick Park, LS9 0QR</text>
+            <path class="hair" d="M12 152h376"/>
+            <text class="soft" x="26" y="170" font-size="10">DROP-OFF</text>
+            <text class="ink" x="26" y="184" font-size="11.5" id="lab-place">Locker 14, Corn Exchange</text>
+            <text class="soft" x="26" y="204" font-size="10">RETURN NO.</text>
+            <text class="ink" x="26" y="220" font-size="13" font-weight="700" id="lab-rma">RT-—</text>
+            <text class="ink" x="372" y="42" font-size="12" font-weight="700" text-anchor="end" id="lab-n">0 items</text>
+            <g id="qr" transform="translate(292 58)"></g>
+            <g id="bars" transform="translate(220 168)"></g>
+            <text class="wm" id="wm" x="200" y="140" font-size="46" font-weight="800" text-anchor="middle" transform="rotate(-18 200 125)" style="fill:rgb(44 90 140/.16)" letter-spacing="6">PREVIEW</text>
+          </svg>
+        </div>
+        <p class="status" id="status" aria-live="polite"><i aria-hidden="true"></i><span id="status-t">Tick an item to start</span></p>
+        <p class="err" id="err" aria-live="assertive"></p>
+        <div class="acts" id="pre">
+          <button class="btn primary" data-glass data-glass-press type="submit">Create return label</button>
+        </div>
+        <div class="acts" id="post" hidden>
+          <button class="btn primary" data-glass data-glass-press type="button" id="dl">Save label</button>
+          <button class="btn" data-glass data-glass-press type="button" id="qrmail">Email QR code</button>
+          <button class="btn" data-glass data-glass-press type="button" id="redo">Change return</button>
+        </div>
+      </section>
+    </div>
+  </form>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const form = $('form'), items = [...document.querySelectorAll('.it[data-price]')]
+  const REASONS = ['Too small', 'Too big', 'Not as pictured', 'Arrived damaged', 'Wrong item sent', 'Changed my mind']
+  const money = (n) => '$' + n.toFixed(2)
+  let created = false, rma = ''
+  // 고른 상품에만 사유와 환불/교환 칸을 붙인다
+  const extras = (it) => {
+    const wrap = document.createElement('div')
+    wrap.className = 'more'
+    const id = it.dataset.id
+    wrap.innerHTML = '<label class="f">Reason<select data-k="reason"><option value="">Choose a reason</option></select></label>' +
+      '<div class="f"><span id="' + id + '-w">I would like</span><tobi-segmented data-k="want" value="refund" aria-labelledby="' + id + '-w"><button value="refund">Refund</button><button value="swap">Exchange</button></tobi-segmented></div>' +
+      '<label class="f" hidden data-k="swapf">Exchange for<select data-k="swap"></select></label>' +
+      '<p class="note" hidden data-k="note"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No need to repack it carefully: damaged and wrong items are refunded in full on scan.</p>'
+    const reason = wrap.querySelector('[data-k=reason]'), swap = wrap.querySelector('[data-k=swap]')
+    for (const r of REASONS) reason.add(new Option(r, r))
+    for (const s of it.dataset.swap.split('|')) swap.add(new Option(s, s))
+    return wrap
+  }
+  for (const it of items) {
+    const box = it.querySelector('tobi-checkbox')
+    box.addEventListener('change', () => {
+      it.classList.toggle('on', box.checked)
+      if (box.checked && !it.querySelector('.more')) it.append(extras(it))
+      it.querySelector('.more')?.toggleAttribute('hidden', !box.checked)
+      render()
+    })
+  }
+  const chosen = () => items.filter((it) => it.querySelector('tobi-checkbox').checked)
+  const part = (it, k) => it.querySelector('[data-k=' + k + ']')
+  const hash = (s) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
+  const draw = (seed) => {
+    const ns = 'http://www.w3.org/2000/svg', qr = $('qr'), bars = $('bars')
+    qr.replaceChildren(); bars.replaceChildren()
+    let x = seed || 1
+    const rnd = () => (x = (x * 1103515245 + 12345) >>> 0) / 4294967296
+    for (let r = 0; r < 10; r++) for (let c = 0; c < 10; c++) {
+      const corner = (r < 3 && c < 3) || (r < 3 && c > 6) || (r > 6 && c < 3)
+      if (corner || rnd() > 0.52) {
+        const q = document.createElementNS(ns, 'rect')
+        q.setAttribute('x', c * 8); q.setAttribute('y', r * 8); q.setAttribute('width', 8); q.setAttribute('height', 8); q.setAttribute('class', 'ink')
+        qr.append(q)
+      }
+    }
+    let at = 0
+    while (at < 150) {
+      const w = 1 + Math.floor(rnd() * 3), b = document.createElementNS(ns, 'rect')
+      b.setAttribute('x', at); b.setAttribute('width', w); b.setAttribute('height', 52); b.setAttribute('class', 'ink')
+      bars.append(b)
+      at += w + 1 + Math.floor(rnd() * 3)
+    }
+  }
+  const render = () => {
+    const picked = chosen(), drop = form.querySelector('input[name=drop]:checked'), credit = $('to').value === 'credit'
+    let refund = 0, ex = 0, free = false
+    for (const it of picked) {
+      const reason = part(it, 'reason')?.value, want = part(it, 'want')?.value || 'refund'
+      part(it, 'swapf')?.toggleAttribute('hidden', want !== 'swap')
+      const bad = reason === 'Arrived damaged' || reason === 'Wrong item sent'
+      part(it, 'note')?.toggleAttribute('hidden', !bad)
+      if (bad) free = true
+      if (want === 'swap') ex++
+      else refund += Number(it.dataset.price)
+    }
+    const fee = picked.length && !free ? Number(drop.dataset.fee || 0) : 0
+    if (credit) refund *= 1.1
+    $('n').textContent = picked.length
+    $('ex').textContent = ex ? ex + (ex === 1 ? ' item' : ' items') : 'None'
+    $('fee').textContent = fee ? '−' + money(fee) : 'Free'
+    $('grand-l').textContent = credit ? 'Store credit' : 'Refund'
+    $('total').textContent = money(Math.max(0, refund - (refund ? fee : 0)))
+    $('lab-place').textContent = drop.dataset.place
+    $('lab-n').textContent = picked.length + (picked.length === 1 ? ' item' : ' items')
+    if (!created) {
+      draw(hash(picked.map((it) => it.dataset.id).join() + drop.value))
+      $('status-t').textContent = picked.length ? 'Preview. Create the label when you are ready.' : 'Tick an item to start'
+    }
+  }
+  form.addEventListener('change', render)
+  $('to').addEventListener('change', render)
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const picked = chosen()
+    $('err').textContent = ''
+    if (!picked.length) { $('err').textContent = 'Tick at least one item to return.'; return items[0].querySelector('tobi-checkbox').focus() }
+    const missing = picked.find((it) => !part(it, 'reason').value)
+    for (const it of picked) part(it, 'reason').setAttribute('aria-invalid', String(!part(it, 'reason').value))
+    if (missing) { $('err').textContent = 'Choose a reason for ' + missing.dataset.name + '.'; return part(missing, 'reason').focus() }
+    created = true
+    rma = 'RT-' + (40000 + (hash(picked.map((it) => it.dataset.id).join()) % 60000))
+    $('lab-rma').textContent = rma
+    $('wm').style.opacity = 0
+    $('status').classList.add('ready')
+    $('status-t').textContent = 'Label ready. Drop it off by 17 December.'
+    $('pre').hidden = true; $('post').hidden = false
+    for (const el of form.querySelectorAll('tobi-checkbox,select,tobi-segmented,input')) el.toggleAttribute('disabled', true)
+    TobiGlass.toast('Return ' + rma + ' created', { description: 'Refunds land 3 to 5 days after the parcel is scanned.', type: 'success' })
+    $('dl').focus()
+  })
+  $('dl').addEventListener('click', () => TobiGlass.toast('Saves the label as a PDF', { description: rma + ', one A6 page. Print it or show the QR code instead.' }))
+  $('qrmail').addEventListener('click', () => TobiGlass.toast('QR code sent to a.brennan@example.com', { description: 'Show it at the ' + (form.querySelector('input[name=drop]:checked').value === 'courier' ? 'door' : 'drop-off') + '; no printer needed.' }))
+  $('redo').addEventListener('click', () => {
+    created = false
+    for (const el of form.querySelectorAll('tobi-checkbox:not(.it.off tobi-checkbox),select,tobi-segmented,input')) el.removeAttribute('disabled')
+    $('wm').style.opacity = 1
+    $('lab-rma').textContent = 'RT-—'
+    $('status').classList.remove('ready')
+    $('pre').hidden = false; $('post').hidden = true
+    render()
+  })
+  render()
+</script>
+</body>
+</html>

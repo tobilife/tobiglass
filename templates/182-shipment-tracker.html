@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shipment tracker</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0a2224,#fff);--soft:light-dark(rgb(10 34 36/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.16));--accent:light-dark(#0b676b,#8fe3e0);--fill:light-dark(#0e777b,#0f7c80);--hot:light-dark(#9d4200,#ffb476);--bad:light-dark(#b3261e,#ff9d94);--rule:light-dark(rgb(10 34 36/.14),rgb(255 255 255/.17));--bg:linear-gradient(160deg,light-dark(#e4f4f3,#05201f),light-dark(#fdf1e2,#221405))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#a6e2de,#0c5c5a)}.scene .m2{fill:light-dark(#ffd2a2,#7a420c)}.scene .m3{fill:light-dark(#cfe6b8,#2c4c14)}
+  .scene .ct{fill:none;stroke:light-dark(rgb(11 103 107/.26),rgb(143 227 224/.2));stroke-width:1.5}
+  .scene .ct2{fill:none;stroke:light-dark(rgb(164 97 62/.26),rgb(255 180 118/.2));stroke-width:1.5}
+  .scene .peak{fill:light-dark(rgb(11 103 107/.16),rgb(143 227 224/.12))}.scene .peak2{fill:light-dark(rgb(222 159 108/.22),rgb(255 180 118/.14))}
+  .scene .way{fill:none;stroke:light-dark(rgb(10 34 36/.4),rgb(255 255 255/.4));stroke-width:2.5;stroke-dasharray:3 12;stroke-linecap:round}
+  .scene .box{fill:light-dark(#e3aa71,#b16f25)}.scene .tape{fill:light-dark(#fff3de,#987b4d)}.scene .pinr{fill:light-dark(#70c8cc,#3a908d)}.scene .pinh{fill:light-dark(#ffffff,#05201f)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#156f73,#0f7c80) 92%,transparent);--glass-solid:light-dark(#156f73,#0f7c80);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}
+  button,input{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,h2:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .bar{margin:14px auto 0;width:min(1080px,calc(100% - 28px));min-height:58px;padding:8px 9px 8px 22px;border-radius:999px;display:flex;align-items:center;gap:22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.72}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:44px 0 88px}
+  .head{display:grid;gap:10px;margin-bottom:22px}
+  h1{font-size:clamp(32px,5vw,54px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance;max-width:18ch}
+  .chip{justify-self:start;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:5px 12px 5px 10px;border-radius:99px;color:var(--accent);box-shadow:inset 0 0 0 1.5px currentColor;transition:color .3s ease}
+  .chip::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+  .chip.held{color:var(--hot)}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+  .stack{display:grid;gap:18px}
+  .panel{padding:22px;border-radius:30px;display:grid;gap:16px}
+  .panel>*{min-width:0}
+  .panel h2,legend{font-size:19px;letter-spacing:-.02em;font-weight:700;padding:0}
+  .mapbox{padding:12px;gap:12px}
+  .map{border-radius:20px;overflow:hidden;background:light-dark(#f4f1e8,#16201f)}
+  .map svg{display:block;width:100%;height:auto}
+  .map .blk{fill:light-dark(#e2ddd0,#243231)}.map .blk2{fill:light-dark(#d5cfbf,#2c3c3a)}.map .park{fill:light-dark(#c4e0b0,#274a2c)}.map .water{fill:light-dark(#b4dcee,#1c4a5e)}.map .tree{fill:light-dark(#8fc27a,#3c7a44)}
+  .map .rest{fill:none;stroke:light-dark(rgb(10 34 36/.4),rgb(255 255 255/.42));stroke-width:5;stroke-dasharray:1 11;stroke-linecap:round;stroke-linejoin:round}
+  .map .done{fill:none;stroke:var(--accent);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p,58.6));transition:stroke-dashoffset .9s cubic-bezier(.3,.7,.2,1)}
+  .map .stop{fill:light-dark(#fff,#16201f);stroke:var(--soft);stroke-width:2}
+  .map .depot{fill:var(--ink)}.map .depot-i{fill:light-dark(#fff,#16201f)}
+  .map .home{fill:var(--hot)}.map .home-i{fill:light-dark(#fff,#221405)}
+  .map .van{transform:translate(var(--vx,370px),var(--vy,175px));transition:transform .9s cubic-bezier(.3,.7,.2,1)}
+  .map .van-b{fill:var(--accent)}.map .van-i{fill:light-dark(#fff,#05201f)}
+  /* 배송차 둘레의 물결은 세 번 퍼지고 사라진다. 배송 방법을 바꿔 저장하면 main.ping 을 다시 붙여 한 번 더 */
+  .map .halo{fill:var(--accent);opacity:0;transform-origin:0 0}
+  .ping .map .halo{animation:halo 2s ease-out 3}
+  @keyframes halo{from{transform:scale(.6);opacity:.4}to{transform:scale(1.5);opacity:0}}
+  .legend{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13.5px;padding:0 8px 4px}
+  .legend span{display:inline-flex;gap:7px;align-items:center}
+  .legend i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .fact{position:relative;padding:14px 16px;border-radius:22px;display:grid;font-size:13px;line-height:1.35}
+  .fact::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .fact b{font-size:24px;letter-spacing:-.03em;line-height:1.2}
+  .steps{list-style:none;margin:0;padding:0;display:grid}
+  .steps li{position:relative;display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;padding-bottom:18px}
+  .steps li:last-child{padding-bottom:0}
+  .steps li::before{content:"";position:absolute;left:11.25px;top:24px;bottom:0;width:1.5px;background:var(--accent)}
+  .steps li:last-child::before{display:none}
+  .steps .todo::before,.steps .now::before{background:var(--rule)}
+  .dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:light-dark(#fff,#05201f)}
+  .dot svg{width:14px;height:14px;stroke-width:3}
+  .now .dot{background:none;box-shadow:inset 0 0 0 2px var(--accent)}
+  /* 지금 단계의 점: 네 번 뛰고 켜진 채로 멈춘다 */
+  .now .dot::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+  .ping .now .dot::after{animation:beat 1.6s ease-in-out 4}
+  @keyframes beat{50%{opacity:.35}}
+  .todo .dot{background:none;box-shadow:inset 0 0 0 2px var(--soft);opacity:.6}
+  .steps strong{display:block;line-height:1.5}
+  .steps div span{font-size:13.5px;color:var(--soft);display:block}
+  .todo strong{color:var(--soft);font-weight:600}
+  .win{display:grid;gap:2px;padding:14px 16px;border-radius:18px;background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.06))}
+  .win span{font-size:13px;color:var(--soft)}
+  .win b{font-size:24px;letter-spacing:-.03em;line-height:1.2}
+  .bump{animation:bump .45s ease}
+  @keyframes bump{from{opacity:.2}}
+  dl{margin:0;display:grid;gap:10px}
+  dl div{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px}
+  dt{color:var(--soft)}dd{margin:0;font-weight:600}
+  .sw{display:flex;gap:12px;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid var(--rule);font-size:14px;cursor:pointer}
+  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
+  legend{margin-bottom:14px}
+  .opt{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;align-items:center;padding:12px 14px;border-radius:16px;cursor:pointer;box-shadow:inset 0 0 0 1px light-dark(rgb(10 34 36/.18),rgb(255 255 255/.2));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05));transition:background-color .2s ease,box-shadow .2s ease}
+  .opt:hover{background:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.09))}
+  .opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.11))}
+  .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+  .opt input{appearance:none;margin:0;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px light-dark(rgb(10 34 36/.4),rgb(255 255 255/.5));cursor:pointer;transition:box-shadow .2s ease}
+  .opt input:checked{box-shadow:inset 0 0 0 7px var(--accent)}
+  .opt input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .opt strong{display:block;line-height:1.3}
+  .opt small{font-size:13px;color:light-dark(rgb(10 34 36/.72),rgb(255 255 255/.86));display:block;line-height:1.35}
+  .sub{padding:2px 0 6px 8px;display:grid;gap:6px;animation:in .3s ease}
+  @keyframes in{from{opacity:0}}
+  .sub .l{font-size:13px;font-weight:600}
+  .sub input{width:100%;height:44px;border-radius:14px;border:0;padding:0 14px;font-size:15px;color:var(--ink);background:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.3));box-shadow:inset 0 0 0 1px light-dark(rgb(10 34 36/.22),rgb(255 255 255/.22))}
+  .sub input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .sub small{font-size:12.5px;font-weight:600;color:var(--bad)}
+  tobi-segmented{font-size:14px;max-width:100%;justify-self:start}
+  .panel .btn.primary{width:100%}
+  @media (max-width:940px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:30px}}
+  @media (max-width:520px){.panel{padding:18px;border-radius:26px}.mapbox{padding:10px}.bar{padding-left:16px;gap:10px}.brand{min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}.facts{gap:8px}.fact{padding:12px;border-radius:18px;font-size:12px}.fact b{font-size:20px}dl div{grid-template-columns:80px minmax(0,1fr)}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.chip,.map .done,.map .van,.opt,.opt input{transition:none}.ping .map .halo,.ping .now .dot::after,.bump,.sub{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="260" rx="440" ry="310"/><ellipse class="m2" cx="1360" cy="640" rx="430" ry="330"/><ellipse class="m3" cx="760" cy="980" rx="520" ry="180"/></g><g transform="translate(330 330) rotate(-18)"><ellipse class="peak" rx="90" ry="54"/><ellipse class="ct" rx="90" ry="54"/><ellipse class="ct" rx="150" ry="96" cx="10" cy="6"/><ellipse class="ct" rx="220" ry="144" cx="24" cy="10"/><ellipse class="ct" rx="300" ry="196" cx="40" cy="18"/><ellipse class="ct" rx="390" ry="254" cx="60" cy="24"/><ellipse class="ct" rx="490" ry="318" cx="84" cy="34"/></g><g transform="translate(1290 700) rotate(24)"><ellipse class="peak2" rx="70" ry="46"/><ellipse class="ct2" rx="70" ry="46"/><ellipse class="ct2" rx="130" ry="88" cx="-8" cy="4"/><ellipse class="ct2" rx="200" ry="136" cx="-20" cy="10"/><ellipse class="ct2" rx="280" ry="190" cx="-36" cy="14"/><ellipse class="ct2" rx="370" ry="250" cx="-54" cy="22"/><ellipse class="ct2" rx="470" ry="318" cx="-76" cy="30"/></g><path class="way" d="M150 860C420 620 520 760 800 560S1180 330 1440 190"/><g transform="translate(800 560) rotate(-12)"><rect class="box" x="-34" y="-28" width="68" height="56" rx="8"/><rect class="tape" x="-7" y="-28" width="14" height="56"/></g><g transform="translate(1100 170) rotate(14)"><rect class="box" x="-24" y="-20" width="48" height="40" rx="6"/><rect class="tape" x="-5" y="-20" width="10" height="40"/></g><g transform="translate(150 860)"><path class="pinr" d="M0 0c-22-26-34-42-34-60a34 34 0 0 1 68 0c0 18-12 34-34 60z"/><circle class="pinh" cy="-60" r="12"/></g><g transform="translate(1440 190)"><path class="pinr" d="M0 0c-22-26-34-42-34-60a34 34 0 0 1 68 0c0 18-12 34-34 60z"/><circle class="pinh" cy="-60" r="12"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/></svg><span>Wren Post</span></a>
+  <a class="link" href="#route">Route</a>
+  <a class="link" href="#steps">Timeline</a>
+  <a class="link" href="#change">Change delivery</a>
+  <a class="btn" data-glass data-glass-press href="#share" data-toast="Tracking link copied" data-toast-type="success" data-toast-description="wrenpost.example/t/WP-7Q4-22918">Share</a>
+</header>
+<main class="ping">
+  <div class="head" data-reveal>
+    <p class="eyebrow num">Parcel WP-7Q4-22918 · from Oak &amp; Iron Tools</p>
+    <span class="chip" id="chip">Out for delivery</span>
+    <h1 id="title">With you this afternoon, between 2:10 and 4:10.</h1>
+  </div>
+  <div class="cols">
+    <div class="stack">
+      <section class="panel mapbox glass" data-glass data-reveal id="route" aria-labelledby="map-t">
+        <div class="map">
+          <svg id="map" viewBox="0 0 640 360" role="img" aria-labelledby="map-t"><title id="map-t">Route from Halden depot to 8 Quay Street. The van is a little over halfway.</title>
+            <rect class="blk" x="20" y="20" width="180" height="45" rx="8"/><rect class="blk2" x="220" y="20" width="140" height="45" rx="8"/><rect class="blk" x="380" y="20" width="110" height="45" rx="8"/><rect class="blk2" x="510" y="20" width="110" height="45" rx="8"/>
+            <rect class="blk2" x="20" y="85" width="180" height="40" rx="8"/><rect class="park" x="220" y="85" width="140" height="120" rx="8"/><rect class="blk2" x="380" y="85" width="110" height="40" rx="8"/><rect class="blk" x="510" y="85" width="110" height="40" rx="8"/>
+            <rect class="blk" x="20" y="145" width="180" height="60" rx="8"/><rect class="blk" x="380" y="145" width="110" height="60" rx="8"/><rect class="blk2" x="510" y="145" width="110" height="60" rx="8"/>
+            <rect class="blk2" x="20" y="225" width="180" height="65" rx="8"/><rect class="blk" x="220" y="225" width="140" height="65" rx="8"/><rect class="blk2" x="380" y="225" width="110" height="65" rx="8"/><path class="water" d="M510 233a8 8 0 0 1 8-8h122v135H400c40-20 30-50 110-50z"/>
+            <rect class="blk" x="20" y="310" width="180" height="50" rx="8"/><rect class="blk2" x="220" y="310" width="160" height="50" rx="8"/>
+            <ellipse class="water" cx="290" cy="150" rx="34" ry="20"/><circle class="tree" cx="240" cy="105" r="9"/><circle class="tree" cx="262" cy="118" r="7"/><circle class="tree" cx="338" cy="104" r="9"/><circle class="tree" cx="336" cy="186" r="8"/><circle class="tree" cx="244" cy="184" r="9"/>
+            <path class="rest" d="M70 300H210V215H370V135H500V75H570"/>
+            <path class="done" pathLength="100" d="M70 300H210V215H370V135H500V75H570"/>
+            <circle class="stop" cx="210" cy="300" r="5"/><circle class="stop" cx="210" cy="215" r="5"/><circle class="stop" cx="370" cy="215" r="5"/><circle class="stop" cx="370" cy="135" r="5"/><circle class="stop" cx="500" cy="135" r="5"/><circle class="stop" cx="500" cy="75" r="5"/>
+            <g transform="translate(70 300)"><rect class="depot" x="-15" y="-15" width="30" height="30" rx="8"/><path class="depot-i" d="M-8 7v-9l8-6 8 6v9h-5v-6h-6v6z"/></g>
+            <g transform="translate(570 75)"><path class="home" d="M0 16c-12-13-18-21-18-30a18 18 0 0 1 36 0c0 9-6 17-18 30z"/><circle class="home-i" cy="-14" r="6.500"/></g>
+            <g class="van"><circle class="halo" r="22"/><circle class="van-b" r="15"/><path class="van-i" d="M-9-5h10v9H-9zM2-2h4l3 3v3H2zM-6 6.500a2 2 0 1 0 .01 0zM5 6.500a2 2 0 1 0 .01 0z"/></g>
+          </svg>
+        </div>
+        <p class="legend"><span style="--c:var(--ink)"><i></i>Halden depot</span><span style="--c:var(--accent)"><i></i><b id="van-l">Van 14, 1.8 km away</b></span><span style="--c:var(--hot)"><i></i>8 Quay Street</span></p>
+      </section>
+      <div class="facts" data-reveal-stagger="70">
+        <div class="fact glass" data-glass data-tilt="5"><b class="num" data-count>412 km</b><span class="muted">travelled so far</span></div>
+        <div class="fact glass" data-glass data-tilt="5"><b class="num" data-count>3</b><span class="muted">days since it was packed</span></div>
+        <div class="fact glass" data-glass data-tilt="5"><b class="num" data-count>2.4 kg</b><span class="muted">one box, signed for</span></div>
+      </div>
+      <section class="panel glass" data-glass data-reveal id="steps" aria-labelledby="steps-h">
+        <h2 id="steps-h">Timeline</h2>
+        <ol class="steps">
+          <li><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><div><strong>Label created</strong><span class="num">Monday 7 December, 16:42 · Oak &amp; Iron Tools, Marrow Bridge</span></div></li>
+          <li><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><div><strong>Collected by Wren Post</strong><span class="num">Tuesday 8 December, 09:15</span></div></li>
+          <li><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg></span><div><strong>Arrived at Halden depot</strong><span class="num">Wednesday 9 December, 22:03</span></div></li>
+          <li class="now" aria-current="step"><span class="dot"></span><div><strong id="now-t">Out for delivery</strong><span class="num" id="now-s">Today, 08:26 · Van 14, four stops before yours</span></div></li>
+          <li class="todo"><span class="dot"></span><div><strong>Delivered</strong><span class="num" id="last-s">Expected today, 2:10 to 4:10 pm</span></div></li>
+        </ol>
+      </section>
+    </div>
+    <div class="stack" data-reveal-stagger="100">
+      <section class="panel glass" data-glass aria-labelledby="sum-h">
+        <h2 id="sum-h" tabindex="-1">Delivery summary</h2>
+        <p class="win num"><span>Delivery window</span><b id="win" aria-live="polite">Today, 2:10 to 4:10 pm</b></p>
+        <dl>
+          <div><dt>Deliver to</dt><dd>Tomas Brandt, 8 Quay Street, Halden HL2 6NE</dd></div>
+          <div><dt>If you are out</dt><dd id="instr" aria-live="polite">The driver hands it to you at the door</dd></div>
+          <div><dt>Proof</dt><dd id="proof">Signature</dd></div>
+        </dl>
+        <label class="sw"><span>Text me when the van is two stops away</span><tobi-switch id="sms" checked></tobi-switch></label>
+      </section>
+      <form class="panel glass" data-glass id="change" novalidate>
+        <fieldset id="how">
+          <legend>Change delivery</legend>
+          <label class="opt"><input type="radio" name="how" value="hand" checked><span><strong>Hand it to me</strong><small>The driver waits for a signature</small></span></label>
+          <label class="opt"><input type="radio" name="how" value="safe"><span><strong>Leave in a safe place</strong><small>You get a photo when it is dropped off</small></span></label>
+          <div class="sub" id="sub-safe" hidden><span class="l" id="place-l">Where?</span><tobi-segmented id="place" value="in the porch" aria-labelledby="place-l"><button value="in the porch">Porch</button><button value="behind the side gate">Side gate</button><button value="in the bike shed">Bike shed</button></tobi-segmented></div>
+          <label class="opt"><input type="radio" name="how" value="nb"><span><strong>Leave with a neighbour</strong><small>We post a card through your door</small></span></label>
+          <div class="sub" id="sub-nb" hidden><label class="l" for="nb" id="nb-l">Neighbour's house number or name</label><input id="nb" name="nb" autocomplete="off" aria-labelledby="nb-l" aria-describedby="nb-e"><small id="nb-e"></small></div>
+          <label class="opt"><input type="radio" name="how" value="day"><span><strong>Reschedule</strong><small>Held at the depot, free of charge</small></span></label>
+          <div class="sub" id="sub-day" hidden><span class="l" id="day-l">Which morning? Deliveries run 9 am to 1 pm.</span><tobi-segmented id="day" value="Saturday 12 December" aria-labelledby="day-l"><button value="Friday 11 December">Fri 11</button><button value="Saturday 12 December">Sat 12</button><button value="Monday 14 December">Mon 14</button></tobi-segmented></div>
+        </fieldset>
+        <button class="btn primary" data-glass data-glass-press type="submit">Save delivery choice</button>
+      </form>
+    </div>
+  </div>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const form = $('change'), map = $('map')
+  let saved = 'hand'
+  const key = () => { const how = form.elements.how.value; return how + (how === 'safe' ? $('place').value : how === 'nb' ? form.elements.nb.value.trim() : how === 'day' ? $('day').value : '') }
+  const set = (id, text) => {
+    const node = $(id)
+    if (node.textContent === text) return
+    node.textContent = text
+    node.classList.remove('bump')
+    void node.offsetWidth
+    node.classList.add('bump')
+  }
+  $('how').addEventListener('change', (event) => {
+    if (event.target.name !== 'how') return
+    const how = form.elements.how.value
+    for (const name of ['safe', 'nb', 'day']) $('sub-' + name).hidden = how !== name
+    if (how === 'nb') $('nb').focus()
+  })
+  $('nb').addEventListener('input', () => { $('nb').removeAttribute('aria-invalid'); $('nb-e').textContent = '' })
+  // 저장하면 요약, 지도, 타임라인이 함께 바뀐다
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const how = form.elements.how.value, nb = form.elements.nb.value.trim()
+    if (how === 'nb' && !nb) {
+      $('nb').setAttribute('aria-invalid', 'true')
+      $('nb-e').textContent = 'Tell the driver which door to knock on.'
+      return $('nb').focus()
+    }
+    if (key() === saved) return TobiGlass.toast('Nothing to change', { description: 'That is already how this parcel will be delivered.' })
+    saved = key()
+    const later = how === 'day', day = $('day').value
+    set('win', later ? day + ', 9 am to 1 pm' : 'Today, 2:10 to 4:10 pm')
+    set('instr', { hand: 'The driver hands it to you at the door', safe: 'Left ' + $('place').value, nb: 'Left with ' + (/^\d/.test(nb) ? 'number ' : '') + nb, day: 'Held at Halden depot until ' + day.split(' ')[0] }[how])
+    set('proof', how === 'safe' ? 'Photo of the parcel' : how === 'nb' ? 'Neighbour signs, card through your door' : 'Signature')
+    $('chip').textContent = later ? 'Rescheduled' : 'Out for delivery'
+    $('chip').classList.toggle('held', later)
+    $('title').textContent = later ? 'Back to the depot. With you on ' + day.split(' ')[0] + ' morning.' : 'With you this afternoon, between 2:10 and 4:10.'
+    map.style.setProperty('--p', later ? 0 : 58.6)
+    map.style.setProperty('--vx', later ? '70px' : '370px')
+    map.style.setProperty('--vy', later ? '300px' : '175px')
+    $('van-l').textContent = later ? 'Van 14, returning your parcel' : 'Van 14, 1.8 km away'
+    $('now-t').textContent = later ? 'Held at Halden depot' : 'Out for delivery'
+    $('now-s').textContent = later ? 'Rescheduled at your request' : 'Today, 08:26 · Van 14, four stops before yours'
+    $('last-s').textContent = later ? 'Expected ' + day + ', 9 am to 1 pm' : 'Expected today, 2:10 to 4:10 pm'
+    // 상태가 바뀌었으니 물결과 점을 처음부터 다시 몇 번만 움직인다
+    const main = document.querySelector('main')
+    main.classList.remove('ping'); void main.offsetWidth; main.classList.add('ping')
+    $('sum-h').focus()
+    TobiGlass.toast('Delivery updated', { description: $('instr').textContent + '. ' + $('win').textContent + '.', type: 'success' })
+  })
+  $('sms').addEventListener('change', () => TobiGlass.toast($('sms').checked ? 'Texts are on' : 'Texts are off', { description: $('sms').checked ? 'We will text when the van is two stops away.' : 'You can still follow the van on this page.' }))
+</script>
+</body>
+</html>

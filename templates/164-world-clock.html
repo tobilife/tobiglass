@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World clock</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1330,#fff);--soft:light-dark(rgb(11 19 48/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(8 12 32/.55));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#1d4ed8,#2f66e8);--hi:light-dark(#1e40af,#9cc0ff);--sun:light-dark(#885001,#ffcf70);--rule:light-dark(rgb(11 19 48/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.09));--bg:linear-gradient(160deg,light-dark(#eef4ff,#060b1c),light-dark(#fff8e8,#141005))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:20px 0 56px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .bar{min-height:60px;border-radius:30px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  select.inp{padding-right:8px}
+  select.inp option{color:#111;background:#fff}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card > header{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+  .card h2{font-size:20px;letter-spacing:-.02em}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative;min-width:0}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);overflow-wrap:anywhere}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px;overflow-wrap:anywhere}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.card{padding:18px 16px;border-radius:28px}.tiles{gap:10px}.tile{padding:14px 12px;border-radius:22px}.tile strong{font-size:21px}.tile strong small{font-size:12px}.tile h2,.tile h3{font-size:12px;letter-spacing:.02em}.tile p{font-size:12px}}
+  .scene .m1{fill:light-dark(#b9d2ff,#132f7a)}.scene .m2{fill:light-dark(#ffe3a6,#6a4a07)}.scene .m3{fill:light-dark(#d9ccff,#35237a)}
+  .scene .gb{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.04));stroke:light-dark(rgb(52 75 133/.45),rgb(160 195 255/.38));stroke-width:2.5}
+  .scene .nt{fill:light-dark(rgb(52 75 133/.13),rgb(0 0 0/.42))}
+  .scene .gl{fill:none;stroke:light-dark(rgb(52 75 133/.24),rgb(160 195 255/.2));stroke-width:1.5}
+  .scene .tk{fill:none;stroke:light-dark(rgb(52 75 133/.4),rgb(160 195 255/.32));stroke-width:2;stroke-linecap:round}
+  .scene .ob{fill:none;stroke:light-dark(rgb(170 124 59/.4),rgb(255 210 120/.3));stroke-width:1.5;stroke-dasharray:2 10;stroke-linecap:round}
+  .scene .sn{fill:light-dark(#edc77f,#a77517)}.scene .sr2{fill:none;stroke:light-dark(#edc77f,#a77517);stroke-width:4;stroke-linecap:round}
+  .scene .mn{fill:light-dark(#ffffff,#767ea1);stroke:light-dark(rgb(52 75 133/.4),transparent);stroke-width:2}
+  .scene .ct{fill:light-dark(#97b7f8,#5f80bb);stroke:light-dark(#ffffff,#08102a);stroke-width:3}
+  .bar .when{font-variant-numeric:tabular-nums}
+  tobi-segmented{--segmented-ring:var(--hi);font-size:14px;font-weight:600}
+  tobi-segmented button{padding:7px 14px}
+  .plan{padding:22px 24px;border-radius:32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 32px;align-items:center}
+  .plan h1{font-size:clamp(25px,3.6vw,34px);letter-spacing:-.035em;line-height:1.1;text-wrap:balance}
+  .plan .lead{margin-top:8px;max-width:44ch}
+  .shift{display:grid;gap:8px;min-width:0}
+  .shift .top{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+  .shift b{font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .shift .ends{display:flex;justify-content:space-between;font-size:12.5px}
+  tobi-slider{--slider-width:100%;--slider-fill:var(--hi);--slider-rail:rgb(120 120 128/.35);--slider-ring:var(--hi)}
+  .acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-top:16px;border-top:1px solid var(--rule)}
+  .acts .btn{height:42px;padding:0 16px;font-size:14px}
+  .acts .btn:disabled{opacity:.45;cursor:default}
+  .acts select{width:auto;flex:1 1 150px;max-width:240px;height:42px}
+  .acts p{margin-left:auto;font-size:13.5px;font-weight:600}
+  .clocks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .ck{border-radius:28px;padding:16px 16px 16px 18px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 14px;align-items:start;position:relative}
+  .ck::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px var(--hi);opacity:0}
+  .ck.new::after{animation:ring 1.4s}
+  @keyframes ring{from{opacity:1}}
+  .face{grid-row:1/4;width:86px;height:86px;align-self:center}
+  .face .fr{fill:light-dark(#fff,rgb(255 255 255/.1));stroke:var(--rule);transition:fill .4s}
+  .ck.night .face .fr{fill:light-dark(#1b2552,rgb(0 0 0/.45))}
+  .face .tk{stroke:var(--soft);stroke-width:2;stroke-linecap:round;transition:stroke .4s}
+  .face .hh,.face .mh{stroke:var(--ink);stroke-linecap:round;transition:transform .45s,stroke .4s}
+  .ck.night .face .hh,.ck.night .face .mh{stroke:#fff}.ck.night .face .tk{stroke:rgb(255 255 255/.6)}
+  .face .hh{stroke-width:4.5}.face .mh{stroke-width:3}
+  .face .sh{stroke:light-dark(#e0541b,#ff9a62);stroke-width:1.5;stroke-linecap:round}
+  .face .pin{fill:light-dark(#e0541b,#ff9a62)}
+  .ck h2{font-size:16px;letter-spacing:-.01em;line-height:1.3;overflow-wrap:anywhere}
+  .ck .off{font-size:12.5px;font-variant-numeric:tabular-nums}
+  .ck .ib{width:30px;height:30px}.ck .ib .ico{width:14px;height:14px}
+  .ck strong{grid-column:2/-1;font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .ck strong small{font-size:14px;font-weight:600;letter-spacing:0;color:var(--soft);margin-left:3px}
+  .ck .meta{grid-column:2/-1;font-size:13px}
+  .ck .chip{grid-column:1/-1;justify-self:start;margin-top:10px;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px 0 9px;border-radius:999px;font-size:12.5px;font-weight:650;background:var(--well);border:1px solid var(--rule);color:var(--soft);transition:color .3s}
+  .ck .chip .ico{width:15px;height:15px}
+  .ck.work .chip{color:var(--hi)}.ck.day .chip{color:var(--sun)}
+  #none{padding:28px 20px;border-radius:28px;text-align:center}
+  @media (prefers-reduced-motion:reduce){.face .fr,.face .tk,.face .hh,.face .mh,.ck .chip{transition:none}.ck.new::after{animation:none}}
+  @media (max-width:900px){.clocks{grid-template-columns:repeat(2,minmax(0,1fr))}.plan{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:600px){.clocks{grid-template-columns:minmax(0,1fr)}.plan{padding:20px 18px}.acts p{margin-left:0;width:100%}.acts select{flex-basis:100%;max-width:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="380" cy="260" rx="480" ry="330"/><ellipse class="m2" cx="1320" cy="240" rx="400" ry="280"/><ellipse class="m3" cx="1100" cy="900" rx="520" ry="220"/></g><circle class="gb" cx="800" cy="560" r="430"/><path class="nt" d="M800 130A430 430 0 0 1 800 990A150 430 0 0 0 800 130z"/><ellipse class="gl" cx="800" cy="560" rx="110" ry="430"/><ellipse class="gl" cx="800" cy="560" rx="215" ry="430"/><ellipse class="gl" cx="800" cy="560" rx="320" ry="430"/><ellipse class="gl" cx="800" cy="560" rx="395" ry="430"/><path class="gl" d="M370 560H1230M390.1 430h819.8M390.1 690h819.8M453.8 305h692.4M453.8 815h692.4M557.4 205h485.2M557.4 915h485.2"/><path class="tk" d="M1274 560L1314 560M1269.9 621.9L1279.9 623.2M1257.8 682.7L1279.1 688.4M1237.9 741.4L1247.2 745.2M1210.5 797L1229.5 808M1176 848.6L1184 854.6M1135.2 895.2L1150.7 910.7M1088.6 936L1094.6 944M1037 970.5L1048 989.5M981.4 997.9L985.2 1007.2M922.7 1017.8L928.4 1039.1M861.9 1029.9L863.2 1039.9M800 1034L800 1074M738.1 1029.9L736.8 1039.9M677.3 1017.8L671.6 1039.1M618.6 997.9L614.8 1007.2M563 970.5L552 989.5M511.4 936L505.4 944M464.8 895.2L449.3 910.7M424 848.6L416 854.6M389.5 797L370.5 808M362.1 741.4L352.8 745.2M342.2 682.7L320.9 688.4M330.1 621.9L320.1 623.2M326 560L286 560M330.1 498.1L320.1 496.8M342.2 437.3L320.9 431.6M362.1 378.6L352.8 374.8M389.5 323L370.5 312M424 271.4L416 265.4M464.8 224.8L449.3 209.3M511.4 184L505.4 176M563 149.5L552 130.5M618.6 122.1L614.8 112.8M677.3 102.2L671.6 80.9M738.1 90.1L736.8 80.1M800 86L800 46M861.9 90.1L863.2 80.1M922.7 102.2L928.4 80.9M981.4 122.1L985.2 112.8M1037 149.5L1048 130.5M1088.6 184L1094.6 176M1135.2 224.8L1150.7 209.3M1176 271.4L1184 265.4M1210.5 323L1229.5 312M1237.9 378.6L1247.2 374.8M1257.8 437.3L1279.1 431.6M1269.9 498.1L1279.9 496.8"/><g transform="rotate(-14 800 560)"><ellipse class="ob" cx="800" cy="560" rx="770" ry="300"/><circle class="sn" cx="30" cy="560" r="34"/><path class="sr2" d="M30 498v-22M30 622v22M-32 560h-22M92 560h22M-14 516l-15 -15M74 516l15 -15M-14 604l-15 15M74 604l15 15"/><path class="mn" d="M1590 526a36 36 0 1 0 14 62a30 30 0 0 1 -14 -62z"/></g><circle class="ct" cx="560" cy="420" r="9"/><circle class="ct" cx="690" cy="690" r="9"/><circle class="ct" cx="905" cy="372" r="9"/><circle class="ct" cx="1010" cy="610" r="9"/><circle class="ct" cx="1120" cy="470" r="9"/><circle class="ct" cx="470" cy="610" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM3.5 12h17M12 3.5c2.5 2.5 3.5 5.300 3.500 8.500s-1 6-3.500 8.500c-2.500-2.500-3.500-5.300-3.500-8.500s1-6 3.500-8.500z"/></svg>Meridian</a>
+    <span class="when muted" id="utc"></span>
+    <tobi-segmented id="fmt" value="24" aria-label="Clock format"><button value="12">12 h</button><button value="24">24 h</button></tobi-segmented>
+  </header>
+  <main class="plan glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="plan-h">
+    <div><p class="eyebrow">Meeting planner</p><h1 id="plan-h">Find an hour that works everywhere</h1><p class="lead muted">Drag the slider and every clock moves with it. Offsets are fixed, with no daylight saving.</p></div>
+    <div class="shift">
+      <div class="top"><b id="shift-t" role="status">Right now</b><span class="muted" id="shift-l"></span></div>
+      <tobi-slider id="shift" min="-12" max="12" step="0.25" value="0" aria-label="Shift every clock, in hours"></tobi-slider>
+      <div class="ends muted" aria-hidden="true"><span>12 h ago</span><span>now</span><span>in 12 h</span></div>
+    </div>
+    <div class="acts">
+      <button class="btn" data-glass data-glass-press type="button" id="now" disabled><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9h9a5 5 0 0 1 0 10H9M5 9l4-4M5 9l4 4"/></svg>Back to now</button>
+      <select class="inp" id="pick" aria-label="City to add"></select>
+      <button class="btn primary" data-glass data-glass-press type="button" id="add"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add clock</button>
+      <button class="btn" data-glass data-glass-press type="button" id="copy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>Copy times</button>
+      <p id="sum" role="status"></p>
+    </div>
+  </main>
+  <div class="clocks" id="clocks" data-reveal-stagger="70" data-reveal-delay="140"></div>
+  <p class="glass muted" data-glass id="none" hidden>No clocks left. Pick a city above and press Add clock.</p>
+  <div class="tiles" data-reveal-stagger="80">
+    <section class="tile glass" data-glass data-tilt="5"><h2>Cities</h2><strong data-count>12</strong><p class="muted">to choose from</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>Range</h2><strong><span data-count>24</span><small> h</small></strong><p class="muted">on the slider</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>Steps</h2><strong><span data-count>15</span><small> min</small></strong><p class="muted">per notch</p></section>
+  </div>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  // Text always goes in as text. The html key is only for the constant icon strings below.
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const copyText = (text, what) => { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); TobiGlass.toast.success('Copied ' + what, { description: 'It is on your clipboard. Nothing left this page.' }) }
+  const X = svgIcon('M6 6l12 12M18 6L6 18'), SUN = svgIcon('M12 7.800a4.200 4.200 0 1 0 0 8.400 4.200 4.200 0 0 0 0-8.400zM12 2.500V5M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800'), MOON = svgIcon('M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z')
+  // Invented cities; the offsets are real ones, in minutes from UTC
+  const CITIES = [['Port Alder', 'Pacific coast', -480], ['Mesa Roja', 'Mountain plateau', -420], ['Lakemont', 'Eastern seaboard', -300], ['Tierra Alta', 'Southern cone', -180], ['Greywick', 'Atlantic isles', 0], ['Sankt Lund', 'Central Europe', 60], ['Saltfjord', 'Baltic shore', 120], ['Al Noor', 'Gulf coast', 240], ['Kaveri Point', 'South Asia', 330], ['Minato Bay', 'East Asia', 540], ['Dunmarra', 'Red centre', 570], ['Koru Point', 'South Pacific', 720]]
+  let shown = ['Port Alder', 'Lakemont', 'Greywick', 'Sankt Lund', 'Kaveri Point', 'Minato Bay']
+  let shift = 0, h12 = false
+  const cards = new Map()
+  const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const pad = (n) => String(n).padStart(2, '0')
+  const offText = (min) => 'UTC' + (min === 0 ? '' : (min < 0 ? '−' : '+') + Math.floor(Math.abs(min) / 60) + (min % 60 ? ':' + pad(Math.abs(min) % 60) : ''))
+  const span = (min) => { const a = Math.abs(min), h = Math.floor(a / 60), m = a % 60; return (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m ? m + ' min' : '') }
+  const clock = (d) => { const h = d.getUTCHours(), m = pad(d.getUTCMinutes()); return h12 ? [(h % 12 || 12) + ':' + m, h < 12 ? 'am' : 'pm'] : [pad(h) + ':' + m, ''] }
+  const setText = (node, text) => { if (node.textContent !== text) node.textContent = text }
+  const day0 = Math.floor(Date.now() / 86400000) * 86400000
+  const myOff = -new Date().getTimezoneOffset()
+  let ticks = ''
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, r = i % 3 ? 41 : 37; ticks += 'M' + (r * Math.sin(a)).toFixed(1) + ' ' + (-r * Math.cos(a)).toFixed(1) + 'L' + (44 * Math.sin(a)).toFixed(1) + ' ' + (-44 * Math.cos(a)).toFixed(1) }
+  const FACE = '<svg class="face" viewBox="-50 -50 100 100" aria-hidden="true" focusable="false"><circle class="fr" r="48"/><path class="tk" d="' + ticks + '"/><line class="hh" y1="5" y2="-24"/><line class="mh" y1="6" y2="-36"/><line class="sh" y1="9" y2="-39"/><circle class="pin" r="3"/></svg>'
+
+  const makeCard = ([name, region, off]) => {
+    const rm = el('button', { class: 'ib', type: 'button', 'aria-label': 'Remove ' + name, html: X })
+    const time = el('strong'), meta = el('p', { class: 'meta muted' }), chip = el('p', { class: 'chip' }, el('span', {}), el('span', {}))
+    const node = el('article', { class: 'ck glass', 'data-glass': '', 'aria-label': name, html: FACE }, el('div', {}, el('h2', { text: name }), el('p', { class: 'off muted', text: region + ' · ' + offText(off) })), rm, time, meta, chip)
+    rm.addEventListener('click', () => remove(name))
+    return { name, off, node, rm, time, meta, chip, hh: $('.hh', node), mh: $('.mh', node), sh: $('.sh', node), icon: '' }
+  }
+  const tick = () => {
+    const base = Date.now() + shift * 3600000
+    let working = 0
+    for (const c of cards.values()) {
+      const local = base + c.off * 60000, d = new Date(local), h = d.getUTCHours()
+      const mins = (local - day0) / 60000
+      c.hh.style.transform = 'rotate(' + (mins / 2).toFixed(2) + 'deg)'
+      c.mh.style.transform = 'rotate(' + (Math.floor(mins) * 6) + 'deg)'
+      c.sh.style.transform = 'rotate(' + d.getUTCSeconds() * 6 + 'deg)'
+      const [t, half] = clock(d)
+      if (c.time.dataset.t !== t + half) { c.time.dataset.t = t + half; c.time.replaceChildren(t, ...(half ? [el('small', { text: half })] : [])) }
+      const diff = c.off - myOff
+      setText(c.meta, DAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()] + ' · ' + (diff ? span(diff) + (diff > 0 ? ' ahead of you' : ' behind you') : 'same time as you'))
+      const kind = h >= 9 && h < 18 ? 'work' : h >= 6 && h < 22 ? 'day' : 'night'
+      if (kind === 'work') working++
+      if (c.node.dataset.kind !== kind) {
+        c.node.dataset.kind = kind
+        c.node.classList.toggle('work', kind === 'work'); c.node.classList.toggle('day', kind === 'day'); c.node.classList.toggle('night', kind === 'night')
+        c.chip.firstChild.innerHTML = kind === 'night' ? MOON : SUN
+      }
+      setText(c.chip.lastChild, kind === 'work' ? 'Working hours' : kind === 'night' ? 'Asleep' : h < 9 ? 'Early morning' : 'Evening')
+    }
+    const u = new Date(Date.now())
+    setText($('#utc'), 'UTC ' + pad(u.getUTCHours()) + ':' + pad(u.getUTCMinutes()))
+    setText($('#sum'), cards.size ? working + ' of ' + cards.size + (working === 1 && cards.size === 1 ? ' city is' : ' cities are') + ' in working hours' : 'No cities yet')
+    const mine = clock(new Date(base + myOff * 60000))
+    setText($('#shift-l'), 'Your time: ' + mine[0] + (mine[1] ? ' ' + mine[1] : ''))
+  }
+  const paintList = (added) => {
+    const order = CITIES.filter((c) => shown.includes(c[0]))
+    for (const [name, c] of cards) if (!shown.includes(name)) { c.node.remove(); cards.delete(name) }
+    order.forEach((city, i) => {
+      if (!cards.has(city[0])) cards.set(city[0], makeCard(city))
+      const node = cards.get(city[0]).node
+      if ($('#clocks').children[i] !== node) $('#clocks').insertBefore(node, $('#clocks').children[i] || null)
+    })
+    if (added) { const node = cards.get(added).node; node.classList.remove('new'); void node.offsetWidth; node.classList.add('new') }
+    const rest = CITIES.filter((c) => !shown.includes(c[0]))
+    $('#pick').replaceChildren(...rest.map(([name, , off]) => el('option', { value: name, text: name + ' (' + offText(off) + ')' })))
+    $('#pick').disabled = $('#add').disabled = rest.length === 0
+    $('#none').hidden = shown.length > 0
+    tick()
+  }
+  const remove = (name) => {
+    const at = CITIES.filter((c) => shown.includes(c[0])).findIndex((c) => c[0] === name)
+    shown = shown.filter((n) => n !== name)
+    paintList()
+    const next = [...cards.values()].sort((a, b) => a.off - b.off)[Math.min(at, cards.size - 1)]
+    ;(next ? next.rm : $('#pick')).focus()
+    TobiGlass.toast(name + ' removed', { action: { label: 'Undo', onClick: () => { if (!shown.includes(name)) { shown.push(name); paintList(name) } } } })
+  }
+  $('#add').addEventListener('click', () => {
+    const name = $('#pick').value
+    if (!name) return
+    shown.push(name)
+    paintList(name)
+    cards.get(name).node.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' })
+  })
+  const paintShift = () => {
+    const min = Math.round(shift * 60)
+    const text = min === 0 ? 'Right now' : min > 0 ? 'In ' + span(min) : span(min) + ' ago'
+    $('#shift-t').textContent = text
+    $('#shift').setAttribute('aria-valuetext', text)
+    $('#now').disabled = min === 0
+    tick()
+  }
+  $('#shift').addEventListener('input', () => { shift = Number($('#shift').value); paintShift() })
+  $('#now').addEventListener('click', () => { shift = 0; $('#shift').value = 0; paintShift(); $('#shift').focus() })
+  $('#fmt').addEventListener('change', () => { h12 = $('#fmt').value === '12'; tick() })
+  $('#copy').addEventListener('click', () => {
+    if (!cards.size) return TobiGlass.toast('There are no clocks to copy')
+    const base = Date.now() + shift * 3600000
+    const lines = [...cards.values()].sort((a, b) => a.off - b.off).map((c) => c.name + ' ' + clock(new Date(base + c.off * 60000)).join(' ').trim())
+    copyText(lines.join('\n'), cards.size + ' city times')
+  })
+  paintList()
+  setInterval(tick, 1000)
+</script>
+</body>
+</html>

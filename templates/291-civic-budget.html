@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Town budget treemap</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#18241b,#eef5ee);--soft:light-dark(rgb(24 36 27/.72),rgb(238 245 238/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(14 22 16/.46));--panel:light-dark(rgb(252 251 245/.82),rgb(14 22 17/.78));--line:light-dark(rgb(255 255 255/.8),rgb(210 240 215/.16));--rule:light-dark(rgb(24 36 27/.14),rgb(238 245 238/.15));--accent:light-dark(#2d6a3b,#9ad8a6);--primary:#2f6b3c;--surface:light-dark(#fbfaf4,#111a14);--bg:linear-gradient(150deg,light-dark(#eef4e8,#0a120c),light-dark(#f7ede2,#150f0b));--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#8a6ad8,#9c7ff0);--cut:light-dark(#a93709,#fc8e67);--rise:light-dark(#1f6fbf,#5aa6f0);--flat:light-dark(#9aa29b,#6b746d)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);--blk:light-dark(#e3ecd9,#16241a);--blk2:light-dark(#f4e6d4,#231a12);--edge:light-dark(rgb(255 255 255/.95),rgb(210 240 215/.16))}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#cfe5c0,#173f22)}.scene .m2{fill:light-dark(#f6d3b4,#4a2412)}.scene .m3{fill:light-dark(#dde8f2,#142438)}
+  .scene .river{fill:light-dark(#c4dcec,#0e2638)}.scene .bank{fill:none;stroke:var(--edge);stroke-width:2.5}
+  .scene .road{fill:none;stroke:light-dark(rgb(24 36 27/.16),rgb(238 245 238/.14));stroke-width:2;stroke-dasharray:10 8}
+  .scene .plaza{fill:light-dark(#f1c9a6,#5a2c14);stroke:var(--edge);stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1140px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,64px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+  main>*{min-width:0}
+  .head{max-width:760px}
+  h1{font-size:clamp(34px,5.6vw,58px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance}
+  .head .lead{font-size:17px;margin-top:14px;max-width:60ch}
+  .head .lead b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .total{font-size:clamp(20px,2.6vw,26px);letter-spacing:-.02em;margin-top:18px}
+  .total b{font-size:1.6em;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .work{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+  .work>*{min-width:0}
+  .panel{border-radius:32px;padding:clamp(16px,2.6vw,26px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .panel>*{min-width:0}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px}
+  .crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;font-size:15px}
+  .crumbs li{display:flex;align-items:center;gap:4px}
+  .crumbs li+li::before{content:"";width:7px;height:7px;border-top:1.5px solid var(--soft);border-right:1.5px solid var(--soft);rotate:45deg;margin:0 6px 0 2px}
+  .crumbs button{appearance:none;border:0;background:none;font:inherit;color:var(--accent);font-weight:600;padding:4px 6px;border-radius:8px;cursor:pointer;transition:background-color .2s}
+  .crumbs button:hover{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .crumbs [aria-current]{font-weight:700;padding:4px 6px}
+  tobi-segmented{--segmented-bg:light-dark(color-mix(in srgb,var(--ink) 9%,transparent),rgb(0 0 0/.45));max-width:100%}
+  .mode{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;font-size:13.5px;color:var(--soft)}
+  .plot{position:relative;border-radius:16px}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot:focus-visible{outline-width:3px;outline-offset:3px}
+  .plot .tile{stroke:var(--surface);stroke-width:3;cursor:pointer;transition:fill .35s,opacity .2s}
+  .plot .tile:hover{opacity:.86}
+  .plot .cur{fill:none;stroke:var(--ink);stroke-width:2.5;pointer-events:none}
+  .plot text{font:600 13px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink);pointer-events:none;font-variant-numeric:tabular-nums}
+  .plot text.v{font-weight:400;fill:var(--soft)}
+  .plot svg.in{animation:zoom-in .4s cubic-bezier(.2,.8,.2,1)}
+  @keyframes zoom-in{from{opacity:.2;transform:scale(.96)}}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--soft);list-style:none;margin:0;padding:0}
+  .legend li{display:inline-flex;align-items:center;gap:7px}
+  .legend i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+  .readout{font-size:14px;min-height:1.5em}
+  .side{display:grid;gap:22px;align-content:start}
+  .card{border-radius:28px;padding:22px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:12px;align-content:start}
+  .card .kind{font-size:13px;font-weight:600;color:var(--soft)}
+  .card h2{font-size:23px;letter-spacing:-.025em;line-height:1.12}
+  .card .amt{font-size:34px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .card dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;font-size:14px}
+  .card dt{color:var(--soft)}
+  .card dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .card>*{transition:opacity .2s}
+  .card.swap>*{opacity:.4}
+  .say form{display:grid;gap:10px}
+  .say label{font-weight:600;font-size:14px}
+  .say textarea{font:inherit;color:inherit;width:100%;min-height:88px;resize:vertical;padding:10px 12px;border-radius:14px;border:1px solid var(--rule);background:color-mix(in srgb,var(--surface) 70%,transparent);transition:border-color .2s,box-shadow .2s}
+  .say textarea:hover{border-color:color-mix(in srgb,var(--accent) 50%,transparent)}
+  .say .err{color:var(--cut);font-size:13.5px;font-weight:600}
+  .say .err:empty{display:none}
+  .say ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:13.5px}
+  .say li{padding:9px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);animation:pop .35s ease}
+  @keyframes pop{from{opacity:0}}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  /* 표 펼침: 꺾쇠 줄은 <tobi-disclosure>의 것. 표는 들여 쓰지 않고 카드 폭을 다 써서 320px에서도 가로로 넘겨 읽는다 */
+  tobi-disclosure{--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent)}
+  tobi-disclosure>details>:not(summary){margin:10px 0 0;color:inherit;font-size:inherit;line-height:inherit}
+  .tablewrap{position:relative;overflow-x:auto;border-radius:12px;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:500px}
+  th,td{text-align:right;padding:9px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child{text-align:left}
+  thead th{font-size:12.5px;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody th button{appearance:none;border:0;background:none;font:inherit;color:var(--accent);font-weight:600;padding:2px 4px;margin-left:-4px;border-radius:6px;cursor:pointer;transition:background-color .2s}
+  tbody th button:hover{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .src{font-size:13px}
+  @media (max-width:940px){.work{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+  @media (max-width:520px){.plot text{font-size:12px}th,td{padding:9px 7px}}
+  @media (prefers-reduced-motion:reduce){.btn,.crumbs button,.plot .tile,.card>*,.say textarea,summary,tbody tr,tbody th button{transition:none}.plot svg.in,.say li{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-blocks" width="150" height="104" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)"><rect x="8" y="8" width="84" height="38" rx="6" style="fill:var(--blk);stroke:var(--edge);stroke-width:2"/><rect x="100" y="8" width="42" height="38" rx="6" style="fill:var(--blk2);stroke:var(--edge);stroke-width:2"/><rect x="8" y="56" width="52" height="40" rx="6" style="fill:var(--blk2);stroke:var(--edge);stroke-width:2"/><rect x="68" y="56" width="74" height="40" rx="6" style="fill:var(--blk);stroke:var(--edge);stroke-width:2"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="200" cy="260" rx="460" ry="320"/><ellipse class="m2" cx="1400" cy="760" rx="440" ry="300"/><ellipse class="m3" cx="1300" cy="140" rx="360" ry="200"/></g><g transform="translate(200 0)"><path d="M960 -40H1660V1040H560Z" fill="url(#scene-blocks)" opacity=".9"/><path class="river" d="M760 -40C860 180 700 320 860 500S1180 760 1100 1040H1260C1330 760 1020 600 960 460S1000 160 920 -40Z"/><path class="bank" d="M760 -40C860 180 700 320 860 500S1180 760 1100 1040M920 -40C1000 160 900 320 960 460S1330 760 1260 1040"/></g><path class="road" d="M-40 640C300 600 520 700 820 640M1000 380C1200 340 1400 420 1660 360"/><circle class="plaza" cx="1340" cy="560" r="46"/><circle class="plaza" cx="1180" cy="190" r="28"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="head" data-reveal>
+    <h1>Where Harrowgate's money goes in 2027</h1>
+    <p class="lead muted">The proposed operating budget of Harrowgate Town Council, out for public comment until 31 January. Each rectangle's area is its share of spending. Press a service to open its programmes, then a programme to see the lines inside.</p>
+    <p class="total"><b data-count>$84.8m</b> <span class="muted">in total, about <b style="font-size:1em">$1,759</b> for each of 48,200 residents</span></p>
+  </header>
+  <div class="work">
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="chart-h">
+      <h2 class="sr" id="chart-h">Budget treemap</h2>
+      <div class="tools">
+        <nav class="crumbs" aria-label="Budget level"><ol id="crumbs"></ol></nav>
+        <div class="mode"><span id="mode-l">Colour by</span>
+          <tobi-segmented id="mode" value="area" aria-labelledby="mode-l">
+            <button value="area">Service</button>
+            <button value="change">Change from 2026</button>
+          </tobi-segmented>
+        </div>
+      </div>
+      <div class="plot" id="plot" tabindex="0" role="group" aria-label="Treemap. Arrow keys move between rectangles, Enter opens one, Escape or Backspace goes up a level." aria-describedby="readout">
+        <svg id="chart" role="img" aria-label="Treemap"></svg>
+      </div>
+      <ul class="legend" id="legend" aria-hidden="true"></ul>
+      <p class="readout muted" id="readout" aria-live="polite"></p>
+      <tobi-disclosure>
+        <details>
+          <summary>Show this level as a table</summary>
+          <div class="tablewrap" tabindex="0" role="region" aria-label="Budget lines at this level, data table">
+            <table>
+              <caption class="sr" id="cap"></caption>
+              <thead><tr><th scope="col">Name</th><th scope="col">2027</th><th scope="col">2026</th><th scope="col">Change</th><th scope="col">Share</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </tobi-disclosure>
+      <p class="src muted">Source: Harrowgate Town Council, proposed budget 2027, operating spending only, in millions of dollars. Sample data.</p>
+    </section>
+    <aside class="side" aria-label="Details and comments">
+      <section class="card glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="c-h" id="card" aria-live="polite">
+        <p class="kind" id="c-kind"></p>
+        <h2 id="c-h"></h2>
+        <p class="amt" id="c-amt"></p>
+        <dl id="c-dl"></dl>
+      </section>
+      <section class="card say glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="s-h">
+        <h2 id="s-h" style="font-size:19px">Have your say</h2>
+        <form id="say" novalidate>
+          <label for="s-text" id="s-label">Comment on the whole budget</label>
+          <textarea id="s-text" name="comment" maxlength="400" aria-describedby="s-err" placeholder="What should change, and why?"></textarea>
+          <p class="err" id="s-err" aria-live="polite"></p>
+          <button class="btn primary" data-glass data-glass-press type="submit">Add comment</button>
+        </form>
+        <ul id="said" aria-label="Your comments"></ul>
+      </section>
+    </aside>
+  </div>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const n = document.createElementNS(NS, name)
+    for (const k in attrs) n.setAttribute(k, attrs[k])
+    if (text !== undefined) n.textContent = text
+    return n
+  }
+  const tag = (name, text) => { const n = document.createElement(name); if (text !== undefined) n.textContent = text; return n }
+  const money = (v) => '$' + (v >= 1 ? v.toFixed(1) + 'm' : Math.round(v * 1000) + 'k')
+  const PEOPLE = 48200
+  // [이름, 2027, 2026] 줄 단위
+  const RAW = [
+    ['Public safety', [['Police', [['Patrol', 9.8, 9.5], ['Investigations', 3.1, 3.0], ['Community officers', 1.4, 1.1]]], ['Fire and rescue', [['Stations and crews', 8.6, 8.4], ['Equipment', 1.9, 2.3], ['Fire prevention', .7, .6]]], ['Emergency dispatch', [['Call centre', 2.2, 2.1], ['Radio network', .8, .9]]]]],
+    ['Streets and transit', [['Road maintenance', [['Resurfacing', 5.4, 4.6], ['Pothole repairs', 1.6, 1.7], ['Winter gritting', 1.1, 1.1]]], ['Town buses', [['Town routes', 3.2, 3.4], ['Dial-a-ride', .9, .8]]], ['Street lighting', [['Energy', 1.3, 1.6], ['LED upgrade', 1.0, .4]]]]],
+    ['Water and waste', [['Water supply', [['Treatment works', 4.7, 4.5], ['Mains renewal', 3.3, 2.8]]], ['Waste', [['Bin collection', 4.1, 4.0], ['Recycling centre', 1.8, 1.6], ['Street cleaning', 1.5, 1.6]]]]],
+    ['Parks and libraries', [['Parks', [['Grounds care', 2.6, 2.6], ['Playgrounds', .8, .5], ['Street trees', .9, .8]]], ['Libraries', [['Branches', 2.4, 2.6], ['Books and media', .7, .7], ['Digital lending', .3, .2]]], ['Leisure', [['Swimming pool', 1.9, 1.8], ['Sports pitches', .6, .6]]]]],
+    ['Housing and care', [['Housing', [['Homelessness support', 3.6, 3.1], ['Repair grants', 1.2, 1.3]]], ['Adult care', [['Home visits', 4.4, 4.1], ['Day centres', 1.7, 1.8]]]]],
+    ['Administration', [['Council services', [['Finance', 1.6, 1.6], ['IT and digital', 2.1, 1.8], ['Legal', .7, .7]]], ['Democracy', [['Elections', .4, .2], ['Councillor costs', .5, .5]]]]],
+  ]
+  // 나무로 만든다: 위 단계 값은 아래 줄의 합
+  const make = (row, parent, area) => {
+    const node = { name: row[0], parent, area }
+    if (Array.isArray(row[1])) {
+      node.kids = row[1].map((r, i) => make(r, node, area ?? i))
+      node.v = node.kids.reduce((t, k) => t + k.v, 0)
+      node.old = node.kids.reduce((t, k) => t + k.old, 0)
+    } else { node.v = row[1]; node.old = row[2] }
+    return node
+  }
+  const ROOT = make(['All services', RAW], null, null)
+  ROOT.area = null
+  const KIND = ['Whole budget', 'Service', 'Programme', 'Budget line']
+  const depth = (n) => (n.parent ? depth(n.parent) + 1 : 0)
+  const change = (n) => (n.v / n.old - 1) * 100
+  const sign = (p) => (p > 0.05 ? '+' : p < -0.05 ? '−' : '') + Math.abs(p).toFixed(1) + '%'
+  const STEPS = [[-8, 'Cut 8% or more', 'var(--cut)', 72], [-2, 'Cut 2 to 8%', 'var(--cut)', 36], [2, 'Within 2%', 'var(--flat)', 50], [8, 'Up 2 to 8%', 'var(--rise)', 36], [Infinity, 'Up 8% or more', 'var(--rise)', 72]]
+  const step = (p) => STEPS.findIndex((s) => p < s[0])
+  const svg = byId('chart'), plot = byId('plot'), mode = byId('mode')
+  let level = ROOT, cur = 0, geo = []
+  // 정사각형에 가까운 직사각형으로 나눈다 (squarified)
+  function squarify(items, x, y, w, h) {
+    const out = [], scale = w * h / items.reduce((t, i) => t + i.v, 0), rest = [...items]
+    const worst = (row, side) => { const s = row.reduce((t, i) => t + i.v, 0) * scale, mx = row[0].v * scale, mn = row[row.length - 1].v * scale; return Math.max(side * side * mx / (s * s), s * s / (side * side * mn)) }
+    while (rest.length) {
+      const side = Math.min(w, h)
+      let row = [], best = Infinity
+      while (rest.length) {
+        const next = [...row, rest[0]], r = worst(next, side)
+        if (row.length && r > best) break
+        row = next; best = r; rest.shift()
+      }
+      const thick = row.reduce((t, i) => t + i.v, 0) * scale / side
+      let off = 0
+      for (const it of row) {
+        const len = it.v * scale / thick
+        out.push(w >= h ? { n: it, x, y: y + off, w: thick, h: len } : { n: it, x: x + off, y, w: len, h: thick })
+        off += len
+      }
+      if (w >= h) { x += thick; w -= thick } else { y += thick; h -= thick }
+    }
+    return out
+  }
+  const fill = (n) => {
+    if (mode.value === 'change') { const s = STEPS[step(change(n))]; return 'color-mix(in srgb,' + s[2] + ' ' + s[3] + '%,var(--surface))' }
+    return 'color-mix(in srgb,var(--s' + (n.area + 1) + ') ' + (depth(n) === 1 ? 62 : 40 + (n.parent.kids.indexOf(n) % 3) * 12) + '%,var(--surface))'
+  }
+  function draw(zoom) {
+    const W = Math.max(280, plot.clientWidth), H = W < 520 ? 440 : 430
+    const kids = [...level.kids].sort((a, b) => b.v - a.v)
+    geo = squarify(kids, 0, 0, W, H)
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.style.height = H + 'px'
+    svg.replaceChildren()
+    svg.classList.remove('in')
+    if (zoom) { void svg.getBBox(); svg.classList.add('in') }
+    geo.forEach((g, i) => {
+      svg.append(el('rect', { class: 'tile', x: g.x, y: g.y, width: Math.max(0, g.w), height: Math.max(0, g.h), rx: 8, 'data-i': i, style: 'fill:' + fill(g.n) }))
+      const chars = Math.floor((g.w - 18) / 7.4)
+      if (g.h > 44 && chars >= 4) {
+        const name = g.n.name.length > chars ? g.n.name.slice(0, chars - 1) + '…' : g.n.name
+        svg.append(el('text', { x: g.x + 10, y: g.y + 22 }, name))
+        const full = money(g.n.v) + (mode.value === 'change' ? ' · ' + sign(change(g.n)) : '')
+        svg.append(el('text', { class: 'v', x: g.x + 10, y: g.y + 40 }, full.length <= chars ? full : money(g.n.v)))
+      } else if (g.h > 22 && g.w > 46) svg.append(el('text', { class: 'v', x: g.x + 8, y: g.y + g.h / 2 + 4 }, money(g.n.v)))
+    })
+    const c = geo[cur]
+    if (c) svg.append(el('rect', { class: 'cur', x: c.x + 2, y: c.y + 2, width: Math.max(0, c.w - 4), height: Math.max(0, c.h - 4), rx: 7 }))
+    svg.setAttribute('aria-label', 'Treemap of ' + level.name + ', ' + money(level.v) + ': ' + geo.map((g) => g.n.name + ' ' + money(g.n.v)).join(', ') + '. The same figures are in the table below.')
+  }
+  function legend() {
+    const items = mode.value === 'change' ? STEPS.map((s) => [s[1], 'color-mix(in srgb,' + s[2] + ' ' + s[3] + '%,var(--surface))']) : RAW.map((r, i) => [r[0], 'var(--s' + (i + 1) + ')'])
+    byId('legend').replaceChildren(...items.map(([t, c]) => { const li = tag('li'), i = tag('i'); i.style.setProperty('--c', c); li.append(i, t); return li }))
+  }
+  function crumbs() {
+    const path = []
+    for (let n = level; n; n = n.parent) path.unshift(n)
+    byId('crumbs').replaceChildren(...path.map((n, i) => {
+      const li = tag('li')
+      if (i === path.length - 1) { const s = tag('span', n.name); s.setAttribute('aria-current', 'location'); li.append(s) } else {
+        const b = tag('button', n.name)
+        b.type = 'button'
+        b.addEventListener('click', () => go(n, level))
+        li.append(b)
+      }
+      return li
+    }))
+  }
+  function table() {
+    byId('cap').textContent = level.name + ', 2027 against 2026, millions of dollars'
+    byId('rows').replaceChildren(...[...level.kids].sort((a, b) => b.v - a.v).map((n) => {
+      const r = tag('tr'), h = tag('th')
+      h.scope = 'row'
+      if (n.kids) { const b = tag('button', n.name); b.type = 'button'; b.addEventListener('click', () => go(n)); h.append(b) } else h.textContent = n.name
+      r.append(h, tag('td', n.v.toFixed(1)), tag('td', n.old.toFixed(1)), tag('td', sign(change(n))), tag('td', (n.v / level.v * 100).toFixed(1) + '%'))
+      return r
+    }))
+  }
+  let target = ROOT
+  function inspect(n, announce) {
+    target = n
+    const card = byId('card')
+    card.classList.add('swap')
+    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove('swap')))
+    byId('c-kind').textContent = KIND[depth(n)] + (n.parent ? ' in ' + n.parent.name : '')
+    byId('c-h').textContent = n.name
+    byId('c-amt').textContent = money(n.v)
+    const rows = [['In 2026', money(n.old)], ['Change', sign(change(n))]]
+    if (n.parent) rows.push(['Share of ' + n.parent.name.toLowerCase(), (n.v / n.parent.v * 100).toFixed(1) + '%'], ['Share of the whole budget', (n.v / ROOT.v * 100).toFixed(1) + '%'])
+    rows.push(['Per resident', '$' + Math.round(n.v * 1e6 / PEOPLE).toLocaleString('en-US')])
+    if (n.kids) rows.push(['Inside', n.kids.length + ' ' + ['services', 'programmes', 'lines'][depth(n)]])
+    byId('c-dl').replaceChildren(...rows.flatMap(([a, b]) => [tag('dt', a), tag('dd', b)]))
+    byId('s-label').textContent = 'Comment on ' + (n === ROOT ? 'the whole budget' : n.name.toLowerCase())
+    if (announce) byId('readout').textContent = n.name + ': ' + money(n.v) + ', ' + (n.v / level.v * 100).toFixed(0) + '% of ' + level.name.toLowerCase() + ', ' + sign(change(n)) + ' on 2026.' + (n.kids ? ' Press Enter to open it.' : '')
+  }
+  const selected = () => geo[cur]?.n || level
+  function pick(i, announce = true) { cur = Math.max(0, Math.min(geo.length - 1, i)); draw(); inspect(selected(), announce) }
+  function go(n, from) {
+    level = n
+    const sorted = [...level.kids].sort((a, b) => b.v - a.v)
+    cur = from ? Math.max(0, sorted.indexOf(from)) : 0
+    draw(true)
+    crumbs()
+    table()
+    inspect(from ? selected() : level, false)
+    byId('readout').textContent = 'Showing ' + level.name + ', ' + money(level.v) + ', in ' + level.kids.length + ' parts. ' + (depth(level) < 2 ? 'Press a rectangle to open it.' : 'These are single budget lines.')
+  }
+  function open(i) {
+    const g = geo[i]
+    if (!g) return
+    if (g.n.kids) go(g.n)
+    else { cur = i; draw(); inspect(g.n, true) }
+  }
+  svg.addEventListener('click', (e) => { const i = e.target.dataset.i; if (i !== undefined) { open(+i); plot.focus({ preventScroll: true }) } })
+  plot.addEventListener('keydown', (e) => {
+    const k = e.key
+    if (k === 'Enter' || k === ' ') { e.preventDefault(); open(cur); return }
+    if ((k === 'Escape' || k === 'Backspace') && level.parent) { e.preventDefault(); go(level.parent, level); return }
+    const at = geo[cur]
+    if (!at || !k.startsWith('Arrow')) return
+    e.preventDefault()
+    // 화살표 방향으로 가장 가까운 칸으로 간다
+    const cx = at.x + at.w / 2, cy = at.y + at.h / 2
+    let best = -1, bestD = Infinity
+    geo.forEach((g, i) => {
+      if (i === cur) return
+      const gx = g.x + g.w / 2, gy = g.y + g.h / 2, dx = gx - cx, dy = gy - cy
+      const ok = { ArrowRight: g.x >= at.x + at.w - 1, ArrowLeft: g.x + g.w <= at.x + 1, ArrowDown: g.y >= at.y + at.h - 1, ArrowUp: g.y + g.h <= at.y + 1 }[k]
+      if (!ok) return
+      const d = (k === 'ArrowRight' || k === 'ArrowLeft') ? Math.abs(dx) + Math.abs(dy) * 2 : Math.abs(dy) + Math.abs(dx) * 2
+      if (d < bestD) { bestD = d; best = i }
+    })
+    if (best >= 0) pick(best)
+  })
+  mode.addEventListener('change', () => {
+    draw(); legend()
+    byId('readout').textContent = mode.value === 'change' ? 'Coloured by change from 2026: orange is a cut, blue is an increase, grey is within 2%.' : 'Coloured by service.'
+  })
+  byId('say').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const t = byId('s-text'), text = t.value.trim(), err = byId('s-err')
+    if (text.length < 10) { err.textContent = 'Write at least a sentence (10 characters or more).'; t.setAttribute('aria-invalid', 'true'); t.focus(); return }
+    err.textContent = ''
+    t.removeAttribute('aria-invalid')
+    const n = target, li = tag('li')
+    const b = tag('b', n.name + ': ')
+    li.append(b, text)
+    byId('said').prepend(li)
+    t.value = ''
+    TobiGlass.toast('Comment added', { type: 'success', description: 'It is kept on this page with ' + n.name.toLowerCase() + '. Nothing is sent.' })
+  })
+  new ResizeObserver(() => draw()).observe(plot)
+  legend()
+  go(ROOT)
+</script>
+</body>
+</html>

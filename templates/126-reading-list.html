@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reading list</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#22120c,#fff);--soft:light-dark(rgb(34 18 12/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 252 246/.58),rgb(24 12 8/.54));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#9f1239,#a8153f);--hi:light-dark(#8f1033,#fda4b4);--rule:light-dark(rgb(34 18 12/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#fbf3e6,#170c08),light-dark(#f1eee0,#0d1209))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f3c3ad,#5e1c14)}.scene .m2{fill:light-dark(#f1dc9c,#57400a)}.scene .m3{fill:light-dark(#c9dbb8,#1f3d1a)}
+  .scene .sp{stroke:light-dark(rgb(90 40 20/.22),rgb(255 220 200/.14));stroke-width:1.5}
+  .scene .s1{fill:light-dark(#f2c9bd,#57201a)}.scene .s2{fill:light-dark(#f3e2b4,#55410e)}.scene .s3{fill:light-dark(#d3e2c4,#263f20)}.scene .s4{fill:light-dark(#fff8ec,#2c1c14)}.scene .s5{fill:light-dark(#d9cfe6,#33264a)}
+  .scene .band{fill:none;stroke:light-dark(rgb(90 40 20/.22),rgb(255 220 200/.18));stroke-width:2}
+  .scene .plank{fill:light-dark(#e2c9a8,#3a2516)}
+  .scene .books{opacity:.8}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{margin:0 auto;padding:20px 0 56px;display:grid;gap:16px}
+  .bar{min-height:60px;border-radius:999px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px;white-space:nowrap}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.bar .when{display:none}.tile strong{font-size:25px}}
+  .app{width:min(1040px,calc(100% - 32px));grid-template-columns:minmax(0,4fr) minmax(0,8fr);align-items:start}
+  .bar{grid-column:1/-1}
+  .left{display:grid;gap:16px}
+  .goal{border-radius:34px;padding:24px;display:grid;gap:6px;position:relative}
+  .goal::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .goal:hover::after{opacity:1}
+  .goal .big{font-size:64px;font-weight:650;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .goal .big small{font-size:17px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .meter{height:10px;border-radius:999px;background:rgb(120 120 128/.24);overflow:hidden;margin:10px 0 6px}
+  .meter i{display:block;height:100%;border-radius:inherit;background:var(--hi);transition:width .5s cubic-bezier(.2,.7,.2,1)}
+  .goal p{font-size:14px}
+  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .lib{border-radius:34px;padding:24px 22px 12px}
+  .lib header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .lib h1{font-size:clamp(24px,3.4vw,30px);letter-spacing:-.03em;line-height:1.1}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-weight:650;font-size:14px}
+  tobi-segmented button{padding:7px 13px}
+  #sub{font-size:14px;margin-top:6px}
+  #list{list-style:none;margin:14px 0 0;padding:0}
+  #list li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:16px 4px;border-top:1px solid var(--rule);transition:opacity .35s,translate .35s}
+  @starting-style{#list li{opacity:0;translate:0 10px}}
+  .cover{width:52px;height:74px;border-radius:5px 9px 9px 5px;background:linear-gradient(150deg,hsl(var(--h) 55% 52%),hsl(calc(var(--h) + 28) 55% 30%));box-shadow:inset 5px 0 0 rgb(0 0 0/.18),inset 6px 0 0 rgb(255 255 255/.18),0 8px 14px -8px rgb(0 0 0/.55);display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px;letter-spacing:.04em;font-family:ui-serif,Georgia,serif}
+  .bk h3{font-size:17px;letter-spacing:-.015em;line-height:1.25;font-family:ui-serif,Georgia,"Times New Roman",serif;font-weight:650;overflow-wrap:anywhere}
+  .bk .by{font-size:13.500px;color:var(--soft)}
+  .bk .meter{height:6px;margin:9px 0 5px}
+  .bk .pg{font-size:12.500px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .bk .stars{display:inline-flex;gap:1px;color:var(--hi);vertical-align:-3px;margin-left:6px}
+  .bk .stars .ico{width:14px;height:14px;fill:currentColor;stroke:none}.bk .stars .off{opacity:.25}
+  .step{display:flex;align-items:center;gap:6px;border-radius:999px;background:rgb(120 120 128/.14);padding:4px}
+  .step .ib{background:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.12))}.step .ib:hover{background:light-dark(#fff,rgb(255 255 255/.22))}
+  .step span{font-size:12.500px;font-weight:650;min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
+  .act{appearance:none;border:0;font:inherit;font-size:14px;font-weight:650;color:var(--hi);background:color-mix(in srgb,var(--hi) 14%,transparent);height:38px;padding:0 16px;border-radius:999px;cursor:pointer;white-space:nowrap}
+  .act:hover{background:color-mix(in srgb,var(--hi) 26%,transparent)}
+  @media (prefers-reduced-motion:reduce){.meter i,#list li,.goal::after{transition:none}}
+  @media (max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.goal .big{font-size:52px}}
+  @media (max-width:520px){.lib{padding:22px 16px 8px;border-radius:30px}#list li{grid-template-columns:52px minmax(0,1fr)}#list li > :last-child{grid-column:2;justify-self:start}.tiles{gap:10px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="460" ry="280"/><ellipse class="m2" cx="1300" cy="520" rx="440" ry="300"/><ellipse class="m3" cx="600" cy="960" rx="620" ry="220"/></g><g class="books"><path class="sp s1" d="M243 69h47a5 5 0 0 1 5 5v221a5 5 0 0 1 -5 5h-47a5 5 0 0 1 -5 -5v-221a5 5 0 0 1 5 -5zM423 117h44a5 5 0 0 1 5 5v173a5 5 0 0 1 -5 5h-44a5 5 0 0 1 -5 -5v-173a5 5 0 0 1 5 -5zM524 62h41a5 5 0 0 1 5 5v228a5 5 0 0 1 -5 5h-41a5 5 0 0 1 -5 -5v-228a5 5 0 0 1 5 -5zM1042 62h43a5 5 0 0 1 5 5v228a5 5 0 0 1 -5 5h-43a5 5 0 0 1 -5 -5v-228a5 5 0 0 1 5 -5zM1227.77 87h23a5 5 0 0 1 5 5v203a5 5 0 0 1 -5 5h-23a5 5 0 0 1 -5 -5v-203a5 5 0 0 1 5 -5zM1543.87 61h29a5 5 0 0 1 5 5v229a5 5 0 0 1 -5 5h-29a5 5 0 0 1 -5 -5v-229a5 5 0 0 1 5 -5zM116 424h23a5 5 0 0 1 5 5v196a5 5 0 0 1 -5 5h-23a5 5 0 0 1 -5 -5v-196a5 5 0 0 1 5 -5zM761.62 415h23a5 5 0 0 1 5 5v205a5 5 0 0 1 -5 5h-23a5 5 0 0 1 -5 -5v-205a5 5 0 0 1 5 -5zM845.62 435h22a5 5 0 0 1 5 5v185a5 5 0 0 1 -5 5h-22a5 5 0 0 1 -5 -5v-185a5 5 0 0 1 5 -5zM927.62 405h28a5 5 0 0 1 5 5v215a5 5 0 0 1 -5 5h-28a5 5 0 0 1 -5 -5v-215a5 5 0 0 1 5 -5zM1250.99 390h41a5 5 0 0 1 5 5v230a5 5 0 0 1 -5 5h-41a5 5 0 0 1 -5 -5v-230a5 5 0 0 1 5 -5zM1411.29 461h48a5 5 0 0 1 5 5v159a5 5 0 0 1 -5 5h-48a5 5 0 0 1 -5 -5v-159a5 5 0 0 1 5 -5zM165 711h32a5 5 0 0 1 5 5v239a5 5 0 0 1 -5 5h-32a5 5 0 0 1 -5 -5v-239a5 5 0 0 1 5 -5zM210 810h27a5 5 0 0 1 5 5v140a5 5 0 0 1 -5 5h-27a5 5 0 0 1 -5 -5v-140a5 5 0 0 1 5 -5zM1308.62 735h36a5 5 0 0 1 5 5v215a5 5 0 0 1 -5 5h-36a5 5 0 0 1 -5 -5v-215a5 5 0 0 1 5 -5z"/><path class="sp s2" d="M-5 58h16a5 5 0 0 1 5 5v232a5 5 0 0 1 -5 5h-16a5 5 0 0 1 -5 -5v-232a5 5 0 0 1 5 -5zM24 97h41a5 5 0 0 1 5 5v193a5 5 0 0 1 -5 5h-41a5 5 0 0 1 -5 -5v-193a5 5 0 0 1 5 -5zM133 126h44a5 5 0 0 1 5 5v164a5 5 0 0 1 -5 5h-44a5 5 0 0 1 -5 -5v-164a5 5 0 0 1 5 -5zM363 59h47a5 5 0 0 1 5 5v231a5 5 0 0 1 -5 5h-47a5 5 0 0 1 -5 -5v-231a5 5 0 0 1 5 -5zM626 145h47a5 5 0 0 1 5 5v145a5 5 0 0 1 -5 5h-47a5 5 0 0 1 -5 -5v-145a5 5 0 0 1 5 -5zM738 122h30a5 5 0 0 1 5 5v168a5 5 0 0 1 -5 5h-30a5 5 0 0 1 -5 -5v-168a5 5 0 0 1 5 -5zM993 115h36a5 5 0 0 1 5 5v175a5 5 0 0 1 -5 5h-36a5 5 0 0 1 -5 -5v-175a5 5 0 0 1 5 -5zM68 412h35a5 5 0 0 1 5 5v208a5 5 0 0 1 -5 5h-35a5 5 0 0 1 -5 -5v-208a5 5 0 0 1 5 -5zM422.62 392h41a5 5 0 0 1 5 5v228a5 5 0 0 1 -5 5h-41a5 5 0 0 1 -5 -5v-228a5 5 0 0 1 5 -5zM519.62 407h37a5 5 0 0 1 5 5v213a5 5 0 0 1 -5 5h-37a5 5 0 0 1 -5 -5v-213a5 5 0 0 1 5 -5zM-5 804h30a5 5 0 0 1 5 5v146a5 5 0 0 1 -5 5h-30a5 5 0 0 1 -5 -5v-146a5 5 0 0 1 5 -5zM942 751h22a5 5 0 0 1 5 5v199a5 5 0 0 1 -5 5h-22a5 5 0 0 1 -5 -5v-199a5 5 0 0 1 5 -5zM1497.62 785h36a5 5 0 0 1 5 5v165a5 5 0 0 1 -5 5h-36a5 5 0 0 1 -5 -5v-165a5 5 0 0 1 5 -5z"/><path class="sp s3" d="M578 99h35a5 5 0 0 1 5 5v191a5 5 0 0 1 -5 5h-35a5 5 0 0 1 -5 -5v-191a5 5 0 0 1 5 -5zM686 58h39a5 5 0 0 1 5 5v232a5 5 0 0 1 -5 5h-39a5 5 0 0 1 -5 -5v-232a5 5 0 0 1 5 -5zM881 98h38a5 5 0 0 1 5 5v192a5 5 0 0 1 -5 5h-38a5 5 0 0 1 -5 -5v-192a5 5 0 0 1 5 -5zM361.62 404h48a5 5 0 0 1 5 5v216a5 5 0 0 1 -5 5h-48a5 5 0 0 1 -5 -5v-216a5 5 0 0 1 5 -5zM476.62 391h30a5 5 0 0 1 5 5v229a5 5 0 0 1 -5 5h-30a5 5 0 0 1 -5 -5v-229a5 5 0 0 1 5 -5zM880.62 424h34a5 5 0 0 1 5 5v196a5 5 0 0 1 -5 5h-34a5 5 0 0 1 -5 -5v-196a5 5 0 0 1 5 -5zM380 744h43a5 5 0 0 1 5 5v206a5 5 0 0 1 -5 5h-43a5 5 0 0 1 -5 -5v-206a5 5 0 0 1 5 -5zM436 760h30a5 5 0 0 1 5 5v190a5 5 0 0 1 -5 5h-30a5 5 0 0 1 -5 -5v-190a5 5 0 0 1 5 -5zM860 723h31a5 5 0 0 1 5 5v227a5 5 0 0 1 -5 5h-31a5 5 0 0 1 -5 -5v-227a5 5 0 0 1 5 -5zM904 741h25a5 5 0 0 1 5 5v209a5 5 0 0 1 -5 5h-25a5 5 0 0 1 -5 -5v-209a5 5 0 0 1 5 -5zM1357.62 714h40a5 5 0 0 1 5 5v236a5 5 0 0 1 -5 5h-40a5 5 0 0 1 -5 -5v-236a5 5 0 0 1 5 -5z"/><path class="sp s4" d="M78 96h42a5 5 0 0 1 5 5v194a5 5 0 0 1 -5 5h-42a5 5 0 0 1 -5 -5v-194a5 5 0 0 1 5 -5zM190 145h40a5 5 0 0 1 5 5v145a5 5 0 0 1 -5 5h-40a5 5 0 0 1 -5 -5v-145a5 5 0 0 1 5 -5zM303 81h47a5 5 0 0 1 5 5v209a5 5 0 0 1 -5 5h-47a5 5 0 0 1 -5 -5v-209a5 5 0 0 1 5 -5zM781 97h27a5 5 0 0 1 5 5v193a5 5 0 0 1 -5 5h-27a5 5 0 0 1 -5 -5v-193a5 5 0 0 1 5 -5zM932 110h48a5 5 0 0 1 5 5v180a5 5 0 0 1 -5 5h-48a5 5 0 0 1 -5 -5v-180a5 5 0 0 1 5 -5zM1441.87 127h37a5 5 0 0 1 5 5v163a5 5 0 0 1 -5 5h-37a5 5 0 0 1 -5 -5v-163a5 5 0 0 1 5 -5zM228.62 467h47a5 5 0 0 1 5 5v153a5 5 0 0 1 -5 5h-47a5 5 0 0 1 -5 -5v-153a5 5 0 0 1 5 -5zM968.62 460h34a5 5 0 0 1 5 5v160a5 5 0 0 1 -5 5h-34a5 5 0 0 1 -5 -5v-160a5 5 0 0 1 5 -5zM1188.99 477h49a5 5 0 0 1 5 5v143a5 5 0 0 1 -5 5h-49a5 5 0 0 1 -5 -5v-143a5 5 0 0 1 5 -5zM1567.29 413h30a5 5 0 0 1 5 5v207a5 5 0 0 1 -5 5h-30a5 5 0 0 1 -5 -5v-207a5 5 0 0 1 5 -5zM100 789h20a5 5 0 0 1 5 5v161a5 5 0 0 1 -5 5h-20a5 5 0 0 1 -5 -5v-161a5 5 0 0 1 5 -5zM133 783h19a5 5 0 0 1 5 5v167a5 5 0 0 1 -5 5h-19a5 5 0 0 1 -5 -5v-167a5 5 0 0 1 5 -5zM479 743h41a5 5 0 0 1 5 5v207a5 5 0 0 1 -5 5h-41a5 5 0 0 1 -5 -5v-207a5 5 0 0 1 5 -5zM670 714h41a5 5 0 0 1 5 5v236a5 5 0 0 1 -5 5h-41a5 5 0 0 1 -5 -5v-236a5 5 0 0 1 5 -5zM804 746h43a5 5 0 0 1 5 5v204a5 5 0 0 1 -5 5h-43a5 5 0 0 1 -5 -5v-204a5 5 0 0 1 5 -5zM977 776h44a5 5 0 0 1 5 5v174a5 5 0 0 1 -5 5h-44a5 5 0 0 1 -5 -5v-174a5 5 0 0 1 5 -5zM1111.91 808h30a5 5 0 0 1 5 5v142a5 5 0 0 1 -5 5h-30a5 5 0 0 1 -5 -5v-142a5 5 0 0 1 5 -5zM1410.62 740h42a5 5 0 0 1 5 5v210a5 5 0 0 1 -5 5h-42a5 5 0 0 1 -5 -5v-210a5 5 0 0 1 5 -5zM1465.62 805h19a5 5 0 0 1 5 5v145a5 5 0 0 1 -5 5h-19a5 5 0 0 1 -5 -5v-145a5 5 0 0 1 5 -5z"/><path class="sp s5" d="M480 121h31a5 5 0 0 1 5 5v169a5 5 0 0 1 -5 5h-31a5 5 0 0 1 -5 -5v-169a5 5 0 0 1 5 -5zM821 104h47a5 5 0 0 1 5 5v186a5 5 0 0 1 -5 5h-47a5 5 0 0 1 -5 -5v-186a5 5 0 0 1 5 -5zM1263.77 136h36a5 5 0 0 1 5 5v154a5 5 0 0 1 -5 5h-36a5 5 0 0 1 -5 -5v-154a5 5 0 0 1 5 -5zM1312.77 61h46a5 5 0 0 1 5 5v229a5 5 0 0 1 -5 5h-46a5 5 0 0 1 -5 -5v-229a5 5 0 0 1 5 -5zM1491.87 126h39a5 5 0 0 1 5 5v164a5 5 0 0 1 -5 5h-39a5 5 0 0 1 -5 -5v-164a5 5 0 0 1 5 -5zM797.62 403h35a5 5 0 0 1 5 5v217a5 5 0 0 1 -5 5h-35a5 5 0 0 1 -5 -5v-217a5 5 0 0 1 5 -5zM1131.99 388h44a5 5 0 0 1 5 5v232a5 5 0 0 1 -5 5h-44a5 5 0 0 1 -5 -5v-232a5 5 0 0 1 5 -5zM38 795h49a5 5 0 0 1 5 5v155a5 5 0 0 1 -5 5h-49a5 5 0 0 1 -5 -5v-155a5 5 0 0 1 5 -5zM250 787h19a5 5 0 0 1 5 5v163a5 5 0 0 1 -5 5h-19a5 5 0 0 1 -5 -5v-163a5 5 0 0 1 5 -5zM533 725h46a5 5 0 0 1 5 5v225a5 5 0 0 1 -5 5h-46a5 5 0 0 1 -5 -5v-225a5 5 0 0 1 5 -5zM592 714h33a5 5 0 0 1 5 5v236a5 5 0 0 1 -5 5h-33a5 5 0 0 1 -5 -5v-236a5 5 0 0 1 5 -5zM638 776h19a5 5 0 0 1 5 5v174a5 5 0 0 1 -5 5h-19a5 5 0 0 1 -5 -5v-174a5 5 0 0 1 5 -5zM1154.91 789h22a5 5 0 0 1 5 5v161a5 5 0 0 1 -5 5h-22a5 5 0 0 1 -5 -5v-161a5 5 0 0 1 5 -5z"/><path class="band" d="M-5 84h16M-5 270h16M24 123h41M24 270h41M78 122h42M78 270h42M133 152h44M133 270h44M190 171h40M190 270h40M243 95h47M243 270h47M303 107h47M303 270h47M363 85h47M363 270h47M423 143h44M423 270h44M480 147h31M480 270h31M524 88h41M524 270h41M578 125h35M578 270h35M626 171h47M626 270h47M686 84h39M686 270h39M738 148h30M738 270h30M781 123h27M781 270h27M821 130h47M821 270h47M881 124h38M881 270h38M932 136h48M932 270h48M993 141h36M993 270h36M1042 88h43M1042 270h43M1227.7723091765179 113h23M1227.7723091765179 270h23M1263.7723091765179 162h36M1263.7723091765179 270h36M1312.7723091765179 87h46M1312.7723091765179 270h46M1441.8673297277967 153h37M1441.8673297277967 270h37M1491.8673297277967 152h39M1491.8673297277967 270h39M1543.8673297277967 87h29M1543.8673297277967 270h29M68 438h35M68 600h35M116 450h23M116 600h23M228.61838173243143 493h47M228.61838173243143 600h47M361.61838173243143 430h48M361.61838173243143 600h48M422.61838173243143 418h41M422.61838173243143 600h41M476.61838173243143 417h30M476.61838173243143 600h30M519.6183817324314 433h37M519.6183817324314 600h37M761.6183817324314 441h23M761.6183817324314 600h23M797.6183817324314 429h35M797.6183817324314 600h35M845.6183817324314 461h22M845.6183817324314 600h22M880.6183817324314 450h34M880.6183817324314 600h34M927.6183817324314 431h28M927.6183817324314 600h28M968.6183817324314 486h34M968.6183817324314 600h34M1131.991284212559 414h44M1131.991284212559 600h44M1188.991284212559 503h49M1188.991284212559 600h49M1250.991284212559 416h41M1250.991284212559 600h41M1411.293821542195 487h48M1411.293821542195 600h48M1567.293821542195 439h30M1567.293821542195 600h30M-5 830h30M-5 930h30M38 821h49M38 930h49M100 815h20M100 930h20M133 809h19M133 930h19M165 737h32M165 930h32M210 836h27M210 930h27M250 813h19M250 930h19M380 770h43M380 930h43M436 786h30M436 930h30M479 769h41M479 930h41M533 751h46M533 930h46M592 740h33M592 930h33M638 802h19M638 930h19M670 740h41M670 930h41M804 772h43M804 930h43M860 749h31M860 930h31M904 767h25M904 930h25M942 777h22M942 930h22M977 802h44M977 930h44M1111.908837780314 834h30M1111.908837780314 930h30M1154.908837780314 815h22M1154.908837780314 930h22M1308.6227959546366 761h36M1308.6227959546366 930h36M1357.6227959546366 740h40M1357.6227959546366 930h40M1410.6227959546366 766h42M1410.6227959546366 930h42M1465.6227959546366 831h19M1465.6227959546366 930h19M1497.6227959546366 811h36M1497.6227959546366 930h36"/><g transform="rotate(-11 1606.8673297277967 300)"><rect class="sp s4" x="1580.8673297277967" y="59" width="26" height="241" rx="5"/></g><rect class="plank" x="0" y="300" width="1600" height="14"/><g transform="rotate(-11 17 630)"><rect class="sp s1" x="-10" y="390" width="27" height="240" rx="5"/></g><g transform="rotate(-11 310.61838173243143 630)"><rect class="sp s5" x="283.61838173243143" y="392" width="27" height="238" rx="5"/></g><g transform="rotate(-11 604.6183817324314 630)"><rect class="sp s2" x="564.6183817324314" y="460" width="40" height="170" rx="5"/></g><g transform="rotate(-11 710.6183817324314 630)"><rect class="sp s5" x="650.6183817324314" y="417" width="60" height="213" rx="5"/></g><g transform="rotate(-11 1516.293821542195 630)"><rect class="sp s3" x="1467.293821542195" y="456" width="49" height="174" rx="5"/></g><rect class="plank" x="0" y="630" width="1600" height="14"/><g transform="rotate(-11 329 960)"><rect class="sp s5" x="277" y="766" width="52" height="194" rx="5"/></g><g transform="rotate(-11 753 960)"><rect class="sp s1" x="719" y="730" width="34" height="230" rx="5"/></g><g transform="rotate(-11 1588.6227959546366 960)"><rect class="sp s2" x="1541.6227959546366" y="729" width="47" height="231" rx="5"/></g><rect class="plank" x="0" y="960" width="1600" height="14"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4.500h10a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h10"/></svg>Dog-ear</a>
+    <span class="when muted">Thursday 10 December</span>
+    <button class="btn" data-glass data-glass-press type="button" data-toast="Opens the search for a book to add" data-toast-description="A real app would look the title up and add it to Up next."><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add book</button>
+  </header>
+  <div class="left">
+    <section class="goal glass" data-glass data-tilt="4" data-reveal data-reveal-delay="80" aria-labelledby="goal-h">
+      <h2 class="eyebrow" id="goal-h">2026 reading goal</h2>
+      <p class="big"><span id="f-done" data-count>21</span><small>of 24 books</small></p>
+      <div class="meter" id="g-meter" role="progressbar" aria-labelledby="goal-h" aria-valuemin="0" aria-valuemax="24" aria-valuenow="21"><i style="width:87.5%"></i></div>
+      <p id="g-note">3 books to go with 21 days left in the year.</p>
+      <p class="muted" id="g-pace">At this pace you finish on 30 December.</p>
+    </section>
+    <div class="tiles" data-reveal-stagger="80" data-reveal-delay="160">
+      <section class="tile glass" data-glass data-tilt="5"><h2>This week</h2><strong><span id="f-pages" data-count>212</span> <small>pp</small></strong><p class="muted">pages read</p></section>
+      <section class="tile glass" data-glass data-tilt="5"><h2>Streak</h2><strong><span data-count>9</span> <small>days</small></strong><p class="muted">read every day</p></section>
+    </div>
+  </div>
+  <main class="lib glass" data-glass data-reveal data-reveal-delay="140">
+    <header>
+      <h1>Reading list</h1>
+      <tobi-segmented id="tabs" value="reading" aria-label="Shelf">
+        <button value="reading">Reading</button><button value="next">Up next</button><button value="done">Finished</button>
+      </tobi-segmented>
+    </header>
+    <p class="muted" id="sub" role="status"></p>
+    <ul id="list"></ul>
+  </main>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const STEP = 10, GOAL = 24, STAR = 'M12 4l2.400 5 5.400.700-4 3.800 1 5.400L12 16.300 7.200 18.900l1-5.400-4-3.800 5.400-.700z'
+  const books = [
+    { id: 'b1', shelf: 'reading', title: 'The Salt Road', by: 'Ines Marlowe', page: 182, pages: 320, hue: 8 },
+    { id: 'b2', shelf: 'reading', title: 'A Field Guide to Quiet', by: 'Tomas Verhoeven', page: 64, pages: 212, hue: 150 },
+    { id: 'b3', shelf: 'reading', title: 'Orbit of Small Things', by: 'Priya Anand-Lind', page: 331, pages: 348, hue: 250 },
+    { id: 'b4', shelf: 'next', title: 'Lanterns for the Drowned', by: 'Callum Reyes', page: 0, pages: 286, hue: 200 },
+    { id: 'b5', shelf: 'next', title: 'How Bridges Stand', by: 'Odette Fairbairn', page: 0, pages: 410, hue: 35 },
+    { id: 'b6', shelf: 'next', title: 'The Cartographer\'s Daughter', by: 'Mirela Sava', page: 0, pages: 372, hue: 320 },
+    { id: 'b7', shelf: 'next', title: 'Night Shift at the Observatory', by: 'Jun Okafor', page: 0, pages: 198, hue: 225 },
+    { id: 'b8', shelf: 'done', title: 'Winter Orchard', by: 'Hale Brennan', page: 264, pages: 264, hue: 100, when: '2 December', stars: 5 },
+    { id: 'b9', shelf: 'done', title: 'The Glass Estuary', by: 'Noor Haddad', page: 338, pages: 338, hue: 185, when: '19 November', stars: 4 },
+    { id: 'b10', shelf: 'done', title: 'Seventeen Kitchens', by: 'Lucia Ferrant', page: 290, pages: 290, hue: 20, when: '3 November', stars: 4 },
+    { id: 'b11', shelf: 'done', title: 'A Shorter History of Rain', by: 'Edmund Asher', page: 176, pages: 176, hue: 265, when: '21 October', stars: 3 },
+  ]
+  const tabs = $('#tabs'), list = $('#list')
+  let shelf = 'reading', finished = 21, week = 212
+  const initials = (title) => title.replace(/^(The|A) /, '').split(' ').filter((w) => w.length > 2).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
+  const goal = () => {
+    setFig($('#f-done'), finished)
+    const meter = $('#g-meter'), left = GOAL - finished
+    meter.setAttribute('aria-valuenow', Math.min(finished, GOAL))
+    meter.firstElementChild.style.width = Math.min(100, (finished / GOAL) * 100) + '%'
+    $('#g-note').textContent = left > 0 ? left + (left === 1 ? ' book' : ' books') + ' to go with 21 days left in the year.' : 'Goal reached with 21 days to spare.'
+    $('#g-pace').textContent = left > 0 ? 'That is one book every ' + Math.floor(21 / left) + ' days from here.' : finished > GOAL ? (finished - GOAL) + ' past the goal. Everything from here is a bonus.' : 'Every book from here is a bonus.'
+    setFig($('#f-pages'), week)
+  }
+  const move = (book, to, message) => {
+    const from = book.shelf, was = book.page
+    book.shelf = to
+    if (to === 'done') { book.page = book.pages; book.when = 'today'; book.stars = 0; finished++ }
+    if (to === 'next') book.page = 0
+    if (to === 'reading' && book.page === 0) book.page = 1
+    paint()
+    goal()
+    TobiGlass.toast.success(message, { description: book.title + ' by ' + book.by, action: { label: 'Undo', onClick: () => { if (to === 'done') finished--; book.shelf = from; book.page = was; paint(); goal() } } })
+  }
+  const row = (book) => {
+    const pct = Math.round((book.page / book.pages) * 100)
+    const info = el('div', { class: 'bk' }, el('h3', { text: book.title }), el('p', { class: 'by', text: book.by }))
+    const li = el('li', {}, el('span', { class: 'cover', style: '--h:' + book.hue, 'aria-hidden': 'true', text: initials(book.title) }), info)
+    if (book.shelf === 'reading') {
+      const bar = el('div', { class: 'meter', role: 'progressbar', 'aria-label': 'Progress through ' + book.title, 'aria-valuemin': '0', 'aria-valuemax': book.pages }, el('i', {}))
+      const text = el('p', { class: 'pg' }), minus = el('button', { class: 'ib', type: 'button', 'aria-label': 'Back ' + STEP + ' pages in ' + book.title, html: svgIcon('M5 12h14') })
+      const plus = el('button', { class: 'ib', type: 'button', 'aria-label': 'Forward ' + STEP + ' pages in ' + book.title, html: svgIcon('M12 5v14M5 12h14') }), now = el('span', { 'aria-live': 'polite' })
+      const sync = () => {
+        const p = Math.round((book.page / book.pages) * 100)
+        bar.setAttribute('aria-valuenow', book.page)
+        bar.firstElementChild.style.width = p + '%'
+        text.textContent = 'Page ' + book.page + ' of ' + book.pages + ' · ' + p + '%'
+        now.textContent = 'p. ' + book.page
+        minus.disabled = book.page <= 0
+      }
+      const bump = (by) => {
+        const to = Math.max(0, Math.min(book.pages, book.page + by))
+        week = Math.max(0, week + to - book.page)
+        book.page = to
+        if (to === book.pages) { move(book, 'done', 'Finished. That is book ' + (finished + 1) + ' this year'); tabs.focus(); return }
+        sync()
+        goal()
+      }
+      minus.addEventListener('click', () => bump(-STEP))
+      plus.addEventListener('click', () => bump(STEP))
+      info.append(bar, text)
+      li.append(el('div', { class: 'step', role: 'group', 'aria-label': 'Update progress for ' + book.title }, minus, now, plus))
+      sync()
+    } else if (book.shelf === 'next') {
+      info.append(el('p', { class: 'pg', text: book.pages + ' pages · about ' + Math.round(book.pages / 40) + ' evenings' }))
+      const start = el('button', { class: 'act', type: 'button', 'aria-label': 'Start reading ' + book.title, text: 'Start reading' })
+      start.addEventListener('click', () => { move(book, 'reading', 'Moved to Reading'); tabs.focus() })
+      li.append(start)
+    } else {
+      const stars = el('span', { class: 'stars', role: 'img', 'aria-label': book.stars ? book.stars + ' out of 5 stars' : 'Not rated yet', html: [1, 2, 3, 4, 5].map((n) => svgIcon(STAR).replace('class="ico"', 'class="ico' + (n > book.stars ? ' off' : '') + '"')).join('') })
+      info.append(el('p', { class: 'pg' }, 'Finished ' + book.when + ' · ' + book.pages + ' pages', stars))
+      const again = el('button', { class: 'act', type: 'button', 'aria-label': 'Read ' + book.title + ' again', text: 'Read again' })
+      again.addEventListener('click', () => { move(book, 'next', 'Added to Up next'); tabs.focus() })
+      li.append(again)
+    }
+    return li
+  }
+  const paint = () => {
+    const shown = books.filter((b) => b.shelf === shelf).sort((a, b) => (shelf === 'done' ? (b.when === 'today') - (a.when === 'today') : 0))
+    list.replaceChildren(...shown.map(row))
+    if (!shown.length) list.append(el('li', { style: 'display:block;text-align:center', class: 'muted', text: shelf === 'reading' ? 'Nothing on the go. Start a book from Up next.' : shelf === 'next' ? 'Nothing queued. Add a book to read later.' : 'No finished books yet.' }))
+    const n = shown.length, word = n === 1 ? ' book' : ' books'
+    $('#sub').textContent = shelf === 'reading' ? n + word + ' on the go. Each press moves the bookmark ' + STEP + ' pages.' : shelf === 'next' ? n + word + ' waiting, ' + shown.reduce((sum, b) => sum + b.pages, 0).toLocaleString('en') + ' pages in all.' : 'Showing the ' + n + ' most recent of ' + finished + ' finished this year.'
+  }
+  tabs.addEventListener('change', () => { shelf = tabs.value; paint() })
+  paint()
+  goal()
+</script>
+</body>
+</html>

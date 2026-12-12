@@ -1,0 +1,320 @@
+<!-- tobiglass template 277 "Restaurant landing" · MIT · https://tobilife.github.io/tobiglass/templates/#277 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Restaurant landing</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2b160c,#fbefe6);--soft:light-dark(rgb(43 22 12/.68),rgb(251 239 230/.72));--tint:light-dark(rgb(255 250 244/.5),rgb(34 16 10/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(43 22 12/.13),rgb(255 255 255/.14));--accent:light-dark(#a83911,#ff9a6c);--abtn:light-dark(#b2431d,#b4461f);--olive:light-dark(#546415,#c8d97a);--card:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.06));--bg:linear-gradient(170deg,light-dark(#fbefe2,#1d0c07),light-dark(#f1efdc,#10130a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffcfae,#6e2410)}.scene .m2{fill:light-dark(#e2e8b0,#2f3a0a)}.scene .m3{fill:light-dark(#ffe6c2,#4a2a08)}
+  .scene .ar{fill:light-dark(rgb(156 86 63/.13),rgb(255 154 108/.1));stroke:light-dark(rgb(156 86 63/.3),rgb(255 154 108/.24));stroke-width:2}
+  .scene .col{fill:light-dark(rgb(156 86 63/.2),rgb(255 154 108/.13))}
+  .scene .br{fill:none;stroke:light-dark(rgb(91 107 33/.45),rgb(200 217 122/.32));stroke-width:3;stroke-linecap:round}
+  .scene .lf{fill:light-dark(rgb(91 107 33/.34),rgb(200 217 122/.22))}
+  .scene .ol{fill:light-dark(#aec177,#798a28);opacity:.6}
+  .scene .fl{fill:none;stroke:light-dark(rgb(43 22 12/.14),rgb(255 255 255/.1));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#af401a,#b4461f) 92%,transparent);--glass-solid:light-dark(#af401a,#b4461f);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .serif{font-family:"Iowan Old Style",Palatino,Georgia,serif}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1100px,calc(100% - 32px));margin:0 auto}
+  .top{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:20px 0}
+  .brand{margin-right:auto;color:var(--ink);text-decoration:none;font-size:22px;letter-spacing:-.01em;border-radius:6px}
+  .brand i{color:var(--accent)}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);opacity:.75;text-decoration:none;font-weight:500;border-radius:6px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:720px){.top nav{display:none}}
+  .hero{padding:70px 0 50px;max-width:760px}
+  .status{display:inline-flex;align-items:center;gap:9px;padding:8px 14px 8px 11px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink);text-decoration:none}
+  .status i{width:9px;height:9px;border-radius:50%;background:var(--st,var(--olive));box-shadow:0 0 0 4px color-mix(in srgb,var(--st,var(--olive)) 25%,transparent)}
+  h1{font-size:clamp(44px,7.6vw,96px);line-height:.95;letter-spacing:-.035em;font-weight:400;margin:22px 0 20px;text-wrap:balance}
+  h1 i{color:var(--accent)}
+  .lead{font-size:clamp(16px,1.9vw,20px);max-width:50ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+  .facts{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:30px;font-size:14px}
+  .facts b{font-size:20px;margin-right:4px;font-variant-numeric:tabular-nums}
+  .sec{padding:60px 0 0;scroll-margin-top:12px}
+  .sec-h{display:flex;align-items:end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:18px}
+  .sec-h h2{font-size:clamp(32px,4.6vw,52px);letter-spacing:-.03em;font-weight:400;line-height:1}
+  .menu{border-radius:30px;padding:10px 10px 18px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap;padding:6px;border-bottom:1px solid var(--rule)}
+  .tabs button{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--soft);padding:10px 16px;border-radius:999px;cursor:pointer}
+  .tabs button:hover{color:var(--ink);background:var(--card)}
+  .tabs button[aria-selected=true]{color:#fff;background:var(--abtn)}
+  .panel{padding:18px 18px 0;animation:fade .3s ease-out both}
+  @keyframes fade{from{opacity:0;translate:0 6px}}
+  .panel>p{font-size:14px;margin-bottom:10px}
+  .dishes{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px}
+  .dishes li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;padding:14px 0;border-bottom:1px dashed var(--rule)}
+  .dishes b{font-size:17px;font-weight:600;letter-spacing:-.01em}
+  .dishes .pr{font-variant-numeric:tabular-nums;font-weight:600;font-size:16px}
+  .dishes p{grid-column:1/-1;font-size:14px;color:var(--soft)}
+  .tags{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+  .tags span{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);color:var(--olive)}
+  .tags span.pick{color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+  .two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+  .book{border-radius:30px;padding:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .book h3,.hours h3{font-size:14px;font-weight:600;margin-bottom:8px}
+  .days{display:flex;gap:8px;overflow-x:auto;padding:3px;scrollbar-width:thin;position:relative}
+  .day{flex:none;appearance:none;border:0;font:inherit;color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);border-radius:16px;width:64px;padding:9px 0;display:grid;justify-items:center;gap:1px;cursor:pointer}
+  .day small{font-size:12px;color:var(--soft);font-weight:600;text-transform:uppercase}
+  .day b{font-size:20px;font-variant-numeric:tabular-nums}
+  .day:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--accent)}
+  .day[aria-pressed=true]{background:var(--abtn);color:#fff;box-shadow:none}
+  .day[aria-pressed=true] small{color:#fff}
+  .day:disabled{opacity:.45;cursor:default}
+  .party{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .step{display:inline-flex;align-items:center;gap:4px;background:var(--card);border-radius:999px;padding:4px;box-shadow:inset 0 0 0 1px var(--rule)}
+  .step button{appearance:none;border:0;background:none;color:var(--ink);width:36px;height:36px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+  .step button:hover:not(:disabled){background:var(--card)}
+  .step button:disabled{opacity:.35;cursor:default}
+  .step output{min-width:86px;text-align:center;font-weight:700}
+  .slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;border:0;padding:0;margin:0;min-width:0}
+  .slots legend{font-size:14px;font-weight:600;margin-bottom:8px;padding:0}
+  .slot{position:relative}
+  .slot input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+  .slot span{display:block;text-align:center;padding:10px 0;border-radius:12px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);font-weight:600;font-variant-numeric:tabular-nums;transition:background-color .18s,box-shadow .18s,color .18s}
+  .slot:hover input:not(:disabled)+span{box-shadow:inset 0 0 0 1px var(--accent)}
+  .slot input:checked+span{background:var(--abtn);color:#fff;box-shadow:none}
+  .slot input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+  .slot input:disabled+span{color:var(--soft);background:none;text-decoration:line-through}
+  .slot input:disabled{cursor:default}
+  .seat{font-size:13px;grid-column:1/-1;margin-top:-2px}
+  .f{display:grid;gap:5px;font-size:13px;font-weight:600}
+  .f input,.f textarea{font:inherit;font-weight:400;font-size:15px;color:var(--ink);background:var(--card);border:0;border-radius:12px;padding:11px 12px;box-shadow:inset 0 0 0 1px var(--rule);width:100%;resize:vertical;transition:box-shadow .18s}
+  .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .book .btn.primary{width:100%;height:50px}
+  .conf{border-radius:20px;padding:20px;background:light-dark(rgb(91 107 30/.12),rgb(200 217 122/.12));display:grid;gap:10px;animation:fade .35s ease-out both}
+  .conf b{font-size:20px;letter-spacing:-.01em}
+  .conf dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+  .conf dt{color:var(--soft)}.conf dd{font-weight:600}
+  .conf .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+  .hours{border-radius:30px;padding:24px;display:grid;gap:16px}
+  .hours table{width:100%;border-collapse:collapse;font-size:14.5px}
+  .hours td,.hours th{padding:9px 6px;text-align:left;font-weight:400;border-bottom:1px solid var(--rule)}
+  .hours td{text-align:right;font-variant-numeric:tabular-nums}.hours td span{white-space:nowrap}
+  .hours tr.today th,.hours tr.today td{font-weight:700;color:var(--accent)}
+  .hours tr.today th::after{content:" · today";font-weight:500;font-size:12.5px}
+  .addr{display:grid;gap:6px;font-size:14.5px}
+  .addr .row{margin-top:8px}
+  footer{padding:60px 0 44px;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:13px}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:880px){.two{grid-template-columns:minmax(0,1fr)}.dishes{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:480px){.pair{grid-template-columns:minmax(0,1fr)}.book,.hours{padding:18px}.hero{padding-top:36px}.panel{padding:12px 8px 0}.tabs button{padding:9px 12px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.slot span,.f input,.f textarea{transition:none}.panel,.conf{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><symbol id="scene-leaf" viewBox="-10 -30 20 30"><path d="M0 0C-9-8-9-22 0-30C9-22 9-8 0 0z" style="fill:var(--leaf)"/></symbol></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1260" cy="240" rx="480" ry="300"/><ellipse class="m2" cx="260" cy="860" rx="520" ry="260"/><ellipse class="m3" cx="320" cy="160" rx="320" ry="160"/></g><g id="scene-arcade"></g><path class="br" d="M1640 120C1480 150 1380 230 1290 330M1460 175C1440 120 1400 90 1350 80M1370 255C1330 230 1300 220 1250 230"/><g id="scene-leaves"></g><circle class="ol" cx="1296" cy="352" r="11"/><circle class="ol" cx="1340" cy="98" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand serif" href="#top">Fennel <i>&amp;</i> Ash</a>
+    <nav aria-label="Main"><a href="#menu">Menu</a><a href="#book">Book</a><a href="#hours">Hours</a></nav>
+    <a class="btn sm primary" data-glass data-glass-press href="#book">Book a table</a>
+  </header>
+
+  <section class="hero" aria-labelledby="h1">
+    <a class="status glass" data-glass data-glass-press href="#hours" id="status" data-reveal><i aria-hidden="true"></i><span id="status-t">Checking today’s hours</span></a>
+    <h1 id="h1" class="serif" data-reveal data-reveal-delay="60">Cooked over <i>olive wood</i>, from what came in this morning.</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">A forty-seat room on Quay Lane with one oven, one long counter and a menu that changes when the boats do. Walk-ins welcome at the bar.</p>
+    <div class="row" data-reveal data-reveal-delay="180"><a class="btn primary" data-glass data-glass-press href="#book">Book a table</a><a class="btn" data-glass data-glass-press href="#menu">See tonight’s menu</a></div>
+    <p class="facts muted" data-reveal data-reveal-delay="240"><span><b data-count>40</b>seats</span><span><b data-count>11</b>local growers</span><span><b data-count>420°C</b>in the oven</span></p>
+  </section>
+
+  <section class="sec" id="menu" aria-labelledby="menu-h">
+    <div class="sec-h" data-reveal><h2 id="menu-h" class="serif">Menu</h2><p class="muted">Changes daily. Tell us about allergies when you book.</p></div>
+    <div class="menu glass" data-glass data-reveal>
+      <div class="tabs" role="tablist" aria-label="Menu sections" id="tabs"></div>
+      <div id="panels"></div>
+    </div>
+  </section>
+
+  <div class="two sec">
+    <section id="book" aria-labelledby="book-h" style="scroll-margin-top:12px">
+      <div class="sec-h" data-reveal><h2 id="book-h" class="serif">Book a table</h2></div>
+      <form class="book glass" data-glass data-reveal id="form" novalidate>
+        <div><h3 id="days-h">Day</h3><div class="days" id="days" role="group" aria-labelledby="days-h"></div></div>
+        <div class="party"><span id="party-l" style="font-size:14px;font-weight:600">Party size</span><span class="step"><button type="button" id="minus" aria-label="One guest fewer"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 12h12"/></svg></button><output id="party" aria-labelledby="party-l" aria-live="polite">2 guests</output><button type="button" id="plus" aria-label="One guest more"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span></div>
+        <fieldset class="slots" id="slots"><legend id="slots-l">Time</legend></fieldset>
+        <p class="seat muted" id="seat" aria-live="polite"></p>
+        <div class="pair"><label class="f">Name<input id="name" autocomplete="name" required placeholder="Lena Marsh"></label><label class="f">Email<input id="email" type="email" autocomplete="email" required placeholder="lena@example.com"></label></div>
+        <label class="f"><span>Anything we should know? <span class="muted" style="font-weight:400">Optional</span></span><textarea id="note" rows="2" placeholder="Allergies, a birthday, a high chair"></textarea></label>
+        <button class="btn primary" data-glass data-glass-press type="submit">Confirm booking</button>
+      </form>
+      <div class="conf" id="conf" role="status" tabindex="-1" hidden></div>
+    </section>
+
+    <section id="hours" aria-labelledby="hours-h" style="scroll-margin-top:12px">
+      <div class="sec-h" data-reveal><h2 id="hours-h" class="serif">Hours</h2></div>
+      <div class="hours glass" data-glass data-reveal>
+        <table><caption class="vh">Opening hours by day</caption><tbody id="hrs"></tbody></table>
+        <p class="muted" style="font-size:13.5px">The kitchen takes last orders 45 minutes before closing. The bar keeps eight seats for walk-ins every night.</p>
+        <div class="addr"><h3>Find us</h3><p>14 Quay Lane, by the fish market steps</p><p class="muted">Bus 7 to Harbour Gate, then two minutes on foot.</p>
+          <div class="row"><a class="btn sm" data-glass data-glass-press href="#map" data-toast="Opens directions in your maps app" data-toast-description="To 14 Quay Lane.">Directions</a><a class="btn sm" data-glass data-glass-press href="#call" data-toast="Calls the restaurant" data-toast-description="For parties of nine or more, or same-day changes.">Call us</a></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="muted"><span>Fennel &amp; Ash · Quay Lane</span><a href="#top">Back to top</a><a href="#gift" data-toast="Opens gift vouchers" data-toast-description="Vouchers from 40, valid for a year.">Gift vouchers</a><a href="#private" data-toast="Opens the private dining enquiry" data-toast-description="The whole room seats 40; the counter seats 12.">Private dining</a></footer>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 배경: 아케이드와 올리브 가지
+  let arc = ''
+  for (let i = 0; i < 4; i++) {
+    const x = 940 + i * 210
+    arc += `<rect class="col" x="${x - 40}" y="470" width="40" height="530"/><path class="ar" d="M${x} 1000V640a85 85 0 0 1 170 0V1000z"/>`
+  }
+  arc += '<path class="fl" d="M900 470H1640M900 456H1640M900 990H1640"/>'
+  $('scene-arcade').innerHTML = arc
+  let lv = ''
+  for (const [x, y, r] of [[1470, 170, -30], [1420, 200, 150], [1380, 240, -40], [1340, 270, 140], [1310, 305, -50], [1420, 130, -110], [1380, 100, 60], [1330, 238, 100], [1280, 226, -80], [1560, 140, -20], [1520, 140, 170]])
+    lv += `<use href="#scene-leaf" x="${x - 12}" y="${y - 36}" width="24" height="36" transform="rotate(${r} ${x} ${y})" style="--leaf:light-dark(rgb(91 107 30/.42),rgb(200 217 122/.26))"/>`
+  $('scene-leaves').innerHTML = lv
+
+  // 영업시간: [요일, 열기, 닫기] 분 단위. 0 = 일요일
+  const HOURS = { 0: [[720, 1260]], 1: [], 2: [[720, 900], [1080, 1350]], 3: [[720, 900], [1080, 1350]], 4: [[720, 900], [1080, 1350]], 5: [[720, 1410]], 6: [[720, 1410]] }
+  const DN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+  const hm = (m) => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')
+  const now = new Date(), today = now.getDay(), mins = now.getHours() * 60 + now.getMinutes()
+  $('hrs').innerHTML = [1, 2, 3, 4, 5, 6, 0].map((d) => `<tr${d === today ? ' class="today"' : ''}><th scope="row">${DN[d]}</th><td>${HOURS[d].length ? HOURS[d].map(([a, b]) => '<span>' + hm(a) + '–' + hm(b) + '</span>').join(', ') : 'Closed'}</td></tr>`).join('')
+  function status() {
+    const open = HOURS[today].find(([a, b]) => mins >= a && mins < b)
+    if (open) { $('status').style.setProperty('--st', 'var(--olive)'); return 'Open now · until ' + hm(open[1]) }
+    $('status').style.setProperty('--st', 'var(--accent)')
+    const later = HOURS[today].find(([a]) => a > mins)
+    if (later) return 'Closed now · opens at ' + hm(later[0])
+    for (let k = 1; k <= 7; k++) { const d = (today + k) % 7; if (HOURS[d].length) return 'Closed now · opens ' + (k === 1 ? 'tomorrow' : DN[d]) + ' at ' + hm(HOURS[d][0][0]) }
+  }
+  $('status-t').textContent = status()
+
+  // 메뉴 탭
+  const MENU = [
+    ['Lunch', 'Tuesday to Sunday, 12:00 to 15:00. Two courses 24, three courses 29.', [['Flatbread from the oven', 'Whipped cod roe, burnt lemon, dill oil', 7, ['Chef’s pick']], ['Grilled leeks', 'Romesco, toasted hazelnuts, soft egg', 11, ['V', 'GF']], ['Market fish sandwich', 'Pickled fennel, aioli, chips cooked in beef fat', 15, []], ['Charred squash', 'Brown butter, sage, ricotta salata', 13, ['V']], ['Mussels in cider', 'Smoked butter, wild garlic, bread for the broth', 16, []], ['Leaves from Hollin Farm', 'Mustard dressing, crisp shallots', 6, ['VG', 'GF']]]],
+    ['Dinner', 'From 18:00. The whole-fish board is for two and takes 40 minutes.', [['Oysters, three ways', 'Raw with mignonette, grilled with ’nduja butter, fried', 14, ['GF']], ['Lamb ribs', 'Honey, cumin and a lot of black pepper', 17, ['Chef’s pick']], ['Whole fish for two', 'Today’s catch over the coals, salsa verde, potatoes', 62, ['GF']], ['Wood-roast celeriac', 'Walnut miso, pickled walnuts, chervil', 21, ['VG']], ['Hanger steak', 'Bone marrow, anchovy, watercress', 29, ['GF']], ['Saffron rice from the pan', 'Clams, chorizo, crisp bottom', 24, []]]],
+    ['Drinks', 'Natural and low-intervention wines from small growers; ask for what is open.', [['House white by the carafe', 'Bright, dry, from a cooperative in the south', 22, []], ['Orange wine, by the glass', 'Ten days on skins, apricot and tea', 9, []], ['Fennel spritz', 'Fennel cordial, vermouth, soda', 10, ['Chef’s pick']], ['Cider from Barn Lane', 'Dry, still, unfiltered', 7, ['VG']], ['Smoked tomato soda', 'No alcohol; salty, savoury, odd and good', 5, ['VG']], ['Pot of mountain tea', 'Honey on the side', 4, ['VG', 'GF']]]],
+    ['Dessert', 'All 8. The tart needs 15 minutes; order it with your mains.', [['Burnt honey tart', 'Crème fraîche, sea salt', 8, ['V', 'Chef’s pick']], ['Olive oil cake', 'Blood orange, yoghurt sorbet', 8, ['V']], ['Fig leaf ice cream', 'Toasted oat crumble', 8, ['V']], ['Chocolate, rye and cherry', 'A rich slice, served warm', 8, ['V']], ['Three cheeses', 'Oatcakes and quince', 8, ['V']], ['Poached pear', 'Spiced syrup, no dairy', 8, ['VG', 'GF']]]],
+  ]
+  const tabs = $('tabs'), panels = $('panels')
+  MENU.forEach(([name], i) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.role = 'tab'; b.id = 'tab' + i; b.textContent = name
+    b.setAttribute('aria-controls', 'pn' + i)
+    b.addEventListener('click', () => show(i))
+    tabs.append(b)
+  })
+  function show(i, focus) {
+    ;[...tabs.children].forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1 })
+    const [, note, items] = MENU[i]
+    panels.innerHTML = `<div class="panel" role="tabpanel" id="pn${i}" aria-labelledby="tab${i}"><p class="muted"></p><ul class="dishes"></ul></div>`
+    panels.querySelector('p').textContent = note
+    const ul = panels.querySelector('ul')
+    for (const [n, d, p, t] of items) {
+      const li = document.createElement('li')
+      li.innerHTML = '<b></b><span class="pr"></span><p></p>' + (t.length ? '<span class="tags"></span>' : '')
+      li.children[0].textContent = n; li.children[1].textContent = p; li.children[2].textContent = d
+      for (const tag of t) { const s = document.createElement('span'); s.textContent = tag === 'V' ? 'Vegetarian' : tag === 'VG' ? 'Vegan' : tag === 'GF' ? 'Gluten free' : tag; if (tag === 'Chef’s pick') s.className = 'pick'; li.querySelector('.tags').append(s) }
+      ul.append(li)
+    }
+    if (focus) tabs.children[i].focus()
+  }
+  tabs.addEventListener('keydown', (e) => {
+    const i = [...tabs.children].indexOf(document.activeElement), n = MENU.length
+    const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]
+    if (to !== undefined) { e.preventDefault(); show(to, true) }
+  })
+  show(mins >= 1020 ? 1 : 0)
+
+  // 예약
+  const days = $('days'), DS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const dates = []
+  for (let k = 0; k < 10; k++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k); dates.push(d) }
+  let day = 0, party = 2
+  dates.forEach((d, k) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.className = 'day'
+    const closed = !HOURS[d.getDay()].length
+    b.disabled = closed
+    b.innerHTML = `<small>${k === 0 ? 'Today' : DS[d.getDay()]}</small><b>${d.getDate()}</b>`
+    b.setAttribute('aria-label', d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + (closed ? ', closed' : ''))
+    b.addEventListener('click', () => { day = k; drawDays(); drawSlots() })
+    days.append(b)
+  })
+  function drawDays() { [...days.children].forEach((b, k) => b.setAttribute('aria-pressed', String(k === day))) }
+  function free(d, t) { const h = (d.getDate() * 31 + t * 7 + party * 13) % 11; return h > party }
+  function drawSlots() {
+    const d = dates[day], keep = document.querySelector('input[name=time]:checked')?.value
+    $('slots').querySelectorAll('.slot').forEach((x) => x.remove())
+    let n = 0
+    for (const [a, b] of HOURS[d.getDay()]) for (let t = a; t <= b - 90; t += 30) {
+      if (day === 0 && t <= mins + 60) continue
+      const l = document.createElement('label'), ok = free(d, t)
+      l.className = 'slot'
+      l.innerHTML = `<input type="radio" name="time" value="${t}"${ok ? '' : ' disabled'}><span>${hm(t)}</span>`
+      if (!ok) l.querySelector('input').setAttribute('aria-label', hm(t) + ', fully booked')
+      if (ok && String(t) === keep) l.querySelector('input').checked = true
+      $('slots').append(l); n += ok
+    }
+    $('seat').textContent = n ? `${n} times free on ${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} for ${party}. Tables are held for two hours.` : 'No tables left for this day. Try another day, or come to the bar after 21:00.'
+  }
+  function drawParty() {
+    $('party').textContent = party + (party === 1 ? ' guest' : ' guests')
+    $('minus').disabled = party <= 1; $('plus').disabled = party >= 8
+    if (party >= 8) TobiGlass.toast('For nine or more, please call us', { description: 'We seat larger groups at the long counter.' })
+    drawSlots()
+  }
+  $('minus').addEventListener('click', () => { party--; drawParty() })
+  $('plus').addEventListener('click', () => { party++; drawParty() })
+  // 빈자리가 있는 첫 날을 고른다
+  for (day = 0; day < dates.length; day++) { drawSlots(); if (HOURS[dates[day].getDay()].length && document.querySelector('.slot input:not(:disabled)')) break }
+  if (day >= dates.length) day = 1
+  drawDays(); drawParty()
+
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const t = document.querySelector('input[name=time]:checked'), nm = $('name'), em = $('email')
+    if (!t) { $('slots').querySelector('input:not(:disabled)')?.focus(); TobiGlass.toast('Pick a time first', { type: 'warning' }); return }
+    const okN = !!nm.value.trim(), okE = /^\S+@\S+\.\S+$/.test(em.value)
+    nm.setAttribute('aria-invalid', String(!okN)); em.setAttribute('aria-invalid', String(!okE))
+    if (!okN || !okE) { (okN ? em : nm).focus(); TobiGlass.toast(okN ? 'Enter an email for the confirmation' : 'Enter a name for the booking', { type: 'warning' }); return }
+    const d = dates[day]
+    const c = $('conf')
+    c.innerHTML = '<b>See you soon.</b><dl><dt>When</dt><dd></dd><dt>Party</dt><dd></dd><dt>Name</dt><dd></dd><dt>Reference</dt><dd></dd></dl><p class="muted" style="font-size:13.5px"></p><div class="acts"><button class="btn sm" data-glass data-glass-press type="button" id="change">Change booking</button><a class="btn sm" data-glass data-glass-press href="#cal" data-toast="Adds the booking to your calendar">Add to calendar</a></div>'
+    const dd = c.querySelectorAll('dd')
+    dd[0].textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ' at ' + hm(+t.value)
+    dd[1].textContent = $('party').textContent
+    dd[2].textContent = nm.value.trim()
+    dd[3].textContent = 'FA-' + (d.getDate() * 100 + +t.value % 97)
+    c.querySelector('p').textContent = 'A confirmation is on its way to ' + em.value + '. To cancel, use the link in it up to 24 hours before.'
+    $('form').hidden = true; c.hidden = false; c.focus()
+    $('change').addEventListener('click', () => { c.hidden = true; $('form').hidden = false; $('days').querySelector('[aria-pressed=true]').focus() })
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!-- tobiglass template 221 "Server error 500" · MIT · https://tobilife.github.io/tobiglass/templates/#221 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Server error 500</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d1a22,#fff);--soft:light-dark(rgb(29 26 34/.7),rgb(255 255 255/.75));--tint:light-dark(rgb(255 255 255/.6),rgb(20 16 24/.52));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#aa3504,#ffab7a);--solid:#d14a12;--danger:light-dark(#b3261a,#ffa598);--ok:light-dark(#0f6c38,#86e0a8);--rule:light-dark(rgb(29 26 34/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(29 26 34/.05),rgb(255 255 255/.07));--field:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.28));--bg:linear-gradient(155deg,light-dark(#fdf0e8,#1b0d0a),light-dark(#e9edf3,#0b0f16))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffcfb4,#6a2410)}.scene .m2{fill:light-dark(#c9d3e6,#1a2a4a)}.scene .m3{fill:light-dark(#f7c2c2,#4e1220)}
+  .scene .trace{fill:none;stroke:light-dark(rgb(29 26 34/.2),rgb(255 255 255/.14));stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+  .scene .pad{fill:light-dark(#ffffff,#2a1a1a);stroke:light-dark(#efa188,#c2612e);stroke-width:4}
+  .scene .cp{stroke:light-dark(#ffffff,rgb(255 255 255/.22));stroke-width:3}
+  .scene .k1{fill:light-dark(rgb(175 103 79/.32),rgb(193 91 56/.38))}.scene .k2{fill:light-dark(rgb(80 100 140/.3),rgb(80 110 170/.32))}
+  .scene .pin{stroke:light-dark(rgb(29 26 34/.32),rgb(255 255 255/.26));stroke-width:6;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#b63d07,#c94201) 92%,transparent);--glass-solid:light-dark(#b63d07,#c94201);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [tabindex="-1"]:focus{outline:none}
+  button,input,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(760px,calc(100% - 32px));margin:0 auto;padding:56px 0 80px}
+  .intro>.code{font-size:clamp(96px,22vw,190px);font-weight:800;line-height:.86;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:2px var(--accent);font-variant-numeric:tabular-nums}
+  h1{font-size:clamp(30px,5.4vw,48px);line-height:1.04;letter-spacing:-.035em;margin-top:18px;text-wrap:balance}
+  .intro>p:not(.code){margin-top:12px;color:var(--soft);font-size:16.5px;max-width:56ch}
+  .panel{margin-top:30px;border-radius:30px;padding:8px 26px}
+  .panel>section{padding:20px 0;border-top:1px solid var(--rule)}
+  .panel>section:first-child{border-top:0}
+  .panel h2{font-size:15px;font-weight:650;color:var(--soft)}
+  .retry{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:12px}
+  .retry p{font-size:14.5px}
+  .bar{height:6px;border-radius:9px;background:var(--rule);overflow:hidden;margin-top:14px}
+  .bar i{display:block;height:100%;background:var(--solid);transform:scaleX(0);transform-origin:left;transition:transform .4s ease-out}
+  .msg{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600;font-size:14.5px;animation:in .25s ease-out}
+  .msg.bad{color:var(--danger)}.msg.good{color:var(--ok)}
+  .msg .ic{margin-top:1px}
+  @keyframes in{from{opacity:0;translate:0 -6px}}
+  .ref{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:10px}
+  .ref code{font:600 clamp(17px,3.4vw,22px)/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;overflow-wrap:anywhere}
+  .ref small{color:var(--soft);font-size:13.5px;flex-basis:100%}
+  .chip{appearance:none;border:0;display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;cursor:pointer;color:var(--ink);font-weight:600;font-size:13.5px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s}
+  .chip:hover{background-color:light-dark(rgb(29 26 34/.1),rgb(255 255 255/.13))}
+  .chip .ic{width:16px;height:16px}
+  .comps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px;font-size:14.5px}
+  .comps li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0}
+  .comps b{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13.5px;white-space:nowrap;transition:color .3s}
+  .comps b i{width:9px;height:9px;border-radius:50%;background:currentColor}
+  .s-down{color:var(--danger)}.s-slow{color:light-dark(#8a5a00,#ffd36b)}.s-ok{color:var(--ok)}
+  .upd{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;align-items:center;margin-top:8px;font-size:13.5px;color:var(--soft)}
+  .link{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;padding:8px 10px;margin:-8px -10px;border-radius:10px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+
+  .report{margin-top:18px;border-radius:28px;padding:22px 26px}
+  .report>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+  .report>header h2{font-size:19px;letter-spacing:-.015em}
+  .report>header p{font-size:14px;color:var(--soft)}
+  form{display:grid;gap:16px;margin-top:18px;animation:in .25s ease-out}
+  .f{display:grid;gap:6px}
+  .f label{font-weight:600;font-size:14.5px}
+  .f .opt{font-weight:500;color:var(--soft)}
+  .f input,.f textarea{width:100%;min-width:0;border:0;border-radius:14px;padding:0 14px;height:46px;color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s}
+  .f textarea{height:auto;min-height:96px;padding:11px 14px;resize:vertical;line-height:1.45}
+  .f input:hover,.f textarea:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .f [aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--danger)}
+  .err{color:var(--danger);font-size:13.5px;font-weight:600}
+  .inc{display:flex;gap:12px;align-items:center;font-weight:500;cursor:pointer;width:fit-content}
+  tobi-checkbox{--checkbox-on:var(--solid);flex:none}
+  /* 기술 정보 펼침: 옅은 우물 모양은 그대로 두고, 앞 표시만 공용 꺾쇠(44px 줄)로 바꾼다. 코드 묶음은 우물 폭을 다 쓴다 */
+  details{border-radius:16px;background:var(--hover);font-size:13.5px}
+  summary{cursor:pointer;padding:10px 14px;font-weight:600;font-size:inherit;border-radius:16px}
+  details pre{margin:0;padding:0 14px 12px;font:12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--soft)}
+  .sent{margin-top:16px;display:flex;gap:12px;align-items:flex-start;animation:in .25s ease-out}
+  .sent .ic{color:var(--ok);margin-top:2px}
+  .sent b{display:block}
+  .sent p{color:var(--soft);font-size:14.5px}
+  @media (prefers-reduced-motion:reduce){.msg,form,.sent{animation:none}.bar i,.chip,.comps b,.link,.f input,.f textarea{transition:none}}
+  @media (max-width:560px){main{padding-top:36px}.panel{padding:4px 18px}.report{padding:20px 18px}.comps li{flex-wrap:wrap;gap:2px 12px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="480" ry="320"/><ellipse class="m2" cx="1300" cy="700" rx="480" ry="320"/><ellipse class="m3" cx="1300" cy="120" rx="300" ry="200"/></g><path class="trace" d="M0 900L200 900L-50 900L-50 1250L0 1000M1150 700L1150 800L1200 350L1200 750L1200 500M600 350L300 400L50 400L50 650L-50 650M800 400L850 300L850 500L1100 500L900 500M550 550L850 550L850 300L850 600L900 250M400 600L250 550L600 550L550 600L950 600M250 450L550 450L550 100L600 -200L800 -250M350 750L400 950L250 950L150 900L200 550M300 950L350 1250L400 1350L400 1650L500 1650M200 700L550 700L550 350L250 300L-50 350M1400 550L1400 750L1400 950L1250 950L1250 1350M1450 200L1750 200L1750 -50L2000 -50L2000 100M900 500L550 500L450 500L500 700L250 650M1300 900L1300 1250L1300 1150L1350 900L1500 950M950 950L1150 900L1000 900L1000 1150L850 1200M1300 950L1300 800L1450 800L1650 750L1400 750M100 400L350 450L500 450L500 100L500 -250M1050 550L850 550L850 800L850 1100L850 750M700 500L750 150L750 -50L750 -350L900 -350M150 900L150 1250L-100 1250L-50 950L-250 900M350 900L0 900L400 850L550 900L600 650M1500 700L1650 700L1650 600L2050 550L2050 950M1250 700L1300 1050L1600 1050L1800 1050L1850 700M100 700L100 500L450 500L450 250L450 -100M1450 850L1500 1050L1550 700L1550 500L1200 550M750 550L600 550L800 600L500 600L500 900"/><circle class="pad" cx="0" cy="1000" r="9"/><circle class="pad" cx="1200" cy="500" r="9"/><circle class="pad" cx="200" cy="550" r="9"/><circle class="pad" cx="250" cy="650" r="9"/><circle class="pad" cx="1500" cy="950" r="9"/><circle class="pad" cx="1400" cy="750" r="9"/><circle class="pad" cx="1200" cy="550" r="9"/><path class="pin" d="M170 142V160M170 300V318M196 142V160M196 300V318M222 142V160M222 300V318M248 142V160M248 300V318M274 142V160M274 300V318M300 142V160M300 300V318M326 142V160M326 300V318M352 142V160M352 300V318"/><rect class="cp k1" x="150" y="160" width="220" height="140" rx="14"/><path class="pin" d="M1200 602V620M1200 780V798M1226 602V620M1226 780V798M1252 602V620M1252 780V798M1278 602V620M1278 780V798M1304 602V620M1304 780V798M1330 602V620M1330 780V798M1356 602V620M1356 780V798M1382 602V620M1382 780V798M1408 602V620M1408 780V798"/><rect class="cp k2" x="1180" y="620" width="260" height="160" rx="14"/><path class="pin" d="M1280 122V140M1280 250V268M1306 122V140M1306 250V268M1332 122V140M1332 250V268M1358 122V140M1358 250V268M1384 122V140M1384 250V268"/><rect class="cp k1" x="1260" y="140" width="160" height="110" rx="14"/><path class="pin" d="M280 682V700M280 820V838M306 682V700M306 820V838M332 682V700M332 820V838M358 682V700M358 820V838M384 682V700M384 820V838M410 682V700M410 820V838"/><rect class="cp k2" x="260" y="700" width="180" height="120" rx="14"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <div class="intro">
+    <p class="code" aria-hidden="true" data-reveal data-count>500</p>
+    <h1 id="title" tabindex="-1" data-reveal data-reveal-delay="60">Something broke on our side</h1>
+    <p data-reveal data-reveal-delay="120">Quillmark could not load your manuscripts. Your writing is safe: the last autosave was at 10:42. Our on-call team already knows.</p>
+  </div>
+
+  <div class="panel glass" data-glass data-reveal data-reveal-delay="180">
+    <section aria-labelledby="try-h">
+      <h2 id="try-h">Try again</h2>
+      <div class="retry">
+        <button class="btn primary" data-glass data-glass-press type="button" id="retry">Retry now</button>
+        <p class="muted" id="try-note">Most errors like this clear within a minute.</p>
+      </div>
+      <div class="bar" id="bar" hidden><i id="bar-i"></i></div>
+      <div role="status" id="try-out"></div>
+    </section>
+    <section aria-labelledby="ref-h">
+      <h2 id="ref-h">Incident reference</h2>
+      <div class="ref">
+        <code id="ref">REF 7F3A-21C9-B04E</code>
+        <button class="chip" type="button" id="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0014.5 4h-9A1.5 1.5 0 004 5.5v9A1.5 1.5 0 005.5 16H8"/></svg><span>Copy</span></button>
+        <small>Quote this if you contact support. Logged at 10:47:12 UTC on 10 December.</small>
+      </div>
+    </section>
+    <section aria-labelledby="st-h">
+      <h2 id="st-h">Service status</h2>
+      <ul class="comps" id="comps">
+        <li><span>Manuscripts and editor</span><b class="s-down" data-c="editor"><i aria-hidden="true"></i><span>Outage</span></b></li>
+        <li><span>Sync between devices</span><b class="s-slow" data-c="sync"><i aria-hidden="true"></i><span>Degraded</span></b></li>
+        <li><span>Sign-in and accounts</span><b class="s-ok"><i aria-hidden="true"></i><span>Working</span></b></li>
+        <li><span>Exports to PDF and EPUB</span><b class="s-ok"><i aria-hidden="true"></i><span>Working</span></b></li>
+      </ul>
+      <p class="upd"><span id="upd">Investigating · updated 3 minutes ago</span><button class="link" type="button" data-toast="Opens the Quillmark status page" data-toast-description="Incident INC-2412-0381, with updates every 15 minutes.">Status page</button></p>
+    </section>
+  </div>
+
+  <section class="report glass" data-glass data-reveal data-reveal-delay="240" aria-labelledby="rep-h" id="report">
+    <header>
+      <div><h2 id="rep-h">Tell us what happened</h2><p>Optional. It helps us find the cause faster.</p></div>
+      <button class="btn" data-glass data-glass-press type="button" id="open" aria-expanded="false" aria-controls="form">Report a problem</button>
+    </header>
+    <form id="form" novalidate hidden>
+      <div class="f"><label for="what" id="what-l">What were you trying to do?</label><textarea id="what" aria-labelledby="what-l" aria-describedby="what-err" placeholder="For example: opening chapter 12 of The Salt Orchard"></textarea><p class="err" id="what-err" hidden>Write a sentence or two so we know where to look.</p></div>
+      <div class="f"><label for="mail" id="mail-l">Email for a reply <span class="opt">(optional)</span></label><input id="mail" type="email" autocomplete="email" aria-labelledby="mail-l"></div>
+      <label class="inc"><tobi-checkbox id="tech" checked></tobi-checkbox><span>Include technical details</span></label>
+      <tobi-disclosure><details id="tech-d"><summary>See what is included</summary><pre>reference  REF 7F3A-21C9-B04E
+request    GET /library/manuscripts
+status     500 Internal Server Error
+time       2026-12-10 10:47:12 UTC
+region     eu-north-2
+browser    Chromium 131 on Windows</pre></details></tobi-disclosure>
+      <div class="retry"><button class="btn primary" data-glass data-glass-press type="submit">Send report</button><button class="link" type="button" id="cancel">Cancel</button></div>
+    </form>
+    <div class="sent" id="sent" hidden role="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><div><b id="sent-h">Report sent</b><p id="sent-p"></p></div></div>
+  </section>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const wait = (ms) => new Promise((r) => setTimeout(r, still.matches ? 0 : ms))
+  const BAD = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg>'
+  const GOOD = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>'
+  let tries = 0, fixed = false
+
+  function say(kind, text) {
+    const p = document.createElement('p')
+    p.className = 'msg ' + kind
+    p.innerHTML = kind === 'good' ? GOOD : BAD
+    p.append(text)
+    $('try-out').replaceChildren(p)
+  }
+  function status(key, cls, text) {
+    const b = document.querySelector(`[data-c="${key}"]`)
+    b.className = cls
+    b.querySelector('span').textContent = text
+  }
+
+  $('retry').addEventListener('click', async () => {
+    if (fixed) return TobiGlass.toast('Opens your library', { description: 'Back to the manuscripts you were working on.' })
+    const b = $('retry')
+    b.disabled = true
+    $('try-out').replaceChildren()
+    $('bar').hidden = false
+    $('bar-i').style.transform = 'scaleX(0)'
+    const steps = ['Reconnecting…', 'Checking the editor service…', 'Loading your library…']
+    for (const [i, t] of steps.entries()) {
+      $('try-note').textContent = t
+      await wait(30)
+      $('bar-i').style.transform = `scaleX(${(i + 1) / steps.length})`
+      await wait(700)
+    }
+    tries++
+    $('bar').hidden = true
+    b.disabled = false
+    if (tries === 1) {
+      $('try-note').textContent = 'You can try again, or wait: this page retries in the background too.'
+      say('bad', 'Still not working. The editor service returned error 500 again, and we added this attempt to the incident.')
+      return
+    }
+    fixed = true
+    b.textContent = 'Open my library'
+    $('try-note').textContent = 'Everything loaded on attempt ' + tries + '.'
+    say('good', 'It works again. Nothing was lost; your manuscripts are where you left them.')
+    status('editor', 's-ok', 'Recovering')
+    status('sync', 's-ok', 'Working')
+    $('upd').textContent = 'Monitoring · updated just now'
+    $('title').textContent = 'We are back up'
+  })
+
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('ref').textContent) } catch {}
+    $('copy').querySelector('span').textContent = 'Copied'
+    setTimeout(() => ($('copy').querySelector('span').textContent = 'Copy'), 1600)
+  })
+
+  const form = $('form')
+  function toggle(open) {
+    form.hidden = !open
+    $('open').setAttribute('aria-expanded', String(open))
+    $('open').textContent = open ? 'Hide form' : 'Report a problem'
+    if (open) { $('sent').hidden = true; $('what').focus() }
+  }
+  $('open').addEventListener('click', () => toggle(form.hidden))
+  $('cancel').addEventListener('click', () => { toggle(false); $('open').focus() })
+  $('tech').addEventListener('change', (e) => { $('tech-d').hidden = !e.target.checked })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const v = $('what').value.trim()
+    $('what').setAttribute('aria-invalid', String(v.length < 8))
+    $('what-err').hidden = v.length >= 8
+    if (v.length < 8) return $('what').focus()
+    const mail = $('mail').value.trim(), ticket = 'QM-' + (58200 + Math.floor(Math.random() * 700))
+    $('sent-h').textContent = `Report ${ticket} sent`
+    $('sent-p').textContent = (mail ? `We will reply to ${mail}` : 'Thanks. No email given, so we will not reply') + ($('tech').checked ? ', and the technical details are attached.' : '. Technical details were left out.') + ' Nothing was really sent: this page is a template.'
+    form.reset()
+    $('tech').checked = true
+    $('tech-d').hidden = false
+    $('what').removeAttribute('aria-invalid')
+    toggle(false)
+    $('sent').hidden = false
+  })
+</script>
+</body>
+</html>

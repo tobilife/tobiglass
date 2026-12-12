@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Control center</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.58),rgb(10 14 32/.5));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12));--well:light-dark(rgb(11 16 32/.06),rgb(255 255 255/.08));--accent:light-dark(#0a5bd6,#7cb4ff);--fill:light-dark(#085be5,#1271c8);--danger:light-dark(#b42318,#ff8a80);--ok:light-dark(#11734a,#6ee7a8);--bg:linear-gradient(170deg,light-dark(#e9f3fb,#06121f),light-dark(#d6e8f5,#030914))}
+  /* data-theme 이 시스템 설정보다 앞선다 */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* 잔잔한 바탕: 바다 물결 띠 몇 줄 */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.14),rgb(3 6 14/.38));pointer-events:none}
+  .scene .grain{opacity:.14;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe0f7,#0f3a5c)}.scene .m2{fill:light-dark(#cde9e4,#0c4a4a)}.scene .m3{fill:light-dark(#dcd7f7,#2a2a66)}
+  .scene .w1{fill:light-dark(rgb(255 255 255/.5),rgb(120 190 255/.07))}.scene .w2{fill:light-dark(rgb(118 170 214/.2),rgb(70 150 220/.12))}.scene .w3{fill:light-dark(rgb(90 150 200/.18),rgb(40 110 180/.14))}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.1));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);min-height:44px;padding:0 20px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35);transition:box-shadow .2s,background-color .2s}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .wrap{width:min(1100px,calc(100% - 32px));margin:0 auto;padding:28px 0 56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:28px;align-items:start}
+  @media (max-width:820px){.wrap{grid-template-columns:minmax(0,1fr)}}
+  .clock{padding-top:8vh}
+  .clock p.day{font-size:18px;font-weight:600;color:var(--soft)}
+  .clock h1{font-size:clamp(64px,12vw,128px);font-weight:700;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  .clock .note{margin-top:14px;max-width:40ch;color:var(--soft)}
+
+  /* 제어 센터: 유리 판 하나, 그 안의 타일은 유리를 겹치지 않고 옅은 색만 */
+  .cc{border-radius:30px;padding:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .cc>*{border-radius:20px;background:var(--well)}
+  .group{grid-column:span 2;padding:8px;display:grid;gap:4px}
+  .tile{display:flex;align-items:center;gap:10px;min-height:52px;width:100%;padding:6px 8px;border:0;border-radius:16px;background:none;color:var(--ink);cursor:pointer;text-align:start;transition:background-color .2s}
+  .tile:hover{background:var(--well)}
+  .tile .dot{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-items:center;background:light-dark(rgb(11 16 32/.08),rgb(255 255 255/.12));transition:background-color .2s,color .2s}
+  .tile[aria-pressed=true] .dot{background:var(--fill);color:#fff}
+  .tile .t{display:grid;min-width:0;line-height:1.25}
+  .tile b{font-size:14px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tile small{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wide{grid-column:1/-1;padding:12px 14px;display:grid;gap:8px}
+  .wide .lbl{font-size:13px;font-weight:650}
+  .slide{display:flex;align-items:center;gap:10px}
+  .slide .ico{color:var(--soft)}
+  .slide output{min-width:3.5ch;text-align:end;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums}
+  tobi-slider{--slider-width:100%;flex:1;min-width:0}
+  .now{grid-column:1/-1;padding:12px;display:flex;align-items:center;gap:12px}
+  .art{width:52px;height:52px;flex:none;border-radius:12px;background:linear-gradient(150deg,#0a6fa8,#0a8f86 60%,#d1a23a)}
+  .now .t{flex:1;min-width:0;display:grid}
+  .now b,.now small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .now small{color:var(--soft);font-size:13px}
+  .round{width:44px;height:44px;flex:none;border:0;border-radius:50%;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background-color .2s}
+  .round:hover{background:var(--well)}
+  .round .ico{width:22px;height:22px}
+  .edit{grid-column:1/-1;background:none;display:flex;justify-content:center}
+  .edit .btn{min-height:44px;font-size:14px}
+  @media (max-width:420px){.cc{grid-template-columns:repeat(2,minmax(0,1fr))}.group{grid-column:1/-1}}
+  @media (prefers-reduced-motion:reduce){.tile,.tile .dot,.round{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+  <defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-noise"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0"/></filter></defs>
+  <g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="780" rx="460" ry="260"/><ellipse class="m2" cx="1300" cy="200" rx="360" ry="220"/><ellipse class="m3" cx="760" cy="480" rx="300" ry="200"/></g>
+  <circle class="w1" cx="1180" cy="300" r="150"/><g class="ln"><ellipse cx="520" cy="700" rx="160" ry="40"/><ellipse cx="520" cy="700" rx="320" ry="80"/><ellipse cx="520" cy="700" rx="480" ry="120"/><ellipse cx="520" cy="700" rx="640" ry="160"/></g>
+  <rect class="grain" width="1600" height="1000" filter="url(#scene-noise)"/>
+</svg></div>
+<main class="wrap">
+  <section class="clock" aria-labelledby="time" data-reveal>
+    <p class="day">Tuesday, 15 December</p>
+    <h1 id="time"><time datetime="09:41">9:41</time></h1>
+    <p class="note">Quick settings stay one press away. Each tile says what it is doing, so you never guess whether Wi-Fi is on.</p>
+  </section>
+
+  <section class="cc glass" data-glass aria-label="Control center" data-reveal="left" data-reveal-delay="100">
+    <div class="group" role="group" aria-label="Connectivity">
+      <button class="tile" type="button" id="wifi" aria-pressed="true" aria-labelledby="wifi-n" aria-describedby="wifi-d"><span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg></span><span class="t"><b id="wifi-n">Wi-Fi</b><small id="wifi-d">Harbour Guest</small></span></button>
+      <button class="tile" type="button" id="bt" aria-pressed="true" aria-labelledby="bt-n" aria-describedby="bt-d"><span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="m7 7 10 10-5 5V2l5 5L7 17"/></svg></span><span class="t"><b id="bt-n">Bluetooth</b><small id="bt-d">On</small></span></button>
+      <button class="tile" type="button" id="share" aria-pressed="false" aria-labelledby="share-n" aria-describedby="share-d"><span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v6h14v-6"/></svg></span><span class="t"><b id="share-n">Nearby share</b><small id="share-d">Receiving off</small></span></button>
+    </div>
+    <div class="group" role="group" aria-label="Modes">
+      <button class="tile" type="button" id="focus" aria-pressed="false" aria-labelledby="focus-n" aria-describedby="focus-d"><span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9z"/></svg></span><span class="t"><b id="focus-n">Focus</b><small id="focus-d">Off</small></span></button>
+      <button class="tile" type="button" id="saver" aria-pressed="false" aria-labelledby="saver-n" aria-describedby="saver-d"><span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg></span><span class="t"><b id="saver-n">Water saver</b><small id="saver-d">Off</small></span></button>
+      <button class="tile" type="button" id="mirror" aria-pressed="false" aria-labelledby="mirror-n" aria-describedby="mirror-d"><span class="dot" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M3 5h18v11H3zM8 21h8M12 16v5"/></svg></span><span class="t"><b id="mirror-n">Mirroring</b><small id="mirror-d">Not connected</small></span></button>
+    </div>
+    <div class="wide">
+      <span class="lbl" id="bright-l">Display</span>
+      <div class="slide"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><tobi-slider id="bright" min="0" max="100" step="1" value="72" aria-labelledby="bright-l"></tobi-slider><output id="bright-o" for="bright">72%</output></div>
+    </div>
+    <div class="wide">
+      <span class="lbl" id="sound-l">Sound</span>
+      <div class="slide"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6"/></svg><tobi-slider id="sound" min="0" max="100" step="1" value="40" aria-labelledby="sound-l"></tobi-slider><output id="sound-o" for="sound">40%</output></div>
+    </div>
+    <div class="now" role="group" aria-label="Now playing">
+      <span class="art" aria-hidden="true"></span>
+      <span class="t"><b id="track">Low Water, Slow Light</b><small>The Breakwater Trio</small></span>
+      <button class="round" type="button" id="play" aria-label="Play"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path id="play-i" d="M7 4l13 8-13 8z"/></svg></button>
+      <button class="round" type="button" id="next" aria-label="Next track"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l10 7-10 7zM19 5v14"/></svg></button>
+    </div>
+    <div class="edit"><button class="btn" type="button" data-glass data-glass-press data-toast="Opens the control center editor" data-toast-description="Add, remove and reorder tiles.">Edit controls</button></div>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  // 타일: 누르면 켜고 끄고, 아래 줄이 지금 상태를 말한다 (설명으로 읽힌다)
+  const STATES = {
+    wifi: ['Off', 'Harbour Guest'],
+    bt: ['Off', 'On'],
+    share: ['Receiving off', 'Contacts only'],
+    focus: ['Off', 'Until 6 PM'],
+    saver: ['Off', 'Showers capped at 6 min'],
+    mirror: ['Not connected', 'Living room screen'],
+  }
+  for (const [id, [off, on]] of Object.entries(STATES)) {
+    const tile = document.getElementById(id)
+    tile.addEventListener('click', () => {
+      const now = tile.getAttribute('aria-pressed') !== 'true'
+      tile.setAttribute('aria-pressed', String(now))
+      document.getElementById(id + '-d').textContent = now ? on : off
+    })
+  }
+  for (const id of ['bright', 'sound']) {
+    const slider = document.getElementById(id), out = document.getElementById(id + '-o')
+    slider.addEventListener('input', () => (out.textContent = Math.round(slider.value) + '%'))
+  }
+  const play = document.getElementById('play'), icon = document.getElementById('play-i')
+  play.addEventListener('click', () => {
+    const on = play.getAttribute('aria-label') === 'Play'
+    play.setAttribute('aria-label', on ? 'Pause' : 'Play')
+    icon.setAttribute('d', on ? 'M7 5h4v14H7zM13 5h4v14h-4z' : 'M7 4l13 8-13 8z')
+  })
+  const TRACKS = ['Low Water, Slow Light', 'Fog Over the Pier', 'Kelp Garden', 'Night Ferry']
+  let t = 0
+  document.getElementById('next').addEventListener('click', () => {
+    t = (t + 1) % TRACKS.length
+    document.getElementById('track').textContent = TRACKS[t]
+  })
+</script>
+</body>
+</html>

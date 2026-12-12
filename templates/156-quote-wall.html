@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quote wall</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2b1220,#fff0f4);--soft:light-dark(rgb(43 18 32/.7),rgb(255 240 244/.75));--tint:light-dark(rgb(255 250 248/.52),rgb(52 14 32/.46));--line:light-dark(rgb(255 255 255/.72),rgb(255 200 220/.17));--accent:light-dark(#b0164c,#ff94b6);--fill:light-dark(#b5174f,#b01d52);--hair:light-dark(rgb(43 18 32/.14),rgb(255 240 244/.16));--bg:linear-gradient(160deg,light-dark(#fdeaee,#1c0811),light-dark(#fdf1dc,#120a08))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffb3c8,#7c1238)}.scene .m2{fill:light-dark(#ffd89a,#6a3d08)}.scene .m3{fill:light-dark(#d8c2ff,#3c1c78)}
+  .scene .q1{fill:light-dark(#ee9cb0,#962f4e)}.scene .q2{fill:light-dark(#e0ad6e,#96600c)}
+  .scene .bub{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.05));stroke:light-dark(rgb(144 71 86/.5),rgb(255 148 182/.4));stroke-width:3;stroke-linejoin:round}
+  .scene .wave{fill:none;stroke:light-dark(rgb(43 18 32/.3),rgb(255 240 244/.26));stroke-width:3;stroke-linecap:round}
+  .scene .dotc{fill:light-dark(#ef9cab,#be5a7d)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [hidden]{display:none!important}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .wrap{width:min(1120px,calc(100% - 28px));margin:0 auto;padding-bottom:90px}
+  .top{position:sticky;top:12px;z-index:5;margin-top:12px;min-height:56px;border-radius:999px;padding:8px 8px 8px 22px;display:flex;align-items:center;gap:16px;--glass-blur:10}
+  .brand{display:flex;align-items:center;gap:8px;font:700 18px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;border-radius:8px;margin-right:auto}
+  .brand svg{width:22px;height:18px;fill:var(--accent)}
+  .top .btn{height:40px;padding:0 16px;font-size:14px;white-space:nowrap}
+  .hero{padding:64px 0 28px;text-align:center}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  h1{font:700 clamp(36px,6.6vw,74px)/1 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.03em;text-wrap:balance;margin:14px auto 16px;max-width:16ch}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:52ch;margin:0 auto;text-wrap:balance}
+  .facts{display:flex;justify-content:center;gap:10px 34px;flex-wrap:wrap;margin-top:26px}
+  .facts strong{font:700 26px/1 ui-serif,Georgia,serif;letter-spacing:-.02em;margin-right:6px}
+  .tools{position:relative;border-radius:28px;padding:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;flex:1 1 300px}
+  .chip{appearance:none;border:0;cursor:pointer;height:38px;padding:0 15px;border-radius:999px;background:light-dark(rgb(43 18 32/.07),rgb(255 240 244/.1));color:var(--ink);font-size:14px;font-weight:600;transition:background-color .2s,color .2s}
+  .chip:hover{background:light-dark(rgb(43 18 32/.14),rgb(255 240 244/.2))}
+  .chip[aria-pressed=true]{background:var(--fill);color:#fff}
+  .chip i{font-style:normal;opacity:.7;font-variant-numeric:tabular-nums;margin-left:5px;font-weight:500}
+  .chip[aria-pressed=true] i{opacity:.9}
+  .count{font-size:13.5px;font-weight:600;font-variant-numeric:tabular-nums;padding:0 6px}
+  .tools .btn{height:40px;padding:0 16px;font-size:14px}
+  .tools .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .wall{columns:3 300px;column-gap:16px;margin-top:18px}
+  .q{position:relative;break-inside:avoid;margin:0 0 16px;border-radius:26px;padding:22px 22px 14px;display:block}
+  .q.big{--glass-tint:light-dark(rgb(140 14 56/.92),rgb(150 22 68/.72));--glass-solid:light-dark(#8c0e38,#6e1233);color:#fff;--glass-solid-text:#fff}
+  .q.gold{--glass-tint:light-dark(rgb(255 226 170/.7),rgb(110 66 10/.55))}
+  .q[data-tilt]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .q>svg{width:30px;height:24px;fill:var(--accent);display:block;margin-bottom:10px}
+  .q.big>svg{fill:#ffd0de}
+  .q blockquote{margin:0;font:500 19px/1.4 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.005em;text-wrap:pretty}
+  .q.big blockquote{font-size:25px;line-height:1.25;font-weight:700;letter-spacing:-.015em}
+  .who{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;margin-top:16px;padding-top:12px;border-top:1px solid var(--hair);font-size:13.5px;line-height:1.3}
+  .q.big .who{border-color:rgb(255 255 255/.25)}
+  .who .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 ui-serif,Georgia,serif;color:#fff;background:var(--c,#b5174f)}
+  .who b{display:block;font-size:14px}
+  .q.big .who .muted{color:rgb(255 255 255/.8)}
+  .copy{position:relative;z-index:1;appearance:none;border:0;cursor:pointer;width:38px;height:38px;border-radius:50%;background:light-dark(rgb(43 18 32/.07),rgb(255 240 244/.1));color:inherit;display:grid;place-items:center;transition:background-color .2s}
+  .q.big .copy{background:rgb(255 255 255/.18)}
+  .copy:hover{background:light-dark(rgb(43 18 32/.16),rgb(255 240 244/.24))}
+  .copy svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .copy .ok{display:none}.copy.done .ok{display:block}.copy.done .cp{display:none}
+  .tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px}
+  .q.big .tag{color:#ffd0de}
+  .wall.swap .q>*{animation:swap .45s ease both}
+  @keyframes swap{from{opacity:0;translate:0 8px}}
+  .foot{margin-top:30px;border-radius:28px;padding:22px 26px;display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+  .foot p{flex:1 1 260px}
+  .foot b{font:700 20px/1.2 ui-serif,Georgia,serif;display:block}
+  @media (max-width:560px){.top .btn:not(.primary){display:none}.top{padding-left:16px;gap:8px}.hero{padding-top:40px}.q.big blockquote{font-size:22px}.count{flex-basis:100%}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.wall.swap .q>*{animation:none}.chip,.copy{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><path id="scene-mark" d="M0 110C0 40 40 0 110 0v40C80 40 60 56 58 84h52v96H0z"/></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="220" cy="200" rx="420" ry="300"/><ellipse class="m2" cx="1400" cy="640" rx="400" ry="340"/><ellipse class="m3" cx="820" cy="1010" rx="520" ry="180"/></g><g class="q1" transform="translate(90 120) scale(1.5)"><use href="#scene-mark"/><use href="#scene-mark" x="140"/></g><g class="q2" transform="translate(1530 900) rotate(180) scale(1.2)"><use href="#scene-mark"/><use href="#scene-mark" x="140"/></g><g transform="translate(130 0)"><path class="bub" d="M1090 110h330a40 40 0 0 1 40 40v150a40 40 0 0 1-40 40h-180l-70 64v-64h-80a40 40 0 0 1-40-40V150a40 40 0 0 1 40-40z"/><path class="wave" d="M1120 190h270M1120 232h210M1120 274h130"/></g><path class="bub" d="M150 620h260a36 36 0 0 1 36 36v110a36 36 0 0 1-36 36h-60v56l-64-56h-136a36 36 0 0 1-36-36V656a36 36 0 0 1 36-36z"/><path class="wave" d="M176 690h200M176 730h140"/><path class="wave" d="M560 880c40-30 80 30 120 0s80 30 120 0 80 30 120 0 80 30 120 0M620 120c30-22 60 22 90 0s60 22 90 0 60 22 90 0"/><circle class="dotc" cx="250" cy="520" r="9"/><circle class="dotc" cx="286" cy="520" r="9"/><circle class="dotc" cx="322" cy="520" r="9"/><circle class="dotc" cx="1290" cy="480" r="7"/><circle class="dotc" cx="1318" cy="480" r="7"/><circle class="dotc" cx="1346" cy="480" r="7"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <symbol id="i-q" viewBox="0 0 30 24"><path d="M0 15C0 6 5 0 13 0v5C9 5 7 7 7 11h6v13H0zM17 15c0-9 5-15 13-15v5c-4 0-6 2-6 6h6v13H17z"/></symbol>
+  <symbol id="i-cp" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="2"/><path d="M10.5 3.5v-1h-8v8h1"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 16 16"><path d="M3 8.5 6.5 12 13 4.5"/></symbol>
+</defs></svg>
+<div class="wrap">
+<header class="top glass" data-glass>
+  <a class="brand" href="#top"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg>Marginalia</a>
+  <a class="btn" data-glass data-glass-press href="#wall">The wall</a>
+  <a class="btn primary" data-glass data-glass-press href="#send" data-toast="Opens the submission form" data-toast-description="One quote, who said it and where you heard it.">Send a quote</a>
+</header>
+<main>
+  <section class="hero">
+    <p class="kicker" data-reveal>Overheard at work, since 2017</p>
+    <h1 data-reveal data-reveal-delay="60">Things people said that we wrote down</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">A wall of sentences from colleagues, clients and one very patient print-shop owner. Filter by topic, copy what you need, shuffle when you are stuck.</p>
+    <p class="facts" data-reveal data-reveal-delay="180"><span><strong data-count>1,284</strong><span class="muted">quotes collected</span></span><span><strong data-count>312</strong><span class="muted">people quoted</span></span><span><strong data-count>9</strong><span class="muted">years of margins</span></span></p>
+  </section>
+  <div class="tools glass" data-glass data-reveal id="wall" style="scroll-margin-top:84px">
+    <div class="chips" role="group" aria-label="Filter by topic" id="chips">
+      <button class="chip" type="button" data-topic="all" aria-pressed="true">All<i>12</i></button>
+      <button class="chip" type="button" data-topic="craft" aria-pressed="false">Craft<i>4</i></button>
+      <button class="chip" type="button" data-topic="writing" aria-pressed="false">Writing<i>3</i></button>
+      <button class="chip" type="button" data-topic="teams" aria-pressed="false">Teams<i>3</i></button>
+      <button class="chip" type="button" data-topic="rest" aria-pressed="false">Rest<i>2</i></button>
+    </div>
+    <span class="count muted" id="count" role="status">Showing 12 quotes</span>
+    <button class="btn" id="shuffle" data-glass data-glass-press type="button"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 4h2.6c1.4 0 2.6.7 3.3 1.9l1.2 2.200c.7 1.2 1.9 1.9 3.3 1.900h2.600M12.5 2l2 2-2 2M1.5 12h2.600c.9 0 1.7-.3 2.3-.8M12.5 14l2-2-2-2M9.6 4.800c.6-.5 1.4-.8 2.3-.8h2.6"/></svg>Shuffle</button>
+  </div>
+  <div class="wall" id="quotes" data-reveal-stagger="50">
+    <figure class="q big glass" data-glass data-tilt="4" data-topic="craft"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Craft</span><blockquote>Done is when you would be happy to find it, not when you are tired of making it.</blockquote><figcaption class="who"><span class="av" style="--c:#7a0f38">PO</span><span><b>Perpetua Oyelaran</b><span class="muted">Type designer</span></span><button class="copy" type="button" aria-label="Copy the quote by Perpetua Oyelaran"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q glass" data-glass data-topic="writing"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Writing</span><blockquote>If the sentence needs a meeting to explain it, it was never a sentence.</blockquote><figcaption class="who"><span class="av" style="--c:#96600c">HV</span><span><b>Halvard Venn</b><span class="muted">Editor, technical docs</span></span><button class="copy" type="button" aria-label="Copy the quote by Halvard Venn"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q glass" data-glass data-topic="teams"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Teams</span><blockquote>We do not have a communication problem. We have nine people who each believe someone else is writing it down.</blockquote><figcaption class="who"><span class="av" style="--c:#4b2a8f">MD</span><span><b>Mirembe Dalgaard</b><span class="muted">Operations lead</span></span><button class="copy" type="button" aria-label="Copy the quote by Mirembe Dalgaard"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q gold glass" data-glass data-tilt="4" data-topic="rest"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Rest</span><blockquote>Nobody has ever solved it at 11 pm. They have only stopped being able to see what is wrong with it.</blockquote><figcaption class="who"><span class="av" style="--c:#b5174f">TK</span><span><b>Tadeusz Kimani</b><span class="muted">Staff engineer</span></span><button class="copy" type="button" aria-label="Copy the quote by Tadeusz Kimani"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q glass" data-glass data-topic="craft"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Craft</span><blockquote>Measure it in the room it will live in. The studio lies.</blockquote><figcaption class="who"><span class="av" style="--c:#1f6f6a">AB</span><span><b>Aurelio Brandvold</b><span class="muted">Print-shop owner</span></span><button class="copy" type="button" aria-label="Copy the quote by Aurelio Brandvold"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q glass" data-glass data-topic="writing"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Writing</span><blockquote>Write the error message first. It tells you what the feature is actually afraid of.</blockquote><figcaption class="who"><span class="av" style="--c:#7a0f38">SC</span><span><b>Solveig Chukwu</b><span class="muted">Product writer</span></span><button class="copy" type="button" aria-label="Copy the quote by Solveig Chukwu"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q glass" data-glass data-topic="teams"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Teams</span><blockquote>A deadline is a guess with a calendar invite. Treat it kindly, but check its working.</blockquote><figcaption class="who"><span class="av" style="--c:#96600c">RL</span><span><b>Rosalind Lekota</b><span class="muted">Programme manager</span></span><button class="copy" type="button" aria-label="Copy the quote by Rosalind Lekota"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q big glass" data-glass data-tilt="4" data-topic="craft"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Craft</span><blockquote>Polish is just respect, applied late.</blockquote><figcaption class="who"><span class="av" style="--c:#4b2a8f">EF</span><span><b>Emeka Fairweather</b><span class="muted">Furniture maker</span></span><button class="copy" type="button" aria-label="Copy the quote by Emeka Fairweather"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q glass" data-glass data-topic="rest"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Rest</span><blockquote>I take the long way to the kettle. Half my good ideas live on that corridor and they do not visit desks.</blockquote><figcaption class="who"><span class="av" style="--c:#1f6f6a">JN</span><span><b>Jun Nakashima-Reyes</b><span class="muted">Researcher</span></span><button class="copy" type="button" aria-label="Copy the quote by Jun Nakashima-Reyes"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q gold glass" data-glass data-topic="teams"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Teams</span><blockquote>Say the awkward thing on Tuesday. By Friday it has interest on it.</blockquote><figcaption class="who"><span class="av" style="--c:#b5174f">CW</span><span><b>Calliope Wainwright</b><span class="muted">Studio director</span></span><button class="copy" type="button" aria-label="Copy the quote by Calliope Wainwright"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q glass" data-glass data-topic="writing"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Writing</span><blockquote>Cut the first paragraph. You wrote it to find out what you think, and now you know.</blockquote><figcaption class="who"><span class="av" style="--c:#7a0f38">IO</span><span><b>Ignatius Oduya</b><span class="muted">Features editor</span></span><button class="copy" type="button" aria-label="Copy the quote by Ignatius Oduya"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+    <figure class="q glass" data-glass data-topic="craft"><svg viewBox="0 0 30 24" aria-hidden="true"><use href="#i-q"/></svg><span class="tag">Craft</span><blockquote>The second version is where you find out whether the first one was luck.</blockquote><figcaption class="who"><span class="av" style="--c:#96600c">BT</span><span><b>Bronagh Tsering</b><span class="muted">Illustrator</span></span><button class="copy" type="button" aria-label="Copy the quote by Bronagh Tsering"><svg class="cp" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-cp"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><use href="#i-ok"/></svg></button></figcaption></figure>
+  </div>
+  <section class="foot glass" data-glass data-reveal aria-label="Add to the wall">
+    <p><b>Heard a good one?</b><span class="muted">We add about ten a month. Names are used only with permission.</span></p>
+    <a class="btn primary" data-glass data-glass-press href="#send" data-toast="Opens the submission form" data-toast-description="One quote, who said it and where you heard it.">Send a quote</a>
+    <a class="btn" data-glass data-glass-press href="#top">Back to top</a>
+  </section>
+</main>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const wall = document.getElementById('quotes'), count = document.getElementById('count')
+  const chips = [...document.querySelectorAll('.chip')]
+  let cards = [...wall.children]
+  // 내용만 살짝 흐렸다가 들어온다 (유리 자체는 흐리게 하지 않는다)
+  function swap() {
+    wall.classList.remove('swap')
+    void wall.offsetWidth
+    wall.classList.add('swap')
+  }
+  // 주제 고르기
+  for (const chip of chips) chip.addEventListener('click', () => {
+    const topic = chip.dataset.topic
+    for (const other of chips) other.setAttribute('aria-pressed', other === chip)
+    let shown = 0
+    for (const card of cards) {
+      card.hidden = topic !== 'all' && card.dataset.topic !== topic
+      if (!card.hidden) shown++
+    }
+    count.textContent = 'Showing ' + shown + (shown === 1 ? ' quote' : ' quotes') + (topic === 'all' ? '' : ' on ' + topic)
+    swap()
+  })
+  // 섞기: 피셔-예이츠
+  document.getElementById('shuffle').addEventListener('click', () => {
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[cards[i], cards[j]] = [cards[j], cards[i]]
+    }
+    wall.append(...cards)
+    swap()
+    TobiGlass.toast('Shuffled', { duration: 1400 })
+  })
+  // 복사: 클립보드를 못 쓰는 곳에서도 오류 없이 알린다
+  wall.addEventListener('click', async (event) => {
+    const button = event.target.closest('.copy')
+    if (!button) return
+    const card = button.closest('.q'), name = card.querySelector('.who b').textContent
+    const text = '“' + card.querySelector('blockquote').textContent + '” — ' + name
+    try {
+      await navigator.clipboard.writeText(text)
+      button.classList.add('done')
+      setTimeout(() => button.classList.remove('done'), 1600)
+      TobiGlass.toast('Quote copied', { type: 'success', description: name })
+    } catch {
+      TobiGlass.toast('Could not copy', { type: 'warning', description: 'Select the quote and copy it by hand.' })
+    }
+  })
+</script>
+</body>
+</html>

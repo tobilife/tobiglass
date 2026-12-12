@@ -1,0 +1,297 @@
+Port this tobiglass template into my project.
+
+Template: Sparkline table (#143, Data)
+What it is: Ten services in a table, each with an SVG sparkline, the current value and its change, with sortable columns, a period switch and described trends.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 143 "Sparkline table" · MIT · https://tobilife.github.io/tobiglass/templates/#143 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sparkline table</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#141c1f,#edf5f2);--soft:light-dark(rgb(20 28 31/.75),rgb(237 245 242/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(12 20 22/.46));--panel:light-dark(rgb(255 255 255/.82),rgb(11 19 21/.8));--line:light-dark(rgb(255 255 255/.78),rgb(200 240 228/.16));--rule:light-dark(rgb(20 28 31/.14),rgb(237 245 242/.15));--accent:light-dark(#0b6a4e,#7fe3bd);--primary:#0b6a4e;--bg:linear-gradient(170deg,light-dark(#e9f0ee,#0b1012),light-dark(#e1f3e8,#081a13));--tipbg:light-dark(#141c1f,#edf5f2);--tipink:light-dark(#fff,#141c1f);--up:light-dark(#9e4210,#ffab70);--down:light-dark(#0b6a4e,#7fe3bd);--spark:light-dark(#2c3f8f,#a3b4ff)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+  .top>div:first-child{flex:1 1 420px;min-width:0}
+  .top p.muted{font-size:16.5px;max-width:58ch}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-content:start}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .fact{position:relative;border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;align-content:start;--glass-tint:var(--panel);--glass-blur:12;transition:box-shadow .25s}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact>span{font-size:13.5px}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  /* the pointer highlight sits on an overlay, so the glass tint stays */
+  .shine{position:relative}
+  .shine::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .shine:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px;max-height:340px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  details .tablewrap{margin-top:10px}
+  .plot{position:relative;min-width:0;border-radius:12px}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot text,.cht text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.title,.cht text.title{font-weight:600}
+  .plot .grid{stroke:var(--rule);stroke-width:1}
+  .plot .zero{stroke:light-dark(rgb(20 20 30/.5),rgb(245 245 255/.5));stroke-width:1}
+  .tip{position:absolute;top:0;left:0;z-index:1;pointer-events:none;padding:9px 12px;border-radius:12px;font-size:13px;background:var(--tipbg);color:var(--tipink);box-shadow:0 10px 24px -10px rgb(0 0 0/.5);display:grid;gap:2px;white-space:nowrap}
+  .tip[hidden]{display:none}
+  .tip b{font-size:15px;font-variant-numeric:tabular-nums}
+  .readout{font-size:14px;min-height:1.5em}
+  @media (max-width:680px){.facts{grid-template-columns:minmax(0,1fr);gap:14px}.btn{padding:0 18px}}
+  @media (prefers-reduced-motion:reduce){.btn,.fact,.shine::after,tbody tr,summary{transition:none}}
+  .scene .m1{fill:light-dark(#b9ecd6,#0f4a36)}.scene .m2{fill:light-dark(#cdd6f6,#1d2a66)}.scene .m3{fill:light-dark(#f2e3c0,#4a3a10)}
+  .scene .z{fill:none;stroke-linejoin:round;stroke-linecap:round}
+  .scene .z1{stroke:light-dark(#cdeee0,#113a2e);stroke-width:46}.scene .z2{stroke:light-dark(#d9dff8,#1b2552);stroke-width:46}.scene .z3{stroke:light-dark(#f6f9f7,#18262a);stroke-width:46}
+  .scene .ze{stroke:light-dark(rgb(255 255 255/.95),rgb(200 240 228/.24));stroke-width:2}
+  .scene .zt{stroke:light-dark(rgb(20 28 31/.3),rgb(237 245 242/.3));stroke-width:2}
+  .scene .end{fill:light-dark(#7acbaa,#299572);stroke:light-dark(#ffffff,#0b1012);stroke-width:4}
+  .scene .base{stroke:light-dark(rgb(20 28 31/.18),rgb(237 245 242/.16));stroke-width:1.5;stroke-dasharray:3 9}
+  .panel .tablewrap{max-height:none;margin:0 -6px}
+  table{min-width:600px}
+  thead th{padding:4px 4px 8px}
+  thead th:nth-child(2){padding-left:10px;text-align:left}
+  .sortb{appearance:none;border:0;background:none;font:inherit;color:var(--soft);letter-spacing:inherit;text-transform:inherit;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:7px 8px;border-radius:8px;transition:background-color .2s,color .2s}
+  .sortb:hover{background-color:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+  .sortb svg{width:10px;height:12px;flex:none}
+  .sortb path{fill:currentColor;opacity:.3;transition:opacity .2s}
+  th[aria-sort=ascending] .sortb,th[aria-sort=descending] .sortb{color:var(--ink)}
+  th[aria-sort=ascending] .sortb .u,th[aria-sort=descending] .sortb .d{opacity:1}
+  tbody{transition:opacity .2s}
+  tbody.swap{opacity:.2}
+  tbody th,tbody td{padding:9px 12px;vertical-align:middle}
+  tbody th b{display:block;font-weight:650;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px}
+  tbody th small{font-size:12.5px;color:var(--soft)}
+  td.sp{text-align:left;padding-top:4px;padding-bottom:4px}
+  td.sp svg{display:block;width:150px;height:40px;overflow:visible}
+  .sp .ln{fill:none;stroke:var(--spark);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+  .sp .first{stroke:var(--soft);stroke-width:1;stroke-dasharray:2 3}
+  .sp .dot{fill:var(--spark);stroke:light-dark(#fff,#10181a);stroke-width:1.5}
+  .sp .hi{fill:none;stroke:var(--ink);stroke-width:1.3}
+  td.now{font-weight:700;font-size:16px}
+  td.now span{font-weight:500;font-size:13px;color:var(--soft)}
+  .chg{display:inline-flex;align-items:center;gap:6px;font-weight:650}
+  .chg svg{width:11px;height:11px;fill:currentColor;flex:none}
+  .chg.up{color:var(--up)}.chg.down{color:var(--down)}
+  td.rg{color:var(--soft);font-size:13.5px}
+  .slow{display:inline-block;margin-left:8px;font:700 11px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;padding:3px 6px;border-radius:99px;box-shadow:inset 0 0 0 1.5px currentColor;color:var(--up);vertical-align:2px}
+  @media (prefers-reduced-motion:reduce){.sortb,.sortb path,tbody{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="260" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="360" rx="420" ry="320"/><ellipse class="m3" cx="820" cy="960" rx="560" ry="200"/></g><path class="base" d="M0 260H1600M0 520H1600M0 780H1600"/><path class="z z1" d="M-40 300 140 240 300 290 470 170 640 250 800 130 980 210 1140 90 1320 180 1640 60"/><path class="z ze" d="M-40 277 140 217 300 267 470 147 640 227 800 107 980 187 1140 67 1320 157 1640 37M-40 323 140 263 300 313 470 193 640 273 800 153 980 233 1140 113 1320 203 1640 83"/><path class="z z3" d="M-40 470 180 540 360 480 540 580 720 500 900 600 1080 540 1260 640 1440 560 1640 620"/><path class="z ze" d="M-40 447 180 517 360 457 540 557 720 477 900 577 1080 517 1260 617 1440 537 1640 597M-40 493 180 563 360 503 540 603 720 523 900 623 1080 563 1260 663 1440 583 1640 643"/><path class="z z2" d="M-40 860 160 800 340 850 520 760 700 830 880 740 1060 800 1240 720 1420 780 1640 700"/><path class="z ze" d="M-40 837 160 777 340 827 520 737 700 807 880 717 1060 777 1240 697 1420 757 1640 677M-40 883 160 823 340 873 520 783 700 853 880 763 1060 823 1240 743 1420 803 1640 723"/><path class="z zt" d="M-40 700 120 690 260 720 400 660 560 700 700 650 860 690 1000 660 1180 700 1330 640 1480 670 1640 630M-40 400 200 380 380 410 560 360 760 390 940 350 1120 380 1300 330 1640 360"/><circle class="end" cx="1320" cy="180" r="13"/><circle class="end" cx="1260" cy="640" r="13"/><circle class="end" cx="520" cy="760" r="13"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Brightwell Cloud · service latency</p>
+      <h1>Ten services at a glance</h1>
+      <p class="muted">95th-percentile response time for each service, with its trend over the period you pick. The target is 250 ms.</p>
+    </div>
+    <div class="acts">
+      <a class="btn" data-glass data-glass-press href="#services">Jump to the table</a>
+      <button class="btn primary" data-glass data-glass-press type="button" data-toast="Opens the alert rule editor" data-toast-description="Notify a channel when a service stays over 250 ms." >New alert</button>
+    </div>
+  </header>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Within the 250 ms target</span><b id="f-ok"></b><span class="muted" id="f-oksub"></span></div>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Biggest slowdown</span><b id="f-up"></b><span class="muted" id="f-upsub"></span></div>
+    <div class="fact glass shine" data-glass data-tilt="5"><span class="muted">Biggest improvement</span><b id="f-down"></b><span class="muted" id="f-downsub"></span></div>
+  </div>
+  <section class="panel glass" data-glass data-reveal id="services" aria-labelledby="table-title">
+    <div class="bar">
+      <h2 id="table-title">p95 latency by service</h2>
+      <tobi-segmented id="period" value="d7" aria-label="Period">
+        <button value="d1">24 hours</button>
+        <button value="d7">7 days</button>
+        <button value="d30">30 days</button>
+      </tobi-segmented>
+    </div>
+    <div class="tablewrap" tabindex="0" role="region" aria-labelledby="table-title">
+      <table>
+        <thead><tr>
+          <th scope="col" id="h-name"><button class="sortb" type="button" data-sort="name">Service<svg viewBox="0 0 10 12" aria-hidden="true"><path class="u" d="M5 0 9.5 5h-9z"/><path class="d" d="M5 12 .5 7h9z"/></svg></button></th>
+          <th scope="col">Trend</th>
+          <th scope="col" id="h-now"><button class="sortb" type="button" data-sort="now">Now<svg viewBox="0 0 10 12" aria-hidden="true"><path class="u" d="M5 0 9.5 5h-9z"/><path class="d" d="M5 12 .5 7h9z"/></svg></button></th>
+          <th scope="col" id="h-change"><button class="sortb" type="button" data-sort="change">Change<svg viewBox="0 0 10 12" aria-hidden="true"><path class="u" d="M5 0 9.5 5h-9z"/><path class="d" d="M5 12 .5 7h9z"/></svg></button></th>
+          <th scope="col">Low to high</th>
+        </tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="readout muted" id="status" aria-live="polite"></p>
+    <p class="src muted">Each sparkline has its own vertical scale; the dashed line marks where the period started and the ring marks the peak. Read 10 December 2026, 14:00 UTC. Sample data.</p>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const fmt = (n) => n.toLocaleString('en-US')
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  // p95 ms: d1 = 24 hourly readings, d7 = 28 six-hourly, d30 = 30 daily
+  const SERVICES = [
+    { name: 'checkout-api', team: 'Payments', d1: [159,161,172,175,179,183,185,185,185,177,179,173,166,168,165,173,175,173,179,183,175,172,170,182], d7: [158,158,162,164,154,160,156,153,160,168,160,160,169,159,164,173,165,163,169,177,179,186,189,181,175,184,182,182], d30: [149,145,149,153,158,159,152,151,145,151,147,144,148,148,159,163,168,159,162,168,165,167,172,165,170,165,166,173,185,182] },
+    { name: 'search', team: 'Discovery', d1: [103,97,100,105,98,102,109,104,103,102,99,92,90,96,103,101,92,87,84,84,93,92,90,96], d7: [111,106,113,108,101,105,109,107,107,106,105,108,102,99,104,99,93,104,96,91,93,101,98,90,91,97,91,96], d30: [115,119,115,104,99,105,101,98,107,99,99,106,111,103,101,94,90,94,92,91,88,98,94,99,99,105,97,97,104,96] },
+    { name: 'auth-gateway', team: 'Identity', d1: [46,49,48,49,50,50,49,48,49,49,50,51,49,49,47,48,47,48,47,46,48,49,50,48], d7: [46,46,46,47,48,48,49,50,47,49,47,48,47,48,48,46,48,50,47,46,46,48,49,50,47,49,49,48], d30: [48,50,48,49,48,47,49,49,47,46,46,48,47,47,47,47,47,48,48,48,49,48,49,47,46,45,45,44,48,48] },
+    { name: 'image-resizer', team: 'Media', d1: [295,275,293,272,247,233,262,286,261,248,289,310,296,282,260,301,321,303,292,315,328,336,315,310], d7: [217,243,266,235,233,245,264,241,236,247,274,267,284,267,241,259,270,264,278,267,302,296,296,300,306,287,327,310], d30: [220,223,224,240,232,251,233,234,225,209,230,250,237,245,258,237,247,270,288,288,304,282,274,298,285,316,314,322,333,310] },
+    { name: 'notifications', team: 'Messaging', d1: [151,157,159,150,144,144,148,159,155,148,142,143,147,152,142,151,150,153,157,152,142,149,139,140], d7: [177,185,180,170,171,162,159,163,178,177,167,164,162,166,174,175,160,161,158,160,157,162,158,163,145,152,154,140], d30: [204,203,200,210,191,184,183,180,189,177,170,179,191,180,192,179,183,173,183,184,183,178,159,148,140,143,143,138,131,140] },
+    { name: 'ledger', team: 'Payments', d1: [216,214,214,220,213,212,220,221,222,217,213,217,221,219,217,214,220,217,219,223,229,228,225,224], d7: [209,205,203,203,207,204,209,209,215,221,218,211,218,220,218,214,221,215,219,214,218,218,225,226,222,221,220,224], d30: [202,200,203,205,210,207,211,212,213,211,208,206,209,213,212,209,210,209,206,216,213,212,212,216,215,215,221,222,223,224] },
+    { name: 'catalog', team: 'Discovery', d1: [75,79,74,74,74,71,70,74,72,71,71,73,76,77,76,76,79,74,71,76,78,76,75,74], d7: [75,76,75,73,71,72,74,76,73,71,70,72,72,73,73,71,71,73,74,74,77,73,74,75,72,72,73,74], d30: [76,76,74,77,79,75,74,77,80,77,80,81,76,77,77,79,77,75,74,77,75,78,80,79,76,75,78,74,76,74] },
+    { name: 'recommendations', team: 'Discovery', d1: [243,262,260,262,242,230,258,245,246,257,256,256,262,274,245,267,270,254,280,292,298,271,282,265], d7: [255,266,270,267,247,242,243,234,220,210,219,236,249,269,251,261,243,247,238,246,268,253,246,232,231,240,249,265], d30: [244,228,238,236,234,254,252,246,241,245,257,252,259,234,254,238,227,222,224,231,226,236,244,261,268,259,269,247,255,265] },
+    { name: 'export-worker', team: 'Data', d1: [430,485,420,393,383,427,406,438,488,511,485,434,459,479,490,425,437,385,440,391,387,376,369,420], d7: [459,526,468,495,523,460,493,509,519,479,435,464,413,441,417,468,480,453,507,482,417,414,402,407,378,354,350,420], d30: [601,549,494,498,466,483,443,462,510,528,519,460,459,494,439,514,521,514,523,555,538,465,505,465,491,467,488,488,456,420] },
+    { name: 'webhooks', team: 'Platform', d1: [105,102,94,100,107,107,106,104,109,113,106,109,103,103,101,100,103,98,109,103,100,113,122,118], d7: [82,77,75,74,74,73,84,87,85,87,95,91,95,102,100,94,90,87,96,100,101,98,98,105,104,107,119,118], d30: [75,75,73,78,80,84,83,76,77,77,85,84,83,83,88,83,94,91,94,97,94,102,107,101,110,116,115,115,108,118] },
+  ]
+  const PERIODS = { d1: 'the last 24 hours', d7: 'the last 7 days', d30: 'the last 30 days' }
+  const TARGET = 250
+  const period = byId('period'), body = byId('rows')
+  let sortKey = 'change', dir = -1
+  const pct = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%'
+  function spark(values) {
+    const W = 150, H = 40, pad = 5, lo = Math.min(...values), hi = Math.max(...values), span = hi - lo || 1
+    const x = (i) => pad + (i * (W - pad * 2)) / (values.length - 1), y = (v) => H - pad - ((v - lo) / span) * (H - pad * 2)
+    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img' }), peak = values.indexOf(hi), last = values.length - 1
+    svg.append(
+      el('line', { class: 'first', x1: pad, x2: W - pad, y1: y(values[0]), y2: y(values[0]) }),
+      el('polyline', { class: 'ln', points: values.map((v, i) => x(i).toFixed(1) + ',' + y(v).toFixed(1)).join(' ') }),
+      el('circle', { class: 'hi', cx: x(peak), cy: y(hi), r: 4.5 }),
+      el('circle', { class: 'dot', cx: x(last), cy: y(values[last]), r: 3.5 }),
+    )
+    return svg
+  }
+  function render(say) {
+    const key = period.value
+    const list = SERVICES.map((s) => {
+      const v = s[key], now = v[v.length - 1]
+      return { s, v, now, change: (now - v[0]) / v[0] * 100, lo: Math.min(...v), hi: Math.max(...v) }
+    })
+    list.sort((a, b) => (sortKey === 'name' ? a.s.name.localeCompare(b.s.name) : a[sortKey] - b[sortKey]) * dir)
+    body.replaceChildren(...list.map((r) => {
+      const tr = tag('tr'), th = tag('th'), name = tag('b', '', r.s.name), sp = tag('td', 'sp'), now = tag('td', 'now', fmt(r.now)), chg = tag('td')
+      th.scope = 'row'
+      th.append(name, tag('small', '', r.s.team))
+      if (r.now > TARGET) name.append(tag('span', 'slow', 'Over target'))
+      const svg = spark(r.v), way = Math.abs(r.change) < 1 ? 'flat' : r.change > 0 ? 'up' : 'down'
+      svg.setAttribute('aria-label', 'Trend over ' + PERIODS[key] + ': from ' + r.v[0] + ' to ' + r.now + ' ms, low ' + r.lo + ', peak ' + r.hi + '.')
+      sp.append(svg)
+      now.append(tag('span', '', ' ms'))
+      const wrap = tag('span', 'chg ' + way), icon = el('svg', { viewBox: '0 0 12 12', 'aria-hidden': 'true' })
+      icon.append(el('path', { d: way === 'up' ? 'M6 1 11.5 11H.5z' : way === 'down' ? 'M6 11 .5 1h11z' : 'M1 4.5h10v3H1z' }))
+      wrap.append(icon, pct(r.change), tag('span', 'sr', way === 'up' ? ' slower' : way === 'down' ? ' faster' : ' steady'))
+      chg.append(wrap)
+      tr.append(th, sp, now, chg, tag('td', 'rg', r.lo + '–' + r.hi + ' ms'))
+      return tr
+    }))
+    for (const k of ['name', 'now', 'change']) {
+      if (k === sortKey) byId('h-' + k).setAttribute('aria-sort', dir > 0 ? 'ascending' : 'descending')
+      else byId('h-' + k).removeAttribute('aria-sort')
+    }
+    const within = list.filter((r) => r.now <= TARGET).length, over = list.filter((r) => r.now > TARGET).map((r) => r.s.name)
+    const up = list.reduce((a, b) => (b.change > a.change ? b : a)), down = list.reduce((a, b) => (b.change < a.change ? b : a))
+    fig('f-ok', within + ' of 10')
+    byId('f-oksub').textContent = over.length ? 'over: ' + over.join(', ') : 'every service is under target'
+    fig('f-up', pct(up.change))
+    byId('f-upsub').textContent = up.s.name + ', now ' + up.now + ' ms'
+    fig('f-down', pct(down.change))
+    byId('f-downsub').textContent = down.s.name + ', now ' + down.now + ' ms'
+    const label = { name: 'service name', now: 'current latency', change: 'change' }[sortKey]
+    byId('status').textContent = 'Showing ' + PERIODS[key] + ', sorted by ' + label + ', ' + (sortKey === 'name' ? (dir > 0 ? 'A to Z' : 'Z to A') : dir > 0 ? 'lowest first' : 'highest first') + '.' +
+      (say ? ' First row: ' + list[0].s.name + '.' : '')
+  }
+  // 줄이 바뀔 때는 잠깐 흐려졌다가 돌아온다
+  function swap() {
+    if (still.matches) return render(true)
+    body.classList.add('swap')
+    setTimeout(() => { render(true); body.classList.remove('swap') }, 140)
+  }
+  for (const b of document.querySelectorAll('.sortb')) {
+    b.addEventListener('click', () => {
+      const k = b.dataset.sort
+      // 같은 열을 다시 누르면 방향을 뒤집는다
+      if (k === sortKey) dir = -dir
+      else { sortKey = k; dir = k === 'name' ? 1 : -1 }
+      swap()
+    })
+  }
+  period.addEventListener('change', swap)
+  render(false)
+</script>
+</body>
+</html>

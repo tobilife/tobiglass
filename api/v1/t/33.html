@@ -1,0 +1,231 @@
+<!-- tobiglass template 33 "Command palette" · MIT · https://tobilife.github.io/tobiglass/templates/#33 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Command palette</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#140f2e,#fff);--soft:light-dark(rgb(20 15 46/.68),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.42),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.16));--accent:light-dark(#5a3cf0,#7d68ff);--accent-ink:light-dark(#4a2fd6,#c3b8ff);--bg:linear-gradient(160deg,light-dark(#f1eeff,#0d0a24),light-dark(#e2f6fa,#04131b))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c9bcff,#3a2c8b)}.scene .m2{fill:light-dark(#aeeaf2,#0b4d63)}.scene .m3{fill:light-dark(#ffd9ec,#4a1245)}
+  .scene .k0{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.035));stroke:light-dark(rgb(94 96 160/.22),rgb(190 180 255/.2));stroke-width:2}
+  .scene .k1{fill:light-dark(#b7acf3,#4a49a2)}.scene .k2{fill:light-dark(#7fdbe8,#0e7f98)}.scene .k3{fill:light-dark(#ffb3d6,#95386f)}
+  .scene .kl{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.5));stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#5a3cf0,#6f57ed) 92%,transparent);--glass-solid:light-dark(#5a3cf0,#6f57ed);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}.btn{font-weight:600;line-height:1}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 6px;border-radius:6px;color:var(--soft);background:light-dark(rgb(20 15 46/.07),rgb(255 255 255/.12));box-shadow:inset 0 -1px 0 light-dark(rgb(20 15 46/.14),rgb(255 255 255/.14))}
+
+  .top{position:sticky;top:16px;z-index:2;margin:16px auto 0;width:min(980px,calc(100% - 32px));height:60px;padding:0 10px 0 20px;border-radius:999px;display:flex;align-items:center;gap:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em}
+  .brand svg{width:22px;height:22px;fill:var(--accent-ink)}
+  .open{margin-left:auto;height:40px;padding:0 10px 0 14px;font-weight:500;font-size:14px;color:light-dark(rgb(20 15 46/.68),rgb(255 255 255/.88));--glass-tint:light-dark(rgb(255 255 255/.42),rgb(12 10 34/.3));min-width:min(300px,46vw);justify-content:flex-start;white-space:nowrap;overflow:hidden}
+  .open kbd{margin-left:auto}
+  .me{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(135deg,#5a3cf0,#0f6f8c)}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:72px 0 80px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink)}
+  h1{font-size:clamp(34px,6vw,60px);line-height:1.02;letter-spacing:-.035em;margin:10px 0 14px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:54ch}
+  .lead kbd{font-size:12px;vertical-align:1px}
+  .recent{margin-top:44px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .doc{padding:20px;border-radius:24px;display:grid;gap:6px;color:var(--ink);text-decoration:none}
+  .doc .ic{width:22px;height:22px;color:var(--accent-ink);margin-bottom:10px}
+  .doc h3{font-size:16px;letter-spacing:-.01em}
+  .doc p{font-size:13px}
+
+  /* 팔레트: 화면 위쪽에 붙는 넓은 대화상자 */
+  tobi-dialog{color:var(--ink);--dialog-width:620px;--dialog-padding:0px;--dialog-radius:26px;--dialog-tint:light-dark(rgb(250 249 255/.74),rgb(19 16 40/.66));--dialog-scrim:light-dark(rgb(30 20 80/.22),rgb(0 0 0/.45))}
+  tobi-dialog::part(panel){margin-top:min(14vh,120px);overflow:hidden;box-shadow:inset 0 0 0 1px var(--line)}
+  .field{display:flex;align-items:center;gap:12px;padding:6px 18px;border-bottom:1px solid light-dark(rgb(20 15 46/.1),rgb(255 255 255/.12))}
+  .field .ic{width:20px;height:20px;color:var(--soft)}
+  .field input{flex:1;min-width:0;height:52px;border:0;background:none;color:inherit;font-size:17px;font-weight:500;outline:none}
+  .field input::placeholder{color:var(--soft)}
+  .field:focus-within{box-shadow:inset 0 -2px 0 var(--accent)}
+  .list{max-height:min(380px,calc(100dvh - 300px));min-height:120px;overflow-y:auto;padding:8px;scroll-padding:36px 0 8px}
+  .list ul{list-style:none;margin:0;padding:0}
+  .group-name{padding:10px 12px 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .opt{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;cursor:pointer;font-weight:500}
+  .opt .ic{color:var(--soft)}
+  .opt small{margin-left:auto;display:flex;gap:4px;flex:none}
+  .opt .hint{font-size:13px;font-weight:400;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .opt[aria-selected=true]{background:color-mix(in srgb,var(--accent) 88%,transparent);color:#fff}
+  .opt[aria-selected=true] .ic,.opt[aria-selected=true] .hint{color:rgb(255 255 255/.86)}
+  .opt[aria-selected=true] kbd{color:#fff;background:rgb(255 255 255/.2);box-shadow:none}
+  .none{padding:34px 16px;text-align:center}
+  .foot{display:flex;gap:16px;align-items:center;padding:10px 18px;font-size:12px;color:var(--soft);border-top:1px solid light-dark(rgb(20 15 46/.1),rgb(255 255 255/.12))}
+  .foot span{display:inline-flex;gap:5px;align-items:center}
+  .foot .count{margin-left:auto}
+  [hidden]{display:none!important}
+  @media (forced-colors:active){.opt[aria-selected=true]{outline:2px solid Highlight;outline-offset:-2px}}
+  @media (max-width:720px){.recent{grid-template-columns:1fr}.brand span,.open .wide{display:none}.open{min-width:0;flex:1}main{padding-top:48px}.foot .keys{display:none}.foot .count{margin-left:0}}
+  html{scroll-behavior:smooth}
+  .doc{transition:box-shadow .25s}.doc h3{transition:color .2s}
+  .doc:hover h3,.doc:focus-visible h3{color:var(--accent-ink)}
+  .doc::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .doc{position:relative}.doc:hover::after{opacity:1}
+  .opt{transition:background-color .12s,color .12s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.doc,.doc h3,.doc::after,.opt{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-keys" width="150" height="150" patternUnits="userSpaceOnUse"><rect class="k0" x="12" y="12" width="126" height="126" rx="28"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="240" rx="460" ry="320"/><ellipse class="m2" cx="1320" cy="700" rx="480" ry="340"/><ellipse class="m3" cx="1180" cy="120" rx="280" ry="180"/></g><g transform="rotate(-14 800 500)"><rect x="-450" y="-450" width="2550" height="1950" fill="url(#scene-keys)"/><rect class="k1" x="312" y="162" width="126" height="126" rx="28"/><rect class="k2" x="762" y="12" width="126" height="126" rx="28"/><rect class="k3" x="1212" y="162" width="126" height="126" rx="28"/><path class="kl" d="M1255 225h40M1275 205v40"/><rect class="k2" x="162" y="612" width="126" height="126" rx="28"/><path class="kl" d="M205 660l20 20 20-20"/><rect class="k1" x="912" y="462" width="276" height="126" rx="28"/><path class="kl" d="M1010 525h80"/><rect class="k3" x="612" y="762" width="126" height="126" rx="28"/><rect class="k1" x="1362" y="612" width="126" height="126" rx="28"/><circle class="kl" cx="1425" cy="675" r="20"/><rect class="k2" x="1062" y="912" width="126" height="126" rx="28"/><rect class="k3" x="-138" y="312" width="126" height="126" rx="28"/><rect class="k2" x="1662" y="312" width="126" height="126" rx="28"/><rect class="k1" x="462" y="-288" width="126" height="126" rx="28"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="top glass" data-glass>
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8.7 5v10L12 22l-8.7-5V7zM12 7.2L7.8 9.6v4.8l4.2 2.4 4.2-2.4V9.6z" fill-rule="evenodd"/></svg><span>Larkspur</span></div>
+  <button class="btn open" id="open" data-glass data-glass-press aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+    <span>Search<span class="wide"> or jump to…</span></span>
+    <kbd aria-hidden="true" id="shortcut">Ctrl K</kbd>
+  </button>
+  <div class="me" role="img" aria-label="Signed in as Ines Okafor">IO</div>
+</header>
+
+<main>
+  <p class="eyebrow" data-reveal>Workspace · Atlas team</p>
+  <h1 data-reveal data-reveal-delay="70">Everything is one shortcut away.</h1>
+  <p class="lead muted" data-reveal data-reveal-delay="140">Press <kbd id="shortcut2">Ctrl K</kbd> anywhere to open the palette. Type to filter, use the arrow keys to move and Enter to run a command.</p>
+  <div class="recent" data-reveal-stagger="80" data-reveal-delay="200">
+    <a class="doc glass" data-glass data-glass-press data-tilt="5" href="#roadmap" data-toast="Opens Autumn roadmap" data-toast-description="The document opens where you left it."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg><h3>Autumn roadmap</h3><p class="muted">Edited 12 minutes ago</p></a>
+    <a class="doc glass" data-glass data-glass-press data-tilt="5" href="#research" data-toast="Opens Onboarding research" data-toast-description="14 interviews, shared with 6 people."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg><h3>Onboarding research</h3><p class="muted">14 interviews · shared with 6</p></a>
+    <a class="doc glass" data-glass data-glass-press data-tilt="5" href="#notes" data-toast="Opens Release notes 3.8" data-toast-description="A draft, due Thursday."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5"/></svg><h3>Release notes 3.8</h3><p class="muted">Draft · due Thursday</p></a>
+  </div>
+</main>
+
+<tobi-dialog id="palette" label="Command palette">
+  <div class="field">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+    <input id="query" type="text" role="combobox" aria-label="Search commands" aria-expanded="true" aria-controls="commands" aria-autocomplete="list" aria-activedescendant="" placeholder="Type a command or search…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+    <kbd aria-hidden="true">Esc</kbd>
+  </div>
+  <div class="list" id="commands" role="listbox" aria-label="Commands">
+    <ul role="group" aria-labelledby="g-go">
+      <li class="group-name" id="g-go" role="presentation">Go to</li>
+      <li class="opt" role="option" id="c-inbox" data-keys="mail messages"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3zM3 13h5l1 3h6l1-3h5"/></svg>Inbox<span class="hint">7 unread</span><small aria-hidden="true"><kbd>G</kbd><kbd>I</kbd></small></li>
+      <li class="opt" role="option" id="c-roadmap" data-keys="plan document"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/></svg>Autumn roadmap<span class="hint">Document</span></li>
+      <li class="opt" role="option" id="c-research" data-keys="interviews document"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-5 3 3 4-6"/></svg>Onboarding research<span class="hint">Document</span></li>
+      <li class="opt" role="option" id="c-settings" data-keys="preferences account billing"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>Workspace settings<small aria-hidden="true"><kbd>G</kbd><kbd>S</kbd></small></li>
+    </ul>
+    <ul role="group" aria-labelledby="g-do">
+      <li class="group-name" id="g-do" role="presentation">Actions</li>
+      <li class="opt" role="option" id="c-new" data-keys="create page add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New document<small aria-hidden="true"><kbd>N</kbd></small></li>
+      <li class="opt" role="option" id="c-invite" data-keys="member people share add"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg>Invite a teammate</li>
+      <li class="opt" role="option" id="c-theme" data-keys="dark light appearance mode"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg>Switch theme<span class="hint">Light or dark</span></li>
+      <li class="opt" role="option" id="c-export" data-keys="download pdf save"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Export as PDF<small aria-hidden="true"><kbd>E</kbd></small></li>
+      <li class="opt" role="option" id="c-link" data-keys="share url clipboard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>Copy link to this page</li>
+    </ul>
+    <ul role="group" aria-labelledby="g-help">
+      <li class="group-name" id="g-help" role="presentation">Help</li>
+      <li class="opt" role="option" id="c-keys" data-keys="hotkeys keyboard"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></svg>Keyboard shortcuts<small aria-hidden="true"><kbd>?</kbd></small></li>
+      <li class="opt" role="option" id="c-support" data-keys="help chat ask"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Contact support</li>
+    </ul>
+    <p class="none muted" id="none" hidden>No commands match. Try “invite” or “export”.</p>
+  </div>
+  <div class="foot">
+    <span class="keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> move</span>
+    <span class="keys" aria-hidden="true"><kbd>Enter</kbd> run</span>
+    <span class="count" id="count" role="status"></span>
+  </div>
+</tobi-dialog>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const palette = document.getElementById('palette'), query = document.getElementById('query'), list = document.getElementById('commands')
+  const options = [...list.querySelectorAll('[role=option]')], none = document.getElementById('none'), count = document.getElementById('count')
+  let active = null
+
+  // Apple 기기에서는 ⌘K 로 보여 준다
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) for (const id of ['shortcut', 'shortcut2']) document.getElementById(id).textContent = '⌘ K'
+
+  const visible = () => options.filter((o) => !o.hidden)
+
+  // 포커스는 입력에 두고, 고른 항목은 aria-activedescendant 로 알린다
+  function setActive(option) {
+    active?.setAttribute('aria-selected', 'false')
+    active = option ?? null
+    active?.setAttribute('aria-selected', 'true')
+    if (active) {
+      // scrollIntoView 는 뒤의 페이지까지 움직일 수 있어서 목록만 직접 민다
+      const o = active.getBoundingClientRect(), box = list.getBoundingClientRect()
+      if (active === visible()[0]) list.scrollTop = 0
+      else if (o.top < box.top) list.scrollTop -= box.top - o.top + 8
+      else if (o.bottom > box.bottom) list.scrollTop += o.bottom - box.bottom + 8
+    }
+    query.setAttribute('aria-activedescendant', active ? active.id : '')
+  }
+
+  function filter() {
+    const words = query.value.toLowerCase().split(/\s+/).filter(Boolean)
+    for (const o of options) {
+      const text = (o.textContent + ' ' + o.dataset.keys).toLowerCase()
+      o.hidden = !words.every((w) => text.includes(w))
+    }
+    for (const group of list.querySelectorAll('[role=group]')) group.hidden = !group.querySelector('[role=option]:not([hidden])')
+    const shown = visible()
+    none.hidden = shown.length > 0
+    count.textContent = shown.length === 1 ? '1 command' : shown.length + ' commands'
+    setActive(shown[0])
+  }
+
+  function run(option) {
+    if (!option) return
+    const name = option.childNodes[1].textContent.trim()
+    palette.close()
+    TobiGlass.toast(name, { description: 'Nothing ran: this is a template.' })
+  }
+
+  function open() {
+    query.value = ''
+    filter()
+    palette.show()
+    query.focus()
+  }
+
+  document.getElementById('open').addEventListener('click', open)
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault()
+      palette.open ? palette.close() : open()
+    }
+  })
+
+  query.addEventListener('input', filter)
+  query.addEventListener('keydown', (e) => {
+    const shown = visible(), at = shown.indexOf(active)
+    const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: shown.length - 1, PageDown: at + 5, PageUp: at - 5 }[e.key]
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      run(active)
+    } else if (to !== undefined && shown.length && !((e.key === 'Home' || e.key === 'End') && query.value)) {
+      e.preventDefault()
+      // 위아래 화살표는 끝에서 반대쪽으로 돈다
+      const wrap = e.key === 'ArrowDown' || e.key === 'ArrowUp'
+      setActive(shown[wrap ? (to + shown.length) % shown.length : Math.max(0, Math.min(shown.length - 1, to))])
+    }
+  })
+  list.addEventListener('pointermove', (e) => {
+    const option = e.target.closest('[role=option]')
+    if (option && option !== active) setActive(option)
+  })
+  list.addEventListener('click', (e) => run(e.target.closest('[role=option]')))
+  // 목록을 눌러도 포커스는 입력에 남긴다
+  list.addEventListener('pointerdown', (e) => e.preventDefault())
+</script>
+</body>
+</html>

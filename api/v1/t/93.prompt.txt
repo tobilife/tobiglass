@@ -1,0 +1,158 @@
+Port this tobiglass template into my project.
+
+Template: Toast gallery (#93, Feedback)
+What it is: Buttons that fire every TobiGlass.toast variant, with a segmented control for the six positions and the exact call shown as code.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 93 "Toast gallery" · MIT · https://tobilife.github.io/tobiglass/templates/#93 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Toast gallery</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1f0f24,#fff);--soft:light-dark(rgb(31 15 36/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.58),rgb(20 8 24/.5));--line:light-dark(rgb(255 255 255/.74),rgb(255 255 255/.15));--accent:light-dark(#9a1a82,#f59be4);--solid:#9a1a82;--rule:light-dark(rgb(31 15 36/.1),rgb(255 255 255/.13));--bg:linear-gradient(160deg,light-dark(#fbedf9,#1a0720),light-dark(#e6f7f5,#03181a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f7c1ee,#6a1260)}.scene .m2{fill:light-dark(#b5ece6,#0a4a4c)}.scene .m3{fill:light-dark(#ffe3b8,#4a2a08)}
+  .scene .ping{fill:none;stroke-width:2.5}.scene .ping.a{stroke:light-dark(rgb(163 29 138/.3),rgb(245 155 228/.26))}.scene .ping.b{stroke:light-dark(rgb(14 124 134/.32),rgb(120 230 225/.26))}.scene .ping.c{stroke:light-dark(rgb(200 120 20/.3),rgb(255 200 120/.22))}
+  .scene .core.a{fill:light-dark(#c446a7,#f59be4)}.scene .core.b{fill:light-dark(#14a0a8,#7fe6e0)}.scene .core.c{fill:light-dark(#e0952a,#ffc878)}
+  .scene .chip{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.2));stroke-width:2}
+  .scene .c1{fill:light-dark(rgb(226 162 212/.5),rgb(131 48 114/.6))}.scene .c2{fill:light-dark(rgb(130 220 212/.5),rgb(14 110 112/.6))}.scene .c3{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07))}
+  .scene .pip{fill:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.6))}.scene .bar{fill:light-dark(rgb(31 15 36/.16),rgb(255 255 255/.26))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(960px,calc(100% - 32px));margin:0 auto;padding:36px 0 96px}
+  .head{border-radius:32px;padding:26px 28px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,52px);line-height:1.02;letter-spacing:-.035em;margin-top:6px}
+  .head>p.muted{margin-top:10px;max-width:58ch}
+  .controls{display:flex;flex-wrap:wrap;gap:14px 28px;margin-top:22px;padding-top:18px;border-top:1px solid var(--rule);align-items:flex-end}
+  .ctl{display:grid;gap:8px;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
+  tobi-segmented{--segmented-bg:light-dark(rgb(31 15 36/.09),rgb(255 255 255/.12));--segmented-ring:var(--accent);font-weight:600;font-size:14px;letter-spacing:0;text-transform:none;color:var(--ink)}
+  .clear{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;padding:10px 12px;border-radius:10px;cursor:pointer;margin-left:auto}
+  .clear:hover{background:rgb(127 127 127/.14)}
+  .grid{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .fire{appearance:none;border:0;width:100%;height:100%;text-align:left;color:var(--ink);cursor:pointer;border-radius:26px;padding:18px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  .fire .tile{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--c);margin-bottom:8px}
+  .fire b{font-size:16.5px;letter-spacing:-.01em}
+  .fire span.d{font-size:13.5px;line-height:1.4;color:var(--soft)}
+  .code{margin-top:14px;border-radius:26px;padding:18px 22px;--glass-tint:light-dark(rgb(255 255 255/.7),rgb(12 6 16/.62))}
+  .code h2{font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+  pre{margin:10px 0 0;font:500 13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+  tobi-toaster{--toast-tint:light-dark(rgb(38 20 44/.72),rgb(30 14 36/.7))}
+  @media (max-width:820px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:520px){.head{padding:22px 18px}.fire{padding:14px}.clear{margin-left:-12px}}
+  .clear{transition:background-color .2s}
+  .fire .tile{transition:box-shadow .2s}
+  .fire:hover .tile,.fire:focus-visible .tile{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}
+  @media (prefers-reduced-motion:reduce){.clear,.fire .tile{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="760" rx="460" ry="300"/><ellipse class="m2" cx="1360" cy="220" rx="420" ry="320"/><ellipse class="m3" cx="820" cy="480" rx="380" ry="200"/></g><circle class="ping a" cx="220" cy="780" r="78"/><circle class="ping a" cx="220" cy="780" r="156"/><circle class="ping a" cx="220" cy="780" r="234"/><circle class="ping b" cx="1380" cy="200" r="78"/><circle class="ping b" cx="1380" cy="200" r="156"/><circle class="ping b" cx="1380" cy="200" r="234"/><g transform="rotate(12.6 360 597)"><rect class="chip c1" x="360" y="597" width="181" height="44" rx="22"/><circle class="pip" cx="382" cy="619" r="7"/><rect class="bar" x="400" y="615" width="119" height="8" rx="4"/></g><g transform="rotate(-9.4 153 231)"><rect class="chip c2" x="153" y="231" width="197" height="44" rx="22"/><circle class="pip" cx="175" cy="253" r="7"/><rect class="bar" x="193" y="249" width="135" height="8" rx="4"/></g><g transform="rotate(-5.4 1325 574)"><rect class="chip c3" x="1325" y="574" width="148" height="44" rx="22"/><circle class="pip" cx="1347" cy="596" r="7"/><rect class="bar" x="1365" y="592" width="86" height="8" rx="4"/></g><g transform="rotate(5.5 415 912)"><rect class="chip c3" x="415" y="912" width="138" height="44" rx="22"/><circle class="pip" cx="437" cy="934" r="7"/><rect class="bar" x="455" y="930" width="76" height="8" rx="4"/></g><g transform="rotate(-1.5 1245 688)"><rect class="chip c2" x="1245" y="688" width="227" height="44" rx="22"/><circle class="pip" cx="1267" cy="710" r="7"/><rect class="bar" x="1285" y="706" width="165" height="8" rx="4"/></g><g transform="rotate(2.5 1226 185)"><rect class="chip c2" x="1226" y="185" width="211" height="44" rx="22"/><circle class="pip" cx="1248" cy="207" r="7"/><rect class="bar" x="1266" y="203" width="149" height="8" rx="4"/></g><circle class="core a" cx="220" cy="780" r="22"/><circle class="core b" cx="1380" cy="200" r="22"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <header class="head glass" data-glass data-reveal>
+    <p class="eyebrow">Feedback</p>
+    <h1>Toast gallery</h1>
+    <p class="muted">Press a tile to fire that toast. Errors are announced at once; everything else waits its turn. Hover or focus a toast to pause its timer.</p>
+    <div class="controls">
+      <div class="ctl"><span id="v-label">Edge</span>
+        <tobi-segmented id="edge" value="bottom" aria-labelledby="v-label"><button value="top">Top</button><button value="bottom">Bottom</button></tobi-segmented>
+      </div>
+      <div class="ctl"><span id="h-label">Side</span>
+        <tobi-segmented id="side" value="right" aria-labelledby="h-label"><button value="left">Left</button><button value="center">Centre</button><button value="right">Right</button></tobi-segmented>
+      </div>
+      <button class="clear" type="button" id="clear">Dismiss all</button>
+    </div>
+  </header>
+
+  <ul class="grid" aria-label="Toast variants" data-reveal-stagger="60" data-reveal-delay="120">
+    <li><button class="fire glass" data-glass data-glass-press type="button" data-fire="default" style="--c:#6b7280"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><b>Default</b><span class="d">A neutral message that leaves on its own.</span></button></li>
+    <li><button class="fire glass" data-glass data-glass-press type="button" data-fire="success" style="--c:#1f9d55"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></span><b>Success</b><span class="d">Something finished and it went well.</span></button></li>
+    <li><button class="fire glass" data-glass data-glass-press type="button" data-fire="warning" style="--c:#c98a00"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span><b>Warning</b><span class="d">It worked, but the user should know more.</span></button></li>
+    <li><button class="fire glass" data-glass data-glass-press type="button" data-fire="error" style="--c:#d6362b"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg></span><b>Error</b><span class="d">It failed. Announced at once with role alert.</span></button></li>
+    <li><button class="fire glass" data-glass data-glass-press type="button" data-fire="description" style="--c:#a31d8a"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg></span><b>With description</b><span class="d">A title and a second line of detail.</span></button></li>
+    <li><button class="fire glass" data-glass data-glass-press type="button" data-fire="action" style="--c:#0e7c86"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 010 12"/></svg></span><b>With action</b><span class="d">An Undo button inside the toast.</span></button></li>
+    <li><button class="fire glass" data-glass data-glass-press type="button" data-fire="sticky" style="--c:#5b4bd6"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v10M7 8l5-5 5 5M5 14v4a2 2 0 002 2h10a2 2 0 002-2v-4" transform="rotate(180 12 12)"/></svg></span><b>Stays open</b><span class="d">Duration 0: it waits to be dismissed.</span></button></li>
+    <li><button class="fire glass" data-glass data-glass-press type="button" data-fire="quick" style="--c:#d2691e"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span><b>Quick</b><span class="d">Gone after a second and a half.</span></button></li>
+  </ul>
+
+  <section class="code glass" data-glass data-reveal aria-labelledby="code-title">
+    <h2 id="code-title">Last call</h2>
+    <pre><code id="code">// press a tile above</code></pre>
+  </section>
+</main>
+<tobi-toaster id="toaster" position="bottom-right" label="Notifications"></tobi-toaster>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const toaster = document.getElementById('toaster'), edge = document.getElementById('edge'), side = document.getElementById('side'), code = document.getElementById('code')
+  let saved = 0
+
+  // each entry is the code shown on the page and the call it stands for
+  const FIRE = {
+    default: ["TobiGlass.toast('Draft saved')", () => TobiGlass.toast('Draft saved')],
+    success: ["TobiGlass.toast.success('Invoice sent')", () => TobiGlass.toast.success('Invoice sent')],
+    warning: ["TobiGlass.toast.warning('Storage is 90% full')", () => TobiGlass.toast.warning('Storage is 90% full')],
+    error: ["TobiGlass.toast.error('Upload failed')", () => TobiGlass.toast.error('Upload failed')],
+    description: ["TobiGlass.toast('Export ready', {\n  description: 'orders-june.csv, 18,204 rows'\n})", () => TobiGlass.toast('Export ready', { description: 'orders-june.csv, 18,204 rows' })],
+    action: ["TobiGlass.toast('Message archived', {\n  duration: 6000,\n  action: { label: 'Undo', onClick: restore }\n})", () => TobiGlass.toast('Message archived', { duration: 6000, action: { label: 'Undo', onClick: () => TobiGlass.toast.success('Message restored') } })],
+    sticky: ["TobiGlass.toast.warning('You are offline', {\n  description: 'Changes are kept and sent when you reconnect.',\n  duration: 0\n})", () => TobiGlass.toast.warning('You are offline', { description: 'Changes are kept and sent when you reconnect.', duration: 0 })],
+    quick: ["TobiGlass.toast('Copied', { duration: 1500 })", () => TobiGlass.toast('Copied', { duration: 1500 })],
+  }
+
+  document.querySelector('.grid').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fire]')
+    if (!b) return
+    const [text, run] = FIRE[b.dataset.fire]
+    run()
+    code.textContent = text
+  })
+  function place() {
+    toaster.setAttribute('position', edge.value + '-' + side.value)
+    code.textContent = '<tobi-toaster position="' + edge.value + '-' + side.value + '"></tobi-toaster>'
+  }
+  edge.addEventListener('change', place)
+  side.addEventListener('change', place)
+  document.getElementById('clear').addEventListener('click', () => {
+    TobiGlass.toast.dismiss()
+    code.textContent = 'TobiGlass.toast.dismiss()'
+  })
+</script>
+</body>
+</html>

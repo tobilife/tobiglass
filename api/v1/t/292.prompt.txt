@@ -1,0 +1,384 @@
+Port this tobiglass template into my project.
+
+Template: Project timeline with dependencies (#292, Data)
+What it is: A refit plan as an SVG Gantt timeline with dependency arrows, a critical-path switch, week, month or fit zoom, a today line and a task inspector.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 292 "Project timeline with dependencies" · MIT · https://tobilife.github.io/tobiglass/templates/#292 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Project timeline with dependencies</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0e1d36,#eaf1ff);--soft:light-dark(rgb(14 29 54/.72),rgb(234 241 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(8 18 40/.46));--panel:light-dark(rgb(250 252 255/.82),rgb(9 18 38/.78));--line:light-dark(rgb(255 255 255/.8),rgb(190 215 255/.16));--rule:light-dark(rgb(14 29 54/.12),rgb(234 241 255/.13));--accent:light-dark(#1d4fd6,#8fb0ff);--primary:#1d4fd6;--today:light-dark(#d6336c,#ff7aa8);--surface:light-dark(#f8faff,#0b1530);--bg:linear-gradient(170deg,light-dark(#e9f0fc,#07122a),light-dark(#f4f1ff,#0c0b22));--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--s3:light-dark(#00b894,#00a888);--s4:light-dark(#f2a600,#d28e05);--s5:light-dark(#ee7fac,#e24d8b);--s6:light-dark(#8a6ad8,#9c7ff0)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);--gl:light-dark(rgb(29 79 214/.1),rgb(143 176 255/.08));--gl2:light-dark(rgb(29 79 214/.18),rgb(143 176 255/.14))}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c4d6fb,#14306e)}.scene .m2{fill:light-dark(#d6f0f4,#0b3a4a)}.scene .m3{fill:light-dark(#fbefc4,#3a2c08)}
+  .scene .room{fill:light-dark(rgb(255 255 255/.55),rgb(20 40 90/.4))}
+  .scene .wall{fill:none;stroke:light-dark(#ffffff,rgb(170 200 255/.3));stroke-width:6;stroke-linejoin:round}
+  .scene .door{fill:none;stroke:light-dark(rgb(14 29 54/.25),rgb(234 241 255/.22));stroke-width:1.5}
+  .scene .mark{fill:light-dark(#e9cc81,#a17909)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+  main>*{min-width:0}
+  .head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 40px}
+  .head>div{max-width:640px;min-width:0}
+  h1{font-size:clamp(32px,5.4vw,54px);line-height:1.03;letter-spacing:-.04em;text-wrap:balance}
+  .head .lead{font-size:16.5px;margin-top:12px}
+  .status{display:flex;flex-wrap:wrap;gap:10px 28px}
+  .status div{display:grid}
+  .status b{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.035em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .status span{font-size:13.5px}
+  .panel{border-radius:30px;padding:clamp(14px,2.4vw,24px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .panel>*{min-width:0}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px}
+  .tools .grow{flex:1}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  tobi-switch{--switch-on:var(--primary)}
+  .crit{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;cursor:pointer}
+  .tools .btn{height:40px;padding:0 18px;font-size:14px}
+  .gantt{display:grid;grid-template-columns:220px minmax(0,1fr);border-radius:16px;border:1px solid var(--rule);overflow:hidden;background:color-mix(in srgb,var(--surface) 40%,transparent)}
+  .names{list-style:none;margin:0;padding:46px 0 0;border-right:1px solid var(--rule);min-width:0}
+  .names li{height:40px}
+  .names button{appearance:none;border:0;background:none;font:inherit;color:inherit;width:100%;height:40px;display:flex;align-items:center;gap:10px;padding:0 12px;text-align:left;cursor:pointer;font-size:14px;transition:background-color .2s,opacity .25s}
+  .names button:hover{background-color:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .names button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 15%,transparent);font-weight:600}
+  .names button:focus-visible{outline-offset:-2px}
+  .names i{width:10px;height:10px;border-radius:3px;flex:none;background:var(--c)}
+  .names span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .names.dim button[data-off]{opacity:.45}
+  .track{position:relative;overflow-x:auto;overscroll-behavior-x:contain}
+  .track:focus-visible{outline-width:3px;outline-offset:-3px}
+  .track svg{display:block}
+  .track text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .track text.mo{font-weight:600;fill:var(--ink)}
+  .track .grid{stroke:var(--rule)}
+  .track .wk{stroke:var(--rule);stroke-dasharray:2 4}
+  .track .row{fill:transparent}
+  .track .row.on{fill:color-mix(in srgb,var(--accent) 9%,transparent)}
+  .track .bar{cursor:pointer;transition:opacity .25s}
+  .track .bg{opacity:.32}
+  .track .cp{fill:none;stroke:var(--ink);stroke-width:2;stroke-dasharray:5 3;pointer-events:none}
+  .track .dep{fill:none;stroke:var(--soft);stroke-width:1.5;transition:opacity .25s,stroke .25s}
+  .track .dep.hot{stroke:var(--accent);stroke-width:2.2}
+  .track.dim .bar[data-off],.track.dim .dep:not(.hot){opacity:.25}
+  .track .ms{fill:var(--ink);stroke:var(--surface);stroke-width:2;cursor:pointer}
+  .track .today{stroke:var(--today);stroke-width:2}
+  .track text.td{fill:var(--today);font-weight:700}
+  .track text.pc{fill:var(--ink);font-weight:600}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--soft)}
+  .legend li{display:inline-flex;align-items:center;gap:7px}
+  .legend i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+  .readout{font-size:14px;min-height:1.5em}
+  .lower{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:22px;align-items:start}
+  .lower>*{min-width:0}
+  .card{border-radius:28px;padding:22px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:12px;align-content:start}
+  .card>*{min-width:0}
+  .card .team{font-size:13px;font-weight:600;color:var(--soft)}
+  .card h2{font-size:24px;letter-spacing:-.025em;line-height:1.12}
+  .card dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:14px}
+  .card dt{color:var(--soft)}
+  .card dd{margin:0;font-weight:600;text-align:right}
+  .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--today) 16%,transparent)}
+  .pill.ok{background:color-mix(in srgb,var(--s3) 20%,transparent)}
+  .meter{height:8px;border-radius:9px;background:color-mix(in srgb,var(--ink) 10%,transparent);overflow:hidden}
+  .meter b{display:block;height:100%;border-radius:9px;background:var(--accent);transition:width .4s}
+  .card>*{transition:opacity .2s}
+  .card.swap>*{opacity:.4}
+  details summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  details summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  /* 표 펼침: 꺾쇠 줄은 <tobi-disclosure>의 것. 표는 들여 쓰지 않고 카드 폭을 다 써서 320px에서도 가로로 넘겨 읽는다 */
+  tobi-disclosure{--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent)}
+  tobi-disclosure>details>:not(summary){margin:10px 0 0;color:inherit;font-size:inherit;line-height:inherit}
+  .tablewrap{position:relative;overflow-x:auto;border-radius:12px;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:560px;font-size:14px}
+  th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  td:nth-child(4),td:nth-child(5){text-align:right}
+  thead th{font-size:12.5px;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .src{font-size:13px}
+  @media (max-width:860px){.lower{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){.gantt{grid-template-columns:128px minmax(0,1fr)}.names button{font-size:12.5px;padding:0 8px;gap:6px}tobi-segmented button{padding:8px 12px}}
+  @media (prefers-reduced-motion:reduce){.btn,.names button,.track .bar,.track .dep,.meter b,.card>*,details summary,tbody tr{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" style="fill:none;stroke:var(--gl);stroke-width:1"/></pattern><pattern id="scene-grid2" width="200" height="200" patternUnits="userSpaceOnUse"><path d="M200 0H0V200" style="fill:none;stroke:var(--gl2);stroke-width:1.5"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="1380" cy="780" rx="460" ry="300"/><ellipse class="m3" cx="1320" cy="160" rx="300" ry="180"/></g><rect width="1600" height="1000" fill="url(#scene-grid)"/><rect width="1600" height="1000" fill="url(#scene-grid2)"/><g transform="translate(900 380)"><path class="room" d="M0 0H600V520H0Z"/><path class="wall" d="M0 0H600V520H0ZM0 220H240M320 220H600M240 0V140M240 300V520M420 220V520"/><path class="door" d="M240 140A80 80 0 0 1 320 220M240 300A80 80 0 0 0 160 220"/><circle class="mark" cx="520" cy="80" r="18"/></g><g transform="translate(-120 640)"><path class="room" d="M0 0H460V420H0Z"/><path class="wall" d="M0 0H460V420H0ZM180 0V160M180 240V420M180 200H460"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="head">
+    <div data-reveal>
+      <h1>Riverside Library refit and reopening</h1>
+      <p class="lead muted">Thirteen pieces of work, from design sign-off to the doors opening again. Arrows show what has to finish before the next task can start. Press a task to follow its chain.</p>
+    </div>
+    <div class="status" data-reveal-stagger="80">
+      <div><b data-count id="st-done"></b><span class="muted">of the work done</span></div>
+      <div><b data-count id="st-left"></b><span class="muted">until reopening</span></div>
+    </div>
+  </header>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="plan-h">
+    <h2 class="sr" id="plan-h">Timeline</h2>
+    <div class="tools">
+      <tobi-segmented id="zoom" value="month" aria-label="Zoom">
+        <button value="week">Weeks</button>
+        <button value="month">Months</button>
+        <button value="fit">Whole plan</button>
+      </tobi-segmented>
+      <label class="crit" id="crit-l"><tobi-switch id="crit" aria-labelledby="crit-l"></tobi-switch>Outline the critical path</label>
+      <span class="grow"></span>
+      <button class="btn" data-glass data-glass-press type="button" id="to-today">Scroll to today</button>
+    </div>
+    <div class="gantt">
+      <ul class="names" id="names" aria-label="Tasks. Up and down arrows move between tasks."></ul>
+      <div class="track" id="track" tabindex="0" role="region" aria-label="Timeline, scrolls sideways">
+        <svg id="chart" role="img" aria-label="Gantt chart"></svg>
+      </div>
+    </div>
+    <ul class="legend" id="legend" aria-hidden="true"></ul>
+    <p class="readout muted" id="readout" aria-live="polite"></p>
+  </section>
+  <div class="lower">
+    <section class="card glass" data-glass data-reveal aria-labelledby="c-h" id="card" aria-live="polite">
+      <p class="team" id="c-team"></p>
+      <h2 id="c-h"></h2>
+      <div class="meter" aria-hidden="true"><b id="c-bar"></b></div>
+      <dl id="c-dl"></dl>
+      <button class="btn primary" data-glass data-glass-press type="button" id="nudge">Ask the owner for an update</button>
+    </section>
+    <section class="card glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="t-h">
+      <h2 id="t-h" style="font-size:19px">Every task</h2>
+      <tobi-disclosure>
+        <details>
+          <summary>Show the plan as a table</summary>
+          <div class="tablewrap" tabindex="0" role="region" aria-label="Tasks, data table">
+            <table>
+              <caption class="sr">Refit tasks with dates and dependencies</caption>
+              <thead><tr><th scope="col">Task</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Days</th><th scope="col">Done</th><th scope="col">After</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </tobi-disclosure>
+      <p class="src muted">Source: Riverside refit programme, revision 14, 8 December 2026. Dates are working plans, not contract dates. Sample data.</p>
+    </section>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const n = document.createElementNS(NS, name)
+    for (const k in attrs) n.setAttribute(k, attrs[k])
+    if (text !== undefined) n.textContent = text
+    return n
+  }
+  const tag = (name, text) => { const n = document.createElement(name); if (text !== undefined) n.textContent = text; return n }
+  const DAY = 864e5, T0 = Date.UTC(2026, 8, 1), SPAN = 242, TODAY = 100
+  const date = (d, year) => new Date(T0 + d * DAY).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: year ? 'numeric' : undefined, timeZone: 'UTC' })
+  const TEAMS = ['Design', 'Permits', 'Building', 'Fit-out', 'Collections', 'People']
+  // [이름, 팀, 기간(일), 선행 작업, 진행률, 담당]
+  const TASKS = [
+    ['Design sign-off', 0, 28, [], 100, 'Imogen Hale'],
+    ['Planning permit', 1, 42, [0], 100, 'Dev Okafor'],
+    ['Strip-out', 2, 21, [0], 100, 'Callum Reyes'],
+    ['Structural repairs', 2, 35, [1, 2], 74, 'Callum Reyes'],
+    ['Shelving order', 3, 84, [0], 85, 'Priya Lund'],
+    ['Electrical first fix', 2, 28, [3], 0, 'Tomasz Vale'],
+    ['Plumbing and heating', 2, 35, [3], 0, 'Tomasz Vale'],
+    ['Plaster and floors', 2, 28, [5, 6], 0, 'Callum Reyes'],
+    ['Shelving install', 3, 21, [4, 7], 0, 'Priya Lund'],
+    ['Self-checkout and IT', 3, 14, [7], 0, 'Noor Haddad'],
+    ['Book move', 4, 10, [8], 0, 'Ellen Marsh'],
+    ['Staff training', 5, 7, [9], 0, 'Ellen Marsh'],
+    ['Reopening day', 5, 0, [10, 11], 0, 'Imogen Hale'],
+  ].map(([name, team, dur, deps, done, owner], i) => ({ i, name, team, dur, deps, done, owner }))
+  // 앞으로 계산: 가장 이른 시작과 끝
+  for (const t of TASKS) { t.es = Math.max(0, ...t.deps.map((d) => TASKS[d].es + TASKS[d].dur)); t.ef = t.es + t.dur }
+  const END = Math.max(...TASKS.map((t) => t.ef))
+  // 뒤로 계산: 늦어도 되는 만큼(여유)
+  for (const t of [...TASKS].reverse()) {
+    const next = TASKS.filter((n) => n.deps.includes(t.i))
+    t.lf = next.length ? Math.min(...next.map((n) => n.lf - n.dur)) : END
+    t.slack = t.lf - t.ef
+  }
+  const kids = (t) => TASKS.filter((n) => n.deps.includes(t.i))
+  const chain = (t) => {
+    const up = new Set(), down = new Set()
+    const walkUp = (x) => x.deps.forEach((d) => { if (!up.has(d)) { up.add(d); walkUp(TASKS[d]) } })
+    const walkDown = (x) => kids(x).forEach((k) => { if (!down.has(k.i)) { down.add(k.i); walkDown(k) } })
+    walkUp(t); walkDown(t)
+    return new Set([t.i, ...up, ...down])
+  }
+  const names = byId('names'), track = byId('track'), svg = byId('chart'), zoom = byId('zoom'), crit = byId('crit')
+  let sel = null
+  const ROW = 40, TOP = 46
+  const pxDay = () => zoom.value === 'week' ? 18 : zoom.value === 'month' ? 6 : Math.max(1.2, (track.clientWidth - 24) / SPAN)
+  // 왼쪽 이름 목록: 버튼 하나가 작업 하나
+  TASKS.forEach((t) => {
+    const li = tag('li'), b = tag('button'), sw = tag('i')
+    b.type = 'button'
+    b.dataset.i = t.i
+    b.setAttribute('aria-pressed', 'false')
+    sw.style.setProperty('--c', 'var(--s' + (t.team + 1) + ')')
+    b.append(sw, tag('span', t.name))
+    b.addEventListener('click', () => select(sel === t.i ? null : t.i))
+    b.addEventListener('keydown', (e) => {
+      const to = { ArrowUp: t.i - 1, ArrowDown: t.i + 1, Home: 0, End: TASKS.length - 1 }[e.key]
+      if (to === undefined) return
+      e.preventDefault()
+      const k = Math.max(0, Math.min(TASKS.length - 1, to))
+      names.children[k].firstChild.focus()
+      select(k)
+    })
+    li.append(b)
+    names.append(li)
+  })
+  function draw() {
+    const px = pxDay(), W = Math.ceil(SPAN * px) + 24, H = TOP + TASKS.length * ROW + 8
+    const x = (d) => 12 + d * px
+    svg.setAttribute('width', W)
+    svg.setAttribute('height', H)
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.replaceChildren()
+    const defs = el('defs'), mk = el('marker', { id: 'chart-arrow', viewBox: '0 0 8 8', refX: 7, refY: 4, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' })
+    mk.append(el('path', { d: 'M0 0L8 4L0 8Z', style: 'fill:context-stroke' }))
+    defs.append(mk)
+    svg.append(defs)
+    const on = sel === null ? null : chain(TASKS[sel])
+    TASKS.forEach((t) => svg.append(el('rect', { class: 'row' + (t.i === sel ? ' on' : ''), x: 0, y: TOP + t.i * ROW, width: W, height: ROW })))
+    // 달 경계와 (주 보기에서는) 월요일
+    for (let d = 0; d <= SPAN; d++) {
+      const dt = new Date(T0 + d * DAY)
+      if (dt.getUTCDate() === 1) {
+        svg.append(el('line', { class: 'grid', x1: x(d), x2: x(d), y1: 0, y2: H }))
+        const label = dt.toLocaleDateString('en-GB', { month: px < 3 ? 'narrow' : 'short', timeZone: 'UTC' }) + (px >= 3 && dt.getUTCMonth() === 0 ? ' ' + dt.getUTCFullYear() : '')
+        svg.append(el('text', { class: 'mo', x: x(d) + 6, y: 18 }, label))
+      } else if (px >= 12 && dt.getUTCDay() === 1) {
+        svg.append(el('line', { class: 'wk', x1: x(d), x2: x(d), y1: 26, y2: H }))
+        svg.append(el('text', { x: x(d) + 4, y: 38 }, dt.getUTCDate()))
+      }
+    }
+    // 선행 관계 화살표: 앞 작업 끝에서 줄 사이 틈을 따라 다음 작업 시작으로
+    TASKS.forEach((t) => t.deps.forEach((d) => {
+      const p = TASKS[d], x1 = x(p.ef), y1 = TOP + p.i * ROW + ROW / 2, x2 = x(t.es), y2 = TOP + t.i * ROW + ROW / 2, gy = TOP + t.i * ROW + 3
+      const path = 'M' + x1 + ' ' + y1 + 'h6V' + gy + 'H' + Math.min(x1 + 6, x2 - 10) + 'H' + (x2 - 10) + 'V' + y2 + 'H' + (x2 - 1)
+      const hot = on && on.has(p.i) && on.has(t.i)
+      svg.append(el('path', { class: 'dep' + (hot ? ' hot' : ''), d: path, 'marker-end': 'url(#chart-arrow)' }))
+    }))
+    TASKS.forEach((t) => {
+      const y = TOP + t.i * ROW, off = on && !on.has(t.i) ? { 'data-off': '' } : {}
+      const g = el('g', { class: 'bar', 'data-i': t.i, ...off })
+      if (!t.dur) {
+        const cx = x(t.es), cy = y + ROW / 2
+        g.append(el('path', { class: 'ms', d: 'M' + cx + ' ' + (cy - 10) + 'l10 10l-10 10l-10-10z', 'data-i': t.i }))
+        svg.append(g, el('text', { class: 'pc', x: cx + 14, y: cy + 4 }, date(t.es)))
+        return
+      }
+      const bx = x(t.es), bw = Math.max(4, t.dur * px), c = 'var(--s' + (t.team + 1) + ')'
+      g.append(el('rect', { class: 'bg', x: bx, y: y + 10, width: bw, height: 20, rx: 5, style: 'fill:' + c, 'data-i': t.i }))
+      if (t.done) g.append(el('rect', { x: bx, y: y + 10, width: Math.max(4, bw * t.done / 100), height: 20, rx: 5, style: 'fill:' + c, 'data-i': t.i }))
+      svg.append(g)
+      if (crit.checked && t.slack === 0) svg.append(el('rect', { class: 'cp', x: bx - 3, y: y + 7, width: bw + 6, height: 26, rx: 7 }))
+      svg.append(el('text', { class: 'pc', x: bx + bw + 8, y: y + 24 }, t.done + '%'))
+    })
+    svg.append(el('line', { class: 'today', x1: x(TODAY), x2: x(TODAY), y1: 24, y2: H }), el('text', { class: 'td', x: x(TODAY) + 5, y: 38 }, 'Today'))
+    track.classList.toggle('dim', !!on)
+    names.classList.toggle('dim', !!on)
+    for (const b of names.querySelectorAll('button')) b.toggleAttribute('data-off', !!on && !on.has(+b.dataset.i))
+    svg.setAttribute('aria-label', 'Gantt chart from ' + date(0, true) + ' to ' + date(SPAN, true) + '. Today is ' + date(TODAY, true) + '. ' + TASKS.map((t) => t.name + ' ' + date(t.es) + (t.dur ? ' to ' + date(t.ef) + ', ' + t.done + '% done' : '')).join('; ') + '. The table below lists every task.')
+  }
+  function inspect() {
+    const card = byId('card'), t = TASKS[sel ?? TASKS.findIndex((x) => x.es <= TODAY && x.ef > TODAY && x.done < 100)]
+    card.classList.add('swap')
+    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove('swap')))
+    byId('c-team').textContent = TEAMS[t.team] + ' · ' + t.owner
+    byId('c-h').textContent = t.name
+    byId('c-bar').style.width = t.done + '%'
+    const expected = t.dur ? Math.max(0, Math.min(100, Math.round((TODAY - t.es) / t.dur * 100))) : 0
+    const state = t.done >= 100 ? ['Finished', 'ok'] : t.done >= expected ? ['On track', 'ok'] : [Math.round((expected - t.done) * t.dur / 100) + ' days behind', '']
+    const pill = tag('span', state[0])
+    pill.className = 'pill ' + state[1]
+    const rows = [['Status', pill], ['Dates', t.dur ? date(t.es) + ' – ' + date(t.ef) : date(t.es, true)], ['Length', t.dur ? t.dur + ' days' : 'Milestone'], ['Done', t.done + '%'],
+      ['Waits for', t.deps.map((d) => TASKS[d].name).join(', ') || 'Nothing'], ['Then unblocks', kids(t).map((k) => k.name).join(', ') || 'Nothing'], ['Slack', t.slack ? t.slack + ' days to spare' : 'None: on the critical path']]
+    byId('c-dl').replaceChildren(...rows.flatMap(([a, b]) => { const dd = tag('dd'); dd.append(b); return [tag('dt', a), dd] }))
+    return t
+  }
+  function select(i, quiet) {
+    sel = i
+    for (const b of names.querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.dataset.i === i))
+    draw()
+    const t = inspect()
+    if (quiet) return
+    byId('readout').textContent = i === null ? 'Selection cleared.' : t.name + ': ' + (t.dur ? date(t.es) + ' to ' + date(t.ef) + ', ' + t.done + '% done.' : date(t.es, true) + '.') + ' Waits for ' + (t.deps.length ? t.deps.length + ' task' + (t.deps.length > 1 ? 's' : '') : 'nothing') + ', unblocks ' + kids(t).length + '.'
+    if (i !== null) {
+      const px = pxDay(), left = 12 + t.es * px
+      if (left < track.scrollLeft || left > track.scrollLeft + track.clientWidth - 60) track.scrollTo({ left: left - 40, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    }
+  }
+  svg.addEventListener('click', (e) => { const i = e.target.closest('[data-i]')?.dataset.i; if (i !== undefined) select(sel === +i ? null : +i) })
+  const toToday = () => track.scrollTo({ left: Math.max(0, 12 + TODAY * pxDay() - track.clientWidth * .6), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+  byId('to-today').addEventListener('click', () => {
+    // 이미 오늘이 보이는 폭이면 스크롤이 일어나지 않으므로, 무엇이 진행 중인지 토스트로도 알려준다
+    toToday()
+    const text = 'Today is ' + date(TODAY, true) + '. ' + TASKS.filter((t) => t.es <= TODAY && t.ef > TODAY).map((t) => t.name).join(' and ') + ' in progress.'
+    byId('readout').textContent = text
+    TobiGlass.toast(text)
+  })
+  zoom.addEventListener('change', () => { draw(); toToday(); byId('readout').textContent = { week: 'Zoomed to weeks.', month: 'Zoomed to months.', fit: 'Showing the whole plan.' }[zoom.value] })
+  crit.addEventListener('change', () => {
+    draw()
+    byId('readout').textContent = crit.checked ? 'Critical path outlined: ' + TASKS.filter((t) => !t.slack).map((t) => t.name).join(', ') + '. A delay to any of these moves the reopening.' : 'Critical path outline hidden.'
+  })
+  byId('nudge').addEventListener('click', () => { const t = inspect(); TobiGlass.toast('Update requested', { type: 'success', description: t.owner + ' will be asked for a progress note on ' + t.name.toLowerCase() + '.' }) })
+  byId('legend').replaceChildren(...TEAMS.map((n, i) => { const li = tag('li'), s = tag('i'); s.style.setProperty('--c', 'var(--s' + (i + 1) + ')'); li.append(s, n); return li }))
+  byId('rows').replaceChildren(...TASKS.map((t) => {
+    const r = tag('tr'), h = tag('th', t.name)
+    h.scope = 'row'
+    r.append(h, tag('td', date(t.es)), tag('td', t.dur ? date(t.ef) : '–'), tag('td', t.dur), tag('td', t.done + '%'), tag('td', t.deps.map((d) => TASKS[d].name).join(', ') || '–'))
+    return r
+  }))
+  // 머리 숫자: 처음 한 번만 쓴다
+  const work = TASKS.reduce((s, t) => s + t.dur, 0), did = TASKS.reduce((s, t) => s + t.dur * t.done / 100, 0)
+  byId('st-done').textContent = Math.round(did / work * 100) + '%'
+  byId('st-left').textContent = (END - TODAY) + ' days'
+  new ResizeObserver(() => { if (zoom.value === 'fit') draw() }).observe(track)
+  select(null, true)
+  byId('readout').textContent = 'Reopening is planned for ' + date(END, true) + '. ' + TASKS.filter((t) => !t.slack).length + ' tasks are on the critical path.'
+  requestAnimationFrame(toToday)
+</script>
+</body>
+</html>

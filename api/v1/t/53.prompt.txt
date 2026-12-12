@@ -1,0 +1,236 @@
+Port this tobiglass template into my project.
+
+Template: KPI tiles (#53, Data)
+What it is: Six glass KPI tiles with a value, a signed change and a sparkline; a period control swaps every number and announces the summary.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 53 "KPI tiles" · MIT · https://tobilife.github.io/tobiglass/templates/#53 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KPI tiles</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#22101e,#fff5fb);--soft:light-dark(rgb(34 16 30/.7),rgb(255 245 251/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(30 12 30/.46));--line:light-dark(rgb(255 255 255/.72),rgb(255 220 240/.16));--accent:light-dark(#8a2a6b,#f29ad0);--bg:linear-gradient(170deg,light-dark(#fbf1f4,#160a14),light-dark(#f4eefc,#0c0a1a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffcfa6,#7a3408)}.scene .m2{fill:light-dark(#f2bfe0,#5e1450)}.scene .m3{fill:light-dark(#d2c8ff,#2a1c78)}
+  .scene .gl{stroke:light-dark(rgb(34 16 30/.12),rgb(255 245 251/.1));stroke-width:1.5;stroke-dasharray:2 10;stroke-linecap:round}
+  .scene .col{stroke:light-dark(rgb(255 255 255/.95),rgb(255 230 245/.22));stroke-width:2}
+  .scene .c1{fill:light-dark(#e9aa77,#a04a10)}.scene .c2{fill:light-dark(#e49ec9,#792261)}.scene .c3{fill:light-dark(#b7acf3,#3b338a)}.scene .c4{fill:light-dark(#fbe3ee,#2c1430)}
+  .scene .tr{fill:none;stroke:light-dark(#c8afc1,#fff5fb);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}.scene .pt{fill:light-dark(#ffffff,#160a14);stroke:light-dark(#c8afc1,#fff5fb);stroke-width:3}
+  .scene .moon{fill:none;stroke:light-dark(rgb(123 61 100/.3),rgb(242 154 208/.28));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,#8a2a6b 92%,transparent);--glass-solid:#8a2a6b;--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  main{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;gap:22px}
+  .top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:18px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(36px,7vw,58px);line-height:1;letter-spacing:-.04em;margin-top:8px}
+  tobi-segmented{--segmented-bg:var(--tint);max-width:100%}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .tile{border-radius:28px;padding:22px 22px 18px;display:grid;gap:10px;min-width:0}
+  .tile header{display:flex;align-items:center;gap:8px;min-height:26px}
+  .tile h2{font-size:15px;font-weight:600;margin-right:auto}
+  .flag{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap;background:light-dark(rgb(160 60 0/.13),rgb(255 180 110/.2));color:light-dark(#8a3200,#ffc892)}
+  .flag[hidden]{display:none}
+  .value{font-size:clamp(38px,4.6vw,50px);font-weight:700;line-height:1;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+  .delta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:14px}
+  .delta b{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+  .delta b.good{color:light-dark(#0a6b38,#7ee2a8)}.delta b.bad{color:light-dark(#a8320a,#ffb07a)}
+  .delta svg.down{rotate:180deg}
+  svg.spark{display:block;width:100%;height:60px;margin-top:6px;overflow:visible}
+  .spark .area{fill:var(--accent);opacity:.16}
+  .spark .line{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  .spark .base{stroke:var(--soft);stroke-width:1;stroke-dasharray:3 4;vector-effect:non-scaling-stroke;opacity:.6}
+  .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+  .note{border-radius:24px;padding:16px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+  .note p:first-child{font-weight:600}
+  @media (max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}}
+  @media (max-width:600px){.tiles{grid-template-columns:1fr}}
+  html{scroll-behavior:smooth}
+  .delta b{transition:color .25s ease}
+  .tile h2{transition:color .2s ease}
+  .tile:hover h2{color:var(--accent)}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.delta b{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="240" rx="420" ry="300"/><ellipse class="m2" cx="300" cy="420" rx="420" ry="320"/><ellipse class="m3" cx="820" cy="940" rx="560" ry="200"/></g><path class="gl" d="M0 180h1600M0 340h1600M0 500h1600M0 660h1600M0 820h1600"/><circle class="moon" cx="1380" cy="170" r="110"/><circle class="moon" cx="1380" cy="170" r="150"/><circle class="moon" cx="1380" cy="170" r="196"/><rect class="col c4" x="20" y="700" width="84" height="400" rx="16"/><rect class="col c2" x="124" y="610" width="84" height="500" rx="16"/><rect class="col c1" x="228" y="660" width="84" height="440" rx="16"/><rect class="col c3" x="332" y="520" width="84" height="580" rx="16"/><rect class="col c4" x="436" y="570" width="84" height="530" rx="16"/><rect class="col c2" x="540" y="450" width="84" height="650" rx="16"/><rect class="col c1" x="644" y="500" width="84" height="600" rx="16"/><rect class="col c3" x="748" y="380" width="84" height="720" rx="16"/><rect class="col c4" x="852" y="430" width="84" height="670" rx="16"/><rect class="col c1" x="956" y="320" width="84" height="780" rx="16"/><rect class="col c2" x="1060" y="390" width="84" height="710" rx="16"/><rect class="col c3" x="1164" y="260" width="84" height="840" rx="16"/><rect class="col c4" x="1268" y="330" width="84" height="770" rx="16"/><rect class="col c1" x="1372" y="210" width="84" height="890" rx="16"/><rect class="col c2" x="1476" y="270" width="84" height="830" rx="16"/><path class="tr" d="M62 640 166 550 270 600 374 460 478 510 582 390 686 440 790 320 894 370 998 260 1102 330 1206 200 1310 270 1414 150 1518 210"/><circle class="pt" cx="374" cy="460" r="8"/><circle class="pt" cx="790" cy="320" r="8"/><circle class="pt" cx="1206" cy="200" r="8"/><circle class="pt" cx="1414" cy="150" r="8"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Larkspur Ceramics · online store</p>
+      <h1>Store pulse</h1>
+    </div>
+    <tobi-segmented id="period" value="7d" aria-label="Period">
+      <button value="7d">7 days</button>
+      <button value="30d">30 days</button>
+      <button value="90d">90 days</button>
+    </tobi-segmented>
+  </div>
+  <div class="tiles" id="tiles" data-reveal-stagger="70">
+    <section class="tile glass" data-glass data-key="revenue" aria-labelledby="k-revenue">
+      <header><h2 id="k-revenue">Revenue</h2><span class="flag" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5 11 10.5H1zM6 5v2.5M6 9v.1"/></svg>Needs attention</span></header>
+      <p class="value">$18,420</p>
+      <p class="delta"><b class="good"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 1.5 11 9H1z"/></svg><span>+8.2%</span></b><span class="muted">vs previous 7 days</span></p>
+      <svg class="spark" viewBox="0 0 240 60" preserveAspectRatio="none" role="img" aria-label="Revenue trend"><line class="base" x1="0" y1="59" x2="240" y2="59"/><path class="area"/><path class="line"/></svg>
+      <p class="axis"><span>3 Dec</span><span>9 Dec</span></p>
+    </section>
+    <section class="tile glass" data-glass data-key="orders" aria-labelledby="k-orders">
+      <header><h2 id="k-orders">Orders</h2><span class="flag" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5 11 10.5H1zM6 5v2.5M6 9v.1"/></svg>Needs attention</span></header>
+      <p class="value">412</p>
+      <p class="delta"><b class="good"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 1.5 11 9H1z"/></svg><span>+3.4%</span></b><span class="muted">vs previous 7 days</span></p>
+      <svg class="spark" viewBox="0 0 240 60" preserveAspectRatio="none" role="img" aria-label="Orders trend"><line class="base" x1="0" y1="59" x2="240" y2="59"/><path class="area"/><path class="line"/></svg>
+      <p class="axis"><span>3 Dec</span><span>9 Dec</span></p>
+    </section>
+    <section class="tile glass" data-glass data-key="conversion" aria-labelledby="k-conversion">
+      <header><h2 id="k-conversion">Conversion rate</h2><span class="flag" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5 11 10.5H1zM6 5v2.5M6 9v.1"/></svg>Needs attention</span></header>
+      <p class="value">3.42%</p>
+      <p class="delta"><b class="good"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 1.5 11 9H1z"/></svg><span>+0.3 pt</span></b><span class="muted">vs previous 7 days</span></p>
+      <svg class="spark" viewBox="0 0 240 60" preserveAspectRatio="none" role="img" aria-label="Conversion rate trend"><line class="base" x1="0" y1="59" x2="240" y2="59"/><path class="area"/><path class="line"/></svg>
+      <p class="axis"><span>3 Dec</span><span>9 Dec</span></p>
+    </section>
+    <section class="tile glass" data-glass data-key="aov" aria-labelledby="k-aov">
+      <header><h2 id="k-aov">Average order value</h2><span class="flag" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5 11 10.5H1zM6 5v2.5M6 9v.1"/></svg>Needs attention</span></header>
+      <p class="value">$44.71</p>
+      <p class="delta"><b class="good"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 1.5 11 9H1z"/></svg><span>+4.6%</span></b><span class="muted">vs previous 7 days</span></p>
+      <svg class="spark" viewBox="0 0 240 60" preserveAspectRatio="none" role="img" aria-label="Average order value trend"><line class="base" x1="0" y1="59" x2="240" y2="59"/><path class="area"/><path class="line"/></svg>
+      <p class="axis"><span>3 Dec</span><span>9 Dec</span></p>
+    </section>
+    <section class="tile glass" data-glass data-key="refunds" aria-labelledby="k-refunds">
+      <header><h2 id="k-refunds">Refund rate</h2><span class="flag" hidden><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5 11 10.5H1zM6 5v2.5M6 9v.1"/></svg>Needs attention</span></header>
+      <p class="value">1.9%</p>
+      <p class="delta"><b class="good"><svg class="down" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 1.5 11 9H1z"/></svg><span>−0.4 pt</span></b><span class="muted">vs previous 7 days</span></p>
+      <svg class="spark" viewBox="0 0 240 60" preserveAspectRatio="none" role="img" aria-label="Refund rate trend"><line class="base" x1="0" y1="59" x2="240" y2="59"/><path class="area"/><path class="line"/></svg>
+      <p class="axis"><span>3 Dec</span><span>9 Dec</span></p>
+    </section>
+    <section class="tile glass" data-glass data-key="customers" aria-labelledby="k-customers">
+      <header><h2 id="k-customers">New customers</h2><span class="flag"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 1.5 11 10.5H1zM6 5v2.5M6 9v.1"/></svg>Needs attention</span></header>
+      <p class="value">268</p>
+      <p class="delta"><b class="bad"><svg class="down" width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M6 1.5 11 9H1z"/></svg><span>−5.1%</span></b><span class="muted">vs previous 7 days</span></p>
+      <svg class="spark" viewBox="0 0 240 60" preserveAspectRatio="none" role="img" aria-label="New customers trend"><line class="base" x1="0" y1="59" x2="240" y2="59"/><path class="area"/><path class="line"/></svg>
+      <p class="axis"><span>3 Dec</span><span>9 Dec</span></p>
+    </section>
+  </div>
+  <div class="note glass" data-glass data-reveal>
+    <p id="summary" role="status">Last 7 days: 5 of 6 measures moved the right way.</p>
+    <p class="muted">Sample data · updated 10 Dec 2026, 09:40</p>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // 기간마다 값, 변화(부호 있는 문자열), 좋은 방향인지, 추세선 점들을 둔다
+  const PERIODS = {
+    '7d': { name: '7 days', from: '3 Dec', to: '9 Dec', unit: 'day' },
+    '30d': { name: '30 days', from: '10 Nov', to: '9 Dec', unit: 'three-day step' },
+    '90d': { name: '90 days', from: '11 Sep', to: '9 Dec', unit: 'week' },
+  }
+  const DATA = {
+    revenue: {
+      '7d': ['$18,420', '+8.2%', true, [22, 20, 25, 24, 28, 31, 30]],
+      '30d': ['$74,960', '+12.4%', true, [18, 20, 19, 23, 22, 26, 25, 29, 31, 30]],
+      '90d': ['$212,300', '+5.1%', true, [20, 21, 19, 22, 24, 23, 22, 25, 24, 27, 26, 29, 30]],
+    },
+    orders: {
+      '7d': ['412', '+3.4%', true, [56, 52, 60, 58, 57, 66, 63]],
+      '30d': ['1,684', '+6.0%', true, [48, 52, 50, 55, 53, 58, 54, 60, 62, 59]],
+      '90d': ['4,921', '+2.2%', true, [52, 50, 55, 53, 51, 56, 54, 52, 57, 55, 58, 56, 57]],
+    },
+    conversion: {
+      '7d': ['3.42%', '+0.3 pt', true, [30, 32, 31, 33, 32, 35, 34]],
+      '30d': ['3.18%', '+0.1 pt', true, [31, 30, 32, 31, 30, 32, 33, 31, 32, 33]],
+      '90d': ['3.05%', '−0.2 pt', false, [34, 33, 34, 32, 33, 31, 32, 30, 31, 30, 31, 30, 31]],
+    },
+    aov: {
+      '7d': ['$44.71', '+4.6%', true, [42, 43, 42, 44, 46, 45, 47]],
+      '30d': ['$44.51', '+6.1%', true, [40, 41, 41, 43, 42, 44, 45, 44, 46, 47]],
+      '90d': ['$43.14', '+2.8%', true, [41, 42, 41, 42, 43, 42, 43, 44, 43, 44, 43, 45, 44]],
+    },
+    refunds: {
+      '7d': ['1.9%', '−0.4 pt', true, [26, 25, 23, 24, 21, 20, 19]],
+      '30d': ['2.3%', '−0.2 pt', true, [27, 26, 27, 25, 26, 24, 25, 23, 24, 23]],
+      '90d': ['2.6%', '+0.3 pt', false, [21, 22, 21, 23, 24, 23, 25, 26, 25, 27, 26, 27, 26]],
+    },
+    customers: {
+      '7d': ['268', '−5.1%', false, [44, 46, 41, 40, 42, 37, 36]],
+      '30d': ['1,102', '+9.3%', true, [30, 32, 31, 35, 34, 38, 37, 41, 40, 39]],
+      '90d': ['3,240', '+7.7%', true, [28, 30, 29, 32, 31, 34, 33, 36, 35, 38, 37, 39, 38]],
+    },
+  }
+  const period = document.getElementById('period'), summary = document.getElementById('summary')
+  // 값이 바뀌면 이전 숫자에서 새 숫자로 센다. 움직임을 줄인 설정에서는 바로 바꾼다
+  const still = matchMedia('(prefers-reduced-motion:reduce)'), NUMBER = /\d[\d,]*(?:\.\d+)?/
+  function count(node, text) {
+    const raw = NUMBER.exec(text)[0], to = Number(raw.replace(/,/g, '')), from = node.shown ?? 0
+    const digits = (raw.split('.')[1] || '').length, start = performance.now()
+    node.shown = to
+    cancelAnimationFrame(node.frame)
+    if (still.matches || from === to) return void (node.textContent = text)
+    const step = (now) => {
+      const t = Math.min(1, (now - start) / 700), v = from + (to - from) * (1 - (1 - t) ** 3)
+      node.textContent = t === 1 ? text : text.replace(raw, () => v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }))
+      if (t < 1) node.frame = requestAnimationFrame(step)
+    }
+    node.frame = requestAnimationFrame(step)
+  }
+  function draw(tile, key) {
+    const p = PERIODS[key]
+    const [value, change, good, points] = DATA[tile.dataset.key][key]
+    const up = change.startsWith('+')
+    count(tile.querySelector('.value'), value)
+    const delta = tile.querySelector('.delta b')
+    delta.className = good ? 'good' : 'bad'
+    delta.querySelector('svg').setAttribute('class', up ? '' : 'down')
+    delta.querySelector('span').textContent = change
+    tile.querySelector('.delta .muted').textContent = 'vs previous ' + p.name
+    tile.querySelector('.flag').hidden = good
+    const axis = tile.querySelectorAll('.axis span')
+    axis[0].textContent = p.from
+    axis[1].textContent = p.to
+    // 추세선: 최솟값과 최댓값 사이를 높이에 맞춘다
+    const lo = Math.min(...points), hi = Math.max(...points)
+    const xy = points.map((v, i) => [(i / (points.length - 1)) * 240, 52 - ((v - lo) / (hi - lo || 1)) * 46])
+    const line = 'M' + xy.map((q) => q[0].toFixed(1) + ' ' + q[1].toFixed(1)).join('L')
+    tile.querySelector('.line').setAttribute('d', line)
+    tile.querySelector('.area').setAttribute('d', line + 'L240 60L0 60Z')
+    const name = tile.querySelector('h2').textContent
+    tile.querySelector('.spark').setAttribute('aria-label',
+      name + ' trend over the last ' + p.name + ', one point per ' + p.unit + ': ' + (up ? 'up ' : 'down ') + change.slice(1) +
+      ', lowest at point ' + (points.indexOf(lo) + 1) + ' and highest at point ' + (points.indexOf(hi) + 1) + ' of ' + points.length + '.')
+    return good
+  }
+  function render() {
+    const tiles = [...document.querySelectorAll('#tiles .tile')]
+    const good = tiles.filter((tile) => draw(tile, period.value)).length
+    summary.textContent = 'Last ' + PERIODS[period.value].name + ': ' + good + ' of ' + tiles.length + ' measures moved the right way.'
+  }
+  period.addEventListener('change', render)
+  render()
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!-- tobiglass template 88 "Survey" · MIT · https://tobilife.github.io/tobiglass/templates/#88 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reader survey</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#7a5600,#ffd568);--on-accent:light-dark(#fff,#2e2000);--bg:linear-gradient(160deg,light-dark(#fff8dc,#0a1024),light-dark(#e8eefc,#150f04))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  [hidden]{display:none!important}
+  .opt,.pt,.input,.review button{transition:background-color .15s,box-shadow .15s,color .15s}
+  @media (prefers-reduced-motion:reduce){.opt,.pt,.input,.review button{transition:none}}
+  .opt:not([checked]):hover,.pt:not([checked]):hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .scene .m1{fill:light-dark(#ffe59a,#6b5208)}.scene .m2{fill:light-dark(#c9d6ff,#1a2a78)}.scene .m3{fill:light-dark(#ffd3bd,#5a2a10)}
+  .scene .ax{stroke:light-dark(rgb(46 32 0/.16),rgb(255 255 255/.12));stroke-width:1.5;fill:none}
+  .scene .o1{fill:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.06));stroke:light-dark(rgb(122 86 0/.42),rgb(255 213 104/.36));stroke-width:2}
+  .scene .o2{fill:light-dark(#cfd9ff,#1d2c74);stroke:light-dark(rgb(52 69 127/.35),rgb(160 180 255/.34));stroke-width:2}
+  .scene .pk{fill:light-dark(#f1d287,#a37806)}
+  .scene .tk{fill:none;stroke:light-dark(#c7b592,#8b805a);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+  .scene .bar{fill:light-dark(rgb(52 69 127/.2),rgb(160 180 255/.2))}.scene .b2{fill:light-dark(#f1d287,#a37806)}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  main{width:min(680px,calc(100% - 32px));margin:0 auto;padding:56px 0 72px;display:grid;gap:22px}
+  .top{display:grid;gap:12px}
+  .top h1{font-size:clamp(32px,5vw,52px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:50ch}
+  .card{padding:28px;border-radius:32px}
+  form,#thanks{display:grid;gap:22px}
+  .prog{display:grid;gap:8px}
+  .prog div:first-child{display:flex;justify-content:space-between;gap:12px;font-size:13px;font-weight:600}
+  .prog span:last-child{font-weight:400;color:var(--soft)}
+  .track{height:8px;border-radius:999px;background:color-mix(in srgb,var(--ink) 14%,transparent);overflow:hidden}
+  .track i{display:block;height:100%;width:20%;border-radius:999px;background:var(--accent);transition:width .25s}
+  legend,.card h2{padding:0;font-size:24px;line-height:1.2;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+  legend:focus,.card h2:focus{outline:0}
+  .help{margin-top:6px}
+  /* 답 하나가 tobi-radio 하나: 묶음의 기본 배치(왼쪽 정렬)를 늘인 칸으로 덮어쓴다 */
+  .opts,.scale{--tobi-accent:var(--accent);--tobi-on-accent:var(--on-accent);justify-items:stretch}
+  .opts{display:grid;gap:10px;margin-top:18px}
+  .opt{position:relative;display:flex;align-items:center;gap:12px;padding:13px 16px;border-radius:16px;color:var(--ink);font-size:15px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;font-weight:500;--radio-size:20px}
+  .opt[checked]{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
+  /* 요소의 초점 고리는 작은 점에만 있어 칸 전체에 고리를 그린다 */
+  .opt:focus-visible,.pt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .scale{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin-top:18px}
+  .pt{position:relative;height:52px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer}
+  /* 눈금 칸은 칸 전체가 강조색으로 차서 선택을 보여 주므로 점을 숨긴다 */
+  .pt::part(box){display:none}
+  .pt[checked]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  @media (forced-colors:active){.pt[checked]{outline:3px solid Highlight;outline-offset:-3px}}
+  .ends{display:flex;justify-content:space-between;gap:12px;margin-top:8px;font-size:13px;color:var(--soft)}
+  textarea.input{height:auto;min-height:140px;padding:12px 14px;resize:vertical;line-height:1.5;display:block;margin-top:18px}
+  .error{margin-top:12px}
+  .nav{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
+  .nav .btn.primary{margin-left:auto}
+  .review{margin:18px 0 0;display:grid}
+  .review div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--edge)}
+  .review dt{font-size:13px;color:var(--soft)}
+  .review dd{margin:0;font-weight:600;grid-column:1;overflow-wrap:anywhere}
+  .review button{grid-column:2;grid-row:1/3;appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 4px;border-radius:8px}
+  .badge{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .badge svg{width:26px;height:26px}
+  #thanks .btn{justify-self:start}
+  @media (max-width:520px){main{padding:32px 0 56px}.card{padding:20px 16px;border-radius:26px}legend,.card h2{font-size:21px}.wide{grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr))}.pt{height:48px}}
+  @media (prefers-reduced-motion:reduce){.track i{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="1380" cy="700" rx="460" ry="320"/><ellipse class="m3" cx="900" cy="120" rx="320" ry="160"/></g><path class="ax" d="M-80 262L1660 80M-160 812L1580 630M840 82L2580 -100M720 972L2460 790"/><path class="o1" d="M-14 246a16 16 0 1 0 32 0a16 16 0 1 0 -32 0M44 239a25 25 0 1 0 50 0a25 25 0 1 0 -50 0M214 219a43 43 0 1 0 86 0a43 43 0 1 0 -86 0M-94 796a16 16 0 1 0 32 0a16 16 0 1 0 -32 0M134 769a43 43 0 1 0 86 0a43 43 0 1 0 -86 0M246 756a52 52 0 1 0 104 0a52 52 0 1 0 -104 0M524 725a70 70 0 1 0 140 0a70 70 0 1 0 -140 0M690 707a79 79 0 1 0 158 0a79 79 0 1 0 -158 0M906 66a16 16 0 1 0 32 0a16 16 0 1 0 -32 0M964 59a25 25 0 1 0 50 0a25 25 0 1 0 -50 0M1134 39a43 43 0 1 0 86 0a43 43 0 1 0 -86 0M786 956a16 16 0 1 0 32 0a16 16 0 1 0 -32 0M844 949a25 25 0 1 0 50 0a25 25 0 1 0 -50 0M1014 929a43 43 0 1 0 86 0a43 43 0 1 0 -86 0M1126 916a52 52 0 1 0 104 0a52 52 0 1 0 -104 0"/><path class="pk" d="M120 230a34 34 0 1 0 68 0a34 34 0 1 0 -68 0M-36 789a25 25 0 1 0 50 0a25 25 0 1 0 -50 0M1246 26a52 52 0 1 0 104 0a52 52 0 1 0 -104 0M920 940a34 34 0 1 0 68 0a34 34 0 1 0 -68 0"/><path class="tk" d="M140 230l10 10l17 -20M-21 789l7 8l13 -15M1277 26l15 16l26 -31M940 940l10 10l17 -20"/><path class="o2" d="M40 780a34 34 0 1 0 68 0a34 34 0 1 0 -68 0M376 742a61 61 0 1 0 122 0a61 61 0 1 0 -122 0M1040 50a34 34 0 1 0 68 0a34 34 0 1 0 -68 0M1376 12a61 61 0 1 0 122 0a61 61 0 1 0 -122 0M1256 902a61 61 0 1 0 122 0a61 61 0 1 0 -122 0"/><path class="bar" d="M1193 250h0a13 13 0 0 1 13 13v124a13 13 0 0 1 -13 13h-0a13 13 0 0 1 -13 -13v-124a13 13 0 0 1 13 -13zM1243 190h0a13 13 0 0 1 13 13v184a13 13 0 0 1 -13 13h-0a13 13 0 0 1 -13 -13v-184a13 13 0 0 1 13 -13zM1343 220h0a13 13 0 0 1 13 13v154a13 13 0 0 1 -13 13h-0a13 13 0 0 1 -13 -13v-154a13 13 0 0 1 13 -13zM1393 300h0a13 13 0 0 1 13 13v74a13 13 0 0 1 -13 13h-0a13 13 0 0 1 -13 -13v-74a13 13 0 0 1 13 -13z"/><rect class="bar b2" x="1280" y="120" width="26" height="280" rx="13"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger>
+    <p class="eyebrow">Tidewater Libraries · winter reader survey</p>
+    <h1>Five questions about your library.</h1>
+    <p class="lead muted">It takes about a minute. Answers are anonymous and shape next year's opening hours.</p>
+  </header>
+  <div class="card glass" data-glass data-reveal data-reveal-delay="120">
+    <form id="form" novalidate>
+      <div class="prog">
+        <div><span id="where">Question 1 of 5</span><span id="left">4 more after this</span></div>
+        <div class="track" id="bar" role="progressbar" aria-label="Survey progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="1" aria-valuetext="Question 1 of 5"><i></i></div>
+      </div>
+      <div class="step" data-key="visits" data-short="Visits in three months">
+        <h2 id="q-visits" tabindex="-1">How often did you visit a branch in the last three months?</h2>
+        <tobi-radio-group class="opts" name="visits" aria-labelledby="q-visits" aria-describedby="err">
+          <tobi-radio class="opt" value="Every week or more">Every week or more</tobi-radio>
+          <tobi-radio class="opt" value="A few times a month">A few times a month</tobi-radio>
+          <tobi-radio class="opt" value="Once or twice">Once or twice</tobi-radio>
+          <tobi-radio class="opt" value="Not at all">Not at all</tobi-radio>
+        </tobi-radio-group>
+      </div>
+      <div class="step" data-key="ease" data-short="Finding what you came for" data-unit=" out of 5" hidden>
+        <h2 id="q-ease" tabindex="-1">How easy was it to find what you came for?</h2>
+        <tobi-radio-group class="scale" name="ease" aria-labelledby="q-ease" aria-describedby="err">
+          <tobi-radio class="pt" value="1" aria-label="1, very hard">1</tobi-radio>
+          <tobi-radio class="pt" value="2" aria-label="2">2</tobi-radio>
+          <tobi-radio class="pt" value="3" aria-label="3">3</tobi-radio>
+          <tobi-radio class="pt" value="4" aria-label="4">4</tobi-radio>
+          <tobi-radio class="pt" value="5" aria-label="5, very easy">5</tobi-radio>
+        </tobi-radio-group>
+        <div class="ends" aria-hidden="true"><span>Very hard</span><span>Very easy</span></div>
+      </div>
+      <div class="step" data-key="reason" data-short="Main reason to come" hidden>
+        <h2 id="q-reason" tabindex="-1">What do you mainly come for?</h2>
+        <tobi-radio-group class="opts" name="reason" aria-labelledby="q-reason" aria-describedby="err">
+          <tobi-radio class="opt" value="Borrowing books">Borrowing books</tobi-radio>
+          <tobi-radio class="opt" value="A quiet place to work">A quiet place to work</tobi-radio>
+          <tobi-radio class="opt" value="Events and classes">Events and classes</tobi-radio>
+          <tobi-radio class="opt" value="Computers and printing">Computers and printing</tobi-radio>
+          <tobi-radio class="opt" value="Something else">Something else</tobi-radio>
+        </tobi-radio-group>
+      </div>
+      <div class="step" data-key="recommend" data-short="Would recommend" data-unit=" out of 10" hidden>
+        <h2 id="q-recommend" tabindex="-1">How likely are you to recommend the library to a neighbour?</h2>
+        <tobi-radio-group class="scale wide" name="recommend" aria-labelledby="q-recommend" aria-describedby="err">
+          <tobi-radio class="pt" value="0" aria-label="0, not at all likely">0</tobi-radio>
+          <tobi-radio class="pt" value="1" aria-label="1">1</tobi-radio>
+          <tobi-radio class="pt" value="2" aria-label="2">2</tobi-radio>
+          <tobi-radio class="pt" value="3" aria-label="3">3</tobi-radio>
+          <tobi-radio class="pt" value="4" aria-label="4">4</tobi-radio>
+          <tobi-radio class="pt" value="5" aria-label="5">5</tobi-radio>
+          <tobi-radio class="pt" value="6" aria-label="6">6</tobi-radio>
+          <tobi-radio class="pt" value="7" aria-label="7">7</tobi-radio>
+          <tobi-radio class="pt" value="8" aria-label="8">8</tobi-radio>
+          <tobi-radio class="pt" value="9" aria-label="9">9</tobi-radio>
+          <tobi-radio class="pt" value="10" aria-label="10, extremely likely">10</tobi-radio>
+        </tobi-radio-group>
+        <div class="ends" aria-hidden="true"><span>Not at all likely</span><span>Extremely likely</span></div>
+      </div>
+      <fieldset class="step" data-key="change" data-short="One thing to change" data-optional hidden>
+        <legend tabindex="-1"><label for="change">If you could change one thing, what would it be?</label></legend>
+        <p class="help muted" id="change-help">Optional. Please leave out names and contact details.</p>
+        <textarea class="input" id="change" name="change" maxlength="400" aria-describedby="change-help"></textarea>
+      </fieldset>
+      <section class="step" id="review" hidden>
+        <h2 id="review-title" tabindex="-1">Check your answers</h2>
+        <dl class="review" id="answers"></dl>
+      </section>
+      <p class="error" id="err" role="alert"></p>
+      <div class="nav">
+        <button class="btn" data-glass data-glass-press type="button" id="back" hidden>Back</button>
+        <button class="btn primary" data-glass data-glass-press type="submit" id="next">Next</button>
+      </div>
+    </form>
+    <div id="thanks" hidden>
+      <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 id="thanks-title" tabindex="-1">Thank you. That helps.</h2>
+      <p class="muted" id="thanks-line"></p>
+      <button class="btn" data-glass data-glass-press type="button" id="again">Answer again</button>
+    </div>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('form'), f = form.elements, steps = [...form.querySelectorAll('.step')], questions = steps.slice(0, -1), REVIEW = steps.length - 1
+  const err = document.getElementById('err'), back = document.getElementById('back'), next = document.getElementById('next'), bar = document.getElementById('bar')
+  let at = 0, editing = false // editing: the question was opened from the review step
+  // 단계의 답: 라디오 묶음이나 글 칸의 값 (묶음은 정의 전에는 값이 없다)
+  const answer = (step) => (step.querySelector('tobi-radio-group,textarea').value || '').trim()
+  function show(index) {
+    at = index
+    err.textContent = ''
+    steps.forEach((step, i) => (step.hidden = i !== at))
+    const review = at === REVIEW, text = review ? 'Review' : 'Question ' + (at + 1) + ' of ' + questions.length
+    document.getElementById('where').textContent = text
+    document.getElementById('left').textContent = review ? 'Nothing is sent until you say so' : at === questions.length - 1 ? 'Last one' : questions.length - 1 - at + ' more after this'
+    bar.setAttribute('aria-valuenow', review ? questions.length : at + 1)
+    bar.setAttribute('aria-valuetext', text)
+    bar.firstElementChild.style.width = (review ? 100 : ((at + 1) / (questions.length + 1)) * 100) + '%'
+    back.hidden = at === 0 || editing
+    next.textContent = review ? 'Send answers' : editing || at === questions.length - 1 ? 'Review answers' : 'Next'
+    if (review) {
+      document.getElementById('answers').replaceChildren(...questions.map((step, i) => {
+        const row = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'), change = document.createElement('button')
+        dt.textContent = step.dataset.short
+        dd.textContent = answer(step) ? answer(step) + (step.dataset.unit || '') : 'No answer'
+        change.type = 'button'
+        change.textContent = 'Change'
+        change.dataset.to = i
+        change.setAttribute('aria-label', 'Change answer: ' + step.dataset.short)
+        row.append(dt, dd, change)
+        return row
+      }))
+    }
+    // move focus to the new question so it is read out
+    steps[at].querySelector('legend,h2').focus()
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (at === REVIEW) {
+      // nothing is sent: only say what would have been
+      form.hidden = true
+      document.getElementById('thanks').hidden = false
+      document.getElementById('thanks-line').textContent = 'You answered ' + questions.filter(answer).length + ' of ' + questions.length + ' questions. Results go up in every branch in February.'
+      document.getElementById('thanks-title').focus()
+      return TobiGlass.toast.success('Answers recorded', { description: 'Demo only: nothing left this page.' })
+    }
+    const step = steps[at]
+    if (!('optional' in step.dataset) && !answer(step)) {
+      err.textContent = 'Choose an answer to go on.'
+      return step.querySelector('tobi-radio').focus()
+    }
+    const to = editing ? REVIEW : at + 1
+    editing = false
+    show(to)
+  })
+  back.addEventListener('click', () => show(at - 1))
+  document.getElementById('answers').addEventListener('click', (e) => {
+    if (!e.target.dataset.to) return
+    editing = true
+    show(Number(e.target.dataset.to))
+  })
+  form.addEventListener('change', () => { err.textContent = '' })
+  document.getElementById('again').addEventListener('click', () => {
+    form.reset()
+    document.getElementById('thanks').hidden = true
+    form.hidden = false
+    show(0)
+  })
+</script>
+</body>
+</html>

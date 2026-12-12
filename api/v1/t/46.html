@@ -1,0 +1,200 @@
+<!-- tobiglass template 46 "Manage subscription" · MIT · https://tobilife.github.io/tobiglass/templates/#46 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Manage subscription</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1a1030,#fff);--soft:light-dark(rgb(26 16 48/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#6a35c9,#cdb3ff);--fill:light-dark(#6f3bd0,#6f3bd0);--bg:linear-gradient(160deg,light-dark(#f2edfc,#0f0a1d),light-dark(#fdece6,#1b0b0d))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  button{font-family:inherit}.btn{font-family:inherit;font-size:15px;font-weight:600;line-height:1}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .scene .m1{fill:light-dark(#ffd3c2,#7a2a2a)}.scene .m2{fill:light-dark(#d9ccff,#35207a)}
+  .scene .sun{fill:light-dark(#ffc3a6,#a03a2c)}
+  .scene .ln{fill:none;stroke:light-dark(rgb(57 42 101/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .w1{fill:light-dark(#e3d8ff,#3b2b82)}.scene .w2{fill:light-dark(#ffd6dc,#7a2550)}.scene .w3{fill:light-dark(#cfc0fb,#2c1c6c)}.scene .w4{fill:light-dark(#ffe3cf,#5c1f3a)}.scene .w5{fill:light-dark(#d9d0f7,#1c1248)}
+  .bar{margin:14px auto 0;width:min(880px,calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand svg{width:22px;height:22px;color:var(--accent)}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.82;border-radius:8px}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  @media (max-width:700px){.bar a.link{display:none}}
+  .art{border-radius:18px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--a) 24%,light-dark(#fff,#23252f)),color-mix(in srgb,var(--b) 30%,light-dark(#f6f1ea,#13141b)))}
+  .art svg{width:76%;height:76%}
+  .art .sh{fill:rgb(0 0 0/.16)}.art .hl{fill:rgb(255 255 255/.5)}
+  tobi-dialog{color:#fff}
+  tobi-dialog h2{font-size:21px;letter-spacing:-.01em;margin-bottom:8px}
+  tobi-dialog p{color:rgb(255 255 255/.8)}
+  tobi-dialog .btn{color:#fff;--glass-tint:rgb(255 255 255/.14)}
+  tobi-dialog .btn.danger{--glass-tint:rgb(255 59 48/.85)}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+  main{width:min(880px,calc(100% - 28px));margin:0 auto;padding:48px 0 80px;display:grid;gap:18px}
+  h1{font-size:clamp(34px,5vw,54px);line-height:1;letter-spacing:-.035em;margin:8px 0 10px}
+  .panel{padding:26px;border-radius:30px}
+  .panel h2{font-size:19px;letter-spacing:-.02em}
+  .now{display:grid;grid-template-columns:132px minmax(0,1fr) auto;gap:24px;align-items:center}
+  .now .art{aspect-ratio:1;border-radius:22px}
+  .chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 11px;border-radius:999px;background:light-dark(rgb(18 122 69/.14),rgb(127 224 168/.16));color:light-dark(#0f6a3b,#8be8b3)}
+  .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .chip.ending{background:light-dark(rgb(179 80 0/.14),rgb(255 190 110/.16));color:light-dark(#9a4a00,#ffc27a)}
+  .panel .plan-name{font-size:clamp(24px,3.4vw,32px);font-weight:700;letter-spacing:-.03em;line-height:1.1;margin:10px 0 4px}
+  .cost{text-align:right}
+  .cost b{display:block;font-size:40px;letter-spacing:-.035em;line-height:1}
+  .next{display:flex;gap:9px;align-items:center;margin-top:12px;font-size:14px}
+  .next svg{color:var(--accent)}
+  .change{display:grid;gap:20px}
+  .set{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 20px;align-items:center}
+  .set>span{font-weight:600}
+  .set small{grid-column:2;font-size:13px;color:var(--soft)}
+  tobi-segmented{--segmented-bg:light-dark(rgb(120 120 128/.2),rgb(0 0 0/.4));justify-self:start}
+  .apply{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:20px;border-top:1px solid light-dark(rgb(26 16 48/.14),rgb(255 255 255/.16))}
+  .apply strong{font-size:17px;letter-spacing:-.01em}
+  .end{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .end p{font-size:14px;max-width:48ch;margin-top:4px}
+  .btn.warn{color:light-dark(#b3261e,#ffb4ab);--glass-tint:light-dark(rgb(255 255 255/.5),rgb(20 10 32/.3))}
+  @media (max-width:680px){main{padding-top:30px}.panel{padding:20px;border-radius:26px}.now{grid-template-columns:84px minmax(0,1fr);gap:16px}.now .art{border-radius:16px}.cost{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:8px}.cost b{font-size:32px}.set{grid-template-columns:minmax(0,1fr)}.set small{grid-column:1}}
+  html{scroll-behavior:smooth}
+  .bar a.link,.brand{transition:opacity .2s ease}
+  .brand:hover{opacity:.78}
+  .chip{transition:background-color .3s ease,color .3s ease}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chip{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1200" cy="260" rx="420" ry="300"/><ellipse class="m2" cx="300" cy="300" rx="400" ry="260"/></g><circle class="sun" cx="1180" cy="330" r="150"/><circle class="ln" cx="1180" cy="330" r="200"/><circle class="ln" cx="1180" cy="330" r="262"/><circle class="ln" cx="1180" cy="330" r="336"/><path class="w1" d="M-100 470L-100 459.7L-50 478.5L0 496.2L50 509.7L100 517.2L150 518.6L200 514.9L250 508.4L300 501.2L350 495L400 490.2L450 486.1L500 481L550 473.4L600 462.7L650 449.3L700 435L750 422.4L800 414.5L850 413.1L900 418.9L950 430.8L1000 446.5L1050 462.8L1100 477.2L1150 487.7L1200 494.3L1250 497.7L1300 499.8L1350 502L1400 505.2L1450 509L1500 511.9L1550 511.8L1600 506.9L1650 496.5L1700 481V1100H-100z"/><path class="w2" d="M-100 590L-100 643L-50 632.2L0 620.8L50 611L100 603.3L150 597.2L200 590.8L250 582.5L300 571.2L350 557.4L400 543.2L450 531.3L500 525L550 526.4L600 536L650 552.4L700 572.6L750 593L800 610.3L850 622.4L900 628.9L950 631L1000 630.8L1050 630.4L1100 630.9L1150 632.2L1200 632.7L1250 630.2L1300 622.8L1350 609.5L1400 591.2L1450 570.3L1500 550.2L1550 534.7L1600 526.3L1650 526.2L1700 533.3V1100H-100z"/><path class="w3" d="M-100 700L-100 688.8L-50 682.5L0 674.3L50 665.1L100 656.4L150 650.6L200 650L250 655.7L300 667.5L350 683.6L400 701.4L450 717.7L500 730L550 737.2L600 739.4L650 738.1L700 735.1L750 732.2L800 730.2L850 728.7L900 726.5L950 721.9L1000 713.5L1050 701.2L1100 685.9L1150 670L1200 656.4L1250 647.7L1300 645.6L1350 650.2L1400 660.1L1450 673L1500 686.2L1550 697.5L1600 705.9L1650 711.6L1700 716V1100H-100z"/><path class="w4" d="M-100 810L-100 835.3L-50 851.4L0 861.3L50 864.3L100 861.2L150 854L200 845.4L250 837.5L300 831.2L350 826.2L400 820.9L450 813.8L500 803.5L550 790.1L600 775.2L650 761.2L700 751.4L750 748.1L800 752.6L850 764.3L900 780.8L950 799.2L1000 816L1050 829L1100 837.4L1150 841.7L1200 843.6L1250 845.1L1300 847.4L1350 850.6L1400 853.5L1450 854.1L1500 850.1L1550 840.4L1600 825.1L1650 805.9L1700 785.9V1100H-100z"/><path class="w5" d="M-100 910L-100 923.3L-50 917.2L0 912.6L50 908.5L100 903.7L150 897.3L200 889.2L250 880.4L300 872.6L350 867.9L400 867.9L450 873.3L500 883.5L550 896.9L600 911L650 923.5L700 932.7L750 937.8L800 939.4L850 938.9L900 937.6L950 936.7L1000 936.6L1050 936.4L1100 934.9L1150 930.7L1200 922.9L1250 911.7L1300 898.3L1350 884.9L1400 873.9L1450 867.4L1500 866.3L1550 870.5L1600 878.5L1650 888.3L1700 897.9V1100H-100z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M5 10h11v4a5.5 5.5 0 0 1-11 0zM16 11h1.500a2.5 2.5 0 0 1 0 5H16M8 3.500v3M12 3.500v3"/></svg>Brewline</a>
+  <a class="link" href="#coffees" data-toast="Opens the coffee list">Coffees</a>
+  <a class="link" href="#deliveries" data-toast="Opens your delivery calendar">Deliveries</a>
+  <a class="link" href="#help" data-toast="Opens the help centre">Help</a>
+  <a class="btn" data-glass data-glass-press href="#account" data-toast="Opens your account" data-toast-description="Address, payment and past boxes live there.">Account</a>
+</header>
+<main data-reveal-stagger="100">
+  <div>
+    <p class="eyebrow">Membership</p>
+    <h1>Your subscription</h1>
+    <p class="muted">Change the amount, the rhythm, or stop altogether. Changes start with your next delivery.</p>
+  </div>
+  <section class="panel now glass" data-glass aria-labelledby="now-h">
+    <div class="art" style="--a:#8a5cd6;--b:#3b2372"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="103" rx="32" ry="4.5"/><path fill="var(--a)" d="M36 30h48l5 70H31z"/><path fill="var(--b)" d="M36 30h48l-4-12H40z"/><rect fill="#fff" opacity=".88" x="45" y="50" width="30" height="24" rx="4"/><rect fill="var(--b)" x="50" y="57" width="20" height="3" rx="1.5"/><rect fill="var(--b)" opacity=".5" x="50" y="64" width="13" height="3" rx="1.5"/></svg></div>
+    <div>
+      <span class="chip" id="status">Active</span>
+      <h2 class="plan-name" id="now-h"><span id="now-plan">Regular</span> roast box</h2>
+      <p class="muted" id="now-detail">2 bags of whole bean, every 2 weeks</p>
+      <p class="next"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg><span id="next">Next delivery Thursday 17 December</span></p>
+    </div>
+    <p class="cost"><b class="num" id="now-price">$28</b><span class="muted">per delivery</span></p>
+  </section>
+  <section class="panel change glass" data-glass aria-labelledby="change-h">
+    <h2 id="change-h">Change your plan</h2>
+    <div class="set">
+      <span id="l-size">Box size</span>
+      <tobi-segmented id="size" value="regular" aria-labelledby="l-size">
+        <button value="light">Light</button>
+        <button value="regular">Regular</button>
+        <button value="heavy">Heavy</button>
+      </tobi-segmented>
+      <small id="size-note">2 bags · about 45 cups</small>
+    </div>
+    <div class="set">
+      <span id="l-every">Deliver every</span>
+      <tobi-segmented id="every" value="2" aria-labelledby="l-every">
+        <button value="1">Week</button>
+        <button value="2">2 weeks</button>
+        <button value="4">Month</button>
+      </tobi-segmented>
+      <small>Skip or move any delivery up to two days before.</small>
+    </div>
+    <div class="apply">
+      <p aria-live="polite"><strong class="num" id="preview">$28 per delivery</strong><br><span class="muted" id="preview-note">This is your current plan.</span></p>
+      <button class="btn primary" data-glass data-glass-press type="button" id="update" disabled>Update plan</button>
+    </div>
+  </section>
+  <section class="panel end glass" data-glass aria-labelledby="end-h">
+    <div>
+      <h2 id="end-h">Cancel subscription</h2>
+      <p class="muted" id="end-note">You keep your member price until the last delivery arrives.</p>
+    </div>
+    <button class="btn warn" data-glass data-glass-press type="button" id="cancel">Cancel subscription…</button>
+  </section>
+</main>
+<tobi-dialog id="confirm" label="Cancel your subscription?">
+  <h2>Cancel your Brewline subscription?</h2>
+  <p>Your delivery on 17 December still arrives. After that there are no more boxes or charges, and your member price ends.</p>
+  <div class="actions">
+    <button class="btn" data-glass data-glass-press data-close="keep">Keep it</button>
+    <button class="btn danger" data-glass data-glass-press data-close="cancel">Yes, cancel</button>
+  </div>
+</tobi-dialog>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const SIZES = { light: ['Light', 1, 16, 'about 22 cups'], regular: ['Regular', 2, 28, 'about 45 cups'], heavy: ['Heavy', 4, 50, 'about 90 cups'] }
+  const EVERY = { 1: 'every week', 2: 'every 2 weeks', 4: 'every month' }
+  const $ = (id) => document.getElementById(id)
+  const size = $('size'), every = $('every'), update = $('update'), dialog = $('confirm'), cancel = $('cancel')
+  let current = { size: 'regular', every: '2' }, ending = false
+  const bags = (n) => n + (n === 1 ? ' bag' : ' bags')
+  const preview = () => {
+    const [, count, price, cups] = SIZES[size.value], same = size.value === current.size && every.value === current.every
+    $('size-note').textContent = bags(count) + ' · ' + cups
+    $('preview').textContent = '$' + price + ' per delivery'
+    $('preview-note').textContent = same ? 'This is your current plan.' : bags(count) + ' ' + EVERY[every.value] + ', from your next delivery.'
+    update.disabled = same
+  }
+  size.addEventListener('change', preview)
+  every.addEventListener('change', preview)
+  update.addEventListener('click', () => {
+    current = { size: size.value, every: every.value }
+    const [name, count, price] = SIZES[current.size]
+    $('now-plan').textContent = name
+    $('now-detail').textContent = bags(count) + ' of whole bean, ' + EVERY[current.every]
+    $('now-price').textContent = '$' + price
+    preview()
+    TobiGlass.toast('Plan updated', { description: name + ' box, ' + EVERY[current.every] + '.', type: 'success' })
+  })
+  const setEnding = (on) => {
+    ending = on
+    $('status').textContent = on ? 'Ends 17 Dec' : 'Active'
+    $('status').classList.toggle('ending', on)
+    $('next').textContent = on ? 'Last delivery Thursday 17 December' : 'Next delivery Thursday 17 December'
+    $('end-h').textContent = on ? 'Subscription cancelled' : 'Cancel subscription'
+    $('end-note').textContent = on ? 'Changed your mind? Resume before 17 December and nothing is lost.' : 'You keep your member price until the last delivery arrives.'
+    cancel.textContent = on ? 'Resume subscription' : 'Cancel subscription…'
+    cancel.classList.toggle('warn', !on)
+  }
+  cancel.addEventListener('click', () => {
+    if (!ending) return dialog.show()
+    setEnding(false)
+    TobiGlass.toast('Subscription resumed', { type: 'success' })
+  })
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue !== 'cancel') return cancel.focus()
+    setEnding(true)
+    TobiGlass.toast('Subscription cancelled', { description: 'Your last box arrives on 17 December.', duration: 6000, action: { label: 'Undo', onClick: () => setEnding(false) } })
+  })
+</script>
+</body>
+</html>

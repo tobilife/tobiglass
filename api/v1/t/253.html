@@ -1,0 +1,352 @@
+<!-- tobiglass template 253 "Appointment calendar" · MIT · https://tobilife.github.io/tobiglass/templates/#253 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book an appointment</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#122019,#f2fbf6);--soft:light-dark(rgb(18 32 25/.68),rgb(242 251 246/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(12 20 18/.4));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.15));--edge:light-dark(rgb(18 32 25/.16),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.24));--accent:light-dark(#2c6852,#9fe0c2);--on-accent:light-dark(#fff,#0c2a1f);--lilac:light-dark(#7344b3,#d3b8ff);--bad:light-dark(#b42318,#ff9b8f);--bg:linear-gradient(160deg,light-dark(#eef6ef,#08130f),light-dark(#f3eefb,#140f1f))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c8e6d2,#174434)}.scene .m2{fill:light-dark(#e2d4fb,#3a2066)}.scene .m3{fill:light-dark(#f6e7c8,#3d3214)}
+  .scene .ring{fill:none;stroke:light-dark(rgb(47 107 85/.22),rgb(159 224 194/.16));stroke-width:2}
+  .scene .tick{fill:none;stroke:light-dark(rgb(47 107 85/.45),rgb(159 224 194/.35));stroke-width:3;stroke-linecap:round}
+  .scene .hand{fill:none;stroke:light-dark(rgb(116 93 156/.45),rgb(180 147 240/.4));stroke-width:8;stroke-linecap:round}
+  .scene .hub{fill:light-dark(rgb(193 169 238/.55),rgb(180 147 240/.5))}
+  .scene .arc0{fill:none;stroke:light-dark(rgb(116 93 156/.25),rgb(211 184 255/.18));stroke-width:2}
+  .scene .arc1{fill:none;stroke:light-dark(rgb(47 107 85/.25),rgb(159 224 194/.16));stroke-width:10;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  header{width:min(1100px,calc(100% - 32px));margin:40px auto 28px;text-align:center;display:grid;gap:10px;justify-items:center}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:28px;height:28px;color:var(--accent)}
+  h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.035em;line-height:1.05;text-wrap:balance}
+  header p{font-size:16.5px;max-width:48ch}
+  .rating{display:inline-flex;align-items:center;gap:8px;font-size:14px}
+  .rating b{font-size:18px}
+  .rating svg{width:16px;height:16px;color:light-dark(#b7791f,#f6c453)}
+  main{width:min(1100px,calc(100% - 32px));margin:0 auto;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"cal slots" "cal who";gap:20px;align-items:start}
+  .card{padding:26px;border-radius:30px;display:grid;gap:18px;min-width:0}
+  .cal{grid-area:cal}.slots{grid-area:slots}.who{grid-area:who}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+  .card h2{font-size:18px;letter-spacing:-.01em}
+  .q{display:grid;gap:8px;min-width:0}
+  .q > span{font-size:13px;font-weight:600}
+  tobi-segmented{--segmented-bg:var(--field);--segmented-ring:var(--accent);max-width:100%;flex-wrap:wrap;justify-self:start}
+  .month{display:flex;align-items:center;gap:6px}
+  .month h3{font-size:20px;letter-spacing:-.02em;min-width:9.5ch;text-align:center}
+  .nav{appearance:none;border:0;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:background-color .2s,opacity .2s}
+  .nav:hover{background:light-dark(#fff,rgb(255 255 255/.14))}
+  .nav[aria-disabled=true]{opacity:.35;cursor:default}
+  .nav svg{width:16px;height:16px}
+  table{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+  th{font-size:12px;font-weight:700;color:var(--soft);padding:4px 0}
+  td{padding:0}
+  .day{appearance:none;border:0;width:100%;aspect-ratio:1/1;max-height:62px;border-radius:14px;font:inherit;color:var(--ink);cursor:pointer;background:transparent;display:grid;place-content:center;justify-items:center;gap:3px;transition:background-color .2s,box-shadow .2s,color .2s}
+  .day b{font-size:15px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+  .day i{display:flex;gap:2px;height:5px}
+  .day i span{width:5px;height:5px;border-radius:50%;background:var(--accent)}
+  .day.free{background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .day.free:hover{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .day[aria-disabled=true]{cursor:default;color:var(--soft);opacity:.55}
+  .day.full b{text-decoration:line-through}
+  .day.today b{color:var(--lilac)}
+  td[aria-selected=true] .day{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  td[aria-selected=true] .day i span{background:var(--on-accent)}
+  .key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--soft)}
+  .key span{display:inline-flex;align-items:center;gap:6px}
+  .key i{width:12px;height:12px;border-radius:4px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .key i.dot{width:6px;height:6px;border-radius:50%;background:var(--accent);box-shadow:none}
+  #times{display:grid;gap:16px}
+  fieldset{border:0;margin:0;padding:0;display:grid;gap:8px;min-width:0}
+  legend{padding:0;font-size:13px;font-weight:700;color:var(--soft);margin-bottom:6px}
+  .times{display:grid;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));gap:8px}
+  .time{position:relative;display:grid;place-items:center;height:42px;border-radius:12px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;transition:background-color .2s,box-shadow .2s,color .2s;animation:in .3s ease-out both}
+  .time input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+  .time:hover{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .time:has(:checked){background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .time:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+  .time:has(:disabled){color:var(--soft);box-shadow:none;text-decoration:line-through;cursor:not-allowed}
+  @keyframes in{from{opacity:0;translate:0 4px}}
+  .none{padding:18px;border-radius:18px;background:var(--field);text-align:center;color:var(--soft)}
+  .who{position:relative;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 16px}
+  .who::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .who:hover::after{opacity:1}
+  .face{grid-row:span 2;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:var(--on-accent);background:linear-gradient(135deg,var(--accent),var(--lilac))}
+  .who b{font-size:16px}
+  .who p{font-size:13.5px}
+  .who ul{grid-column:1/-1;list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px;font-size:13.5px}
+  .who li{display:flex;gap:8px;align-items:center}
+  .who li svg{width:16px;height:16px;flex:none;color:var(--accent)}
+  .bar{position:sticky;bottom:16px;z-index:3;width:min(1100px,calc(100% - 32px));margin:20px auto 40px;padding:12px 12px 12px 22px;border-radius:26px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+  .bar p{min-width:0;flex:1 1 280px;transition:opacity .2s}
+  .bar b{display:block;font-size:15px}
+  .bar span{font-size:13.5px;color:var(--soft)}
+  .bar .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .bar.booked{box-shadow:inset 0 0 0 2px var(--accent)}
+  tobi-dialog{--dialog-tint:light-dark(rgb(255 255 255/.62),rgb(14 24 20/.62));--dialog-width:420px}
+  .dlg{display:grid;gap:14px}
+  .dlg h2{font-size:22px;letter-spacing:-.02em}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;font-size:15px;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .opt{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+  tobi-checkbox{--checkbox-on:var(--accent)}
+  .dlg .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,1fr);grid-template-areas:"cal" "slots" "who"}}
+  @media (max-width:480px){.card{padding:20px 14px;border-radius:24px}table{border-spacing:2px}.day{border-radius:10px}.month h3{font-size:17px}.bar{padding:10px 10px 10px 16px}.bar p{flex-basis:150px}.bar b{font-size:14px}.bar span{font-size:12.5px}.bar .btn{height:42px;padding:0 16px}}
+  @media (prefers-reduced-motion:reduce){.time{animation:none}.day,.nav,.time,.input,.brand,.who::after,.bar p{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="520" rx="460" ry="340"/><ellipse class="m2" cx="1350" cy="260" rx="420" ry="300"/><ellipse class="m3" cx="1200" cy="900" rx="460" ry="200"/></g><circle class="ring" cx="230" cy="780" r="520"/><circle class="ring" cx="230" cy="780" r="440"/><circle class="ring" cx="230" cy="780" r="380"/><path class="tick" d="M630 780L666 780M645.7 823.7L663.6 825.6M638.9 866.9L656.5 870.6M627.5 909.2L644.7 914.7M611.9 950L628.3 957.3M576.4 980L607.6 998M568.2 1025.7L582.7 1036.3M540.6 1059.7L554 1071.7M509.7 1090.6L521.7 1104M475.7 1118.2L486.3 1132.7M430 1126.4L448 1157.6M400 1161.9L407.3 1178.3M359.2 1177.5L364.7 1194.7M316.9 1188.9L320.6 1206.5M273.7 1195.7L275.6 1213.6M230 1180L230 1216M186.3 1195.7L184.4 1213.6M143.1 1188.9L139.4 1206.5M100.8 1177.5L95.3 1194.7M60 1161.9L52.7 1178.3M30 1126.4L12 1157.6M-15.7 1118.2L-26.3 1132.7M-49.7 1090.6L-61.7 1104M-80.6 1059.7L-94 1071.7M-108.2 1025.7L-122.7 1036.3M-116.4 980L-147.6 998M-151.9 950L-168.3 957.3M-167.5 909.2L-184.7 914.7M-178.9 866.9L-196.5 870.6M-185.7 823.7L-203.6 825.6M-170 780L-206 780M-185.7 736.3L-203.6 734.4M-178.9 693.1L-196.5 689.4M-167.5 650.8L-184.7 645.3M-151.9 610L-168.3 602.7M-116.4 580L-147.6 562M-108.2 534.3L-122.7 523.7M-80.6 500.3L-94 488.3M-49.7 469.4L-61.7 456M-15.7 441.8L-26.3 427.3M30 433.6L12 402.4M60 398.1L52.7 381.7M100.8 382.5L95.3 365.3M143.1 371.1L139.4 353.5M186.3 364.3L184.4 346.4M230 380L230 344M273.7 364.3L275.6 346.4M316.9 371.1L320.6 353.5M359.2 382.5L364.7 365.3M400 398.1L407.3 381.7M430 433.6L448 402.4M475.7 441.8L486.3 427.3M509.7 469.4L521.7 456M540.6 500.3L554 488.3M568.2 534.3L582.7 523.7M576.4 580L607.6 562M611.9 610L628.3 602.7M627.5 650.8L644.7 645.3M638.9 693.1L656.5 689.4M645.7 736.3L663.6 734.4"/><path class="hand" d="M230 780L470 610M230 780L140 480"/><circle class="hub" cx="230" cy="780" r="16"/><path class="arc0" d="M1000 1000A600 600 0 0 1 1600 400"/><path class="arc1" d="M1070 1000A530 530 0 0 1 1640 470"/><path class="arc0" d="M1140 1000A460 460 0 0 1 1680 540"/><path class="arc1" d="M1210 1000A390 390 0 0 1 1720 610"/><path class="arc0" d="M1280 1000A320 320 0 0 1 1760 680"/><path class="arc1" d="M1350 1000A250 250 0 0 1 1800 750"/><path class="arc0" d="M1420 1000A180 180 0 0 1 1840 820"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header>
+  <a class="brand" href="#top" data-reveal="down"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor"/><path d="M9 20c3-1 4-8 7-8s4 7 7 8" fill="none" stroke="var(--on-accent)" stroke-width="2.2" stroke-linecap="round"/></svg>Stillwater Physio</a>
+  <h1 data-reveal>Pick a day, then a time that suits you</h1>
+  <p class="muted" data-reveal data-reveal-delay="60">45-minute sessions at our Canal Street clinic or by video. Cancel free up to 24 hours before.</p>
+  <span class="rating" data-reveal data-reveal-delay="120"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" fill="currentColor"/></svg><b data-count>4.9</b><span class="muted">from 860 patient reviews</span></span>
+</header>
+<main data-reveal-stagger="90">
+  <section class="card glass cal" data-glass aria-labelledby="cal-h">
+    <div class="row">
+      <h2 id="cal-h">Day</h2>
+      <div class="month">
+        <button class="nav" type="button" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <h3 id="month" aria-live="polite"></h3>
+        <button class="nav" type="button" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+    </div>
+    <table role="grid" aria-labelledby="month" id="grid"><thead><tr><th scope="col" abbr="Monday">Mo</th><th scope="col" abbr="Tuesday">Tu</th><th scope="col" abbr="Wednesday">We</th><th scope="col" abbr="Thursday">Th</th><th scope="col" abbr="Friday">Fr</th><th scope="col" abbr="Saturday">Sa</th><th scope="col" abbr="Sunday">Su</th></tr></thead><tbody id="days"></tbody></table>
+    <div class="key"><span><i></i>Has free times</span><span><i class="dot"></i>Each dot: about 3 free times</span><span>Arrow keys move, Page Up and Down change month</span></div>
+  </section>
+
+  <section class="card glass slots" data-glass aria-labelledby="slots-h">
+    <h2 id="slots-h">Time on <span id="day-name"></span></h2>
+    <div class="q"><span id="pt-l">Physio</span>
+      <tobi-segmented id="pt" value="any" aria-labelledby="pt-l"><button type="button" value="any">Anyone</button><button type="button" value="Amara Osei">Amara Osei</button><button type="button" value="Lewin Park">Lewin Park</button></tobi-segmented>
+    </div>
+    <div class="q"><span id="mode-l">Where</span>
+      <tobi-segmented id="mode" value="clinic" aria-labelledby="mode-l"><button type="button" value="clinic">In the clinic</button><button type="button" value="video">Video call</button></tobi-segmented>
+    </div>
+    <div id="times"></div>
+  </section>
+
+  <aside class="card glass who" data-glass data-tilt="4" aria-label="Clinic">
+    <span class="face" aria-hidden="true">SP</span>
+    <b>Canal Street clinic</b>
+    <p class="muted">14 Canal Street, ground floor, step-free entrance</p>
+    <ul>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>First visit includes a written plan</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>£58 per session, most insurers accepted</li>
+    </ul>
+  </aside>
+</main>
+
+<div class="bar glass" data-glass id="bar" aria-live="polite">
+  <p id="sum"><b>No time chosen yet</b><span>Pick a day on the calendar, then a time.</span></p>
+  <div class="acts"><button class="btn" data-glass data-glass-press type="button" id="cancel" hidden>Cancel booking</button><button class="btn primary" data-glass data-glass-press type="button" id="book">Book this time</button></div>
+</div>
+
+<tobi-dialog id="dlg" label="Confirm your booking">
+  <form class="dlg" id="dform" novalidate>
+    <h2>Confirm your booking</h2>
+    <p class="muted" id="dlg-sum"></p>
+    <div class="field"><label id="l-nm" for="nm">Full name</label><input class="input" id="nm" autocomplete="name" aria-labelledby="l-nm" aria-describedby="e-nm"><span class="error" id="e-nm"></span></div>
+    <div class="field"><label id="l-ph" for="ph">Mobile number <span class="muted">for a reminder text</span></label><input class="input" id="ph" type="tel" autocomplete="tel" inputmode="tel" aria-labelledby="l-ph" aria-describedby="e-ph"><span class="error" id="e-ph"></span></div>
+    <label class="opt"><tobi-checkbox id="first" checked></tobi-checkbox>This is my first visit</label>
+    <div class="acts"><button class="btn" data-glass data-glass-press type="button" data-close="cancel">Not yet</button><button class="btn primary" data-glass data-glass-press type="submit">Confirm</button></div>
+  </form>
+</tobi-dialog>
+<p class="vh" id="live" role="status"></p>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const TIMES = { Morning: ['08:30', '09:15', '10:00', '10:45', '11:30'], Afternoon: ['13:00', '13:45', '14:30', '15:15'], Evening: ['16:30', '17:15', '18:00'] }
+  const today = new Date(); today.setHours(0, 0, 0, 0)
+  const last = new Date(today); last.setDate(last.getDate() + 75)
+  const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  const long = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  // 날짜와 치료사로 정해지는 가짜 빈자리. 같은 입력이면 늘 같은 결과
+  const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0 }
+  function free(d) {
+    if (d <= today || d > last || d.getDay() === 0) return null
+    if (hash(key(d) + 'full') % 9 === 0) return []
+    const pt = $('pt').value, all = Object.values(TIMES).flat()
+    return all.filter((t, i) => !(d.getDay() === 6 && i > 4) && hash(key(d) + t + pt) % 3 !== 0)
+  }
+  let view = new Date(today.getFullYear(), today.getMonth(), 1)
+  let chosen = null, focusDay = null, booked = null
+
+  function draw(focus) {
+    $('month').textContent = view.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })
+    const start = new Date(view); start.setDate(1 - ((view.getDay() + 6) % 7))
+    const rows = []
+    for (let w = 0; w < 6; w++) {
+      const tr = document.createElement('tr')
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(start); d.setDate(start.getDate() + w * 7 + i)
+        const td = document.createElement('td')
+        td.setAttribute('role', 'gridcell')
+        if (d.getMonth() === view.getMonth()) {
+          const f = free(d), b = document.createElement('button')
+          b.type = 'button'
+          b.className = 'day' + (f && f.length ? ' free' : '') + (f && !f.length ? ' full' : '') + (+d === +today ? ' today' : '')
+          b.dataset.key = key(d)
+          b.innerHTML = '<b></b><i aria-hidden="true"></i>'
+          b.firstChild.textContent = d.getDate()
+          if (f && f.length) b.lastChild.innerHTML = '<span></span>'.repeat(Math.min(3, Math.ceil(f.length / 3)))
+          b.setAttribute('aria-label', long(d) + ', ' + (f === null ? 'closed' : f.length ? f.length + ' times free' : 'fully booked'))
+          if (!f || !f.length) b.setAttribute('aria-disabled', 'true')
+          b.tabIndex = -1
+          td.setAttribute('aria-selected', String(chosen && key(chosen) === key(d)))
+          td.append(b)
+        }
+        tr.append(td)
+      }
+      if (w < 5 || tr.querySelector('button')) rows.push(tr)
+    }
+    $('days').replaceChildren(...rows)
+    // 가로채기 하나만 탭 순서에 둔다 (roving tabindex)
+    const target = (focusDay && $('days').querySelector(`[data-key="${key(focusDay)}"]`)) || $('days').querySelector('td[aria-selected=true] button') || $('days').querySelector('.day.free') || $('days').querySelector('.day')
+    target.tabIndex = 0
+    if (focus) target.focus()
+    const first = new Date(today.getFullYear(), today.getMonth(), 1)
+    $('prev').setAttribute('aria-disabled', String(view <= first))
+    $('next').setAttribute('aria-disabled', String(new Date(view.getFullYear(), view.getMonth() + 1, 1) > last))
+  }
+  function moveTo(d) {
+    focusDay = d
+    if (d.getMonth() !== view.getMonth() || d.getFullYear() !== view.getFullYear()) view = new Date(d.getFullYear(), d.getMonth(), 1)
+    draw(true)
+  }
+  $('days').addEventListener('keydown', (e) => {
+    const b = e.target.closest('.day'); if (!b) return
+    const d = new Date(b.dataset.key + 'T00:00')
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
+    if (step) d.setDate(d.getDate() + step)
+    else if (e.key === 'Home') d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+    else if (e.key === 'End') d.setDate(d.getDate() + (6 - ((d.getDay() + 6) % 7)))
+    else if (e.key === 'PageUp') d.setMonth(d.getMonth() - 1)
+    else if (e.key === 'PageDown') d.setMonth(d.getMonth() + 1)
+    else return
+    e.preventDefault()
+    moveTo(d)
+  })
+  $('days').addEventListener('click', (e) => {
+    const b = e.target.closest('.day'); if (!b) return
+    const d = new Date(b.dataset.key + 'T00:00')
+    focusDay = d
+    if (b.getAttribute('aria-disabled') === 'true') { $('live').textContent = b.getAttribute('aria-label'); return draw(true) }
+    chosen = d
+    draw(true)
+    times()
+  })
+  const month = (n) => { if ($(n > 0 ? 'next' : 'prev').getAttribute('aria-disabled') === 'true') return; view = new Date(view.getFullYear(), view.getMonth() + n, 1); focusDay = null; draw() }
+  $('prev').addEventListener('click', () => month(-1))
+  $('next').addEventListener('click', () => month(1))
+
+  function times() {
+    const box = $('times')
+    $('day-name').textContent = chosen ? long(chosen) : 'your chosen day'
+    if (!chosen) { box.innerHTML = '<p class="none">Choose a day with free times to see them here.</p>'; return summary() }
+    const f = free(chosen) || []
+    const prev = box.querySelector(':checked')?.value
+    box.replaceChildren(...Object.entries(TIMES).map(([part, list]) => {
+      const fs = document.createElement('fieldset')
+      fs.innerHTML = `<legend>${part}</legend><div class="times"></div>`
+      fs.lastChild.append(...list.map((t, i) => {
+        const l = document.createElement('label'), on = f.includes(t)
+        l.className = 'time'
+        l.style.animationDelay = i * 30 + 'ms'
+        l.innerHTML = `<input type="radio" name="time" value="${t}" ${on ? '' : 'disabled'} aria-label="${t}${on ? '' : ', taken'}">${t}`
+        if (on && t === prev) l.firstChild.checked = true
+        return l
+      }))
+      return fs
+    }))
+    if (!f.length) box.innerHTML = '<p class="none">No free times with this physio on this day. Try “Anyone” or another day.</p>'
+    summary()
+  }
+  $('times').addEventListener('change', summary)
+  $('pt').addEventListener('change', () => { draw(); times() })
+  $('mode').addEventListener('change', summary)
+
+  function pick() { const t = $('times').querySelector(':checked'); return chosen && t ? t.value : null }
+  function who(t) {
+    const pt = $('pt').value
+    return pt !== 'any' ? pt : hash(key(chosen) + t) % 2 ? 'Amara Osei' : 'Lewin Park'
+  }
+  function line() { const t = pick(); return long(chosen) + ' at ' + t + ' with ' + who(t) + ($('mode').value === 'video' ? ', by video' : ', Canal Street clinic') }
+  function summary() {
+    if (booked) return
+    const t = pick(), b = $('sum').children
+    b[0].textContent = t ? line() : chosen ? long(chosen) + ': pick a time' : 'No time chosen yet'
+    b[1].textContent = t ? '45 minutes · £58 · pay at the clinic' : chosen ? 'Choose one of the free times.' : 'Pick a day on the calendar, then a time.'
+  }
+  $('book').addEventListener('click', () => {
+    if (booked) { booked = null; $('bar').classList.remove('booked'); $('cancel').hidden = true; $('book').textContent = 'Book this time'; summary(); return document.querySelector('td[aria-selected=true] button, .day[tabindex="0"]').focus() }
+    if (!pick()) {
+      $('live').textContent = chosen ? 'Choose a time first.' : 'Choose a day first.'
+      TobiGlass.toast(chosen ? 'Choose a time first' : 'Choose a day first', { type: 'warning' })
+      return (chosen ? $('times').querySelector('input:not(:disabled)') : $('days').querySelector('[tabindex="0"]'))?.focus()
+    }
+    $('dlg-sum').textContent = line() + '. 45 minutes, £58.'
+    $('dlg').show()
+    setTimeout(() => $('nm').focus(), 60)
+  })
+  const err = (el, msg) => { el.setAttribute('aria-invalid', String(!!msg)); $('e-' + el.id).textContent = msg; return !msg }
+  for (const el of [$('nm'), $('ph')]) el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') err(el, '') })
+  $('dform').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const okN = err($('nm'), $('nm').value.trim().length > 1 ? '' : 'Enter your name.')
+    const digits = $('ph').value.replace(/\D/g, '')
+    const okP = err($('ph'), digits.length >= 10 && digits.length <= 13 ? '' : 'Enter a mobile number with 10 to 13 digits.')
+    if (!okN) return $('nm').focus()
+    if (!okP) return $('ph').focus()
+    booked = line()
+    $('dlg').close('ok')
+    const b = $('sum').children
+    b[0].textContent = 'Booked: ' + booked
+    b[1].textContent = 'A reminder goes to ' + $('ph').value.trim() + ' the day before. Demo only: nothing was sent.'
+    $('bar').classList.add('booked')
+    $('cancel').hidden = false
+    $('book').textContent = 'Book another'
+    TobiGlass.toast.success('Appointment booked', { description: booked + '.' })
+  })
+  $('cancel').addEventListener('click', () => {
+    const was = booked
+    booked = null
+    $('bar').classList.remove('booked'); $('cancel').hidden = true; $('book').textContent = 'Book this time'
+    summary()
+    TobiGlass.toast('Booking cancelled', { description: was + '. No fee, more than 24 hours ahead.' })
+    $('book').focus()
+  })
+  // 처음에는 가장 가까운 빈 날을 골라 둔다
+  for (const d = new Date(today); d <= last; d.setDate(d.getDate() + 1)) if (free(d)?.length) { chosen = new Date(d); break }
+  if (chosen) view = new Date(chosen.getFullYear(), chosen.getMonth(), 1)
+  draw()
+  times()
+</script>
+</body>
+</html>

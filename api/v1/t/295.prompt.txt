@@ -1,0 +1,350 @@
+Port this tobiglass template into my project.
+
+Template: Targets as bullet charts (#295, Data)
+What it is: Seven clinic measures as SVG bullet charts with bands, a target and last quarter's mark: a quarter switch, an off-target filter and a target slider.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 295 "Targets as bullet charts" · MIT · https://tobilife.github.io/tobiglass/templates/#295 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Targets as bullet charts</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#18182b,#f1effa);--soft:light-dark(rgb(24 24 43/.72),rgb(241 239 250/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(14 14 30/.46));--panel:light-dark(rgb(252 252 255/.82),rgb(14 14 28/.78));--line:light-dark(rgb(255 255 255/.8),rgb(220 210 255/.16));--rule:light-dark(rgb(24 24 43/.13),rgb(241 239 250/.14));--accent:light-dark(#5a3fb5,#c3b2ff);--primary:#5a3fb5;--surface:light-dark(#fbfbff,#0f0f1e);--b1:light-dark(#c4c2d6,#4d4b6a);--b2:light-dark(#d9d7e6,#383652);--b3:light-dark(#ebeaf3,#27263c);--good:light-dark(#096b47,#4fd39c);--warn:light-dark(#81530d,#f2b54a);--bad:light-dark(#b22a1e,#ff8a7a);--bg:linear-gradient(150deg,light-dark(#eaf7f2,#061619),light-dark(#f1edfb,#120d20))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);--dot:light-dark(rgb(24 24 43/.14),rgb(241 239 250/.1))}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bdebd9,#0c3d33)}.scene .m2{fill:light-dark(#dccff7,#2c1a5c)}.scene .m3{fill:light-dark(#cfe6f7,#0f2a48)}
+  .scene .trace{fill:none;stroke:light-dark(#ffffff,rgb(200 190 255/.3));stroke-width:5;stroke-linejoin:round;stroke-linecap:round}
+  .scene .trace2{fill:none;stroke:light-dark(#8fd3bb,#2a8f74);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  .scene .pill{fill:light-dark(#efe8fd,#241a44);stroke:light-dark(#ffffff,rgb(200 190 255/.24));stroke-width:2}
+  .scene .pill2{fill:light-dark(#dcf4ea,#12382f);stroke:light-dark(#ffffff,rgb(200 255 230/.2));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,64px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+  main>*{min-width:0}
+  .head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px 32px;align-items:center}
+  .score{display:grid;place-items:center;width:150px;height:150px;border-radius:50%;text-align:center;align-content:center;gap:0}
+  .score b{font-size:52px;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  .score>span{font-size:13px;line-height:1.3;max-width:12ch}
+  h1{font-size:clamp(32px,5.2vw,54px);line-height:1.03;letter-spacing:-.04em;text-wrap:balance}
+  .head .lead{font-size:16.5px;margin-top:10px;max-width:58ch}
+  .work{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+  .work>*{min-width:0}
+  .panel{border-radius:32px;padding:clamp(16px,2.8vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .panel>*{min-width:0}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  tobi-switch{--switch-on:var(--primary)}
+  .only{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;cursor:pointer}
+  .key{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--soft);align-items:center}
+  .key li{display:inline-flex;align-items:center;gap:7px}
+  .key svg{width:22px;height:14px}
+  .list{list-style:none;margin:0;padding:0;display:grid}
+  .list li{border-top:1px solid var(--rule);transition:opacity .3s}
+  .list li[hidden]{display:none}
+  .row{appearance:none;border:0;background:none;font:inherit;color:inherit;width:100%;display:grid;grid-template-columns:minmax(150px,220px) minmax(0,1fr);gap:4px 18px;align-items:center;padding:14px 10px;border-radius:14px;text-align:left;cursor:pointer;transition:background-color .2s}
+  .row:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .row[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .row .nm{display:grid;gap:2px;min-width:0}
+  .row .nm b{font-size:15px;line-height:1.25}
+  .row .nm small{font-size:12.5px;color:var(--soft)}
+  .st{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;font-weight:700}
+  .st svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .st.good{color:var(--good)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}
+  .row svg.bul{display:block;width:100%;height:50px;overflow:visible}
+  .bul text{font:11.5px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .bul text.val{font-weight:700;fill:var(--ink);font-size:13px}
+  .bul .actual{fill:var(--ink);transition:width .45s}
+  .bul .target{stroke:var(--ink);stroke-width:3}
+  .bul .prev{fill:var(--surface);stroke:var(--ink);stroke-width:1.8}
+  .empty{padding:22px 10px;border-top:1px solid var(--rule)}
+  .empty[hidden]{display:none}
+  .readout{font-size:14px;min-height:1.5em}
+  .insp{border-radius:28px;padding:22px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:12px;align-content:start}
+  .insp>*{min-width:0}
+  .insp h2{font-size:22px;letter-spacing:-.02em;line-height:1.15}
+  .insp .big{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .insp .big small{font-size:15px;font-weight:600;letter-spacing:0;color:var(--soft);margin-left:6px}
+  .insp dl{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 12px;font-size:14px}
+  .insp dt{color:var(--soft)}
+  .insp dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .spark svg{display:block;width:100%;height:70px;overflow:visible}
+  .spark path{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linejoin:round}
+  .spark circle{fill:var(--surface);stroke:var(--accent);stroke-width:2}
+  .spark .tl{stroke:var(--ink);stroke-dasharray:4 4;stroke-width:1.5;fill:none}
+  .spark text{font:11px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft)}
+  .tg{display:grid;gap:8px}
+  .tg label{font-weight:600;font-size:14px;display:flex;justify-content:space-between;gap:10px}
+  .tg output{font-variant-numeric:tabular-nums;color:var(--accent)}
+  tobi-slider{--slider-fill:var(--accent);--slider-rail:color-mix(in srgb,var(--ink) 14%,transparent);width:100%}
+  .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .acts .btn{height:40px;padding:0 16px;font-size:14px}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  /* 표 펼침: 꺾쇠 줄은 <tobi-disclosure>의 것. 표는 들여 쓰지 않고 카드 폭을 다 써서 320px에서도 가로로 넘겨 읽는다 */
+  tobi-disclosure{--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent)}
+  tobi-disclosure>details>:not(summary){margin:10px 0 0;color:inherit;font-size:inherit;line-height:inherit}
+  .tablewrap{position:relative;overflow-x:auto;border-radius:12px;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:540px}
+  th,td{text-align:right;padding:9px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:last-child{text-align:left}
+  thead th{font-size:12.5px;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .src{font-size:13px}
+  @media (max-width:940px){.work{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:640px){.head{grid-template-columns:minmax(0,1fr)}.score{width:120px;height:120px}.score b{font-size:42px}.row{grid-template-columns:minmax(0,1fr)}tobi-segmented button{padding:8px 11px}}
+  @media (prefers-reduced-motion:reduce){.btn,.list li,.row,.bul .actual,summary,tbody tr{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-dots" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="16" cy="16" r="1.6" style="fill:var(--dot)"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="220" cy="760" rx="460" ry="300"/><ellipse class="m2" cx="1380" cy="200" rx="440" ry="300"/><ellipse class="m3" cx="1200" cy="900" rx="420" ry="200"/></g><rect width="1600" height="1000" fill="url(#scene-dots)"/><path class="trace" d="M-40 640H380L410 600L440 640H520L548 470L584 800L616 640H760L790 610L820 640H1060L1088 480L1124 790L1156 640H1300L1330 606L1360 640H1640"/><path class="trace2" d="M-40 640H380L410 600L440 640H520L548 470L584 800L616 640H760L790 610L820 640H1060L1088 480L1124 790L1156 640H1300L1330 606L1360 640H1640"/><rect class="pill" x="1300" y="140" width="190" height="72" rx="36" transform="rotate(-24 1395 176)"/><rect class="pill2" x="1420" y="300" width="120" height="46" rx="23" transform="rotate(18 1480 323)"/><rect class="pill2" x="80" y="860" width="150" height="56" rx="28" transform="rotate(-12 155 888)"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="head">
+    <div class="score glass" data-glass data-reveal="scale" aria-live="polite"><b id="score"></b><span class="muted" id="score-l">targets met</span></div>
+    <div data-reveal data-reveal-delay="80">
+      <h1>Meadowbank Health Centre, quarter by quarter</h1>
+      <p class="lead muted">Seven measures the practice reports to its patient group. The thin bar is the result, the tall tick is the target and the ring is the quarter before. Press a measure to see its trend and try a different target.</p>
+    </div>
+  </header>
+  <div class="work">
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="120" aria-labelledby="list-h">
+      <h2 class="sr" id="list-h">Measures</h2>
+      <div class="tools">
+        <tobi-segmented id="q" value="3" aria-label="Quarter">
+          <button value="0">Q1</button>
+          <button value="1">Q2</button>
+          <button value="2">Q3</button>
+          <button value="3">Q4 so far</button>
+        </tobi-segmented>
+        <label class="only" id="only-l"><tobi-switch id="only" aria-labelledby="only-l"></tobi-switch>Only measures off target</label>
+      </div>
+      <ul class="key" aria-hidden="true">
+        <li><svg viewBox="0 0 22 14"><rect x="0" y="0" width="22" height="14" rx="2" style="fill:var(--b1)"/><rect x="8" y="0" width="7" height="14" style="fill:var(--b2)"/><rect x="15" y="0" width="7" height="14" style="fill:var(--b3)"/></svg>Poor, fair, good</li>
+        <li><svg viewBox="0 0 22 14"><rect x="0" y="4" width="22" height="6" rx="1.5" style="fill:var(--ink)"/></svg>Result</li>
+        <li><svg viewBox="0 0 22 14"><path d="M11 0V14" style="stroke:var(--ink);stroke-width:3"/></svg>Target</li>
+        <li><svg viewBox="0 0 22 14"><circle cx="11" cy="7" r="4.5" style="fill:var(--surface);stroke:var(--ink);stroke-width:1.8"/></svg>Previous quarter</li>
+      </ul>
+      <ul class="list" id="list" aria-label="Measures. Up and down arrows move between them."></ul>
+      <p class="empty muted" id="empty" hidden>Every measure is on target this quarter.</p>
+      <p class="readout muted" id="readout" aria-live="polite"></p>
+      <tobi-disclosure>
+        <details>
+          <summary>Show the measures as a table</summary>
+          <div class="tablewrap" tabindex="0" role="region" aria-label="Measures, data table">
+            <table>
+              <caption class="sr" id="cap"></caption>
+              <thead><tr><th scope="col">Measure</th><th scope="col">Result</th><th scope="col">Target</th><th scope="col">Previous</th><th scope="col">Status</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </tobi-disclosure>
+      <p class="src muted">Source: practice systems and the national patient survey, 2026. Q4 covers 1 October to 7 December. Sample data.</p>
+    </section>
+    <aside class="insp glass" data-glass data-reveal data-reveal-delay="180" aria-labelledby="i-h" id="insp">
+      <p class="st" id="i-st"></p>
+      <h2 id="i-h"></h2>
+      <p class="big" id="i-big"></p>
+      <div class="spark"><svg id="spark" role="img" aria-label="Trend"></svg></div>
+      <dl id="i-dl"></dl>
+      <div class="tg">
+        <label id="t-l"><span>Try a target</span><output id="t-out"></output></label>
+        <tobi-slider id="t" aria-labelledby="t-l"></tobi-slider>
+      </div>
+      <div class="acts">
+        <button class="btn" data-glass data-glass-press type="button" id="t-reset">Back to agreed target</button>
+        <button class="btn primary" data-glass data-glass-press type="button" id="t-prop">Propose this target</button>
+      </div>
+    </aside>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const n = document.createElementNS(NS, name)
+    for (const k in attrs) n.setAttribute(k, attrs[k])
+    if (text !== undefined) n.textContent = text
+    return n
+  }
+  const tag = (name, text) => { const n = document.createElement(name); if (text !== undefined) n.textContent = text; return n }
+  // lower: 낮을수록 좋음. bands: [나쁨/보통 경계, 보통/좋음 경계]
+  const M = [
+    { name: 'Same-day appointments', note: 'Share of urgent requests seen the same day', unit: '%', max: 100, step: 1, bands: [60, 75], target: 80, v: [71, 74, 78, 76] },
+    { name: 'Wait for a routine visit', note: 'Median days to the next routine slot', unit: ' days', max: 21, step: .5, lower: true, bands: [12, 7], target: 7, v: [11, 9.5, 8, 10.5] },
+    { name: 'Phones answered in 2 min', note: 'Share of calls picked up within two minutes', unit: '%', max: 100, step: 1, bands: [50, 70], target: 80, v: [58, 66, 73, 81] },
+    { name: 'Immunisations at age two', note: 'Children fully up to date on their second birthday', unit: '%', max: 100, step: 1, bands: [85, 92], target: 95, v: [91, 93, 94, 92] },
+    { name: 'Missed appointments', note: 'Share of booked visits where nobody came', unit: '%', max: 10, step: .1, lower: true, bands: [5, 3], target: 3, v: [5.2, 4.6, 4.1, 3.4] },
+    { name: 'Patient rating', note: 'Average from the after-visit text survey', unit: ' / 5', max: 5, step: .1, bands: [3.5, 4.2], target: 4.5, v: [4.3, 4.4, 4.2, 4.5] },
+    { name: 'Referral letters in 5 days', note: 'Letters sent within five working days', unit: '%', max: 100, step: 1, bands: [70, 85], target: 95, v: [82, 88, 91, 96] },
+  ]
+  M.forEach((m) => { m.agreed = m.target })
+  const Q = ['Q1', 'Q2', 'Q3', 'Q4 so far']
+  const ICON = { good: '<path d="M3 8.5l3.5 3.5L13 4.5"/>', warn: '<path d="M8 3v6M8 12.5v.5"/>', bad: '<path d="M4 4l8 8M12 4l-8 8"/>' }
+  const q = byId('q'), only = byId('only'), list = byId('list'), slider = byId('t')
+  let sel = 0, BW = 400
+  const fmt = (m, v) => (m.step < 1 ? v.toFixed(1) : String(Math.round(v))) + m.unit
+  const met = (m, v) => (m.lower ? v <= m.target : v >= m.target)
+  // 목표까지 남은 거리가 범위의 5% 안이면 '가까움'
+  const status = (m, v) => met(m, v) ? ['good', 'On target'] : Math.abs(v - m.target) <= m.max * .05 ? ['warn', 'Close'] : ['bad', 'Off target']
+  const pill = (node, m, v) => {
+    const [k, t] = status(m, v)
+    node.className = 'st ' + k
+    node.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true">' + ICON[k] + '</svg>'
+    node.append(t)
+  }
+  let counted = false
+  function score() {
+    const i = +q.value, n = M.filter((m) => met(m, m.v[i])).length, b = tag('span', String(n))
+    if (!counted) b.setAttribute('data-count', '900')
+    byId('score').replaceChildren(b)
+    byId('score-l').textContent = 'of ' + M.length + ' targets met, ' + Q[i]
+  }
+  function bullet(m, i, W) {
+    const svg = el('svg', { class: 'bul', viewBox: '0 0 ' + W + ' 50', 'aria-hidden': 'true' })
+    const x = (v) => v / m.max * (W - 2) + 1, v = m.v[i]
+    // 띠: 나쁨이 가장 진하다. 낮을수록 좋은 지표는 좋음 띠가 0 쪽에 온다
+    const [a, b] = m.bands, edges = m.lower ? [[0, b, 'var(--b3)'], [b, a, 'var(--b2)'], [a, m.max, 'var(--b1)']] : [[0, a, 'var(--b1)'], [a, b, 'var(--b2)'], [b, m.max, 'var(--b3)']]
+    edges.forEach(([s, e, c]) => svg.append(el('rect', { x: x(s), y: 4, width: x(e) - x(s), height: 26, style: 'fill:' + c })))
+    svg.append(el('rect', { class: 'actual', x: x(0), y: 13, width: Math.max(2, x(v) - x(0)), height: 8, rx: 2 }))
+    svg.append(el('line', { class: 'target', x1: x(m.target), x2: x(m.target), y1: 0, y2: 34 }))
+    if (i) svg.append(el('circle', { class: 'prev', cx: x(m.v[i - 1]), cy: 17, r: 4.5 }))
+    const tx = Math.min(W - 2, Math.max(2, x(v)))
+    svg.append(el('text', { class: 'val', x: tx, y: 47, 'text-anchor': tx > W - 60 ? 'end' : tx < 40 ? 'start' : 'middle' }, fmt(m, v)))
+    svg.append(el('text', { x: 1, y: 47 }, '0'))
+    if (Math.abs(x(m.max) - tx) > 70) svg.append(el('text', { x: W - 1, y: 47, 'text-anchor': 'end' }, fmt(m, m.max)))
+    return svg
+  }
+  function draw() {
+    const i = +q.value
+    list.replaceChildren(...M.map((m, k) => {
+      const li = tag('li'), b = tag('button'), nm = tag('span'), st = tag('span')
+      b.type = 'button'
+      b.className = 'row'
+      b.dataset.k = k
+      b.setAttribute('aria-pressed', String(k === sel))
+      nm.className = 'nm'
+      pill(st, m, m.v[i])
+      nm.append(tag('b', m.name), st)
+      b.append(nm, bullet(m, i, BW))
+      b.setAttribute('aria-label', m.name + ': ' + fmt(m, m.v[i]) + ', target ' + fmt(m, m.target) + (m.lower ? ' or lower' : ' or higher') + ', ' + status(m, m.v[i])[1].toLowerCase() + (i ? '. Previous quarter ' + fmt(m, m.v[i - 1]) : '') + '.')
+      li.hidden = only.checked && met(m, m.v[i])
+      li.append(b)
+      return li
+    }))
+    byId('empty').hidden = !only.checked || M.some((m) => !met(m, m.v[i]))
+    byId('cap').textContent = 'Clinic measures, ' + Q[i] + ' 2026'
+    byId('rows').replaceChildren(...M.map((m) => {
+      const r = tag('tr'), h = tag('th', m.name)
+      h.scope = 'row'
+      r.append(h, tag('td', fmt(m, m.v[i])), tag('td', (m.lower ? '≤ ' : '≥ ') + fmt(m, m.target)), tag('td', i ? fmt(m, m.v[i - 1]) : '–'), tag('td', status(m, m.v[i])[1]))
+      return r
+    }))
+    score()
+  }
+  function spark(m) {
+    const svg = byId('spark'), W = 270, H = 70, x = (j) => 14 + j * (W - 28) / 3, lo = Math.min(...m.v, m.target), hi = Math.max(...m.v, m.target), pad = (hi - lo) * .2 || 1
+    const y = (v) => 8 + (1 - (v - lo + pad) / (hi - lo + 2 * pad)) * (H - 28)
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.replaceChildren(el('line', { class: 'tl', x1: 0, x2: W, y1: y(m.target), y2: y(m.target) }), el('path', { d: m.v.map((v, j) => (j ? 'L' : 'M') + x(j) + ' ' + y(v)).join('') }),
+      ...m.v.map((v, j) => el('circle', { cx: x(j), cy: y(v), r: j === +q.value ? 5.5 : 3.5 })), ...Q.map((t, j) => el('text', { x: x(j), y: H - 2, 'text-anchor': 'middle' }, t.slice(0, 2))))
+    svg.setAttribute('aria-label', 'Trend: ' + m.v.map((v, j) => Q[j] + ' ' + fmt(m, v)).join(', ') + '. Dashed line is the target.')
+  }
+  function inspect() {
+    const m = M[sel], i = +q.value, v = m.v[i]
+    pill(byId('i-st'), m, v)
+    byId('i-h').textContent = m.name
+    byId('i-big').replaceChildren(fmt(m, v).replace(m.unit, ''), tag('small', m.unit.trim() + ' · ' + Q[i]))
+    spark(m)
+    const gap = m.lower ? m.target - v : v - m.target
+    byId('i-dl').replaceChildren(...[['What it counts', m.note], ['Target', (m.lower ? 'At most ' : 'At least ') + fmt(m, m.target)], ['Gap to target', (gap >= 0 ? 'Ahead by ' : 'Short by ') + fmt(m, Math.abs(gap))], ['Better when', m.lower ? 'Lower' : 'Higher']].flatMap(([a, b]) => [tag('dt', a), tag('dd', b)]))
+    slider.setAttribute('min', '0'); slider.setAttribute('max', String(m.max)); slider.setAttribute('step', String(m.step))
+    slider.value = m.target
+    slider.setAttribute('aria-valuetext', fmt(m, m.target))
+    byId('t-out').textContent = fmt(m, m.target) + (m.target === m.agreed ? ' (agreed)' : '')
+  }
+  function select(k, focus) {
+    sel = k
+    for (const b of list.querySelectorAll('.row')) b.setAttribute('aria-pressed', String(+b.dataset.k === k))
+    inspect()
+    if (focus) list.querySelector('[data-k="' + k + '"]')?.focus()
+    const m = M[k], v = m.v[+q.value]
+    byId('readout').textContent = m.name + ': ' + fmt(m, v) + ' against a target of ' + fmt(m, m.target) + '. ' + status(m, v)[1] + '.'
+  }
+  list.addEventListener('click', (e) => { const b = e.target.closest('.row'); if (b) select(+b.dataset.k) })
+  list.addEventListener('keydown', (e) => {
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return
+    const vis = [...list.querySelectorAll('li:not([hidden]) .row')].map((b) => +b.dataset.k)
+    const at = vis.indexOf(+e.target.dataset.k)
+    if (at < 0) return
+    e.preventDefault()
+    const to = e.key === 'Home' ? 0 : e.key === 'End' ? vis.length - 1 : Math.max(0, Math.min(vis.length - 1, at + (e.key === 'ArrowUp' ? -1 : 1)))
+    select(vis[to], true)
+  })
+  q.addEventListener('change', () => { draw(); inspect(); const i = +q.value; byId('readout').textContent = Q[i] + ': ' + M.filter((m) => met(m, m.v[i])).length + ' of ' + M.length + ' targets met.' })
+  only.addEventListener('change', () => {
+    draw()
+    const i = +q.value, off = M.filter((m) => !met(m, m.v[i]))
+    byId('readout').textContent = only.checked ? off.length + ' measures off target: ' + off.map((m) => m.name).join(', ') + '.' : 'Showing all seven measures.'
+    if (only.checked && off.length && met(M[sel], M[sel].v[i])) select(M.indexOf(off[0]))
+  })
+  slider.addEventListener('input', () => {
+    const m = M[sel]
+    m.target = +(+slider.value).toFixed(m.step < 1 ? 1 : 0)
+    draw()
+    inspect()
+    byId('readout').textContent = 'Trying a target of ' + fmt(m, m.target) + ' for ' + m.name.toLowerCase() + ': ' + status(m, m.v[+q.value])[1].toLowerCase() + '.'
+  })
+  byId('t-reset').addEventListener('click', () => { const m = M[sel]; m.target = m.agreed; draw(); inspect(); byId('readout').textContent = m.name + ' is back to its agreed target of ' + fmt(m, m.target) + '.' })
+  byId('t-prop').addEventListener('click', () => {
+    const m = M[sel]
+    if (m.target === m.agreed) { TobiGlass.toast('Nothing to propose yet', { type: 'warning', description: 'Move the slider to try a different target first.' }); return }
+    TobiGlass.toast('Proposal added to the agenda', { type: 'success', description: m.name + ': ' + fmt(m, m.agreed) + ' to ' + fmt(m, m.target) + ', for the patient group meeting on 14 January.' })
+  })
+  // 막대 폭은 목록 폭을 따른다
+  new ResizeObserver(() => {
+    const W = Math.max(200, Math.round(list.querySelector('svg.bul')?.getBoundingClientRect().width || 400))
+    if (W !== BW) { BW = W; draw() }
+  }).observe(list)
+  draw()
+  inspect()
+  setTimeout(() => { counted = true })
+  byId('readout').textContent = 'Press a measure, or use the up and down arrows in the list, to see its trend.'
+</script>
+</body>
+</html>

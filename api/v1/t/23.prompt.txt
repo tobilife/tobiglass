@@ -1,0 +1,209 @@
+Port this tobiglass template into my project.
+
+Template: Onboarding wizard (#23, Forms)
+What it is: Three-step setup in one glass card: workspace, preferences, then a summary. Progress bar, back and next, validation per step.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 23 "Onboarding wizard" · MIT · https://tobilife.github.io/tobiglass/templates/#23 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set up your workspace</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--accent:light-dark(#3f35c4,#aab6ff);--on-accent:light-dark(#fff,#0b0b33);--bg:linear-gradient(160deg,light-dark(#eef0ff,#090a22),light-dark(#e2e8ff,#121038))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.72;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  tobi-checkbox{--checkbox-on:#3f35c4}tobi-switch{--switch-on:#3f35c4}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 16px;border-radius:16px;width:100%;--glass-tint:var(--tint);--glass-bevel:8;--glass-depth:12;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{--glass-shadow:inset 0 0 0 2px #ff453a}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px}
+  .card{padding:32px;border-radius:32px;display:grid;gap:16px}
+  @media (max-width:480px){.card{padding:24px 20px;border-radius:28px}}
+  .scene .m1{fill:light-dark(#ffd2ad,#7a3a12)}.scene .m2{fill:light-dark(#cdd3ff,#2a2b88)}
+  .scene .sun{fill:light-dark(#feb98b,#c16228)}
+  .scene .s1{fill:light-dark(#d3d9ff,#1b1e66)}.scene .s2{fill:light-dark(#b4bdff,#2c3388)}.scene .s3{fill:light-dark(#a7b2f7,#404ba2)}
+  .scene .edge{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.25));stroke-width:3}
+  .scene .trail{fill:none;stroke:light-dark(rgb(70 77 138/.5),rgb(255 255 255/.45));stroke-width:2.5;stroke-dasharray:3 12;stroke-linecap:round}
+  .scene .mk{fill:light-dark(#a6b2f7,#ffffff)}.scene .mko{fill:none;stroke:light-dark(#a6b2f7,#ffffff);stroke-width:2.5}
+  main{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+  .card{width:min(540px,100%);gap:22px}
+  .top{display:grid;gap:12px}
+  .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;font-size:13px;font-weight:600;color:var(--soft)}
+  .steps li{display:flex;align-items:center;gap:8px;min-width:0}
+  .steps i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;border:1.5px solid currentColor}
+  .steps i svg{width:12px;height:12px;display:none}
+  .steps li[aria-current]{color:var(--ink)}
+  .steps li[aria-current] i{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}
+  .steps li.done{color:var(--accent)}
+  .steps li.done i svg{display:block}.steps li.done i b{display:none}
+  .bar{height:6px;border-radius:3px;background:light-dark(rgb(11 16 32/.14),rgb(255 255 255/.18));overflow:hidden}
+  .bar i{display:block;height:100%;width:33.33%;border-radius:3px;background:var(--accent);transition:width .25s ease}
+  @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+  section{display:grid;gap:16px}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  h1,h2{font-size:28px;letter-spacing:-.025em;line-height:1.12}
+  h2:focus{outline:0}
+  .slug{font-weight:400;color:var(--soft);overflow-wrap:anywhere}
+  .slug b{color:var(--ink);font-weight:600}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);display:flex}
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(14 14 44/.14))}
+  tobi-segmented button{flex:1;padding:8px 6px}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--line);cursor:pointer}
+  .item:first-of-type{border-top:0;padding-top:0}
+  .item span{display:grid;font-weight:600}
+  .item small{font-weight:400;color:var(--soft);font-size:13px}
+  dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:0}
+  dt,dd{margin:0;padding:11px 0;border-top:1px solid var(--line)}
+  dt{color:var(--soft);padding-right:24px}
+  dd{font-weight:600;text-align:right;overflow-wrap:anywhere}
+  dt:first-of-type,dd:first-of-type{border-top:0}
+  .actions{display:flex;justify-content:space-between;gap:10px}
+  .actions .btn.primary{margin-left:auto;min-width:150px}
+  [hidden]{display:none!important}
+  @media (max-width:480px){.steps span{display:none}.steps li[aria-current] span{display:inline}.steps{grid-template-columns:auto auto auto;justify-content:start;gap:12px}}
+  /* motion */
+  html{scroll-behavior:smooth}
+  .steps li{transition:color .25s}.steps i{transition:background-color .25s,border-color .25s,color .25s}
+  .item span{transition:color .2s}.item:hover span{color:var(--accent)}.item:hover small{color:var(--soft)}
+  .error{transition:opacity .25s}
+  section{transition:translate .4s cubic-bezier(.2,.7,.2,1)}
+  section>div:first-child,#summary{transition:opacity .4s}
+  @starting-style{section{translate:18px 0}section>div:first-child,#summary,.error{opacity:0}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.steps li,.steps i,.item span,.error,section,section>div:first-child,#summary{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1250" cy="230" rx="420" ry="300"/><ellipse class="m2" cx="260" cy="300" rx="400" ry="280"/></g><circle class="ln" cx="1250" cy="230" r="230"/><circle class="ln" cx="1250" cy="230" r="320"/><circle class="sun" cx="1250" cy="230" r="150"/><path class="s1" d="M-40 1000V560H170V482H380V404H590V326H800V248H1010V170H1220V92H1430V14H1640V-64H1850V1000Z"/><path class="s2" d="M120 1000V720H310V634H500V548H690V462H880V376H1070V290H1260V204H1450V118H1640V32H1830V1000Z"/><path class="s3" d="M380 1000V870H550V778H720V686H890V594H1060V502H1230V410H1400V318H1570V226H1740V134H1910V1000Z"/><path class="trail" d="M120 420C420 380 560 200 860 150"/><circle class="mk" cx="120" cy="420" r="16"/><circle class="mk" cx="390" cy="338" r="16"/><circle class="mko" cx="860" cy="150" r="22"/><circle class="mk" cx="860" cy="150" r="9"/><path class="edge" d="M-40 560h210"/><path class="edge" d="M170 482h210"/><path class="edge" d="M380 404h210"/><path class="edge" d="M590 326h210"/><path class="edge" d="M800 248h210"/><path class="edge" d="M1010 170h210"/><path class="edge" d="M1220 92h210"/><path class="edge" d="M1430 14h210"/><path class="edge" d="M1640 -64h210"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <form class="card glass" data-glass data-reveal="scale" novalidate id="form">
+    <div class="top">
+      <h1 class="vh">Set up your Quillbase workspace</h1>
+      <ol class="steps" id="steps" aria-label="Setup steps">
+        <li aria-current="step"><i aria-hidden="true"><b>1</b><svg viewBox="0 0 12 12"><path d="m2 6.5 2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Workspace</span></li>
+        <li><i aria-hidden="true"><b>2</b><svg viewBox="0 0 12 12"><path d="m2 6.5 2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Preferences</span></li>
+        <li><i aria-hidden="true"><b>3</b><svg viewBox="0 0 12 12"><path d="m2 6.5 2.5 2.5L10 3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Review</span></li>
+      </ol>
+      <div class="bar" id="progress" role="progressbar" aria-label="Setup progress" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" aria-valuetext="Step 1 of 3"><i id="fill"></i></div>
+    </div>
+    <section data-step="1" aria-labelledby="t1">
+      <div><p class="kicker">Step 1 of 3</p><h2 id="t1" tabindex="-1">Name your workspace</h2><p class="muted">This is where your team’s notes and drafts live. You can rename it later.</p></div>
+      <div class="field"><label for="ws" id="l-ws">Workspace name</label>
+        <input class="input" data-glass id="ws" name="ws" autocomplete="organization" placeholder="Halden &amp; Row" required aria-labelledby="l-ws" aria-describedby="slug e-ws">
+        <p class="slug" id="slug">Address: quillbase.example/<b id="slug-out">your-team</b></p>
+        <p class="error" id="e-ws"></p>
+      </div>
+      <div class="field"><span id="l-size">How many people will write here?</span>
+        <tobi-segmented name="size" value="2-10" aria-labelledby="l-size"><button value="Just me">Just me</button><button value="2-10">2–10</button><button value="11-50">11–50</button><button value="51+">51+</button></tobi-segmented>
+      </div>
+    </section>
+    <section data-step="2" aria-labelledby="t2" hidden>
+      <div><p class="kicker">Step 2 of 3</p><h2 id="t2" tabindex="-1">Choose how it behaves</h2><p class="muted">Sensible defaults are on. Everything here can change in settings.</p></div>
+      <div>
+        <label class="item"><span>Weekly digest<small>A Monday summary of what changed</small></span><tobi-switch name="digest" checked></tobi-switch></label>
+        <label class="item"><span>Comment mentions<small>Email me when someone uses my name</small></span><tobi-switch name="mentions" checked></tobi-switch></label>
+        <label class="item"><span>Public share links<small>Let people outside the team read a page</small></span><tobi-switch name="share"></tobi-switch></label>
+      </div>
+      <div class="field"><span id="l-week">Week starts on</span>
+        <tobi-segmented name="week" value="Monday" aria-labelledby="l-week"><button value="Saturday">Saturday</button><button value="Sunday">Sunday</button><button value="Monday">Monday</button></tobi-segmented>
+      </div>
+    </section>
+    <section data-step="3" aria-labelledby="t3" hidden>
+      <div><p class="kicker">Step 3 of 3</p><h2 id="t3" tabindex="-1">Check it and create</h2><p class="muted">Go back to change anything. Nothing is created until you say so.</p></div>
+      <dl id="summary"></dl>
+    </section>
+    <div class="actions">
+      <button class="btn" data-glass data-glass-press type="button" id="back" hidden>Back</button>
+      <button class="btn primary" data-glass data-glass-press type="submit" id="next">Continue</button>
+    </div>
+  </form>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('form'), f = form.elements, back = document.getElementById('back'), next = document.getElementById('next')
+  const panes = [...form.querySelectorAll('section')], marks = [...document.querySelectorAll('#steps li')], progress = document.getElementById('progress')
+  let step = 1
+  const slug = () => f.ws.value.trim().toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  const checkName = () => {
+    const msg = f.ws.value.trim().length < 2 ? 'Enter a name of at least 2 characters.' : slug() ? '' : 'Use at least one letter or number.'
+    document.getElementById('e-ws').textContent = msg
+    msg ? f.ws.setAttribute('aria-invalid', 'true') : f.ws.removeAttribute('aria-invalid')
+    return !msg
+  }
+  const summary = () => {
+    const on = [f.digest.checked && 'weekly digest', f.mentions.checked && 'mentions', f.share.checked && 'public links'].filter(Boolean)
+    const rows = [['Workspace', f.ws.value.trim()], ['Address', 'quillbase.example/' + slug()], ['Team size', f.size.value], ['Turned on', on.join(', ') || 'nothing yet'], ['Week starts', f.week.value]]
+    const dl = document.getElementById('summary')
+    dl.textContent = ''
+    for (const [k, v] of rows) {
+      const dt = document.createElement('dt'), dd = document.createElement('dd')
+      dt.textContent = k
+      dd.textContent = v
+      dl.append(dt, dd)
+    }
+  }
+  // 단계를 바꾼다: 패널, 진행 표시, 버튼 글, 그리고 포커스를 새 제목으로
+  const go = (n, focus = true) => {
+    step = n
+    panes.forEach((p, i) => (p.hidden = i + 1 !== n))
+    marks.forEach((m, i) => { m.classList.toggle('done', i + 1 < n); i + 1 === n ? m.setAttribute('aria-current', 'step') : m.removeAttribute('aria-current') })
+    document.getElementById('fill').style.width = (n / 3) * 100 + '%'
+    progress.setAttribute('aria-valuenow', n)
+    progress.setAttribute('aria-valuetext', 'Step ' + n + ' of 3')
+    back.hidden = n === 1
+    next.textContent = n === 3 ? 'Create workspace' : 'Continue'
+    if (n === 3) summary()
+    if (focus) document.getElementById('t' + n).focus()
+  }
+  f.ws.addEventListener('input', () => {
+    document.getElementById('slug-out').textContent = slug() || 'your-team'
+    if (f.ws.hasAttribute('aria-invalid')) checkName()
+  })
+  back.addEventListener('click', () => go(step - 1))
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (step === 1 && !checkName()) return f.ws.focus()
+    if (step < 3) return go(step + 1)
+    TobiGlass.toast.success(f.ws.value.trim() + ' is ready', { description: 'Demo only: nothing was created.' })
+    form.reset()
+    document.getElementById('slug-out').textContent = 'your-team'
+    go(1)
+  })
+</script>
+</body>
+</html>

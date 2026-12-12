@@ -1,0 +1,308 @@
+<!-- tobiglass template 219 "Payment failed recovery" · MIT · https://tobilife.github.io/tobiglass/templates/#219 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payment failed recovery</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#26141c,#fff);--soft:light-dark(rgb(38 20 28/.7),rgb(255 255 255/.75));--tint:light-dark(rgb(255 255 255/.6),rgb(28 12 20/.52));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#3140b8,#a9b6ff);--solid:#3445c6;--danger:light-dark(#b3261a,#ffa598);--dsolid:#cf3a2d;--ok:light-dark(#0f6c38,#86e0a8);--rule:light-dark(rgb(38 20 28/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(38 20 28/.05),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#fbeef0,#1c0a12),light-dark(#f6f1e6,#100c14))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f7c6d2,#5e1430)}.scene .m2{fill:light-dark(#f3e3bf,#3f2c0c)}.scene .m3{fill:light-dark(#d4d8f6,#1c2160)}
+  .scene .paper{stroke:light-dark(#ffffff,rgb(255 255 255/.22));stroke-width:3;stroke-linejoin:round}
+  .scene .p1{fill:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.06))}.scene .p2{fill:light-dark(rgb(255 236 240/.8),rgb(147 45 80/.28))}.scene .p3{fill:light-dark(rgb(250 244 228/.85),rgb(120 90 30/.26))}
+  .scene .rl{fill:none;stroke:light-dark(rgb(38 20 28/.2),rgb(255 255 255/.18));stroke-width:6;stroke-linecap:round}
+  .scene .tot{fill:none;stroke:light-dark(rgb(241 159 146/.55),rgb(255 140 130/.45));stroke-width:9;stroke-linecap:round}
+  .scene .coin{stroke:light-dark(#ffffff,rgb(255 255 255/.25));stroke-width:4}
+  .scene .c1{fill:light-dark(rgb(238 197 126/.75),rgb(140 100 20/.6))}.scene .c2{fill:light-dark(rgb(238 156 176/.6),rgb(147 45 80/.55))}
+  .scene .cr{fill:none;stroke:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.22));stroke-width:3;stroke-dasharray:4 7}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [tabindex="-1"]:focus{outline:none}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .top{width:min(1060px,calc(100% - 32px));margin:0 auto;padding:22px 4px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14.5px}
+  .top a{color:var(--ink);text-decoration:none;font-weight:700;letter-spacing:-.01em;display:flex;align-items:center;gap:9px;border-radius:8px}
+  .top a svg{width:26px;height:26px}
+  .top span{color:var(--soft)}
+  main{width:min(1060px,calc(100% - 32px));margin:0 auto;padding:30px 0 80px;display:grid;grid-template-columns:330px minmax(0,1fr);gap:20px;align-items:start}
+  .lead{grid-column:1/-1;display:flex;gap:18px;align-items:flex-start;margin-bottom:8px}
+  .lead .mark{width:56px;height:56px;border-radius:18px;flex:none;display:grid;place-items:center;color:#fff;background:#ce392c;box-shadow:0 10px 30px -10px var(--dsolid);transition:background-color .3s,box-shadow .3s}
+  .lead.ok .mark{background:#1c8a4a;box-shadow:0 10px 30px -10px #1c8a4a}
+  .lead .mark .ic{width:28px;height:28px}
+  h1{font-size:clamp(30px,5.4vw,52px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance}
+  .lead p{margin-top:10px;max-width:58ch;color:var(--soft);font-size:16px}
+
+  .bill{position:sticky;top:16px;border-radius:28px;padding:24px}
+  .bill::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%)}
+  .bill h2{font-size:15px;color:var(--soft);font-weight:600}
+  .bill .amt{font-size:46px;font-weight:700;line-height:1.05;letter-spacing:-.045em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .bill dl{display:grid;grid-template-columns:1fr auto;margin:16px 0 0;font-size:14px}
+  .bill dt,.bill dd{margin:0;padding:8px 0;border-top:1px solid var(--rule)}
+  .bill dd{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+  .bill dt{color:var(--soft)}
+  .when{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:0;font-size:14px}
+  .when li{position:relative;padding:0 0 14px 24px}
+  .when li::before{content:"";position:absolute;left:4px;top:6px;width:9px;height:9px;border-radius:50%;background:var(--rule);box-shadow:0 0 0 3px var(--hover)}
+  .when li::after{content:"";position:absolute;left:8px;top:18px;bottom:2px;width:1px;background:var(--rule)}
+  .when li:last-child::after{display:none}
+  .when li.now::before{background:var(--dsolid)}
+  .when li.past::before{background:#1c8a4a}
+  .when b{display:block;font-weight:600}
+  .when span{color:var(--soft)}
+
+  .flow{display:grid;gap:16px;min-width:0}
+  .card{border-radius:28px;padding:24px 26px}
+  .card>h2{font-size:19px;letter-spacing:-.015em}
+  .why{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin-top:14px;padding:14px 16px;border-radius:18px;background:color-mix(in srgb,var(--dsolid) 9%,transparent);box-shadow:inset 3px 0 0 var(--dsolid)}
+  .why .ic{color:var(--danger);margin-top:2px}
+  .why b{display:block}
+  .why p{color:var(--soft);font-size:14.5px}
+  .why code{font:600 12.5px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;padding:1px 6px;border-radius:6px;background:var(--hover);color:var(--ink)}
+  .tips{margin:14px 0 0;padding-left:20px;color:var(--soft);font-size:14.5px;display:grid;gap:4px}
+  .methods{margin:14px 0 0;display:grid;gap:8px;min-width:0}
+  .legend{margin:0;font-size:14px;color:var(--soft)}
+  /* 결제 수단 카드: tobi-radio 하나가 카드 하나, 유리 점은 앞 칸에 둔다 */
+  .methods tobi-radio-group{display:grid;gap:8px;justify-items:stretch}
+  .opt{display:grid;grid-template-columns:22px 46px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;font-size:15px;color:var(--ink);--radio-on:var(--solid);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,box-shadow .2s}
+  .opt:hover{background-color:var(--hover)}
+  .opt[checked]{box-shadow:inset 0 0 0 2px var(--accent);background-color:color-mix(in srgb,var(--solid) 7%,transparent)}
+  /* 요소의 초점 고리는 작은 점에만 있어 카드 전체에도 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .opt .pm{width:46px;height:28px;border-radius:7px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;letter-spacing:.02em}
+  .opt b{display:block;font-weight:600}
+  .opt small{color:var(--soft);font-size:13px}
+  .tag{justify-self:start;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+  .tag.bad{color:light-dark(#961d13,var(--danger));background:color-mix(in srgb,var(--dsolid) 12%,transparent)}
+  .tag.good{color:var(--ok);background:color-mix(in srgb,#1c8a4a 12%,transparent)}
+  .transfer{margin-top:4px;padding:14px 16px;border-radius:18px;background:var(--hover);display:grid;gap:8px;font-size:14px;animation:in .25s ease-out}
+  @keyframes in{from{opacity:0;translate:0 -6px}}
+  .transfer div{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 12px;align-items:center}
+  .transfer span{color:var(--soft)}
+  .transfer code{font:600 13.5px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+  .copy{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:13px;padding:4px 8px;border-radius:8px;cursor:pointer;transition:background-color .2s}
+  .copy:hover,.link:hover{background-color:var(--hover)}
+  .link{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:14.5px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background-color .2s}
+  .pay{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+  .prog{margin-top:16px;display:grid;gap:8px;font-size:14px}
+  .prog .track{height:6px;border-radius:9px;background:var(--rule);overflow:hidden}
+  .prog i{display:block;height:100%;width:100%;background:var(--solid);transform:scaleX(0);transform-origin:left;transition:transform .6s ease-out}
+  .err{margin-top:14px;display:flex;gap:10px;align-items:flex-start;color:var(--danger);font-weight:600;font-size:14.5px;animation:in .25s ease-out}
+  .err .ic{margin-top:1px}
+  .paid{text-align:center;padding:36px 28px;animation:in .3s ease-out}
+  .paid .tick{width:64px;height:64px;border-radius:50%;margin:0 auto;display:grid;place-items:center;color:#fff;background:#0a8142}
+  .paid .tick .ic{width:30px;height:30px;stroke-width:2.4}
+  .paid h2{line-height:1.1;font-size:clamp(26px,4vw,34px);letter-spacing:-.03em;margin-top:16px}
+  .paid>p{color:var(--soft);margin:6px auto 0;max-width:46ch}
+  .paid dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 20px;max-width:380px;margin:20px auto 0;text-align:left;font-size:14.5px}
+  .paid dt,.paid dd{margin:0;padding:9px 0;border-top:1px solid var(--rule)}
+  .paid dt{color:var(--soft)}
+  .paid dd{font-weight:600;text-align:right}
+  .paid .pay{justify-content:center}
+  @media (prefers-reduced-motion:reduce){.transfer,.err,.paid{animation:none}.prog i,.opt,.copy,.link,.lead .mark{transition:none}}
+  @media (max-width:860px){main{grid-template-columns:1fr}.bill{position:static;order:2}}
+  @media (max-width:560px){.card{padding:20px 18px}.lead{flex-direction:column;gap:14px}.opt{grid-template-columns:22px minmax(0,1fr) auto;padding:12px}.opt .pm{display:none}.opt .tag{grid-column:2}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="260" rx="480" ry="320"/><ellipse class="m2" cx="1260" cy="760" rx="480" ry="280"/><ellipse class="m3" cx="1320" cy="160" rx="360" ry="220"/></g><g transform="translate(90 120) rotate(-8)"><path class="paper p1" d="M0 0H220V420L210 408L200 420L190 408L180 420L170 408L160 420L150 408L140 420L130 408L120 420L110 408L100 420L90 408L80 420L70 408L60 420L50 408L40 420L30 408L20 420L10 408L0 420Z"/><path class="rl" d="M24 48H172M24 82H110M24 116H172M24 150H110M24 184H172M24 218H110M24 252H172M24 286H110M24 320H172M24 354H110"/><path class="tot" d="M24 356H196"/></g><g transform="translate(1240 60) rotate(7)"><path class="paper p2" d="M0 0H240V500L230 488L220 500L210 488L200 500L190 488L180 500L170 488L160 500L150 488L140 500L130 488L120 500L110 488L100 500L90 488L80 500L70 488L60 500L50 488L40 500L30 488L20 500L10 488L0 500Z"/><path class="rl" d="M24 48H187M24 82H120M24 116H187M24 150H120M24 184H187M24 218H120M24 252H187M24 286H120M24 320H187M24 354H120M24 388H187M24 422H120M24 456H187"/><path class="tot" d="M24 436H216"/></g><g transform="translate(560 620) rotate(-4)"><path class="paper p3" d="M0 0H260V360L250 348L240 360L230 348L220 360L210 348L200 360L190 348L180 360L170 348L160 360L150 348L140 360L130 348L120 360L110 348L100 360L90 348L80 360L70 348L60 360L50 348L40 360L30 348L20 360L10 348L0 360Z"/><path class="rl" d="M24 48H203M24 82H130M24 116H203M24 150H130M24 184H203M24 218H130M24 252H203M24 286H130"/><path class="tot" d="M24 296H236"/></g><g transform="translate(1050 600) rotate(10)"><path class="paper p1" d="M0 0H200V320L190 308L180 320L170 308L160 320L150 308L140 320L130 308L120 320L110 308L100 320L90 308L80 320L70 308L60 320L50 308L40 320L30 308L20 320L10 308L0 320Z"/><path class="rl" d="M24 48H156M24 82H100M24 116H156M24 150H100M24 184H156M24 218H100M24 252H156"/><path class="tot" d="M24 256H176"/></g><g transform="translate(380 -80) rotate(5)"><path class="paper p2" d="M0 0H200V300L190 288L180 300L170 288L160 300L150 288L140 300L130 288L120 300L110 288L100 300L90 288L80 300L70 288L60 300L50 288L40 300L30 288L20 300L10 288L0 300Z"/><path class="rl" d="M24 48H156M24 82H100M24 116H156M24 150H100M24 184H156M24 218H100M24 252H156"/><path class="tot" d="M24 236H176"/></g><g transform="translate(360 560)"><circle class="coin c1" r="70"/><circle class="cr" r="50.4"/></g><g transform="translate(1500 620)"><circle class="coin c2" r="54"/><circle class="cr" r="38.879999999999995"/></g><g transform="translate(780 480)"><circle class="coin c2" r="90"/><circle class="cr" r="64.8"/></g><g transform="translate(1560 300)"><circle class="coin c1" r="46"/><circle class="cr" r="33.12"/></g><g transform="translate(200 860)"><circle class="coin c2" r="60"/><circle class="cr" r="43.199999999999996"/></g><g transform="translate(1420 920)"><circle class="coin c1" r="80"/><circle class="cr" r="57.599999999999994"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="top"><a href="#top"><svg viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="8" fill="#3445c6"/><path d="M7 7h5v5H7zM14 14h5v5h-5zM14 7l5 5M7 19l5-5" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/></svg>Tessellate</a><span>/ Brightwell Studio / Billing</span></header>
+
+<main>
+  <div class="lead" data-reveal>
+    <span class="mark" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M15 14.5l3 3M18 14.5l-3 3"/></svg></span>
+    <div>
+      <h1 id="title" tabindex="-1">Your payment did not go through</h1>
+      <p id="lead-p">We could not take this month’s payment for Brightwell Studio. Nothing has changed yet: your team keeps working while you sort it out.</p>
+    </div>
+  </div>
+
+  <aside class="bill glass" data-glass data-tilt="4" data-reveal="right" data-reveal-delay="100" aria-labelledby="bill-h">
+    <h2 id="bill-h">Invoice TS-88213</h2>
+    <p class="amt" data-count>€184.00</p>
+    <dl>
+      <dt>Team plan, 8 seats</dt><dd>€152.00</dd>
+      <dt>Archive add-on</dt><dd>€1.33</dd>
+      <dt>VAT 20%</dt><dd>€30.67</dd>
+      <dt>Period</dt><dd>3 Dec – 2 Jan</dd>
+    </dl>
+    <ol class="when" id="when">
+      <li class="now"><b>3 December</b><span>Charge declined by the bank</span></li>
+      <li id="when-2"><b>6 December</b><span>We try the same card again</span></li>
+      <li><b>13 December</b><span>Workspace becomes read-only</span></li>
+    </ol>
+    <button class="link" type="button" data-toast="Opens a message to the billing team" data-toast-description="Replies usually arrive within four working hours.">Questions? Ask billing</button>
+  </aside>
+
+  <div class="flow" id="flow">
+    <section class="card glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="why-h">
+      <h2 id="why-h">What happened</h2>
+      <div class="why">
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.1"/></svg>
+        <div><b>The bank declined the charge for insufficient funds</b><p>Card ending 4417 · tried on 3 December at 06:12 · reason code <code>51</code></p></div>
+      </div>
+      <ul class="tips">
+        <li>Move money into that account and try again, or</li>
+        <li>pay with another saved method or by bank transfer below.</li>
+      </ul>
+    </section>
+
+    <section class="card glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="how-h" id="how">
+      <h2 id="how-h">Choose how to pay</h2>
+      <form id="form">
+        <div class="methods">
+          <p class="legend" id="m-l">Saved methods for Brightwell Studio</p>
+          <tobi-radio-group id="method" name="m" value="4417" aria-labelledby="m-l">
+            <tobi-radio class="opt" value="4417"><span class="pm" style="background:#7b2a46" aria-hidden="true">CARD</span><span><b>Card ending 4417</b><small>Expires 08/27 · company card</small></span><span class="tag bad">Declined</span></tobi-radio>
+            <tobi-radio class="opt" value="0932"><span class="pm" style="background:#2f5f8f" aria-hidden="true">DEBIT</span><span><b>Debit card ending 0932</b><small>Expires 11/28 · added by Theo Lund</small></span><span class="tag good">Ready</span></tobi-radio>
+            <tobi-radio class="opt" value="dd"><span class="pm" style="background:#2f7a5a" aria-hidden="true">BANK</span><span><b>Direct debit from account ending 21</b><small>First collection takes 3 working days</small></span></tobi-radio>
+            <tobi-radio class="opt" value="transfer"><span class="pm" style="background:#6a5a2a" aria-hidden="true">WIRE</span><span><b>Bank transfer</b><small>Pay from your own banking app</small></span></tobi-radio>
+          </tobi-radio-group>
+          <div class="transfer" id="transfer" hidden>
+            <div><span>Pay to</span><b>Tessellate Ltd</b></div>
+            <div><span>Account</span><code id="iban">GB00 TSLT 4471 2290 1384 06</code><button class="copy" type="button" data-copy="iban" aria-label="Copy account number">Copy</button></div>
+            <div><span>Reference</span><code id="ref">TS-88213</code><button class="copy" type="button" data-copy="ref" aria-label="Copy reference">Copy</button></div>
+            <div><span>Amount</span><b>€184.00</b></div>
+          </div>
+        </div>
+        <div class="pay">
+          <button class="btn primary" data-glass data-glass-press type="submit" id="pay">Pay €184.00 now</button>
+          <button class="link" type="button" data-toast="Opens the secure form from the payment provider" data-toast-description="Card details are entered there, never on this page.">Add another method</button>
+        </div>
+        <div class="prog" id="prog" role="status" hidden><span id="prog-t">Contacting the bank…</span><div class="track"><i id="bar"></i></div></div>
+        <p class="err" id="err" role="alert" hidden></p>
+      </form>
+    </section>
+  </div>
+
+  <section class="card paid glass" data-glass id="done" aria-labelledby="done-h" hidden>
+    <span class="tick" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+    <h2 id="done-h" tabindex="-1">Payment received</h2>
+    <p id="done-p"></p>
+    <dl id="done-dl"></dl>
+    <div class="pay">
+      <button class="btn primary" data-glass data-glass-press type="button" id="dl" data-toast="Downloads the receipt as a PDF">Download receipt</button>
+      <button class="btn" data-glass data-glass-press type="button" id="back">Start over</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const form = $('form'), prog = $('prog'), err = $('err'), still = matchMedia('(prefers-reduced-motion: reduce)')
+  // 고른 결제 수단: 라디오 묶음의 값 (change 뒤에만 읽으므로 기다리지 않는다)
+  const pick = () => $('method').value
+  const LABEL = { 4417: 'Card ending 4417', '0932': 'Debit card ending 0932', dd: 'Direct debit, account ending 21', transfer: 'Bank transfer' }
+  let tries = 1
+
+  function sync() {
+    const m = pick()
+    $('transfer').hidden = m !== 'transfer'
+    $('pay').textContent = m === 'transfer' ? 'I have sent the transfer' : m === 'dd' ? 'Set up direct debit' : 'Pay €184.00 now'
+    err.hidden = true
+  }
+  form.addEventListener('change', sync)
+
+  const wait = (ms) => new Promise((r) => setTimeout(r, still.matches ? 0 : ms))
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault()
+    const m = pick()
+    err.hidden = true
+    $('pay').disabled = true
+    prog.hidden = false
+    const steps = m === 'transfer' ? ['Recording your transfer…', 'Holding the workspace open…'] : m === 'dd' ? ['Checking the account…', 'Creating the mandate…'] : ['Contacting the bank…', 'Waiting for approval…']
+    for (const [i, t] of steps.entries()) {
+      $('prog-t').textContent = t
+      $('bar').style.transform = `scaleX(${(i + 1) / (steps.length + 1)})`
+      await wait(900)
+    }
+    $('bar').style.transform = 'scaleX(1)'
+    await wait(300)
+    prog.hidden = true
+    $('bar').style.transform = 'scaleX(0)'
+    $('pay').disabled = false
+    if (m === '4417') {
+      tries++
+      err.innerHTML = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg><span></span>'
+      err.querySelector('span').textContent = `Declined again (${tries} attempts): insufficient funds. Choose the debit card ending 0932 or another method.`
+      err.hidden = false
+      return
+    }
+    finish(m)
+  })
+
+  function finish(m) {
+    const when = new Date().toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+    const rows = m === 'transfer'
+      ? [['Status', 'Waiting for your transfer'], ['Reference', 'TS-88213'], ['Amount', '€184.00'], ['Workspace', 'Open until 20 Dec']]
+      : m === 'dd'
+        ? [['Status', 'Mandate created'], ['First collection', 'In 3 working days'], ['Amount', '€184.00'], ['Account', 'Ending 21']]
+        : [['Paid with', LABEL[m]], ['Amount', '€184.00'], ['Date', when], ['Receipt', 'RC-' + (40211 + tries)]]
+    $('done-h').textContent = m === 'transfer' ? 'We will look out for your transfer' : m === 'dd' ? 'Direct debit set up' : 'Payment received'
+    $('done-p').textContent = m === 'transfer'
+      ? 'Transfers are matched by reference within one working day. Brightwell Studio stays fully open meanwhile.'
+      : m === 'dd' ? 'The first collection covers this invoice. Your team keeps full access.' : 'Thank you. Brightwell Studio is paid up to 2 January and nothing else needs doing.'
+    $('done-dl').replaceChildren(...rows.flatMap(([k, v]) => [Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v })]))
+    $('when').firstElementChild.className = 'past'
+    $('when').children[1].innerHTML = '<b>Today</b><span></span>'
+    $('when').children[1].querySelector('span').textContent = m === 'transfer' ? 'Transfer promised' : 'Paid'
+    $('when').children[1].className = 'past'
+    $('dl').textContent = m === 'transfer' ? 'Download transfer details' : 'Download receipt'
+    $('dl').dataset.toast = m === 'transfer' ? 'Downloads the transfer details as a PDF' : 'Downloads the receipt as a PDF'
+    const last = $('when').children[2]
+    last.className = 'past'
+    last.querySelector('span').textContent = 'No longer applies'
+    document.querySelector('.lead').classList.add('ok')
+    $('title').textContent = m === 'transfer' ? 'Transfer on its way' : 'You are all paid up'
+    $('lead-p').textContent = 'Brightwell Studio keeps every seat and project. A copy of the details below is in the billing inbox.'
+    $('flow').hidden = true
+    $('done').hidden = false
+    $('done-h').focus()
+  }
+
+  form.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-copy]')
+    if (!b) return
+    const text = $(b.dataset.copy).textContent
+    try { await navigator.clipboard.writeText(text) } catch {}
+    b.textContent = 'Copied'
+    setTimeout(() => (b.textContent = 'Copy'), 1600)
+  })
+  const timeline = $('when').innerHTML, title = $('title').textContent, lead = $('lead-p').textContent
+  $('back').addEventListener('click', () => {
+    tries = 1
+    $('when').innerHTML = timeline
+    $('title').textContent = title
+    $('lead-p').textContent = lead
+    document.querySelector('.lead').classList.remove('ok')
+    form.reset()
+    sync()
+    $('done').hidden = true
+    $('flow').hidden = false
+    $('title').focus()
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,375 @@
+Port this tobiglass template into my project.
+
+Template: In-app rating prompt (#96, Feedback)
+What it is: A “how are we doing” card over a studio bookings dashboard: five-star radios expand to a comment field, then a thanks state, with dismiss and reopen.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 96 "In-app rating prompt" · MIT · https://tobilife.github.io/tobiglass/templates/#96 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>In-app rating prompt</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1d2c,#fff);--soft:light-dark(rgb(11 29 44/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.58),rgb(6 22 30/.5));--line:light-dark(rgb(255 255 255/.76),rgb(255 255 255/.15));--accent:light-dark(#0a6577,#84deea);--solid:#0b7285;--gold:light-dark(#d18b00,#ffc94a);--rule:light-dark(rgb(11 29 44/.1),rgb(255 255 255/.13));--bg:linear-gradient(160deg,light-dark(#e6f6f5,#041a1e),light-dark(#fff5d6,#1a1404))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b9ebe6,#0a4a50)}.scene .m2{fill:light-dark(#ffe9a6,#5c4606)}.scene .m3{fill:light-dark(#d2dcff,#1a2466)}
+  .scene .con{fill:none;stroke:light-dark(rgb(11 29 44/.18),rgb(255 255 255/.2));stroke-width:1.5;stroke-dasharray:3 9}
+  .scene .star{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.24));stroke-width:3;stroke-linejoin:round}
+  .scene .s1{fill:light-dark(rgb(243 208 135/.7),rgb(164 119 17/.7))}.scene .s2{fill:light-dark(rgb(110 210 205/.55),rgb(14 120 124/.66))}.scene .s3{fill:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.06))}.scene .s4{fill:light-dark(rgb(248 173 139/.55),rgb(170 70 40/.6))}
+  .scene .speck{fill:light-dark(rgb(11 29 44/.3),rgb(255 255 255/.6))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#026e81,#0b7285) 92%,transparent);--glass-solid:light-dark(#026e81,#0b7285);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:24px 0 120px}
+  .app{border-radius:30px;padding:22px 26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(28px,4.6vw,40px);line-height:1.05;letter-spacing:-.03em;margin-top:4px;border-radius:6px;width:fit-content}
+  .app .btn{height:42px;padding:0 18px;font-size:14px}
+  .tiles{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .tile{border-radius:26px;padding:20px 22px}
+  .tile span{font-size:13px;font-weight:600;color:var(--soft)}
+  .tile strong{display:block;font-size:32px;line-height:1.1;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  .tile em{font-style:normal;font-size:13.5px;color:var(--soft)}
+  .prompt{position:fixed;z-index:5;right:max(20px,calc((100% - 1040px)/2));bottom:max(20px,env(safe-area-inset-bottom));width:min(380px,calc(100% - 32px));border-radius:28px;padding:22px;--glass-tint:light-dark(rgb(255 255 255/.8),rgb(6 22 30/.76));--glass-blur:12;animation:rise .3s ease-out}
+  @keyframes rise{from{opacity:0;translate:0 14px}}
+  .prompt h2{font-size:20px;letter-spacing:-.02em;line-height:1.2;padding-right:36px;border-radius:6px;width:fit-content}
+  .prompt .sub{font-size:14.5px;color:var(--soft);margin-top:4px}
+  .x{position:absolute;top:14px;right:14px;appearance:none;border:0;background:none;color:var(--soft);width:36px;height:36px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+  .x:hover{background:rgb(127 127 127/.18);color:var(--ink)}
+  .x .ic{width:17px;height:17px;stroke-width:2.2}
+  fieldset{border:0;margin:16px 0 0;padding:0;min-width:0}
+  .stars{display:flex;gap:2px;margin-left:-6px}
+  .stars label{position:relative;cursor:pointer;display:grid;place-items:center;width:52px;height:52px;border-radius:14px}
+  .stars input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .stars svg{width:38px;height:38px;fill:transparent;stroke:var(--soft);stroke-width:1.6;stroke-linejoin:round;transition:fill .15s,stroke .15s,scale .15s}
+  /* a star is filled when it or a later one is checked, or while it or a later one is hovered */
+  .stars label:has(~ label input:checked) svg,.stars label:has(input:checked) svg,.stars:hover label:has(~ label:hover) svg,.stars label:hover svg{fill:var(--gold);stroke:var(--gold)}
+  .stars:hover label:hover ~ label svg{fill:transparent;stroke:var(--soft)}
+  .stars label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+  .stars label:active svg{scale:.88}
+  .scale{display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft);margin-top:2px;max-width:268px}
+  #word{font-size:14.5px;font-weight:650;margin-top:10px}#word:empty{display:none}
+  .more{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease-out}
+  .more.open{grid-template-rows:1fr}
+  .more>div{overflow:hidden;min-height:0;visibility:hidden}
+  .more.open>div{visibility:visible;padding:2px}
+  @media (prefers-reduced-motion:reduce){.prompt{animation:none}.more,.stars svg{transition:none}}
+  .more label{display:block;font-size:14px;font-weight:600;margin:10px 0 6px}
+  textarea{display:block;width:100%;min-height:88px;resize:vertical;border-radius:16px;border:1px solid var(--rule);background:light-dark(rgb(255 255 255/.75),rgb(0 0 0/.3));color:var(--ink);padding:12px 14px;font-size:15px;line-height:1.45}
+  .count{font-size:12.5px;color:var(--soft);text-align:right;margin-top:4px}
+  .acts{display:flex;gap:10px;margin-top:12px}
+  .acts .btn{flex:1;height:44px;padding:0 14px;font-size:14.5px}
+  .thanks{text-align:center;padding:10px 0 4px}
+  .thanks svg{width:60px;height:60px;fill:none;stroke:var(--gold);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+  .thanks h2{padding:0;margin:0 auto}
+  .fab{position:fixed;z-index:4;right:max(20px,calc((100% - 1040px)/2));bottom:max(20px,env(safe-area-inset-bottom))}
+  @media (max-width:720px){.tiles{grid-template-columns:1fr}main{padding-bottom:340px}.prompt{right:16px}.fab{right:16px}}
+  @media (max-width:400px){.stars label{width:48px;height:48px}.stars svg{width:34px;height:34px}}
+  .tile{transition:box-shadow .25s}
+  .tile:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  .x{transition:background-color .2s,color .2s}
+  .thanks{transition:opacity .3s ease-out}
+  @starting-style{.thanks{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.tile,.x,.thanks{transition:none}}
+
+  /* 주간 일정, 오늘 목록, 청구서, 방 사용률 */
+  .board{margin-top:14px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+  .panel{border-radius:28px;padding:20px 22px}
+  .sched{grid-column:1/-1}
+  .ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-bottom:14px}
+  .ph h2{font-size:19px;letter-spacing:-.02em;line-height:1.2}
+  .ph p{font-size:13.5px;color:var(--soft)}
+  .ph a{font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 4px;border-radius:10px}
+  .ph a:hover{text-decoration:underline}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-size:14px;font-weight:600}
+  tobi-segmented button{padding:8px 16px;min-height:36px}
+  .scroll{overflow-x:auto;border-radius:16px;overscroll-behavior-x:contain}
+  /* 넓은 표 영역은 바깥 테두리가 잘리기 쉬워 안쪽 테두리와 옅은 바탕으로 초점을 보인다 */
+  .scroll:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+  table.week{width:max(100%,760px);border-collapse:separate;border-spacing:0;table-layout:fixed}
+  .week th{font-weight:600;text-align:left;vertical-align:top}
+  .week thead th{font-size:13px;color:var(--soft);padding:0 8px 8px}
+  .week thead th b{display:block;font-size:19px;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+  .week thead th.now b{color:var(--accent)}
+  .week thead th.now span{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:var(--accent)}
+  .week thead th:first-child{width:112px}
+  .week tbody th{padding:10px 8px 10px 4px;font-size:14px;border-top:1px solid var(--rule)}
+  .week tbody th small{display:block;font-weight:400;font-size:12.5px;color:var(--soft)}
+  .week td{padding:6px 4px;vertical-align:top;border-top:1px solid var(--rule)}
+  .week td.now{background:light-dark(rgb(10 101 119/.07),rgb(132 222 234/.07))}
+  .ses{display:block;padding:6px 8px 6px 10px;border-radius:10px;margin-bottom:4px;background:color-mix(in srgb,var(--c) 15%,light-dark(rgb(255 255 255/.55),rgb(0 0 0/.12)));box-shadow:inset 3px 0 0 var(--c);font-size:13px;line-height:1.3}
+  .ses b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ses small{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .free{display:block;padding:6px 8px;font-size:12.5px;color:var(--soft)}
+  .r-a{--c:light-dark(#2f6fd6,#7fb0ff)}.r-b{--c:light-dark(#0b8a94,#5fd8e0)}.r-c{--c:light-dark(#c77700,#ffc04d)}.r-d{--c:light-dark(#b8467a,#f59ac3)}
+  .today{list-style:none;margin:0;padding:0}
+  .today li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:11px 4px;border-top:1px solid var(--rule)}
+  .today time{font-weight:650;font-variant-numeric:tabular-nums;font-size:14.5px}
+  .today b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .today small{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}
+  .today small::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c);flex:none}
+  .pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,currentColor 13%,transparent)}
+  .ok{color:light-dark(#17703a,#7fe0a0)}.due{color:light-dark(#8a5300,#ffcf66)}.bad{color:light-dark(#b42318,#ff9b8f)}.on{color:var(--accent)}
+  .inv{list-style:none;margin:0;padding:0}
+  .inv a{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;align-items:center;padding:11px 8px;margin:0 -8px;border-radius:14px;color:var(--ink);text-decoration:none;border-top:1px solid var(--rule)}
+  .inv li:first-child a{border-top-color:transparent}
+  .inv a:hover{background:light-dark(rgb(255 255 255/.45),rgb(255 255 255/.06))}
+  .inv b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .inv small{display:block;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .inv .amt{font-weight:650;font-variant-numeric:tabular-nums}
+  .rooms{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+  .rooms li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px}
+  .rooms li span{color:var(--soft);font-variant-numeric:tabular-nums}
+  .rooms .bar{grid-column:1/-1;height:8px;border-radius:99px;background:light-dark(rgb(11 29 44/.1),rgb(255 255 255/.14));overflow:hidden}
+  .rooms .bar i{display:block;height:100%;border-radius:99px;background:var(--c)}
+  .inv a,.ph a{transition:background-color .2s}
+  @media (max-width:860px){.board{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.panel{padding:18px 14px}.ph{margin-bottom:10px}.today li{grid-template-columns:64px minmax(0,1fr);padding:11px 2px}.today .pill{grid-column:2;justify-self:start}.inv a{grid-template-columns:minmax(0,1fr) auto}.inv .pill{grid-column:2;justify-self:end}tobi-segmented button{padding:8px 12px}}
+  @media (prefers-reduced-motion:reduce){.inv a,.ph a{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="1300" cy="300" rx="420" ry="320"/><ellipse class="m3" cx="820" cy="920" rx="560" ry="200"/></g><path class="con" d="M150 170L420 90L640 260L960 120L1260 240L1500 90M1260 240L1460 520L1120 600L820 760L420 640L140 520L150 170M820 760L1300 860L1560 800M420 640L200 880"/><path class="star s1" d="M163.4 101.3 173.5 148 219.5 161.5 178.2 185.6 179.6 233.4 143.9 201.6 98.8 217.7 118 173.9 88.8 136.1 136.4 140.8zM1236.5 91.8 1291.3 178.5 1393.7 171.9 1328.2 250.8 1366.1 346.1 1270.8 308.2 1191.9 373.7 1198.5 271.3 1111.8 216.5 1211.2 191.2zM1267.8 754.8 1316.5 812.2 1390.1 796.9 1350.6 860.9 1387.8 926.2 1314.8 908.4 1264.2 964 1258.6 889 1190 858.1 1259.6 829.5z"/><path class="star s2" d="M418.2 56 428.5 76.9 451.7 77.8 435.1 94 441.4 116.4 420.8 105.6 401.5 118.5 405.4 95.6 387.2 81.2 410.2 77.8zM1478 51.9 1502.1 69.9 1529.4 57.3 1519.8 85.8 1540.2 107.9 1510.1 107.5 1495.4 133.8 1486.5 105 1457 99.1 1481.5 81.8zM421.6 550 444.9 606.9 506.1 613.7 459.1 653.5 471.6 713.7 419.3 681.4 365.8 711.9 380.4 652.1 334.9 610.7 396.3 606.1zM1564.6 762.3 1571.9 787.2 1597.3 792.7 1575.8 807.4 1578.4 833.2 1557.9 817.3 1534.1 827.8 1542.8 803.3 1525.6 783.9 1551.5 784.7z"/><path class="star s3" d="M666.6 153.3 678.8 227.5 749.7 252.3 682.9 286.8 681.2 362 627.8 309.1 555.7 330.7 589.5 263.5 546.7 201.7 621 213.1zM1427.5 446.9 1467.7 484 1519.5 466.5 1496.6 516.2 1529.3 560 1475 553.6 1443.4 598.3 1432.7 544.6 1380.4 528.4 1428.1 501.6zM118.4 479.4 142.9 499 172 486.9 160.8 516.3 181.3 540.2 149.9 538.7 133.6 565.6 125.3 535.2 94.7 528 121 510.7z"/><path class="star s4" d="M969.9 69 977.5 103.7 1011.6 113.7 980.9 131.6 982 167.1 955.4 143.5 922 155.5 936.3 122.9 914.5 94.8 949.9 98.3zM1136.3 563.5 1135.9 590.8 1159.8 604.2 1133.7 612.3 1128.3 639.1 1112.5 616.8 1085.4 620 1101.7 598.1 1090.3 573.2 1116.2 582zM248.5 792.5 241.7 860.6 298.2 899.1 231.4 913.6 212.2 979.3 177.7 920.2 109.4 922.3 154.8 871.2 131.8 806.9 194.4 834.3z"/><path class="speck" d="M121.4 146a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M293.7 76a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M110.7 897a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0M1382.4 478a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M1258.2 241a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M246.5 350a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M1379.1 299a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M1515.8 673a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M62.5 952a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M1147.1 937a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M550.4 870a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M1509.9 563a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <header class="app glass" data-glass data-reveal>
+    <div><p class="eyebrow">Tallow · Studio bookings</p><h1 id="title" tabindex="-1">This week</h1><p class="muted" style="margin-top:6px;font-size:14.5px">Friday 11 December 2026 · 7 sessions today</p></div>
+    <a class="btn primary" data-glass data-glass-press href="#new-booking" data-toast="Opens the booking form" data-toast-description="Pick a room, a day and a time.">New booking</a>
+  </header>
+  <div class="tiles" data-reveal-stagger="80" data-reveal-delay="100">
+    <div class="tile glass" data-glass data-tilt="5"><span>Sessions booked</span><strong data-count="1100">38</strong><em>6 more than last week</em></div>
+    <div class="tile glass" data-glass data-tilt="5"><span>Room use</span><strong data-count="1100">71%</strong><em>Studio B is busiest</em></div>
+    <div class="tile glass" data-glass data-tilt="5"><span>Unpaid invoices</span><strong data-count="1100">3</strong><em>€540 outstanding</em></div>
+  </div>
+
+  <div class="board">
+    <section class="panel sched glass" data-glass data-reveal aria-labelledby="sched-h">
+      <div class="ph">
+        <div><h2 id="sched-h">Schedule</h2><p id="sched-sub">Monday 7 to Saturday 12 December · 4 rooms</p></div>
+        <tobi-segmented id="view" value="week" aria-label="Schedule view"><button value="week">Week</button><button value="today">Today</button></tobi-segmented>
+      </div>
+      <div class="scroll" id="week-view" tabindex="0" role="region" aria-label="Week schedule, scrolls sideways">
+        <table class="week" id="week"><caption class="vh">Sessions by room, Monday 7 to Saturday 12 December 2026</caption></table>
+      </div>
+      <div id="today-view" hidden>
+        <ul class="today" id="today"></ul>
+      </div>
+    </section>
+
+    <section class="panel glass" data-glass data-reveal aria-labelledby="inv-h">
+      <div class="ph">
+        <div><h2 id="inv-h">Recent invoices</h2><p>3 unpaid · €540 outstanding</p></div>
+        <a href="#invoices" data-toast="Opens all invoices" data-toast-description="42 invoices this quarter, newest first.">View all</a>
+      </div>
+      <ul class="inv">
+        <li><a href="#ts-2048" data-toast="Opens invoice TS-2048" data-toast-description="Lantern Club · €240 · was due on 4 December."><span><b>Lantern Club</b><small>TS-2048 · Rehearsal 1 · 4 sessions</small></span><span class="amt">€240</span><span class="pill bad">Overdue</span></a></li>
+        <li><a href="#ts-2053" data-toast="Opens invoice TS-2053" data-toast-description="Oddfellow · €180 · due on 14 December."><span><b>Oddfellow</b><small>TS-2053 · Studio B mix · 4 hours</small></span><span class="amt">€180</span><span class="pill due">Due 14 Dec</span></a></li>
+        <li><a href="#ts-2055" data-toast="Opens invoice TS-2055" data-toast-description="The Long Table podcast · €120 · due on 18 December."><span><b>The Long Table</b><small>TS-2055 · Booth C · 3 sessions</small></span><span class="amt">€120</span><span class="pill due">Due 18 Dec</span></a></li>
+        <li><a href="#ts-2051" data-toast="Opens invoice TS-2051" data-toast-description="Maren Quartet · €360 · paid on 9 December."><span><b>Maren Quartet</b><small>TS-2051 · Studio A · 9 hours</small></span><span class="amt">€360</span><span class="pill ok">Paid</span></a></li>
+        <li><a href="#ts-2049" data-toast="Opens invoice TS-2049" data-toast-description="Kestrel · €1,150 · paid on 8 December."><span><b>Kestrel</b><small>TS-2049 · EP mix and master</small></span><span class="amt">€1,150</span><span class="pill ok">Paid</span></a></li>
+      </ul>
+    </section>
+
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="rooms-h">
+      <div class="ph"><div><h2 id="rooms-h">Room use</h2><p>Booked hours out of open hours, this week</p></div></div>
+      <ul class="rooms">
+        <li class="r-a">Studio A · Live room<span>74%</span><div class="bar" aria-hidden="true"><i style="width:74%"></i></div></li>
+        <li class="r-b">Studio B · Mix room<span>92%</span><div class="bar" aria-hidden="true"><i style="width:92%"></i></div></li>
+        <li class="r-c">Booth C · Voice<span>48%</span><div class="bar" aria-hidden="true"><i style="width:48%"></i></div></li>
+        <li class="r-d">Rehearsal 1<span>70%</span><div class="bar" aria-hidden="true"><i style="width:70%"></i></div></li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<button class="btn fab" data-glass data-glass-press type="button" id="fab" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Give feedback</button>
+
+<aside class="prompt glass" data-glass id="prompt" aria-labelledby="p-title">
+  <button class="x" type="button" id="later" aria-label="Ask me later"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <form id="form" novalidate>
+    <h2 id="p-title" tabindex="-1">How are we doing?</h2>
+    <p class="sub">You have used the new calendar for two weeks. One tap is enough.</p>
+    <fieldset>
+      <legend class="vh">Rate the new calendar</legend>
+      <div class="stars">
+        <label><input type="radio" name="rating" value="1"><span class="vh">1 star: Poor</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.200 6.300 20.300l1.200-6.400L2.800 9.500l6.400-.8z"/></svg></label>
+        <label><input type="radio" name="rating" value="2"><span class="vh">2 stars: Not great</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.200 6.300 20.300l1.200-6.400L2.800 9.500l6.400-.8z"/></svg></label>
+        <label><input type="radio" name="rating" value="3"><span class="vh">3 stars: Fine</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.200 6.300 20.300l1.200-6.400L2.800 9.500l6.400-.8z"/></svg></label>
+        <label><input type="radio" name="rating" value="4"><span class="vh">4 stars: Good</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.200 6.300 20.300l1.200-6.400L2.800 9.500l6.400-.8z"/></svg></label>
+        <label><input type="radio" name="rating" value="5"><span class="vh">5 stars: Excellent</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.200 6.300 20.300l1.200-6.400L2.800 9.500l6.400-.8z"/></svg></label>
+      </div>
+      <div class="scale" aria-hidden="true"><span>Poor</span><span>Excellent</span></div>
+    </fieldset>
+    <p id="word" aria-hidden="true"></p>
+    <div class="more" id="more"><div>
+      <label for="comment" id="comment-label">What could be better?</label>
+      <textarea id="comment" name="comment" maxlength="280" aria-describedby="count" aria-labelledby="comment-label"></textarea>
+      <p class="count" id="count">280 characters left</p>
+      <div class="acts">
+        <button class="btn" data-glass data-glass-press type="button" id="skip">Skip</button>
+        <button class="btn primary" data-glass data-glass-press type="submit">Send</button>
+      </div>
+    </div></div>
+  </form>
+  <div class="thanks" id="thanks" hidden>
+    <svg viewBox="0 0 60 60" aria-hidden="true"><path d="M30 8l6.500 13.700 15 1.900-11 10.300 2.800 14.900L30 41.500l-13.300 7.300 2.800-14.900-11-10.300 15-1.900z"/></svg>
+    <h2 id="thanks-title" tabindex="-1">Thank you</h2>
+    <p class="sub" id="thanks-text"></p>
+    <div class="acts"><button class="btn" data-glass data-glass-press type="button" id="close">Close</button></div>
+  </div>
+</aside>
+<p class="vh" role="status" id="live"></p>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const WORDS = ["Poor","Not great","Fine","Good","Excellent"]
+  const prompt = document.getElementById('prompt'), form = document.getElementById('form'), more = document.getElementById('more'), fab = document.getElementById('fab')
+  const comment = document.getElementById('comment'), count = document.getElementById('count'), thanks = document.getElementById('thanks'), live = document.getElementById('live')
+
+  // choosing a rating opens the comment field; the question depends on the score
+  form.addEventListener('change', (e) => {
+    if (e.target.name !== 'rating') return
+    const n = +e.target.value
+    document.getElementById('word').textContent = n + ' of 5 · ' + WORDS[n - 1]
+    document.getElementById('comment-label').textContent = n >= 4 ? 'What do you like most? (optional)' : 'What could be better? (optional)'
+    more.classList.add('open')
+  })
+  comment.addEventListener('input', () => { count.textContent = 280 - comment.value.length + ' characters left' })
+
+  function finish(withComment) {
+    const n = +form.elements.rating.value
+    form.hidden = true
+    thanks.hidden = false
+    document.getElementById('thanks-text').textContent = 'You rated the calendar ' + n + ' out of 5' + (withComment ? ' and left a comment. ' : '. ') + 'Nothing was sent: this is a template.'
+    document.getElementById('thanks-title').focus()
+    live.textContent = 'Thank you. Your rating of ' + n + ' out of 5 was recorded.'
+  }
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!form.elements.rating.value) return form.elements.rating[0].focus()
+    finish(!!comment.value.trim())
+  })
+  document.getElementById('skip').addEventListener('click', () => finish(false))
+
+  // dismissing leaves a button behind so the prompt can be found again
+  function hide(message) {
+    prompt.hidden = true
+    fab.hidden = false
+    fab.focus()
+    if (message) TobiGlass.toast(message, { description: 'Use Give feedback whenever you are ready.' })
+  }
+  document.getElementById('later').addEventListener('click', () => hide(thanks.hidden ? 'We will ask again later' : ''))
+  document.getElementById('close').addEventListener('click', () => hide(''))
+  prompt.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(thanks.hidden ? 'We will ask again later' : '') })
+  // 주간 일정: [방 이름, 설명, 색 클래스, 월~토 세션("시간 손님" 을 | 로 나눈다)]
+  const ROOMS = [
+    ['Studio A', 'Live room', 'r-a', ['10–14 Maren Quartet|15–19 Hollow Pines', '10–16 Hollow Pines', '11–15 Saint Ives Choir|16–20 Doveline', '10–14 Doveline|15–18 Ada Brennan', '09–13 Brass & Bone|14–18 Maren Quartet', '12–17 Lantern Club']],
+    ['Studio B', 'Mix room', 'r-b', ['09–13 Kestrel EP mix|14–19 Doveline mix', '09–13 Ada Brennan mix|14–19 Kestrel EP mix', '09–13 The Long Table|14–19 Hollow Pines mix', '09–13 Kestrel master|14–19 Lantern Club mix', '09–13 Doveline master|14–19 Saint Ives Choir edit', '10–14 Oddfellow mix|15–18 Ada Brennan master']],
+    ['Booth C', 'Voice', 'r-c', ['10–12 Saltmarsh audiobook', '10–12 Saltmarsh audiobook|13–15 Fennick radio spot', '10–12 Saltmarsh audiobook', '10–12 Saltmarsh audiobook|14–16 Driftwood game VO', '10–12 Saltmarsh audiobook|13–14 The Long Table', '']],
+    ['Rehearsal 1', 'Band room', 'r-d', ['18–21 Lantern Club', '13–16 Maren Quartet|17–20 Brass & Bone', '18–21 Oddfellow', '17–20 Hollow Pines', '18–22 Lantern Club', '11–14 Saint Ives Choir|16–19 Doveline']],
+  ]
+  const DAYS = [['Mon', 7], ['Tue', 8], ['Wed', 9], ['Thu', 10], ['Fri', 11], ['Sat', 12]], TODAY = 4
+  // 오늘 세션의 결제 상태
+  const STATUS = { 'Brass & Bone': ['Deposit paid', 'ok'], 'Maren Quartet': ['Paid', 'ok'], 'Doveline master': ['Deposit paid', 'ok'], 'Saint Ives Choir edit': ['Invoice on Monday', 'due'], 'Saltmarsh audiobook': ['Monthly account', 'on'], 'The Long Table': ['Unpaid', 'bad'], 'Lantern Club': ['Overdue', 'bad'] }
+  const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' })
+  const split = (entry) => { const at = entry.indexOf(' '); return [entry.slice(0, at), entry.slice(at + 1)] }
+  const week = document.getElementById('week'), head = make('thead'), body = make('tbody'), headRow = make('tr')
+  const corner = make('th')
+  corner.scope = 'col'
+  corner.append(make('span', 'vh', 'Room'))
+  headRow.append(corner, ...DAYS.map(([d, n], i) => {
+    const th = make('th', i === TODAY ? 'now' : '', d)
+    th.scope = 'col'
+    th.append(make('b', '', n))
+    if (i === TODAY) { th.append(make('span', '', 'Today')); th.setAttribute('aria-current', 'date') }
+    return th
+  }))
+  head.append(headRow)
+  for (const [room, kind, cls, days] of ROOMS) {
+    const tr = make('tr'), th = make('th', '', room)
+    th.scope = 'row'
+    th.append(make('small', '', kind))
+    tr.append(th, ...days.map((day, i) => {
+      const td = make('td', i === TODAY ? 'now' : '')
+      if (!day) td.append(make('span', 'free', 'Open'))
+      for (const entry of day ? day.split('|') : []) {
+        const [time, who] = split(entry), ses = make('span', 'ses ' + cls)
+        ses.append(make('b', '', who), make('small', '', time))
+        td.append(ses)
+      }
+      return td
+    }))
+    body.append(tr)
+  }
+  week.append(head, body)
+
+  // 오늘 목록: 금요일 칸을 시간순으로
+  const today = ROOMS.flatMap(([room, , cls, days]) => days[TODAY].split('|').filter(Boolean).map((entry) => [...split(entry), room, cls])).sort((a, b) => a[0].localeCompare(b[0]))
+  document.getElementById('today').append(...today.map(([time, who, room, cls]) => {
+    const li = make('li'), what = make('span'), [label, tone] = STATUS[who] || ['Booked', 'on']
+    const t = make('time', '', time.replace('–', ' – '))
+    t.dateTime = '2026-12-11T' + time.slice(0, 2) + ':00'
+    what.append(make('b', '', who), make('small', cls, room))
+    li.append(t, what, make('span', 'pill ' + tone, label))
+    return li
+  }))
+
+  // 주 보기와 오늘 보기를 바꾼다. 폰에서는 오늘 보기로 시작한다
+  const view = document.getElementById('view')
+  function showView(v) {
+    document.getElementById('week-view').hidden = v !== 'week'
+    document.getElementById('today-view').hidden = v === 'week'
+    document.getElementById('sched-sub').textContent = v === 'week' ? 'Monday 7 to Saturday 12 December · 4 rooms' : 'Friday 11 December · ' + today.length + ' sessions across 4 rooms'
+  }
+  view.addEventListener('change', () => showView(view.value))
+  if (matchMedia('(max-width: 640px)').matches) view.value = 'today'
+  showView(view.value || 'week')
+
+  fab.addEventListener('click', () => {
+    form.reset()
+    form.hidden = false
+    thanks.hidden = true
+    more.classList.remove('open')
+    document.getElementById('word').textContent = ''
+    count.textContent = '280 characters left'
+    prompt.hidden = false
+    fab.hidden = true
+    document.getElementById('p-title').focus()
+  })
+</script>
+</body>
+</html>

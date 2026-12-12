@@ -1,0 +1,191 @@
+<!-- tobiglass template 906 "Lock screen" · MIT · https://tobilife.github.io/tobiglass/templates/#906 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lock screen</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.58),rgb(10 14 32/.5));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12));--well:light-dark(rgb(11 16 32/.06),rgb(255 255 255/.08));--accent:light-dark(#0a5bd6,#7cb4ff);--fill:light-dark(#085be5,#1271c8);--danger:light-dark(#b42318,#ff8a80);--ok:light-dark(#11734a,#6ee7a8);--bg:linear-gradient(170deg,light-dark(#e9f3fb,#06121f),light-dark(#d6e8f5,#030914))}
+  /* data-theme 이 시스템 설정보다 앞선다 */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* 잔잔한 바탕: 바다 물결 띠 몇 줄 */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.14),rgb(3 6 14/.38));pointer-events:none}
+  .scene .grain{opacity:.14;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe0f7,#0f3a5c)}.scene .m2{fill:light-dark(#cde9e4,#0c4a4a)}.scene .m3{fill:light-dark(#dcd7f7,#2a2a66)}
+  .scene .w1{fill:light-dark(rgb(255 255 255/.5),rgb(120 190 255/.07))}.scene .w2{fill:light-dark(rgb(118 170 214/.2),rgb(70 150 220/.12))}.scene .w3{fill:light-dark(rgb(90 150 200/.18),rgb(40 110 180/.14))}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.1));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);min-height:44px;padding:0 20px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35);transition:box-shadow .2s,background-color .2s}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .lock{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:clamp(40px,9vh,96px) 16px 40px;gap:28px}
+  .time{text-align:center}
+  .time p{font-size:18px;font-weight:600;color:var(--soft)}
+  .time h1{font-size:clamp(72px,18vw,132px);font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .widgets{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .chip{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 16px;border-radius:20px;font-weight:600}
+  .chip small{display:block;font-size:12px;font-weight:500;color:var(--soft)}
+  .stack{width:min(420px,100%);display:grid;gap:8px}
+  .stack-head{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}
+  .stack-head h2{font-size:15px}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);min-height:44px;padding:0 6px;cursor:pointer}
+  .note{position:relative;border-radius:22px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 12px;align-items:start}
+  .note .app{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--c);grid-row:span 2}
+  .note b{font-size:15px}
+  .note p{grid-column:2;color:var(--soft);font-size:14px}
+  .note time{font-size:12px;color:var(--soft);white-space:nowrap}
+  .note .x{grid-column:3;grid-row:2;width:32px;height:32px;border:0;border-radius:50%;background:var(--well);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .note .x .ico{width:14px;height:14px;stroke-width:2.4}
+  .stack[data-collapsed] .note:nth-of-type(n+3){display:none}
+  .stack[data-collapsed] .note:nth-of-type(2){margin-top:-58px;transform:scale(.94);z-index:-1;opacity:.85;pointer-events:none}
+  .stack[data-collapsed] .note:nth-of-type(2) > *{visibility:hidden}
+  .empty{text-align:center;color:var(--soft);padding:12px 0}
+  .dock{margin-top:auto;width:min(420px,100%);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .round{width:56px;height:56px;border-radius:50%;border:0;display:grid;place-items:center;color:var(--ink);cursor:pointer;--glass-tint:var(--tint);--glass-bevel:14;--glass-depth:24;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line)}
+  .round[aria-pressed=true]{color:#1a1200;--glass-tint:light-dark(rgb(255 214 10/.9),rgb(255 214 10/.85));--glass-solid:#ffd60a;--glass-solid-text:#1a1200}
+  .hold{position:relative;flex:1;min-height:56px;border-radius:999px;border:0;font:inherit;font-weight:650;color:var(--ink);cursor:pointer;overflow:hidden;--glass-tint:var(--tint);--glass-bevel:14;--glass-depth:24;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
+  .hold i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));background:light-dark(rgb(8 91 229/.22),rgb(124 180 255/.25));pointer-events:none}
+  .hold span{position:relative}
+  .unlocked .time h1{color:var(--ok)}
+  @media (prefers-reduced-motion:reduce){.stack .note{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+  <defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-noise"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0"/></filter></defs>
+  <g filter="url(#scene-blur)"><ellipse class="m1" cx="800" cy="300" rx="520" ry="260"/><ellipse class="m2" cx="200" cy="820" rx="420" ry="220"/><ellipse class="m3" cx="1400" cy="800" rx="380" ry="220"/></g>
+  <circle class="w1" cx="800" cy="520" r="200"/><rect class="w2" y="540" width="1600" height="460"/><g class="ln"><path d="M0 600H1600"/><path d="M200 660H1400"/><path d="M360 720H1240"/><path d="M520 780H1080"/></g>
+  <rect class="grain" width="1600" height="1000" filter="url(#scene-noise)"/>
+</svg></div>
+<main class="lock" id="lock">
+  <div class="time" data-reveal>
+    <p id="date">Saturday 12 December</p>
+    <h1 id="clock">9:41</h1>
+  </div>
+  <div class="widgets">
+    <div class="chip glass" data-glass><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/></svg><span>14:32<small>Next high tide</small></span></div>
+    <div class="chip glass" data-glass><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg><span>11°<small>Clear, light wind</small></span></div>
+  </div>
+  <section class="stack" id="stack" data-collapsed aria-labelledby="stack-h">
+    <div class="stack-head"><h2 id="stack-h">Notifications</h2><span><button class="link" type="button" id="expand" aria-expanded="false" aria-controls="stack">Show all 4</button><button class="link" type="button" id="clear">Clear</button></span></div>
+    <article class="note glass" data-glass aria-labelledby="n0"><span class="app" style="--c:#0a5bd6" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span><b id="n0"><span class="sr">Harbour Mail: </span>Mira</b><time>2 min ago</time><p>Ferry times changed for Saturday, the 9:10 now leaves at 9:40.</p><button class="x" type="button" aria-label="Clear Harbour Mail notification"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></article><article class="note glass" data-glass aria-labelledby="n1"><span class="app" style="--c:#0f766e" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M3 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M3 19c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/></svg></span><b id="n1"><span class="sr">Tides: </span>High tide at 14:32</b><time>18 min ago</time><p>Coefficient 92, good for the north beach.</p><button class="x" type="button" aria-label="Clear Tides notification"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></article><article class="note glass" data-glass aria-labelledby="n2"><span class="app" style="--c:#11734a" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><b id="n2"><span class="sr">Messages: </span>Jonas</b><time>1 h ago</time><p>Kayaks are booked, see you at the slipway.</p><button class="x" type="button" aria-label="Clear Messages notification"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></article><article class="note glass" data-glass aria-labelledby="n3"><span class="app" style="--c:#b45309" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 4v2M12 18v2M4 12h2M18 12h2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg></span><b id="n3"><span class="sr">Weather: </span>Wind picking up</b><time>2 h ago</time><p>Gusts to 30 km/h after 16:00.</p><button class="x" type="button" aria-label="Clear Weather notification"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></article>
+  </section>
+  <div class="dock">
+    <button class="round" type="button" id="torch" aria-pressed="false" aria-label="Torch" data-glass data-glass-press><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8l-1 6H9zM9 9h6v12H9zM12 13v3"/></svg></button>
+    <button class="hold" type="button" id="hold" data-glass aria-describedby="hold-hint"><i></i><span id="hold-label">Hold to unlock</span></button>
+    <span id="hold-hint" hidden>Press and hold, or press Enter</span>
+    <button class="round" type="button" aria-label="Camera" data-glass data-glass-press data-toast="Opens the camera" data-toast-description="Photos taken from the lock screen stay private until you unlock."><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></svg></button>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  // 시계: 1분마다 한 번만 바뀐다
+  const clock = document.getElementById('clock'), date = document.getElementById('date')
+  const tick = () => {
+    const now = new Date()
+    clock.textContent = now.toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '')
+    date.textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+    setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()))
+  }
+  tick()
+
+  // 알림 묶음: 접힘/펼침, 하나씩 지우기, 모두 지우기
+  const stack = document.getElementById('stack'), expand = document.getElementById('expand')
+  const count = () => {
+    const notes = stack.querySelectorAll('.note')
+    expand.hidden = notes.length < 2
+    expand.textContent = stack.hasAttribute('data-collapsed') ? 'Show all ' + notes.length : 'Show less'
+    document.getElementById('clear').hidden = !notes.length
+    if (!notes.length && !stack.querySelector('.empty')) stack.insertAdjacentHTML('beforeend', '<p class="empty">No notifications</p>')
+  }
+  expand.addEventListener('click', () => {
+    const open = stack.toggleAttribute('data-collapsed')
+    expand.setAttribute('aria-expanded', String(!open))
+    count()
+  })
+  stack.addEventListener('click', (e) => {
+    const x = e.target.closest('.x')
+    if (!x) return
+    const note = x.closest('.note'), next = note.nextElementSibling?.querySelector('.x') || note.previousElementSibling?.querySelector('.x') || expand
+    note.remove()
+    count()
+    ;(next.hidden ? document.getElementById('hold') : next).focus()
+  })
+  document.getElementById('clear').addEventListener('click', () => {
+    stack.querySelectorAll('.note').forEach((n) => n.remove())
+    count()
+    document.getElementById('hold').focus()
+    TobiGlass.toast('Notifications cleared')
+  })
+
+  const torch = document.getElementById('torch')
+  torch.addEventListener('click', () => torch.setAttribute('aria-pressed', String(torch.getAttribute('aria-pressed') !== 'true')))
+
+  // 길게 눌러 잠금 해제 (키보드의 Enter 나 Space 는 바로 해제). 풀린 뒤 누르면 다시 잠근다
+  const hold = document.getElementById('hold'), bar = hold.firstElementChild, label = document.getElementById('hold-label')
+  let start = 0, frame = 0, open = false, skip = false
+  const unlock = (byHold) => {
+    cancelAnimationFrame(frame)
+    open = true
+    skip = byHold
+    bar.style.setProperty('--p', 1)
+    label.textContent = 'Unlocked, press to lock'
+    document.getElementById('lock').classList.add('unlocked')
+    TobiGlass.toast.success('Unlocked', { description: 'Welcome back.' })
+  }
+  const lockAgain = () => {
+    open = false
+    bar.style.setProperty('--p', 0)
+    label.textContent = 'Hold to unlock'
+    document.getElementById('lock').classList.remove('unlocked')
+    TobiGlass.toast('Locked')
+  }
+  const fill = (t) => {
+    const p = Math.min(1, (t - start) / 900)
+    bar.style.setProperty('--p', p)
+    if (p >= 1) unlock(true)
+    else frame = requestAnimationFrame(fill)
+  }
+  hold.addEventListener('pointerdown', (e) => {
+    skip = false
+    if (e.button || open) return
+    hold.setPointerCapture(e.pointerId)
+    if (reduce.matches) return unlock(true)
+    start = performance.now()
+    frame = requestAnimationFrame(fill)
+  })
+  const letGo = () => {
+    if (open) return
+    cancelAnimationFrame(frame)
+    bar.style.setProperty('--p', 0)
+  }
+  hold.addEventListener('pointerup', letGo)
+  hold.addEventListener('pointercancel', letGo)
+  hold.addEventListener('click', (e) => {
+    // 길게 눌러 푼 그 누름이 끝나며 오는 click 은 건너뛴다
+    if (skip) return void (skip = false)
+    if (open) lockAgain()
+    else if (e.detail === 0) unlock(false)
+    else TobiGlass.toast('Keep holding', { description: 'Hold for a moment to unlock.' })
+  })
+  count()
+</script>
+</body>
+</html>

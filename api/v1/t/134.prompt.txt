@@ -1,0 +1,315 @@
+Port this tobiglass template into my project.
+
+Template: Quick view (#134, Commerce)
+What it is: A product grid where each card opens a glass quick-view dialog with colour, size and quantity, and adding to the bag updates the count.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 134 "Quick view" · MIT · https://tobilife.github.io/tobiglass/templates/#134 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quick view</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#191c14,#fff);--soft:light-dark(rgb(25 28 20/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#465c00,#d2ee5e);--fill:light-dark(#4d6406,#55700a);--bg:linear-gradient(160deg,light-dark(#f1f3e8,#10130b),light-dark(#e6ebef,#0b1014))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}.btn[disabled]{opacity:.5;cursor:default}
+  button,input,select,textarea{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(var(--w,1080px),calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  main{width:min(var(--w,1080px),calc(100% - 28px));margin:0 auto;padding:52px 0 88px}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:32px}}
+  @media (max-width:480px){.bar{gap:10px;padding-left:16px}.brand{font-size:15px;min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}}
+  .scene .m1{fill:light-dark(#dde8b0,#3a4a0c)}.scene .m2{fill:light-dark(#c4d6e4,#173448)}.scene .m3{fill:light-dark(#f1d9bf,#553614)}
+  .scene .a1{fill:light-dark(#c9cfbb,#2b3122)}.scene .a2{fill:light-dark(#aebccb,#22303c)}.scene .a3{fill:light-dark(#e2cfb8,#4a3620)}
+  .scene .ao{fill:none;stroke:light-dark(rgb(25 28 20/.3),rgb(255 255 255/.24));stroke-width:2}
+  .scene .sun{fill:light-dark(#cbdc90,#768b09)}.scene .gl{stroke:light-dark(rgb(25 28 20/.22),rgb(255 255 255/.18));stroke-width:2}
+  .art{border-radius:18px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--a) 22%,light-dark(#fff,#23252f)),color-mix(in srgb,var(--b) 28%,light-dark(#f2f1ea,#13141b)));transition:background-color .3s ease}
+  .art svg{width:76%;height:76%}
+  .art .sh{fill:rgb(0 0 0/.16)}.art .hl{fill:rgb(255 255 255/.5)}
+  .art svg *{transition:fill .3s ease,stroke .3s ease}
+  .head{display:grid;gap:12px;margin-bottom:28px}
+  h1{font-size:clamp(34px,5.4vw,62px);line-height:.98;letter-spacing:-.04em;max-width:13ch;text-wrap:balance}
+  .head p.muted{max-width:56ch}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .card{position:relative;padding:12px;border-radius:28px;display:grid;gap:12px;align-content:start}
+  .card .art{aspect-ratio:1/.9}
+  .card .art svg{transition:scale .35s cubic-bezier(.2,.7,.2,1)}.card:hover .art svg{scale:1.06}
+  .badge{position:absolute;top:22px;left:22px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:var(--ink);color:light-dark(#fff,#10130b)}
+  .meta{padding:0 6px;display:grid;gap:1px}
+  .card h2{font-size:16px;line-height:1.25;letter-spacing:-.01em;transition:color .2s ease}.card:hover h2{color:var(--accent)}
+  .card .muted{font-size:13px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+  .price{font-size:18px;font-weight:700;letter-spacing:-.01em}
+  .dots{display:flex;gap:4px}.dots i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(0 0 0/.18)}
+  .qv{width:100%;height:42px;font-size:14px;padding:0 10px}
+  .inbag{position:absolute;top:22px;right:22px;font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--fill);color:#fff}
+  .inbag.pop{animation:bump .4s cubic-bezier(.2,.7,.2,1)}
+  .count.bump{animation:bump .36s cubic-bezier(.2,.7,.2,1)}
+  @keyframes bump{40%{scale:1.3}}
+  .perks{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .perk{position:relative;padding:20px 22px;border-radius:24px;display:grid;gap:4px}
+  .perk::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .perk h3{font-size:16px;letter-spacing:-.01em}.perk p{font-size:14px}
+  tobi-dialog{--dialog-tint:light-dark(rgb(250 251 246/.86),rgb(22 26 16/.8));--dialog-width:760px;--dialog-padding:22px}
+  .qvgrid{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:24px;align-items:start}
+  .qvgrid .art{aspect-ratio:1;border-radius:20px}
+  .qvbody{display:grid;gap:14px;min-width:0}
+  .qvbody h2{font-size:26px;letter-spacing:-.025em;line-height:1.1}
+  .qvbody .price{font-size:20px}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  legend{padding:0;font-size:13.5px;font-weight:600;margin-bottom:8px}
+  legend b{font-weight:400;color:var(--soft)}
+  .sws,.pills{display:flex;flex-wrap:wrap;gap:8px}
+  .sw{cursor:pointer;display:grid}
+  .sw span{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(0 0 0/.2),0 0 0 3px transparent;transition:box-shadow .2s ease;border:3px solid light-dark(#fafbf6,#1a1e13)}
+  .sw input:checked+span{box-shadow:inset 0 0 0 1px rgb(0 0 0/.2),0 0 0 2px var(--accent)}
+  .sw input:focus-visible+span,.pill input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+  .pill{cursor:pointer;display:grid}
+  .pill span{height:40px;padding:0 16px;border-radius:999px;display:grid;place-items:center;font-size:14px;font-weight:600;box-shadow:inset 0 0 0 1px light-dark(rgb(25 28 20/.24),rgb(255 255 255/.26));transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+  .pill:hover span{background:light-dark(rgb(25 28 20/.06),rgb(255 255 255/.08))}
+  .pill input:checked+span{background:var(--ink);color:light-dark(#fff,#10130b);box-shadow:none}
+  .buy{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .buy .btn{flex:1 1 180px}
+  .stepper{display:inline-flex;align-items:center;height:46px;border-radius:999px;box-shadow:inset 0 0 0 1px light-dark(rgb(25 28 20/.24),rgb(255 255 255/.26))}
+  .stepper button{appearance:none;border:0;background:none;color:inherit;width:44px;height:44px;border-radius:999px;cursor:pointer;display:grid;place-items:center;transition:background-color .2s ease}
+  .stepper button:not([disabled]):hover{background:light-dark(rgb(25 28 20/.08),rgb(255 255 255/.1))}
+  .stepper button[disabled]{opacity:.35;cursor:default}
+  .stepper output{min-width:24px;text-align:center;font-weight:700}
+  .qvfoot{display:flex;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;font-size:14px}
+  .qvfoot a,.qvfoot button{appearance:none;border:0;background:none;padding:0;font-size:14px;color:var(--accent);font-weight:600;border-radius:6px;cursor:pointer;text-decoration:underline;transition:opacity .2s ease}
+  .qvfoot a:hover,.qvfoot button:hover{opacity:.7}
+  @media (max-width:980px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card{padding:8px;border-radius:22px;gap:10px}.card .art{border-radius:15px}.badge{top:16px;left:16px}.inbag{top:16px;right:16px}.meta{padding:0 4px}.card h2{font-size:14.5px}.card .muted{font-size:12px}.price{font-size:16px}.qv{height:40px}.perks{grid-template-columns:minmax(0,1fr)}.qvgrid{grid-template-columns:minmax(0,1fr);gap:16px}.qvgrid .art{aspect-ratio:2/1.1}.qvgrid .art svg{width:auto;height:84%}.qvbody h2{font-size:22px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="430" ry="290"/><ellipse class="m2" cx="1360" cy="360" rx="400" ry="330"/><ellipse class="m3" cx="820" cy="960" rx="580" ry="210"/></g><circle class="sun" cx="1180" cy="210" r="74"/><circle class="sun" cx="330" cy="640" r="34"/><path class="a1" d="M80 520v-190a75 75 0 0 1 150 0v190z"/><path class="a3" d="M250 520v-110a55 55 0 0 1 110 0v110z"/><path class="ao" d="M110 520v-120a45 45 0 0 1 90 0v120z"/><path class="a2" d="M1010 520v-150a65 65 0 0 1 130 0v150z"/><path class="a1" d="M1160 520v-250a95 95 0 0 1 190 0v250z"/><path class="a3" d="M1370 520v-120a60 60 0 0 1 120 0v120z"/><path class="ao" d="M1200 520v-170a55 55 0 0 1 110 0v170z"/><path class="a2" d="M420 1000v-210a85 85 0 0 1 170 0v210z"/><path class="a1" d="M610 1000v-120a60 60 0 0 1 120 0v120z"/><path class="a3" d="M750 1000v-290a105 105 0 0 1 210 0v290z"/><path class="ao" d="M790 1000v-200a65 65 0 0 1 130 0v200z"/><path class="a2" d="M980 1000v-150a65 65 0 0 1 130 0v150z"/><path class="a1" d="M1420 1000v-200a75 75 0 0 1 150 0v200z"/><path class="a3" d="M60 1000v-160a70 70 0 0 1 140 0v160z"/><path class="gl" d="M0 520h1600M0 1000h1600"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M5 9h14l-1.5 11h-11zM9 9V7a3 3 0 0 1 6 0v2"/></svg><span>Kestrel Carry</span></a>
+  <a class="link" href="#bags">Bags</a>
+  <a class="link" href="#promise">Our promise</a>
+  <a class="link" href="#repairs" data-toast="Opens the repair desk" data-toast-description="Send a bag in, or book a counter slot.">Repairs</a>
+  <button class="btn" data-glass data-glass-press type="button" id="bag"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 8h14l-1 12H6zM9 8V7a3 3 0 0 1 6 0v1"/></svg>Bag <span class="count num" id="count">0</span></button>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <p class="eyebrow">Winter carry</p>
+    <h1>Bags built to be repaired.</h1>
+    <p class="muted"><b class="num" data-count>8</b> pieces in waxed canvas and recycled ripstop. Open a quick view to choose colour and size without leaving the page.</p>
+  </div>
+  <div class="grid" id="bags" data-reveal-stagger="60" data-reveal-delay="100">
+    <article class="card glass" data-glass data-id="tote">
+      <div class="art" style="--a:#6f8a5a;--b:#3f5733"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="32" ry="4.5"/><path fill="none" stroke="var(--b)" stroke-width="6" stroke-linecap="round" d="M42 50V34a18 18 0 0 1 36 0v16"/><path fill="var(--a)" d="M26 46h68l-6 54H32z"/><rect fill="var(--b)" x="46" y="62" width="28" height="20" rx="4"/><rect class="hl" x="34" y="54" width="5" height="36" rx="2.5"/></svg></div>
+      <span class="badge">New</span>
+      <div class="meta"><h2>Field tote</h2><p class="muted">Waxed canvas · 18 L</p><p class="row"><span class="price num">$68</span><span class="dots" aria-label="3 colours"><i style="background:#6f8a5a"></i><i style="background:#c9744f"></i><i style="background:#4a5878"></i></span></p></div>
+      <button class="btn qv" data-glass data-glass-press type="button" aria-haspopup="dialog" aria-label="Quick view: Field tote">Quick view</button>
+      <p class="inbag num" hidden></p>
+    </article>
+    <article class="card glass" data-glass data-id="pack">
+      <div class="art" style="--a:#4a5878;--b:#27304a"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4.5"/><path fill="none" stroke="var(--b)" stroke-width="6" stroke-linecap="round" d="M50 24a10 10 0 0 1 20 0"/><rect fill="var(--a)" x="30" y="24" width="60" height="78" rx="18"/><rect fill="var(--b)" x="40" y="60" width="40" height="30" rx="8"/><rect fill="var(--b)" x="30" y="40" width="60" height="5"/><rect class="hl" x="37" y="50" width="5" height="40" rx="2.5"/></svg></div>
+      <div class="meta"><h2>Ridgeline pack</h2><p class="muted">Recycled ripstop · 22 L</p><p class="row"><span class="price num">$148</span><span class="dots" aria-label="3 colours"><i style="background:#4a5878"></i><i style="background:#6f8a5a"></i><i style="background:#b9b2a3"></i></span></p></div>
+      <button class="btn qv" data-glass data-glass-press type="button" aria-haspopup="dialog" aria-label="Quick view: Ridgeline pack">Quick view</button>
+      <p class="inbag num" hidden></p>
+    </article>
+    <article class="card glass" data-glass data-id="sling">
+      <div class="art" style="--a:#c9744f;--b:#8f4526"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="34" ry="4.5"/><path fill="none" stroke="var(--b)" stroke-width="6" stroke-linecap="round" d="M22 30L98 84"/><path fill="var(--a)" d="M22 62a18 18 0 0 1 18-18h40a18 18 0 0 1 18 18v14a18 18 0 0 1-18 18H40a18 18 0 0 1-18-18z"/><rect fill="var(--b)" x="34" y="58" width="52" height="4" rx="2"/><rect class="hl" x="30" y="68" width="24" height="5" rx="2.5"/></svg></div>
+      <div class="meta"><h2>Crossbody sling</h2><p class="muted">Waxed canvas · 3 L</p><p class="row"><span class="price num">$54</span><span class="dots" aria-label="3 colours"><i style="background:#c9744f"></i><i style="background:#4a5878"></i><i style="background:#e0a630"></i></span></p></div>
+      <button class="btn qv" data-glass data-glass-press type="button" aria-haspopup="dialog" aria-label="Quick view: Crossbody sling">Quick view</button>
+      <p class="inbag num" hidden></p>
+    </article>
+    <article class="card glass" data-glass data-id="duffel">
+      <div class="art" style="--a:#b9b2a3;--b:#7d7667"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="40" ry="4.5"/><path fill="none" stroke="var(--b)" stroke-width="6" stroke-linecap="round" d="M40 52V42a20 20 0 0 1 40 0v10"/><rect fill="var(--a)" x="14" y="48" width="92" height="52" rx="22"/><rect fill="var(--b)" x="26" y="58" width="68" height="4" rx="2"/><rect fill="var(--b)" x="14" y="70" width="14" height="14" rx="3"/><rect fill="var(--b)" x="92" y="70" width="14" height="14" rx="3"/><rect class="hl" x="34" y="72" width="28" height="5" rx="2.5"/></svg></div>
+      <span class="badge">Low stock</span>
+      <div class="meta"><h2>Weekender duffel</h2><p class="muted">Recycled ripstop</p><p class="row"><span class="price num">$164</span><span class="dots" aria-label="2 colours"><i style="background:#b9b2a3"></i><i style="background:#4a5878"></i></span></p></div>
+      <button class="btn qv" data-glass data-glass-press type="button" aria-haspopup="dialog" aria-label="Quick view: Weekender duffel">Quick view</button>
+      <p class="inbag num" hidden></p>
+    </article>
+    <article class="card glass" data-glass data-id="pouch">
+      <div class="art" style="--a:#e0a630;--b:#946a12"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="36" ry="4.5"/><rect fill="var(--b)" x="22" y="34" width="62" height="42" rx="8"/><rect fill="var(--a)" x="36" y="54" width="64" height="46" rx="8"/><rect fill="var(--b)" x="44" y="63" width="48" height="4" rx="2"/><circle fill="var(--b)" cx="92" cy="65" r="5"/><rect class="hl" x="44" y="80" width="22" height="5" rx="2.5"/></svg></div>
+      <div class="meta"><h2>Zip pouch set</h2><p class="muted">Set of three</p><p class="row"><span class="price num">$28</span><span class="dots" aria-label="3 colours"><i style="background:#e0a630"></i><i style="background:#6f8a5a"></i><i style="background:#c9744f"></i></span></p></div>
+      <button class="btn qv" data-glass data-glass-press type="button" aria-haspopup="dialog" aria-label="Quick view: Zip pouch set">Quick view</button>
+      <p class="inbag num" hidden></p>
+    </article>
+    <article class="card glass" data-glass data-id="sleeve">
+      <div class="art" style="--a:#4a5878;--b:#27304a"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="36" ry="4.5"/><rect fill="#d8dce2" x="30" y="24" width="60" height="30" rx="4"/><rect fill="var(--a)" x="20" y="38" width="80" height="62" rx="9"/><path fill="var(--b)" d="M20 47a9 9 0 0 1 9-9h62a9 9 0 0 1 9 9v13L60 72 20 60z"/><circle fill="var(--a)" cx="60" cy="64" r="4"/></svg></div>
+      <div class="meta"><h2>Laptop sleeve</h2><p class="muted">Felt-lined canvas</p><p class="row"><span class="price num">$46</span><span class="dots" aria-label="2 colours"><i style="background:#4a5878"></i><i style="background:#b9b2a3"></i></span></p></div>
+      <button class="btn qv" data-glass data-glass-press type="button" aria-haspopup="dialog" aria-label="Quick view: Laptop sleeve">Quick view</button>
+      <p class="inbag num" hidden></p>
+    </article>
+    <article class="card glass" data-glass data-id="holster">
+      <div class="art" style="--a:#6f8a5a;--b:#3f5733"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="22" ry="4.5"/><rect fill="#c9d2d9" x="50" y="18" width="20" height="16" rx="4"/><rect fill="#e4eaee" x="44" y="30" width="32" height="40" rx="8"/><path fill="var(--a)" d="M40 52h40v40a10 10 0 0 1-10 10H50a10 10 0 0 1-10-10z"/><rect fill="var(--b)" x="40" y="52" width="40" height="8"/><rect class="hl" x="46" y="66" width="5" height="26" rx="2.5"/></svg></div>
+      <div class="meta"><h2>Bottle holster</h2><p class="muted">Fits 500 to 750 ml</p><p class="row"><span class="price num">$24</span><span class="dots" aria-label="2 colours"><i style="background:#6f8a5a"></i><i style="background:#e0a630"></i></span></p></div>
+      <button class="btn qv" data-glass data-glass-press type="button" aria-haspopup="dialog" aria-label="Quick view: Bottle holster">Quick view</button>
+      <p class="inbag num" hidden></p>
+    </article>
+    <article class="card glass" data-glass data-id="day">
+      <div class="art" style="--a:#c9744f;--b:#8f4526"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="28" ry="4.5"/><path fill="var(--a)" d="M34 44c0-8 12-16 26-16s26 8 26 16l4 46a10 10 0 0 1-10 12H40a10 10 0 0 1-10-12z"/><path fill="none" stroke="var(--b)" stroke-width="4" stroke-linecap="round" d="M36 46c8 6 40 6 48 0M60 50v14"/><circle fill="var(--b)" cx="60" cy="68" r="5"/><rect class="hl" x="38" y="58" width="5" height="30" rx="2.5"/></svg></div>
+      <div class="meta"><h2>Packable daypack</h2><p class="muted">Folds into its pocket · 16 L</p><p class="row"><span class="price num">$72</span><span class="dots" aria-label="3 colours"><i style="background:#c9744f"></i><i style="background:#b9b2a3"></i><i style="background:#4a5878"></i></span></p></div>
+      <button class="btn qv" data-glass data-glass-press type="button" aria-haspopup="dialog" aria-label="Quick view: Packable daypack">Quick view</button>
+      <p class="inbag num" hidden></p>
+    </article>
+  </div>
+  <div class="perks" id="promise" data-reveal-stagger="80">
+    <article class="perk glass" data-glass data-tilt="5"><h3>Repairs for life</h3><p class="muted">Zips, straps and seams mended free, for as long as you own the bag.</p></article>
+    <article class="perk glass" data-glass data-tilt="5"><h3>30 days to decide</h3><p class="muted">Carry it for a month. Send it back if it does not earn its place.</p></article>
+    <article class="perk glass" data-glass data-tilt="5"><h3>Made in small runs</h3><p class="muted">Cut and sewn in batches of two hundred, numbered on the inside label.</p></article>
+  </div>
+</main>
+<tobi-dialog id="dialog" label="Quick view">
+  <form class="qvgrid" id="form">
+    <div class="art" id="q-art"></div>
+    <div class="qvbody">
+      <div><h2 id="q-name"></h2><p class="price num" id="q-price"></p></div>
+      <p class="muted" id="q-text"></p>
+      <fieldset><legend>Colour <b id="q-colour"></b></legend><div class="sws" id="q-sws"></div></fieldset>
+      <fieldset id="q-sizebox"><legend>Size</legend><div class="pills" id="q-sizes"></div></fieldset>
+      <div class="buy">
+        <div class="stepper" role="group" aria-label="Quantity">
+          <button type="button" id="dec" aria-label="One fewer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+          <output class="num" id="qty" aria-live="polite">1</output>
+          <button type="button" id="inc" aria-label="One more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <button class="btn primary" data-glass data-glass-press type="submit" id="add">Add to bag</button>
+      </div>
+      <p class="qvfoot"><a href="#details" id="q-more">View full details</a><button type="button" data-close="cancel">Keep browsing</button></p>
+    </div>
+  </form>
+</tobi-dialog>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const COLOURS = { Moss: ['#6f8a5a', '#3f5733'], Clay: ['#c9744f', '#8f4526'], Ink: ['#4a5878', '#27304a'], Stone: ['#b9b2a3', '#7d7667'], Saffron: ['#e0a630', '#946a12'] }
+  const PRODUCTS = {
+    tote: { name: 'Field tote', price: 6800, colours: ['Moss', 'Clay', 'Ink'], sizes: ['Medium', 'Large'], text: 'A flat-bottomed tote that stands up on its own. Waxed canvas shell, a zipped inner pocket and handles long enough for a winter coat.' },
+    pack: { name: 'Ridgeline pack', price: 14800, colours: ['Ink', 'Moss', 'Stone'], sizes: ['S / M', 'L / XL'], text: 'A day pack with a framed back panel, side-access laptop sleeve and a hip belt that tucks away. Sized by torso length.' },
+    sling: { name: 'Crossbody sling', price: 5400, colours: ['Clay', 'Ink', 'Saffron'], sizes: [], text: 'Phone, keys, wallet and a paperback. The strap swaps sides and the back pocket sits flat against you.' },
+    duffel: { name: 'Weekender duffel', price: 16400, colours: ['Stone', 'Ink'], sizes: ['35 L', '50 L'], text: 'Opens flat like a suitcase and carries like a duffel. A separate shoe pocket keeps the trail out of your shirts.' },
+    pouch: { name: 'Zip pouch set', price: 2800, colours: ['Saffron', 'Moss', 'Clay'], sizes: [], text: 'Three flat pouches for cables, pens and everything that falls to the bottom of a bag. They nest inside each other when empty.' },
+    sleeve: { name: 'Laptop sleeve', price: 4600, colours: ['Ink', 'Stone'], sizes: ['13 in', '14 in', '16 in'], text: 'A padded sleeve with a magnetic flap and a slim front pocket for a charger. Measured to the screen size on the label.' },
+    holster: { name: 'Bottle holster', price: 2400, colours: ['Moss', 'Saffron'], sizes: [], text: 'Clips to a strap or a belt and holds a bottle upright. Insulated lining, drain hole in the base.' },
+    day: { name: 'Packable daypack', price: 7200, colours: ['Clay', 'Stone', 'Ink'], sizes: [], text: 'Weighs 210 g and folds down to the size of an apple. Drawcord top, one zipped pocket, shoulder straps that do not dig in.' }
+  }
+  const $ = (id) => document.getElementById(id)
+  const usd = (cents) => '$' + (cents / 100).toFixed(2).replace('.00', '')
+  const dialog = $('dialog'), form = $('form'), count = $('count')
+  const bag = []
+  let current = null, card = null, qty = 1
+  const radio = (name, value, cls, checked) => {
+    const label = document.createElement('label'), input = document.createElement('input'), face = document.createElement('span')
+    label.className = cls
+    Object.assign(input, { type: 'radio', name, value, checked, className: 'sr' })
+    label.append(input, face)
+    return [label, face]
+  }
+  const paint = () => {
+    const colour = form.elements.colour.value, [a, b] = COLOURS[colour]
+    $('q-colour').textContent = colour
+    $('q-art').style.setProperty('--a', a)
+    $('q-art').style.setProperty('--b', b)
+    $('qty').textContent = qty
+    $('dec').disabled = qty <= 1
+    $('inc').disabled = qty >= 9
+    $('add').textContent = 'Add to bag · ' + usd(current.price * qty)
+  }
+  // 카드에서 연다: 한 대화상자를 그 상품의 내용으로 채운다
+  for (const button of document.querySelectorAll('.qv')) button.addEventListener('click', () => {
+    card = button.closest('.card')
+    current = PRODUCTS[card.dataset.id]
+    qty = 1
+    dialog.setAttribute('label', 'Quick view: ' + current.name)
+    $('q-name').textContent = current.name
+    $('q-price').textContent = usd(current.price)
+    $('q-text').textContent = current.text
+    $('q-art').replaceChildren(card.querySelector('.art svg').cloneNode(true))
+    $('q-sws').replaceChildren(...current.colours.map((name, i) => {
+      const [label, face] = radio('colour', name, 'sw', i === 0)
+      face.style.background = COLOURS[name][0]
+      label.append(Object.assign(document.createElement('b'), { className: 'sr', textContent: name }))
+      return label
+    }))
+    $('q-sizebox').hidden = !current.sizes.length
+    $('q-sizes').replaceChildren(...current.sizes.map((name, i) => {
+      const [label, face] = radio('size', name, 'pill', i === 0)
+      face.textContent = name
+      return label
+    }))
+    paint()
+    dialog.show()
+  })
+  form.addEventListener('change', paint)
+  $('dec').addEventListener('click', () => { qty = Math.max(1, qty - 1); paint() })
+  $('inc').addEventListener('click', () => { qty = Math.min(9, qty + 1); paint() })
+  $('q-more').addEventListener('click', (event) => {
+    event.preventDefault()
+    TobiGlass.toast('Opens the ' + current.name + ' page', { description: 'Materials, measurements and all photos.' })
+  })
+  const total = () => bag.reduce((sum, line) => sum + line.qty, 0)
+  const sync = () => {
+    count.textContent = total()
+    count.classList.remove('bump')
+    void count.offsetWidth
+    count.classList.add('bump')
+    for (const el of document.querySelectorAll('.card')) {
+      const n = bag.filter((line) => line.id === el.dataset.id).reduce((sum, line) => sum + line.qty, 0), mark = el.querySelector('.inbag')
+      mark.hidden = !n
+      mark.textContent = n + ' in bag'
+    }
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const line = { id: card.dataset.id, name: current.name, qty, price: current.price, colour: form.elements.colour.value, size: current.sizes.length ? form.elements.size.value : '' }
+    bag.push(line)
+    sync()
+    card.querySelector('.inbag').classList.add('pop')
+    dialog.close('added')
+    TobiGlass.toast('Added ' + qty + ' × ' + line.name, { description: [line.colour, line.size].filter(Boolean).join(' · ') + ' · ' + usd(line.price * qty), type: 'success', action: { label: 'Undo', onClick: () => { bag.splice(bag.indexOf(line), 1); sync() } } })
+  })
+  dialog.addEventListener('close', () => card?.querySelector('.qv').focus())
+  $('bag').addEventListener('click', () => {
+    const n = total()
+    TobiGlass.toast('Opens your bag', { description: n ? n + (n === 1 ? ' item' : ' items') + ' · ' + usd(bag.reduce((sum, line) => sum + line.qty * line.price, 0)) : 'Nothing in it yet. Open a quick view to add something.' })
+  })
+</script>
+</body>
+</html>

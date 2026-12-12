@@ -1,0 +1,325 @@
+Port this tobiglass template into my project.
+
+Template: Loyalty rewards (#136, Commerce)
+What it is: A points balance with tier progress, rewards you can redeem through a confirm dialog (the balance drops, the reward is marked claimed) and a points history.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 136 "Loyalty rewards" · MIT · https://tobilife.github.io/tobiglass/templates/#136 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loyalty rewards</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#241a05,#fff);--soft:light-dark(rgb(36 26 5/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.54),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.16));--accent:light-dark(#855300,#ffd36b);--fill:light-dark(#8f5a00,#9a6400);--up:light-dark(#17683a,#8fe0a8);--down:light-dark(#9c2a2a,#ffa9a0);--bg:linear-gradient(160deg,light-dark(#fff5d8,#1b1403),light-dark(#fde8de,#1e0b0b))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#8a5912,#9a6400) 92%,transparent);--glass-solid:light-dark(#8a5912,#9a6400);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}.btn[disabled]{opacity:.5;cursor:default}
+  button,input,select,textarea{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(var(--w,1080px),calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  main{width:min(var(--w,1080px),calc(100% - 28px));margin:0 auto;padding:52px 0 88px}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:32px}}
+  @media (max-width:480px){.bar{gap:10px;padding-left:16px}.brand{font-size:15px;min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}}
+  .scene .m1{fill:light-dark(#ffe08a,#7a5708)}.scene .m2{fill:light-dark(#ffc4ae,#7a2716)}.scene .m3{fill:light-dark(#fff0b8,#4f3a08)}
+  .scene .ray{fill:light-dark(rgb(255 255 255/.5),rgb(255 211 107/.09))}
+  .scene .c1{fill:light-dark(#e8c87d,#a6770e)}.scene .c2{fill:none;stroke:light-dark(#dab06b,#9c7c1c);stroke-width:3}.scene .c3{fill:light-dark(#dab06b,#9c7c1c)}
+  .scene .rb{fill:none;stroke-width:14;stroke-linecap:round}.scene .rb1{stroke:light-dark(#efa187,#a8452c)}.scene .rb2{stroke:light-dark(#e8c87d,#8f6608)}
+  .scene .ol{fill:none;stroke:light-dark(rgb(36 26 5/.24),rgb(255 255 255/.22));stroke-width:2}
+  .head{display:grid;gap:10px;margin-bottom:24px}
+  h1{font-size:clamp(34px,5.2vw,58px);line-height:1;letter-spacing:-.035em;max-width:16ch;text-wrap:balance}
+  .top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px}
+  .card{position:relative;padding:24px;border-radius:30px}
+  .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .bal{display:grid;gap:4px;align-content:start}
+  .bal .lbl{font-size:13.5px;font-weight:600;color:var(--soft)}
+  .bal strong{font-size:clamp(52px,7vw,80px);font-weight:800;letter-spacing:-.05em;line-height:1}
+  .bal .worth{font-size:14.5px}
+  .bal .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .tier{display:grid;gap:14px;align-content:start}
+  .tier h2{font-size:22px;letter-spacing:-.02em}
+  .tier .badge{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:700;background:#5f3c00;color:#fff}
+  .thead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .prog{position:relative;height:12px;border-radius:99px;background:light-dark(rgb(36 26 5/.12),rgb(255 255 255/.16));margin:6px 0 2px}
+  .prog i{position:absolute;inset:0 auto 0 0;width:0;border-radius:99px;background:linear-gradient(90deg,light-dark(#d79a00,#c98f0a),light-dark(#f2b600,#ffd36b));transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+  .prog span{position:absolute;top:50%;width:18px;height:18px;border-radius:50%;translate:-50% -50%;background:light-dark(#fff,#2a2008);box-shadow:inset 0 0 0 3px light-dark(#d79a00,#ffd36b)}
+  .marks{display:grid;grid-template-columns:1fr 1fr 1fr;font-size:13px}
+  .marks div:nth-child(2){text-align:left;padding-left:calc(33.3% - 3ch)}
+  .marks div:last-child{text-align:right}
+  .marks b{display:block;font-size:14px}
+  .perks{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .perks li{font-size:12.5px;font-weight:600;padding:4px 11px;border-radius:999px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 24%,transparent)}
+  section{margin-top:44px;scroll-margin-top:20px}
+  .sh{display:flex;align-items:flex-end;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:14px}
+  .sh h2{font-size:clamp(24px,3.2vw,32px);letter-spacing:-.03em}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .rw{padding:20px;border-radius:26px;display:grid;gap:8px;align-content:start;grid-template-rows:auto auto 1fr auto}
+  .rw .ic{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:light-dark(rgb(143 90 0/.14),rgb(255 211 107/.16));color:var(--accent);transition:background-color .3s ease,color .3s ease}
+  .rw .ic svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .rw h3{font-size:17px;letter-spacing:-.01em;line-height:1.25;margin-top:4px}
+  .rw p{font-size:14px}
+  .rw .foot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .cost{font-weight:700;font-size:15px}
+  .rw .btn{height:40px;padding:0 16px;font-size:14px}
+  .rw .btn[aria-disabled=true]{opacity:.6}
+  .rw.claimed .ic{background:var(--fill);color:#fff}
+  .rw.claimed .cost{color:var(--up)}
+  .rw.flash{animation:flash .6s ease}
+  @keyframes flash{from{opacity:.3}}
+  tobi-segmented{--segmented-bg:var(--tint)}
+  .hist{border-radius:28px;padding:8px 22px}
+  .hist ul{list-style:none;margin:0;padding:0}
+  .hist li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-bottom:1px solid light-dark(rgb(36 26 5/.12),rgb(255 255 255/.14))}
+  .hist li:last-child{border-bottom:0}
+  .hist li.new{animation:flash .6s ease}
+  .hist .d{font-size:13.5px;color:var(--soft)}
+  .hist b{display:block;font-weight:600}.hist i{font-style:normal;font-size:13px;color:var(--soft)}
+  .pts{font-weight:700;white-space:nowrap}.pts.up{color:light-dark(#17683a,#b3f0c6)}.pts.down{color:var(--down)}
+  .none{padding:22px 0;text-align:center}
+  tobi-dialog{--dialog-tint:light-dark(rgb(255 251 240/.86),rgb(36 26 8/.8));--dialog-width:420px;--dialog-padding:26px}
+  tobi-dialog h2{font-size:22px;letter-spacing:-.02em;line-height:1.2}
+  tobi-dialog dl{margin:16px 0 0;display:grid;gap:8px}
+  tobi-dialog dl div{display:flex;justify-content:space-between;gap:12px}
+  tobi-dialog dt{color:var(--soft)}tobi-dialog dd{margin:0;font-weight:700}
+  .dlg-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
+  @media (max-width:900px){.top{grid-template-columns:minmax(0,1fr)}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){.card{padding:20px;border-radius:26px}.grid{grid-template-columns:minmax(0,1fr)}.rw{grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto;column-gap:14px}.rw h3{margin-top:0;align-self:center}.rw p,.rw .foot{grid-column:1/-1}.hist{padding:4px 16px}.hist li{grid-template-columns:minmax(0,1fr) auto;gap:2px 12px}.hist .d{grid-column:1/-1}.dlg-acts .btn{flex:1}.marks{font-size:12px}.marks b{font-size:13px}section{margin-top:34px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="160" rx="440" ry="300"/><ellipse class="m2" cx="240" cy="560" rx="380" ry="300"/><ellipse class="m3" cx="900" cy="960" rx="560" ry="200"/></g><path class="ray" d="M1400 -60L1274 1936L1219 1932z"/><path class="ray" d="M1400 -60L890 1874L837 1859z"/><path class="ray" d="M1400 -60L526 1739L476 1714z"/><path class="ray" d="M1400 -60L194 1536L150 1501z"/><path class="ray" d="M1400 -60L-92 1272L-129 1230z"/><path class="ray" d="M1400 -60L-321 958L-349 909z"/><path class="ray" d="M1400 -60L-486 606L-504 553z"/><path class="ray" d="M1400 -60L-579 228L-586 172z"/><path class="ray" d="M1400 -60L-597 -160L-594 -216z"/><circle class="ol" cx="1400" cy="-60" r="250"/><circle class="ol" cx="1400" cy="-60" r="330"/><circle class="c1" cx="1120" cy="330" r="64"/><circle class="c2" cx="1120" cy="330" r="47.4"/><path class="c3" d="M1120 304.4l7.7 16.6 17.9 1.9-12.8 12.8 3.2 18.6-16-9-16 9 3.2-18.6-12.8-12.8 17.9-1.9z"/><circle class="c1" cx="70" cy="420" r="44"/><circle class="c2" cx="70" cy="420" r="32.6"/><path class="c3" d="M70 402.4l5.3 11.4 12.3 1.3-8.8 8.8 2.2 12.8-11-6.2-11 6.2 2.2-12.8-8.8-8.8 12.3-1.3z"/><circle class="c1" cx="1460" cy="640" r="52"/><circle class="c2" cx="1460" cy="640" r="38.5"/><path class="c3" d="M1460 619.2l6.2 13.5 14.6 1.6-10.4 10.4 2.6 15.1-13-7.3-13 7.3 2.6-15.1-10.4-10.4 14.6-1.6z"/><circle class="c1" cx="980" cy="100" r="30"/><circle class="c2" cx="980" cy="100" r="22.2"/><path class="c3" d="M980 88l3.6 7.8 8.4 0.9-6 6 1.5 8.7-7.5-4.2-7.5 4.2 1.5-8.7-6-6 8.4-0.9z"/><path class="rb rb1" d="M60 820c60-60 120 20 180-40s40-120 110-130"/><path class="rb rb2" d="M1240 880c40-70 130-30 170-100s-10-120 60-150"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M20 4C10 4 5 9 5 15c0 2 1 4 1 4s2 1 4 1c6 0 10-6 10-16zM4 21c3-7 7-10 11-12"/></svg><span>Copperleaf Coffee</span></a>
+  <a class="link" href="#rewards">Rewards</a>
+  <a class="link" href="#history">History</a>
+  <a class="link" href="#earn" data-toast="Opens ways to earn" data-toast-description="10 points per $1, plus 20 for bringing your own cup.">Ways to earn</a>
+  <a class="btn" data-glass data-glass-press href="#card" data-toast="Shows your member code" data-toast-description="Scan it at the till to collect points.">Member code</a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <p class="eyebrow">Leaf Club · member since March 2025</p>
+    <h1>Good morning, Rowan.</h1>
+  </div>
+  <div class="top" data-reveal-stagger="90">
+    <div class="card bal glass" data-glass data-tilt="4">
+      <span class="lbl">Points to spend</span>
+      <strong class="num" id="balance" data-count>1,860</strong>
+      <span class="worth muted" id="worth" aria-live="polite">Enough for a bag of beans, with 660 to spare.</span>
+      <div class="acts">
+        <a class="btn primary" data-glass data-glass-press href="#rewards">Spend points</a>
+        <a class="btn" data-glass data-glass-press href="#history">See history</a>
+      </div>
+    </div>
+    <div class="card tier glass" data-glass data-tilt="4">
+      <div class="thead"><h2>Sprout tier</h2><span class="badge">520 points to Canopy</span></div>
+      <div>
+        <div class="prog" role="progressbar" aria-label="Points earned this year towards Canopy tier" aria-valuemin="0" aria-valuemax="3000" aria-valuenow="2480" aria-valuetext="2,480 of 3,000 points"><i id="prog"></i><span style="left:0"></span><span style="left:33.3%"></span><span style="left:100%"></span></div>
+      </div>
+      <div class="marks num"><div><b>Seed</b>0</div><div><b>Sprout</b>1,000</div><div><b>Canopy</b>3,000</div></div>
+      <p class="muted" style="font-size:14.5px">You have earned <b class="num">2,480</b> points in 2026. Tiers count what you earn, so redeeming never moves you down.</p>
+      <ul class="perks" aria-label="Sprout perks"><li>Free extra shot</li><li>Birthday drink</li><li>Early access to new roasts</li></ul>
+    </div>
+  </div>
+  <section id="rewards" aria-labelledby="rewards-h">
+    <div class="sh" data-reveal><h2 id="rewards-h">Rewards</h2><p class="muted" id="can" aria-live="polite">You can redeem 4 of 6 today.</p></div>
+    <div class="grid" data-reveal-stagger="60">
+      <article class="rw glass" data-glass data-cost="300" data-name="Filter coffee, any size" data-short="a filter coffee">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 9h9v6a4 4 0 0 1-4 4h-1a4 4 0 0 1-4-4zM16 11h1.5a2 2 0 0 1 0 4H16M10 3v3M13 3v3"/></svg></span>
+        <h3>Filter coffee, any size</h3>
+        <p class="muted">Batch brew of the day, on us.</p>
+        <div class="foot"><span class="cost num">300 pts</span><button class="btn" data-glass data-glass-press type="button">Redeem</button></div>
+      </article>
+      <article class="rw glass" data-glass data-cost="450" data-name="Pastry of the day" data-short="the pastry of the day">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 15c0-5 3-9 8-9s8 4 8 9zM3 15h18v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 10l1 2M14 9l1 2"/></svg></span>
+        <h3>Pastry of the day</h3>
+        <p class="muted">Whatever came out of the oven at seven.</p>
+        <div class="foot"><span class="cost num">450 pts</span><button class="btn" data-glass data-glass-press type="button">Redeem</button></div>
+      </article>
+      <article class="rw glass" data-glass data-cost="900" data-name="Reusable cup" data-short="a reusable cup">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7h10l-1 13H8zM6 4h12v3H6zM8 11h8"/></svg></span>
+        <h3>Reusable cup</h3>
+        <p class="muted">Double-walled, 340 ml, in cream or rust.</p>
+        <div class="foot"><span class="cost num">900 pts</span><button class="btn" data-glass data-glass-press type="button">Redeem</button></div>
+      </article>
+      <article class="rw glass" data-glass data-cost="1200" data-name="Bag of beans, 250 g" data-short="a bag of beans">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10l1 4v12H6V8zM6 8h12M12 12c2 1 2 4 0 5c-2-1-2-4 0-5z"/></svg></span>
+        <h3>Bag of beans, 250 g</h3>
+        <p class="muted">Any single origin on the shelf, ground to order.</p>
+        <div class="foot"><span class="cost num">1,200 pts</span><button class="btn" data-glass data-glass-press type="button">Redeem</button></div>
+      </article>
+      <article class="rw glass" data-glass data-cost="2400" data-name="Brew class for two" data-short="a brew class for two">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 4h8M9 4l3 8 3-8M6 12h12l-2 8H8zM12 12v-2"/></svg></span>
+        <h3>Brew class for two</h3>
+        <p class="muted">Ninety minutes at the Weir Street bar with our head roaster.</p>
+        <div class="foot"><span class="cost num">2,400 pts</span><button class="btn" data-glass data-glass-press type="button">Redeem</button></div>
+      </article>
+      <article class="rw glass" data-glass data-cost="5000" data-name="Roast your own batch" data-short="a morning at the roastery">
+        <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3c3 3 5 6 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4c0 2 1 3 2 3c0-3 0-6 1-9z"/></svg></span>
+        <h3>Roast your own batch</h3>
+        <p class="muted">A morning at the roastery and two kilos to take home.</p>
+        <div class="foot"><span class="cost num">5,000 pts</span><button class="btn" data-glass data-glass-press type="button">Redeem</button></div>
+      </article>
+    </div>
+  </section>
+  <section id="history" aria-labelledby="history-h">
+    <div class="sh" data-reveal>
+      <h2 id="history-h">Points history</h2>
+      <tobi-segmented id="kind" value="all" aria-label="Show">
+        <button value="all">All</button>
+        <button value="up">Earned</button>
+        <button value="down">Spent</button>
+      </tobi-segmented>
+    </div>
+    <div class="hist glass" data-glass data-reveal>
+      <ul id="rows">
+        <li data-kind="up"><span class="d num">9 Dec</span><span><b>Flat white and almond croissant</b><i>Weir Street</i></span><span class="pts num up">+42</span></li>
+        <li data-kind="up"><span class="d num">6 Dec</span><span><b>Double points Saturday</b><i>Bonus</i></span><span class="pts num up">+120</span></li>
+        <li data-kind="down"><span class="d num">2 Dec</span><span><b>Redeemed: pastry of the day</b><i>Canal Wharf</i></span><span class="pts num down">−450</span></li>
+        <li data-kind="up"><span class="d num">28 Nov</span><span><b>Bag of beans, Kenya Karatina</b><i>Online order</i></span><span class="pts num up">+85</span></li>
+        <li data-kind="up"><span class="d num">21 Nov</span><span><b>Invited a friend</b><i>Bonus</i></span><span class="pts num up">+250</span></li>
+        <li data-kind="up"><span class="d num">14 Nov</span><span><b>Oat latte, own cup</b><i>Weir Street</i></span><span class="pts num up">+44</span></li>
+        <li data-kind="down"><span class="d num">7 Nov</span><span><b>Redeemed: filter coffee</b><i>Weir Street</i></span><span class="pts num down">−300</span></li>
+      </ul>
+      <p class="none muted" id="none" hidden>Nothing here yet.</p>
+    </div>
+  </section>
+</main>
+<tobi-dialog id="dialog" label="Redeem reward">
+  <h2 id="d-title"></h2>
+  <p class="muted" style="margin-top:6px">You will get a code to show at any Copperleaf till. It is valid for 30 days.</p>
+  <dl class="num">
+    <div><dt>Your balance</dt><dd id="d-have"></dd></div>
+    <div><dt>This reward</dt><dd id="d-cost"></dd></div>
+    <div><dt>Left afterwards</dt><dd id="d-left"></dd></div>
+  </dl>
+  <div class="dlg-acts">
+    <button class="btn" data-glass data-glass-press type="button" data-close="cancel">Not now</button>
+    <button class="btn primary" data-glass data-glass-press type="button" data-close="redeem">Redeem</button>
+  </div>
+</tobi-dialog>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const fmt = (n) => Math.round(n).toLocaleString('en-US')
+  const dialog = $('dialog'), cards = [...document.querySelectorAll('.rw')], kind = $('kind'), rows = $('rows')
+  const still = matchMedia('(prefers-reduced-motion:reduce)')
+  let balance = 1860, pending = null, frame = 0
+  // 잔액 숫자는 새 값까지 세어 내려간다. 움직임을 줄인 설정에서는 바로 바뀐다
+  const count = (from, to) => {
+    cancelAnimationFrame(frame)
+    if (still.matches) return ($('balance').textContent = fmt(to))
+    const start = performance.now()
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / 700), eased = 1 - (1 - t) ** 3
+      $('balance').textContent = fmt(from + (to - from) * eased)
+      if (t < 1) frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+  }
+  const render = () => {
+    let can = 0, left = 0
+    for (const card of cards) {
+      const button = card.querySelector('.btn'), cost = Number(card.dataset.cost)
+      if (card.classList.contains('claimed')) continue
+      left++
+      const short = cost - balance
+      if (short <= 0) can++
+      button.setAttribute('aria-disabled', short > 0)
+      button.textContent = short > 0 ? 'Need ' + fmt(short) + ' more' : 'Redeem'
+      button.classList.toggle('primary', short <= 0)
+    }
+    $('can').textContent = can ? 'You can redeem ' + can + ' of ' + left + ' today.' : 'Keep collecting: nothing is in reach yet.'
+    const best = cards.filter((card) => !card.classList.contains('claimed') && Number(card.dataset.cost) <= balance).pop()
+    $('worth').textContent = best ? 'Enough for ' + best.dataset.short + ', with ' + fmt(balance - best.dataset.cost) + ' to spare.' : 'A filter coffee is ' + fmt(300 - balance) + ' points away.'
+  }
+  const filter = () => {
+    const pick = kind.value || 'all'
+    let n = 0
+    for (const row of rows.children) { row.hidden = pick !== 'all' && row.dataset.kind !== pick; if (!row.hidden) n++ }
+    $('none').hidden = n > 0
+  }
+  for (const card of cards) card.querySelector('.btn').addEventListener('click', () => {
+    const cost = Number(card.dataset.cost), name = card.dataset.name
+    if (card.classList.contains('claimed')) return TobiGlass.toast('Your code: ' + card.dataset.code, { description: name + '. Show it at the till before ' + card.dataset.until + '.' })
+    if (cost > balance) return TobiGlass.toast(fmt(cost - balance) + ' points to go', { description: name + ' costs ' + fmt(cost) + '. You have ' + fmt(balance) + '.', type: 'warning' })
+    pending = card
+    $('d-title').textContent = 'Redeem ' + card.dataset.short + '?'
+    $('d-have').textContent = fmt(balance) + ' pts'
+    $('d-cost').textContent = '−' + fmt(cost) + ' pts'
+    $('d-left').textContent = fmt(balance - cost) + ' pts'
+    dialog.show()
+  })
+  dialog.addEventListener('close', () => {
+    const card = pending
+    pending = null
+    if (!card) return
+    const button = card.querySelector('.btn')
+    if (dialog.returnValue !== 'redeem') return button.focus()
+    const cost = Number(card.dataset.cost), name = card.dataset.name
+    count(balance, balance - cost)
+    balance -= cost
+    card.classList.add('claimed', 'flash')
+    card.dataset.code = 'LEAF-' + String(4000 + ((cost * 7 + name.length * 131) % 5999))
+    card.dataset.until = '9 January'
+    card.querySelector('.cost').textContent = 'Claimed'
+    button.textContent = 'Show code'
+    button.classList.remove('primary')
+    button.setAttribute('aria-disabled', 'false')
+    const row = document.createElement('li'), what = document.createElement('span')
+    row.dataset.kind = 'down'
+    row.className = 'new'
+    what.append(Object.assign(document.createElement('b'), { textContent: 'Redeemed: ' + name[0].toLowerCase() + name.slice(1) }), Object.assign(document.createElement('i'), { textContent: 'Code ' + card.dataset.code }))
+    row.append(Object.assign(document.createElement('span'), { className: 'd num', textContent: 'Today' }), what, Object.assign(document.createElement('span'), { className: 'pts num down', textContent: '−' + fmt(cost) }))
+    rows.prepend(row)
+    render()
+    filter()
+    button.focus()
+    TobiGlass.toast(name + ' is yours', { description: 'Code ' + card.dataset.code + '. Demo only: nothing was sent.', type: 'success' })
+  })
+  kind.addEventListener('change', filter)
+  render()
+  // 등급 막대는 화면에 들어온 뒤에 채워진다
+  requestAnimationFrame(() => requestAnimationFrame(() => { $('prog').style.width = (2480 / 3000) * 100 + '%' }))
+</script>
+</body>
+</html>

@@ -1,0 +1,188 @@
+<!-- tobiglass template 107 "Signed-in devices" · MIT · https://tobilife.github.io/tobiglass/templates/#107 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signed-in devices</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.46),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.58),rgb(0 0 0/.26));--accent:light-dark(#1f4bd0,#a3bcff);--on-accent:light-dark(#fff,#08173f);--bad:light-dark(#b00012,#ff8f88);--bg:linear-gradient(160deg,light-dark(#eef2fb,#0a0f1e),light-dark(#fbf3e6,#161009))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn.danger{color:#fff;--glass-tint:rgb(196 28 28/.88)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h1:focus,h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;justify-self:start}
+  .brand svg{width:30px;height:30px;color:var(--accent);flex:none}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small,.hint{font-weight:400;font-size:13px;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background-color .2s}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link,.text{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px;transition:opacity .2s}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;cursor:pointer;padding:4px 2px;text-decoration:underline}
+  .link:hover,.text:hover,.brand:hover{opacity:.72}
+  .card{padding:28px;border-radius:32px;display:grid;gap:18px;min-width:0}
+  @media (max-width:480px){.card{padding:22px 18px;border-radius:28px}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .tilt:hover::after{opacity:1}
+  @keyframes step-in{from{translate:0 14px}}
+  .step-in{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (prefers-reduced-motion:reduce){.step-in{animation:none}.input,.link,.text,.tilt::after{transition:none}}
+  .scene .m1{fill:light-dark(#b9ccff,#1b337f)}.scene .m2{fill:light-dark(#ffdfae,#6a3e0a)}.scene .m3{fill:light-dark(#d6e6ff,#12264f)}
+  .scene .v1{fill:light-dark(#c7d6ff,#1d3273)}.scene .v2{fill:light-dark(#ffe2b8,#6b4310)}.scene .v3{fill:light-dark(#e3e9f6,#27304a)}
+  .scene .scr{fill:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.08))}.scene .base{fill:light-dark(rgb(11 16 32/.22),rgb(255 255 255/.25))}
+  .scene .lnk{fill:none;stroke:light-dark(rgb(64 90 149/.4),rgb(163 188 255/.35));stroke-width:2.500;stroke-dasharray:3 12;stroke-linecap:round}
+  .scene .halo{fill:none;stroke:light-dark(rgb(11 16 32/.14),rgb(255 255 255/.14));stroke-width:1.500}
+  .scene .node{fill:light-dark(#dfe7ff,#1a2a5e);stroke:light-dark(rgb(64 90 149/.5),rgb(163 188 255/.45));stroke-width:2.500}
+  main{width:min(760px,calc(100% - 32px));margin:0 auto;padding:56px 0 72px;display:grid;gap:20px}
+  .top{display:grid;gap:10px}
+  .top h1{font-size:clamp(34px,6vw,54px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:52ch}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .tiles div{padding:16px;border-radius:22px;display:grid;gap:2px;align-content:start}
+  .tiles strong{font-size:30px;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .tiles span{font-size:13px;line-height:1.3;color:var(--soft)}
+  .card{gap:6px;padding:22px}
+  .head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:0 4px 8px}
+  .head h2{font-size:20px;letter-spacing:-.02em}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  #list{list-style:none;margin:0;padding:0;display:grid}
+  #list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 4px;border-top:1px solid var(--edge);transition:opacity .3s,background-color .2s}
+  #list li.leaving{opacity:0}
+  #list li.back{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  .ico{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--field));flex:none}
+  .ico svg{width:24px;height:24px}
+  .what{display:grid;gap:1px;min-width:0}
+  .what b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+  .what span{color:var(--soft);font-size:14px}
+  .what .sm{font-size:13px;font-variant-numeric:tabular-nums}
+  .tag{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.02em;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .tag.here{color:var(--on-accent);background:var(--accent)}
+  .tag.odd{color:light-dark(#8a4b00,#ffc977);box-shadow:inset 0 0 0 1px currentColor}
+  .out{height:38px;padding:0 16px;font-size:14px}
+  .note{padding:14px 4px 0;border-top:1px solid var(--edge);font-size:14px}
+  tobi-dialog{color:#fff}
+  tobi-dialog h2{font-size:21px;letter-spacing:-.01em;margin-bottom:8px}
+  tobi-dialog p{color:rgb(255 255 255/.8)}
+  tobi-dialog .btn{color:#fff;--glass-tint:rgb(255 255 255/.14)}
+  tobi-dialog .btn.danger{--glass-tint:rgb(214 40 40/.88)}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+  @media (max-width:560px){main{padding:32px 0 56px}#list li{grid-template-columns:auto minmax(0,1fr)}.out{grid-column:2;justify-self:start}.tiles div{padding:14px 12px}.tiles strong{font-size:26px}.card{padding:18px 14px}}
+  @media (prefers-reduced-motion:reduce){#list li{transition:none}#list li.back{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1280" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="300" cy="800" rx="460" ry="300"/><ellipse class="m3" cx="420" cy="140" rx="300" ry="200"/></g><path class="lnk" d="M800 500Q439 455 190 190"/><path class="lnk" d="M800 500Q1046 259 1390 230"/><path class="lnk" d="M800 500Q1160 528 1420 780"/><path class="lnk" d="M800 500Q545 750 190 780"/><path class="lnk" d="M800 500Q436 620 80 480"/><path class="lnk" d="M800 500Q1145 359 1500 470"/><circle class="halo" cx="800" cy="500" r="150"/><circle class="halo" cx="800" cy="500" r="230"/><g transform="translate(190 190) rotate(-10) scale(1.15)"><rect class="v1" x="-110" y="-80" width="220" height="140" rx="14"/><rect class="scr" x="-96" y="-66" width="192" height="112" rx="6"/><path class="base" d="M-140 66H140a8 8 0 0 1-8 14H-132a8 8 0 0 1-8-14Z"/></g><g transform="translate(1390 230) rotate(14) scale(1.1)"><rect class="v2" x="-50" y="-100" width="100" height="200" rx="20"/><rect class="scr" x="-40" y="-84" width="80" height="160" rx="10"/><rect class="base" x="-16" y="84" width="32" height="6" rx="3"/></g><g transform="translate(1420 780) rotate(-8) scale(1)"><rect class="v3" x="-95" y="-125" width="190" height="250" rx="20"/><rect class="scr" x="-81" y="-109" width="162" height="218" rx="8"/></g><g transform="translate(190 780) rotate(6) scale(1)"><rect class="v2" x="-150" y="-110" width="300" height="190" rx="14"/><rect class="scr" x="-136" y="-96" width="272" height="150" rx="6"/><path class="base" d="M-24 80h48l10 44h-68Z"/><rect class="base" x="-70" y="120" width="140" height="12" rx="6"/></g><g transform="translate(80 480) rotate(-18) scale(0.8)"><rect class="v3" x="-50" y="-100" width="100" height="200" rx="20"/><rect class="scr" x="-40" y="-84" width="80" height="160" rx="10"/><rect class="base" x="-16" y="84" width="32" height="6" rx="3"/></g><g transform="translate(1500 470) rotate(8) scale(0.7)"><rect class="v1" x="-110" y="-80" width="220" height="140" rx="14"/><rect class="scr" x="-96" y="-66" width="192" height="112" rx="6"/><path class="base" d="M-140 66H140a8 8 0 0 1-8 14H-132a8 8 0 0 1-8-14Z"/></g><circle class="node" cx="800" cy="500" r="44"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger="70">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M10 11h12v8H10zM13 23h6" fill="none" stroke="var(--on-accent)" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/></svg>Corvel</a>
+    <p class="eyebrow">Account · security</p>
+    <h1>Where you are signed in</h1>
+    <p class="lead muted">Every device that can open your Corvel account right now. Sign out anything you do not recognise; it takes effect within a minute.</p>
+  </header>
+  <div class="tiles" data-reveal-stagger="70">
+    <div class="glass tilt" data-glass data-tilt="5"><strong id="n-all" data-count>5</strong><span id="l-all">active sessions</span></div>
+    <div class="glass tilt" data-glass data-tilt="5"><strong id="n-places" data-count>3</strong><span>cities in the last 30 days</span></div>
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>41</strong><span>days since your password changed</span></div>
+  </div>
+  <section class="card glass" data-glass data-reveal aria-labelledby="list-h">
+    <div class="head"><h2 id="list-h" tabindex="-1">Devices</h2><button class="btn sm" data-glass data-glass-press type="button" id="all">Sign out all others</button></div>
+    <ul id="list" aria-labelledby="list-h">
+      <li id="s1" data-name="Studio laptop"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 19h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div class="what"><b>Studio laptop <em class="tag here">This device</em></b><span>Web app · Porto, Portugal</span><span class="sm">Active now · IP 81.92.••.14</span></div></li>
+      <li id="s2" data-name="Ines’s phone"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.500" width="10" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div class="what"><b>Ines’s phone</b><span>Mobile app 6.2 · Porto, Portugal</span><span class="sm">12 minutes ago · IP 81.92.••.14</span></div><button class="btn out" data-glass data-glass-press type="button" aria-label="Sign out Ines’s phone">Sign out</button></li>
+      <li id="s3" data-name="Kitchen tablet"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.500" y="2.500" width="15" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 18h2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div class="what"><b>Kitchen tablet</b><span>Mobile app 6.1 · Porto, Portugal</span><span class="sm">Yesterday, 21:40 · IP 81.92.••.14</span></div><button class="btn out" data-glass data-glass-press type="button" aria-label="Sign out Kitchen tablet">Sign out</button></li>
+      <li id="s4" data-name="Office desktop"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 16v4M8 20h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div class="what"><b>Office desktop</b><span>Web app · Lisbon, Portugal</span><span class="sm">3 days ago · IP 194.65.••.203</span></div><button class="btn out" data-glass data-glass-press type="button" aria-label="Sign out Office desktop">Sign out</button></li>
+      <li id="s5" data-name="Unnamed laptop"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 19h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div class="what"><b>Unnamed laptop <em class="tag odd">New location</em></b><span>Web app · Rotterdam, Netherlands</span><span class="sm">19 days ago · IP 145.53.••.77</span></div><button class="btn out" data-glass data-glass-press type="button" aria-label="Sign out Unnamed laptop">Sign out</button></li>
+    </ul>
+    <p class="note muted" id="alone" hidden>Only this device is signed in.</p>
+    <p class="note muted">Do not recognise a device? Sign it out, then <a class="link" href="#password" data-toast="Opens the change-password form">change your password</a>.</p>
+    <p class="vh" id="live" role="status"></p>
+  </section>
+</main>
+<tobi-dialog id="confirm" label="Sign out device?">
+  <h2 id="c-title"></h2>
+  <p id="c-text"></p>
+  <div class="actions">
+    <button class="btn" data-glass data-close="cancel">Keep signed in</button>
+    <button class="btn danger" data-glass data-close="out" id="c-yes">Sign out</button>
+  </div>
+</tobi-dialog>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const list = $('list'), dialog = $('confirm'), all = $('all')
+  let pending = [], opener = null
+  const others = () => [...list.children].filter((row) => row.querySelector('.out') && !row.classList.contains('leaving'))
+  function count() {
+    const rows = others()
+    $('n-all').textContent = rows.length + 1
+    $('l-all').textContent = rows.length ? 'active sessions' : 'active session'
+    $('n-places').textContent = new Set([...list.children].filter((row) => !row.classList.contains('leaving')).map((row) => row.querySelector('.what span').textContent.split(' · ')[1])).size
+    all.hidden = rows.length === 0
+    $('alone').hidden = rows.length > 0
+  }
+  function ask(rows, from) {
+    pending = rows
+    opener = from
+    const one = rows.length === 1, name = rows[0].dataset.name
+    dialog.setAttribute('label', one ? 'Sign out ' + name + '?' : 'Sign out ' + rows.length + ' other devices?')
+    $('c-title').textContent = one ? 'Sign out “' + name + '”?' : 'Sign out ' + rows.length + ' other devices?'
+    $('c-text').textContent = one ? 'It will need your password and a code to get back in. Unsaved drafts on that device stay on that device.' : 'Every device except this one will need your password and a code to get back in.'
+    $('c-yes').textContent = one ? 'Sign out' : 'Sign out all'
+    dialog.show()
+  }
+  list.addEventListener('click', (e) => {
+    const button = e.target.closest('.out')
+    if (button) ask([button.closest('li')], button)
+  })
+  all.addEventListener('click', () => ask(others(), all))
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue !== 'out') return opener && opener.focus()
+    const rows = pending, spots = rows.map((row) => row.nextElementSibling)
+    for (const row of rows) row.classList.add('leaving')
+    count()
+    $('list-h').focus()
+    const title = rows.length === 1 ? rows[0].dataset.name + ' signed out' : rows.length + ' devices signed out'
+    $('live').textContent = title + '. ' + (others().length ? others().length + 1 + ' sessions remain.' : 'Only this device is signed in.')
+    // 사라지는 움직임이 끝나면 떼어 낸다. 되돌리면 제자리에 다시 넣는다
+    const gone = setTimeout(() => { for (const row of rows) row.remove() }, 320)
+    TobiGlass.toast(title, { duration: 7000, description: 'Demo only: nothing was sent.', action: { label: 'Undo', onClick: () => {
+      clearTimeout(gone)
+      rows.forEach((row, i) => {
+        row.classList.remove('leaving')
+        row.classList.add('back')
+        if (!row.isConnected) list.insertBefore(row, spots[i] && spots[i].isConnected ? spots[i] : null)
+      })
+      count()
+      $('live').textContent = 'Restored. ' + (others().length + 1) + ' sessions are active.'
+      rows[0].querySelector('.out').focus()
+    } } })
+  })
+</script>
+</body>
+</html>

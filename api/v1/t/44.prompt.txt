@@ -1,0 +1,197 @@
+Port this tobiglass template into my project.
+
+Template: Order summary (#44, Commerce)
+What it is: A checkout review with items, a shipping method radio group, a promo code that applies a sample discount, and live totals.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 44 "Order summary" · MIT · https://tobilife.github.io/tobiglass/templates/#44 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order summary</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#11132b,#fff);--soft:light-dark(rgb(17 19 43/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#3a3ec8,#aeb1ff);--fill:light-dark(#4347d9,#474bd6);--bg:linear-gradient(160deg,light-dark(#eceefb,#0a0c1d),light-dark(#fbf0e2,#181008))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  button{font-family:inherit}.btn{font-family:inherit;font-size:15px;font-weight:600;line-height:1}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .scene .m1{fill:light-dark(#cdd2ff,#23287a)}.scene .m2{fill:light-dark(#ffdcae,#6e4310)}
+  .scene path{stroke:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.08));stroke-width:1.5;stroke-linejoin:round}
+  .scene .f1{fill:light-dark(rgb(127 136 202/.3),rgb(91 104 194/.42))}.scene .f2{fill:light-dark(rgb(246 193 131/.34),rgb(200 120 30/.36))}.scene .f3{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.04))}.scene .f4{fill:light-dark(rgb(159 149 218/.26),rgb(114 91 183/.34))}.scene .f5{fill:light-dark(rgb(247 164 155/.26),rgb(180 72 85/.3))}
+  .art{border-radius:18px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--a) 24%,light-dark(#fff,#23252f)),color-mix(in srgb,var(--b) 30%,light-dark(#f6f1ea,#13141b)))}
+  .art svg{width:76%;height:76%}
+  .art .sh{fill:rgb(0 0 0/.16)}.art .hl{fill:rgb(255 255 255/.5)}
+  main{width:min(1040px,calc(100% - 28px));margin:0 auto;padding:40px 0 80px}
+  .steps{list-style:none;margin:0 0 18px;padding:0;display:flex;gap:10px;align-items:center;font-size:13px;font-weight:600}
+  .steps li{display:flex;gap:10px;align-items:center;color:var(--soft)}
+  .steps li+li::before{content:"";width:22px;height:1.500px;background:currentColor;opacity:.5}
+  .steps [aria-current]{color:var(--ink)}
+  .steps a{color:inherit;border-radius:6px}
+  h1{font-size:clamp(32px,5vw,54px);line-height:1;letter-spacing:-.035em;margin-bottom:26px}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+  .stack{display:grid;gap:18px}
+  .panel{padding:24px;border-radius:30px;display:grid;gap:16px}
+  .panel>*{min-width:0}
+  .panel>h2,.panel h3{font-size:19px;letter-spacing:-.02em;font-weight:700;padding:0}
+  .items{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+  .items li{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center}
+  .items .art{aspect-ratio:1;border-radius:14px}
+  .items strong{display:block;letter-spacing:-.01em}
+  .items .muted{font-size:13px}
+  .amt{display:grid;justify-items:end;line-height:1.35}
+  .to{display:flex;gap:12px;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid light-dark(rgb(17 19 43/.14),rgb(255 255 255/.16))}
+  .to svg{margin-top:3px;color:var(--accent)}
+  .to a{margin-left:auto;color:var(--ink);font-weight:600;font-size:14px;border-radius:6px}
+  .ship{display:grid;gap:12px}
+  /* 배송 방법 카드: tobi-radio 하나가 카드 하나, 유리 점은 앞 칸에 둔다 */
+  #ship{display:grid;gap:10px;justify-items:stretch}
+  .opt{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;cursor:pointer;color:var(--ink);--radio-on:var(--fill);box-shadow:inset 0 0 0 1px light-dark(rgb(17 19 43/.18),rgb(255 255 255/.2));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05))}
+  .opt[checked]{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.1))}
+  /* 요소의 초점 고리는 작은 점에만 있어 카드 전체에도 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .opt strong{display:block;line-height:1.3}
+  .opt small{font-size:13px;color:var(--soft)}
+  .promo label{font-size:13px;font-weight:600;display:block;margin-bottom:8px}
+  .field{display:flex;gap:8px}
+  .field input{flex:1;min-width:0;width:100%;height:46px;border-radius:14px;border:0;padding:0 14px;font:inherit;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink);background:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.3));box-shadow:inset 0 0 0 1px light-dark(rgb(17 19 43/.2),rgb(255 255 255/.22))}
+  .field input::placeholder{color:var(--soft);font-weight:500;letter-spacing:0;text-transform:none}
+  .field .btn{padding:0 18px}
+  .hint{font-size:13px;margin-top:8px;min-height:20px}
+  .hint.ok{color:light-dark(#127a45,#7fe0a8);font-weight:600}.hint.bad{color:light-dark(#b3261e,#ff9d94);font-weight:600}
+  dl{margin:0;display:grid;gap:9px}
+  dl div{display:flex;justify-content:space-between;gap:12px}
+  dt{color:var(--soft)}dd{margin:0;font-weight:600}
+  #discount-row dd{color:light-dark(#127a45,#7fe0a8)}
+  dl .grand{padding-top:13px;margin-top:4px;border-top:1px solid light-dark(rgb(17 19 43/.16),rgb(255 255 255/.18));align-items:baseline}
+  .grand dt{color:var(--ink);font-weight:600}.grand dd{font-size:30px;font-weight:700;letter-spacing:-.03em}
+  .pay{width:100%;height:52px;font-size:16px}
+  .fine{font-size:13px;display:flex;gap:8px;align-items:flex-start}
+  .fine svg{margin-top:1px}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){main{padding-top:26px}.panel{padding:18px;border-radius:26px}.items li{grid-template-columns:52px minmax(0,1fr) auto;gap:12px}}
+  html{scroll-behavior:smooth}
+  .steps a,.to a{transition:color .2s ease}
+  .steps a:hover,.to a:hover{color:var(--accent)}
+  .opt{transition:background-color .2s ease,box-shadow .2s ease}
+  .opt:hover{background:light-dark(rgb(255 255 255/.58),rgb(255 255 255/.09))}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.opt{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="240" rx="440" ry="300"/><ellipse class="m2" cx="1300" cy="700" rx="460" ry="320"/></g><path class="f1" d="M-140 -50L230.4 -129L152.1 182.1z"/><path class="f3" d="M-140 -50L152.1 182.1L-72.6 122z"/><path class="f3" d="M230.4 -129L419 -187.7L152.1 182.1z"/><path class="f1" d="M419 -187.7L430.6 260L152.1 182.1z"/><path class="f4" d="M1159.8 -59.1L1348.4 -162.1L1361.5 217.5z"/><path class="f1" d="M1348.4 -162.1L1722.4 -170L1361.5 217.5z"/><path class="f3" d="M1722.4 -170L1788 250.3L1361.5 217.5z"/><path class="f4" d="M-72.6 122L152.1 182.1L-103.9 562z"/><path class="f5" d="M152.1 182.1L100 524.3L-103.9 562z"/><path class="f3" d="M152.1 182.1L514.6 431.8L100 524.3z"/><path class="f2" d="M1361.5 217.5L1445.6 488.7L1030 570z"/><path class="f4" d="M1361.5 217.5L1788 250.3L1754 433z"/><path class="f5" d="M1361.5 217.5L1754 433L1445.6 488.7z"/><path class="f2" d="M-103.9 562L100 524.3L150.4 770.7z"/><path class="f2" d="M-103.9 562L150.4 770.7L-188.1 757.6z"/><path class="f4" d="M100 524.3L514.6 431.8L150.4 770.7z"/><path class="f5" d="M1030 570L1445.6 488.7L1477.6 804.5z"/><path class="f2" d="M1445.6 488.7L1754 433L1477.6 804.5z"/><path class="f2" d="M1754 433L1670.2 879.9L1477.6 804.5z"/><path class="f5" d="M-188.1 757.6L150.4 770.7L-201.8 1159.8z"/><path class="f4" d="M150.4 770.7L229.5 1172L-201.8 1159.8z"/><path class="f2" d="M150.4 770.7L481.7 1066.8L229.5 1172z"/><path class="f3" d="M1081.6 741.5L1477.6 804.5L1160.1 1183z"/><path class="f1" d="M1477.6 804.5L1410.6 1142L1160.1 1183z"/><path class="f5" d="M1477.6 804.5L1670.2 879.9L1659.3 1051.3z"/><path class="f4" d="M1477.6 804.5L1659.3 1051.3L1410.6 1142z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <ol class="steps" aria-label="Checkout progress" data-reveal="fade">
+    <li><a href="#cart" data-toast="Goes back to your cart" data-toast-description="Your three items are kept.">Cart</a></li>
+    <li aria-current="step">Review</li>
+    <li>Done</li>
+  </ol>
+  <h1 data-reveal>Review your order</h1>
+  <div class="cols">
+    <div class="stack" data-reveal-stagger="110">
+      <section class="panel glass" data-glass aria-labelledby="items-h">
+        <h2 id="items-h">3 items from Marlow &amp; Finch</h2>
+        <ul class="items" data-reveal-stagger="80">
+          <li><div class="art" style="--a:#5b6bd6;--b:#2a3382"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="62" cy="104" rx="32" ry="4"/><rect fill="var(--a)" x="32" y="20" width="58" height="80" rx="6"/><rect fill="var(--b)" x="32" y="20" width="13" height="80" rx="5"/><rect class="hl" x="56" y="38" width="24" height="5" rx="2.5"/><rect class="hl" x="56" y="49" width="15" height="4" rx="2"/><rect fill="var(--b)" x="76" y="20" width="5" height="80" opacity=".5"/></svg></div><div><strong>Linen-bound notebook</strong><span class="muted">A5 · dot grid · Slate</span></div><span class="amt num"><b>$24.00</b><small class="muted">Qty 1</small></span></li>
+          <li><div class="art" style="--a:#d9a441;--b:#7a5713"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="30" ry="4"/><g transform="rotate(35 60 60)"><rect fill="var(--a)" x="53" y="16" width="14" height="66" rx="5"/><rect fill="var(--b)" x="53" y="16" width="14" height="16" rx="5"/><path fill="var(--b)" d="M53 82h14l-7 18z"/><rect class="hl" x="56" y="38" width="3" height="38" rx="1.5"/></g></svg></div><div><strong>Brass fountain pen</strong><span class="muted">Fine nib</span></div><span class="amt num"><b>$68.00</b><small class="muted">Qty 1</small></span></li>
+          <li><div class="art" style="--a:#e0cdb0;--b:#5c5346"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="56" cy="103" rx="30" ry="4.5"/><rect fill="var(--b)" x="32" y="92" width="44" height="8" rx="4"/><path fill="none" stroke="var(--b)" stroke-width="5" stroke-linecap="round" d="M54 92V58l22-22"/><path fill="var(--a)" d="M66 22l28 16-10 18-34-12z"/><circle fill="var(--b)" cx="54" cy="58" r="5"/></svg></div><div><strong>Arc desk lamp</strong><span class="muted">Warm white · Sand</span></div><span class="amt num"><b>$112.00</b><small class="muted">Qty 1</small></span></li>
+        </ul>
+      </section>
+      <section class="panel glass" data-glass aria-label="Delivery">
+        <div class="to"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><div><strong>Deliver to Ines Okafor</strong><br><span class="muted">14 Larkspur Lane, Westmere WM4 2TF</span></div><a href="#address" data-toast="Opens your address book" data-toast-description="Delivery stays at 14 Larkspur Lane until you pick another.">Change</a></div>
+        <div class="ship">
+          <h3 id="ship-h">Shipping method</h3>
+          <tobi-radio-group id="ship" name="ship" value="0" aria-labelledby="ship-h">
+            <tobi-radio class="opt" value="0"><span><strong>Standard</strong><small>Arrives 15–17 December</small></span><b class="num">Free</b></tobi-radio>
+            <tobi-radio class="opt" value="900"><span><strong>Express</strong><small>Arrives 12 December</small></span><b class="num">$9.00</b></tobi-radio>
+            <tobi-radio class="opt" value="300"><span><strong>Pickup point</strong><small>Westmere Corner Post, from 14 December</small></span><b class="num">$3.00</b></tobi-radio>
+          </tobi-radio-group>
+        </div>
+      </section>
+    </div>
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="total-h">
+      <h2 id="total-h">Summary</h2>
+      <form class="promo" id="promo" novalidate>
+        <label for="code" id="code-lab">Promo code</label>
+        <div class="field">
+          <input id="code" name="code" autocomplete="off" spellcheck="false" placeholder="Enter a code" aria-labelledby="code-lab" aria-describedby="hint">
+          <button class="btn" data-glass data-glass-press type="submit">Apply</button>
+        </div>
+        <p class="hint muted" id="hint" aria-live="polite">Try the sample code GLASS10.</p>
+      </form>
+      <dl class="num">
+        <div><dt>Subtotal</dt><dd data-count>$204.00</dd></div>
+        <div id="discount-row" hidden><dt>Discount (GLASS10)</dt><dd id="discount"></dd></div>
+        <div><dt>Shipping</dt><dd id="shipping">Free</dd></div>
+        <div><dt>Tax (8%)</dt><dd id="tax"></dd></div>
+        <div class="grand"><dt>Total</dt><dd id="grand" aria-live="polite"></dd></div>
+      </dl>
+      <button class="btn primary pay" data-glass data-glass-press type="button" id="pay">Place order</button>
+      <p class="fine muted"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5l7.5 3v5.2c0 4.3-3 7.4-7.5 8.8-4.5-1.4-7.5-4.5-7.5-8.8V6.5z"/><path d="M8.8 12.2l2.3 2.3 4.2-4.4"/></svg><span>Demo checkout. No payment details are asked for and nothing is sent.</span></p>
+    </section>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const SUBTOTAL = 20400, TAX = 0.08, CODES = { GLASS10: 0.1 }
+  const usd = (cents) => '$' + (cents / 100).toFixed(2)
+  const $ = (id) => document.getElementById(id)
+  let rate = 0
+  const render = () => {
+    // 배송 묶음의 값 (정의 전에는 아직 없다: 아래에서 loadControls를 기다린 뒤 처음 칠한다)
+    const shipping = Number($('ship').value || 0)
+    const discount = Math.round(SUBTOTAL * rate), tax = Math.round((SUBTOTAL - discount) * TAX)
+    $('discount-row').hidden = !discount
+    $('discount').textContent = '−' + usd(discount)
+    $('shipping').textContent = shipping ? usd(shipping) : 'Free'
+    $('tax').textContent = usd(tax)
+    $('grand').textContent = usd(SUBTOTAL - discount + shipping + tax)
+  }
+  $('ship').addEventListener('change', render)
+  $('promo').addEventListener('submit', (event) => {
+    event.preventDefault()
+    const code = $('code').value.trim().toUpperCase(), hint = $('hint')
+    rate = CODES[code] || 0
+    hint.className = 'hint ' + (rate ? 'ok' : code ? 'bad' : 'muted')
+    hint.textContent = rate ? code + ' applied: 10% off your items.' : code ? 'That code is not valid. Try GLASS10.' : 'Try the sample code GLASS10.'
+    render()
+  })
+  $('pay').addEventListener('click', () => TobiGlass.toast('This is a demo', { description: 'No order was placed and no payment was taken.' }))
+  ;(async () => {
+    await TobiGlass.loadControls()
+    render()
+  })()
+</script>
+</body>
+</html>

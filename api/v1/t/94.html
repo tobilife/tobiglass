@@ -1,0 +1,184 @@
+<!-- tobiglass template 94 "Inline alert banners" · MIT · https://tobilife.github.io/tobiglass/templates/#94 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inline alert banners</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#141a24,#fff);--soft:light-dark(rgb(20 26 36/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.62),rgb(12 15 23/.54));--line:light-dark(rgb(255 255 255/.76),rgb(255 255 255/.15));--accent:light-dark(#1d58b3,#8fbcff);--solid:#1d58b3;--rule:light-dark(rgb(20 26 36/.1),rgb(255 255 255/.13));--bg:linear-gradient(160deg,light-dark(#eff2f7,#0b0f17),light-dark(#fdf5d8,#1a1503))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c8d8f5,#14306a)}.scene .m2{fill:light-dark(#ffe9a0,#5c4a06)}.scene .m3{fill:light-dark(#ffd0c4,#5a1a14)}
+  .scene .road{fill:none;stroke:light-dark(rgb(20 26 36/.1),rgb(255 255 255/.07));stroke-width:120;stroke-linecap:round}
+  .scene .dash{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.3));stroke-width:5;stroke-dasharray:44 34}
+  .scene .sg{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.22));stroke-width:3;stroke-linejoin:round}
+  .scene .k0{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.05))}.scene .k1{fill:light-dark(rgb(148 184 248/.6),rgb(44 88 170/.66))}.scene .k2{fill:light-dark(rgb(237 208 133/.66),rgb(160 118 8/.66))}.scene .k3{fill:light-dark(rgb(130 203 155/.6),rgb(22 112 62/.66))}.scene .k4{fill:light-dark(rgb(241 159 146/.6),rgb(155 51 42/.66))}
+  .scene .mk{fill:none;stroke:light-dark(rgb(20 26 36/.38),rgb(255 255 255/.45));stroke-width:6;stroke-linecap:round;stroke-linejoin:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(760px,calc(100% - 32px));margin:0 auto;padding:36px 0 80px}
+  .head{border-radius:32px;padding:26px 28px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(30px,5.6vw,46px);line-height:1.04;letter-spacing:-.035em;margin-top:6px;border-radius:6px;width:fit-content}
+  .head>p.muted{margin-top:10px;max-width:56ch}
+  .stack{display:grid;gap:10px;margin-top:14px}
+  .stack:empty{display:none}
+  .banner{--k:var(--accent);--kb:#1d58b3;position:relative;border-radius:24px;padding:16px 14px 16px 18px;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:14px;align-items:start;--glass-tint:color-mix(in srgb,var(--kb) 9%,light-dark(rgb(255 255 255/.72),rgb(12 15 23/.6)));--glass-shadow:inset 0 0 0 1px var(--line),inset 4px 0 0 var(--kb),0 18px 50px -18px rgb(0 0 0/.35);animation:in .24s ease-out}
+  @keyframes in{from{opacity:0;translate:0 -8px}}
+  @media (prefers-reduced-motion:reduce){.banner{animation:none}}
+  .banner.success{--k:light-dark(#17703c,#86e0a8);--kb:#1c8a4a}.banner.warning{--k:light-dark(#8a5a00,#ffd36b);--kb:#c48a06}.banner.error{--k:light-dark(#b3261a,#ffa598);--kb:#cf3a2d}
+  .banner .tile{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--kb)}
+  .banner .t{font-size:16px;line-height:1.35;letter-spacing:-.005em}
+  .banner .k{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--k);margin-right:4px}
+  .banner .d{font-size:14.5px;color:var(--soft);margin-top:2px}
+  .banner .acts{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 18px}
+  .banner .acts a,.banner .acts button{appearance:none;border:0;background:none;padding:0;color:var(--k);font-weight:650;font-size:14.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border-radius:4px}
+  .x{appearance:none;border:0;background:none;color:var(--soft);width:36px;height:36px;margin:-4px 0 0;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+  .x:hover{background:rgb(127 127 127/.18);color:var(--ink)}
+  .x .ic{width:17px;height:17px;stroke-width:2.2}
+  .demo{margin-top:14px;border-radius:28px;padding:22px 24px}
+  .demo h2{font-size:18px;letter-spacing:-.01em}
+  .demo p{font-size:14.5px;margin-top:4px;max-width:58ch}
+  .demo .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  .demo .btn{height:42px;padding:0 16px;font-size:14px}
+  .demo .btn i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+  .reset{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;padding:10px 8px;border-radius:10px;cursor:pointer}
+  code{font:500 13px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;padding:1px 5px;border-radius:6px;background:rgb(127 127 127/.16)}
+  @media (max-width:520px){.head,.demo{padding:20px 18px}.banner{grid-template-columns:36px minmax(0,1fr) auto;gap:12px;padding-left:16px}.banner .tile{width:36px;height:36px}}
+  .x,.reset{transition:background-color .2s,color .2s}
+  .reset:hover{background-color:rgb(127 127 127/.14)}
+  .banner .acts a,.banner .acts button{transition:opacity .2s}
+  .banner .acts a:hover,.banner .acts button:hover{opacity:.72}
+  @media (prefers-reduced-motion:reduce){.x,.reset,.banner .acts a,.banner .acts button{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1320" cy="380" rx="420" ry="320"/><ellipse class="m3" cx="760" cy="940" rx="560" ry="200"/></g><path class="road" d="M-50 380C300 300 520 520 820 470S1300 260 1650 340"/><path class="dash" d="M-50 380C300 300 520 520 820 470S1300 260 1650 340"/><g transform="translate(1328 100) rotate(-10) scale(0.9)"><rect class="sg k2" x="-34" y="-34" width="68" height="68" rx="10" transform="rotate(45)"/><path class="mk" d="M0 -16V6M0 18v.1"/></g><g transform="translate(1494 117) rotate(1) scale(1.2)"><rect class="sg k0" x="-34" y="-34" width="68" height="68" rx="10" transform="rotate(45)"/><path class="mk" d="M0 -16V6M0 18v.1"/></g><g transform="translate(228 304) rotate(-5) scale(1.2)"><rect class="sg k2" x="-34" y="-34" width="68" height="68" rx="10" transform="rotate(45)"/><path class="mk" d="M0 -16V6M0 18v.1"/></g><g transform="translate(415 300) rotate(5) scale(1.8)"><rect class="sg k1" x="-38" y="-38" width="76" height="76" rx="20"/><path class="mk" d="M0 -4V18M0 -18v.1"/></g><g transform="translate(1219 314) rotate(-6) scale(1.4)"><rect class="sg k0" x="-38" y="-38" width="76" height="76" rx="20"/><path class="mk" d="M0 -4V18M0 -18v.1"/></g><g transform="translate(1591 300) rotate(-11) scale(1.6)"><rect class="sg k2" x="-34" y="-34" width="68" height="68" rx="10" transform="rotate(45)"/><path class="mk" d="M0 -16V6M0 18v.1"/></g><g transform="translate(103 499) rotate(5) scale(1.9)"><rect class="sg k2" x="-34" y="-34" width="68" height="68" rx="10" transform="rotate(45)"/><path class="mk" d="M0 -16V6M0 18v.1"/></g><g transform="translate(315 499) rotate(0) scale(1.6)"><path class="sg k0" d="M0 -46L44 32H-44Z"/><path class="mk" d="M0 -14V8M0 20v.1"/></g><g transform="translate(1496 516) rotate(8) scale(1.7)"><rect class="sg k2" x="-34" y="-34" width="68" height="68" rx="10" transform="rotate(45)"/><path class="mk" d="M0 -16V6M0 18v.1"/></g><g transform="translate(1215 726) rotate(-6) scale(1.8)"><rect class="sg k1" x="-38" y="-38" width="76" height="76" rx="20"/><path class="mk" d="M0 -4V18M0 -18v.1"/></g><g transform="translate(1591 713) rotate(-10) scale(1.2)"><rect class="sg k0" x="-34" y="-34" width="68" height="68" rx="10" transform="rotate(45)"/><path class="mk" d="M0 -16V6M0 18v.1"/></g><g transform="translate(298 920) rotate(-7) scale(1.1)"><rect class="sg k0" x="-34" y="-34" width="68" height="68" rx="10" transform="rotate(45)"/><path class="mk" d="M0 -16V6M0 18v.1"/></g><g transform="translate(1520 924) rotate(-7) scale(1.5)"><rect class="sg k0" x="-38" y="-38" width="76" height="76" rx="20"/><path class="mk" d="M0 -4V18M0 -18v.1"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <header class="head glass" data-glass data-reveal>
+    <p class="eyebrow">Workspace · Billing</p>
+    <h1 id="title" tabindex="-1">Plan and payments</h1>
+    <p class="muted">Kestrel Studio is on the Team plan, billed monthly on the 12th. Messages about this account appear below.</p>
+  </header>
+
+  <!-- banners that are part of the page when it loads need no live role -->
+  <section class="stack" id="stack" aria-label="Account messages">
+    <div class="banner glass error" data-glass data-kind="error">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M8.5 3h7L21 8.500v7L15.500 21h-7L3 15.500v-7zM9 9l6 6M15 9l-6 6"/></svg></span>
+      <div class="txt"><p class="t"><span class="k">Error</span> <strong>The payment on 12 June did not go through</strong></p><p class="d">Your bank declined it. We try again on 15 June; after that the workspace becomes read-only.</p><p class="acts"><a href="#payment-method" data-toast="Opens the payment method form" data-toast-description="Change the card or switch to bank transfer.">Update payment method</a><button type="button" data-retry>Try again now</button></p></div>
+      <button class="x" type="button" aria-label="Dismiss: The payment on 12 June did not go through"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="banner glass warning" data-glass data-kind="warning">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 4l9 16H3zM12 10v4M12 17h.01"/></svg></span>
+      <div class="txt"><p class="t"><span class="k">Warning</span> <strong>Two seats are unassigned</strong></p><p class="d">You pay for 12 seats and use 10. Remove the spare seats before the next invoice to save €28.</p><p class="acts"><a href="#seats" data-toast="Opens seat management" data-toast-description="Assign or remove the two spare seats.">Manage seats</a></p></div>
+      <button class="x" type="button" aria-label="Dismiss: Two seats are unassigned"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="banner glass success" data-glass data-kind="success">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg></span>
+      <div class="txt"><p class="t"><span class="k">Success</span> <strong>Billing address saved</strong></p><p class="d">New invoices will show Kestrel Studio, 8 Marsh Lane, Aldhaven.</p></div>
+      <button class="x" type="button" aria-label="Dismiss: Billing address saved"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="banner glass info" data-glass data-kind="info">
+      <span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.1"/></svg></span>
+      <div class="txt"><p class="t"><span class="k">Info</span> <strong>Prices change on 1 September</strong></p><p class="d">Team goes from €14 to €15 per seat. Annual plans keep the current price until renewal.</p><p class="acts"><a href="#pricing-change" data-toast="Opens the pricing announcement">Read what changes</a></p></div>
+      <button class="x" type="button" aria-label="Dismiss: Prices change on 1 September"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </section>
+  <!-- banners added later are announced: polite ones through this status region, urgent ones carry role=alert themselves -->
+  <div class="stack" id="polite" role="status"></div>
+  <div class="stack" id="urgent"></div>
+
+  <section class="demo glass" data-glass data-reveal aria-labelledby="demo-title">
+    <h2 id="demo-title">Add a banner</h2>
+    <p class="muted">Info and success are added to a <code>role="status"</code> region and wait their turn. Warning and error are inserted with <code>role="alert"</code> and interrupt.</p>
+    <div class="row">
+      <button class="btn" data-glass data-glass-press type="button" data-add="info" style="--c:#1d58b3"><i aria-hidden="true"></i>Info</button>
+      <button class="btn" data-glass data-glass-press type="button" data-add="success" style="--c:#1c8a4a"><i aria-hidden="true"></i>Success</button>
+      <button class="btn" data-glass data-glass-press type="button" data-add="warning" style="--c:#c48a06"><i aria-hidden="true"></i>Warning</button>
+      <button class="btn" data-glass data-glass-press type="button" data-add="error" style="--c:#cf3a2d"><i aria-hidden="true"></i>Error</button>
+      <button class="reset" type="button" id="reset">Restore all</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const ICON = {"info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v6M12 7.5v.1\"/>","success":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M8 12.5l3 3 5-6\"/>","warning":"<path d=\"M12 4l9 16H3zM12 10v4M12 17h.01\"/>","error":"<path d=\"M8.5 3h7L21 8.500v7L15.500 21h-7L3 15.500v-7zM9 9l6 6M15 9l-6 6\"/>"}
+  const SAMPLES = {
+    info: ['Info', 'Invoices are now sent as PDF', 'The next one arrives on 12 July with a link to download it.'],
+    success: ['Success', 'Payment received', '€168.00 was paid. Your receipt is in the invoice list.'],
+    warning: ['Warning', 'Your trial of Insights ends in 3 days', 'Add it to the plan to keep your saved reports.'],
+    error: ['Error', 'We could not save the tax number', 'It should be two letters followed by 8 to 12 digits.'],
+  }
+  const stack = document.getElementById('stack'), polite = document.getElementById('polite'), urgent = document.getElementById('urgent'), title = document.getElementById('title')
+  const original = stack.innerHTML
+  const all = () => [...document.querySelectorAll('.banner')]
+
+  function build(kind) {
+    const [word, heading, text] = SAMPLES[kind]
+    const node = stack.querySelector('.banner') ?? Object.assign(document.createElement('div'), { innerHTML: original }).querySelector('.banner')
+    const b = node.cloneNode(true)
+    b.className = 'banner glass ' + kind
+    b.dataset.kind = kind
+    b.removeAttribute('data-tobiglass')
+    b.querySelector('.tile svg').innerHTML = ICON[kind]
+    b.querySelector('.k').textContent = word
+    b.querySelector('strong').textContent = heading
+    b.querySelector('.d').textContent = text
+    b.querySelector('.acts')?.remove()
+    b.querySelector('.x').setAttribute('aria-label', 'Dismiss: ' + heading)
+    return b
+  }
+
+  document.querySelector('.demo').addEventListener('click', (e) => {
+    const kind = e.target.closest('[data-add]')?.dataset.add
+    if (!kind) return
+    const b = build(kind)
+    if (kind === 'warning' || kind === 'error') { b.setAttribute('role', 'alert'); urgent.prepend(b) }
+    else polite.prepend(b)
+  })
+
+  document.addEventListener('click', (e) => {
+    const x = e.target.closest('.banner .x')
+    if (x) {
+      // keep focus near where it was: the next banner, else the previous one, else the page title
+      const list = all(), i = list.indexOf(x.closest('.banner'))
+      const neighbour = list[i + 1] ?? list[i - 1]
+      x.closest('.banner').remove()
+      ;(neighbour?.querySelector('.x') ?? title).focus()
+    }
+    if (e.target.closest('[data-retry]')) TobiGlass.toast('Nothing was charged', { description: 'This template has no payment provider.' })
+  })
+
+  document.getElementById('reset').addEventListener('click', () => {
+    polite.replaceChildren()
+    urgent.replaceChildren()
+    stack.innerHTML = original
+    title.focus()
+  })
+</script>
+</body>
+</html>

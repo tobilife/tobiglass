@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobile game landing</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d1238,#f4f0ff);--soft:light-dark(rgb(29 18 56/.7),rgb(244 240 255/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(24 14 52/.5));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.16));--rule:light-dark(rgb(29 18 56/.14),rgb(255 255 255/.14));--accent:light-dark(#6b2fd6,#c3a6ff);--abtn:light-dark(#6b2fd6,#6a32d4);--lime:light-dark(#3f6902,#c5f36b);--card:light-dark(rgb(255 255 255/.68),rgb(255 255 255/.07));--bg:linear-gradient(170deg,light-dark(#f1eaff,#120a2c),light-dark(#f4fbe6,#0b1a1f))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d8c4ff,#3c2382)}.scene .m2{fill:light-dark(#e4f7b8,#2d4a0c)}.scene .m3{fill:light-dark(#ffd0e6,#5a1446)}
+  .scene .ob{fill:none;stroke:light-dark(rgb(98 85 149/.18),rgb(195 166 255/.16));stroke-width:1.5;stroke-dasharray:8 10}
+  .scene .rk{fill:light-dark(#d9cdf5,#2a1d55)}.scene .rk2{fill:light-dark(#c7b6ef,#22174a)}
+  .scene .gs{fill:light-dark(#cbe9a0,#4f7d18)}
+  .scene .tt{fill:light-dark(#c3a9e8,#3b2a6a)}.scene .tc{fill:light-dark(#b4d58f,#61902c)}
+  .scene .mn{fill:light-dark(#fff6c9,#8d8143)}
+  .scene .st{fill:light-dark(rgb(98 85 149/.4),rgb(255 255 255/.85))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,ul,dl,dd{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1160px,calc(100% - 32px));margin:0 auto}
+  .top{padding:18px 0 0;display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:800;font-size:18px;letter-spacing:-.02em;margin-right:auto;border-radius:6px}
+  .brand svg{color:var(--lime)}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:600;opacity:.75;border-radius:6px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:760px){.top nav{display:none}}
+  .hero{padding:48px 0 30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:30px 40px;align-items:center}
+  .hero-t{display:grid;gap:20px;justify-items:start}
+  .badge{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:700;color:var(--lime)}
+  h1{font-size:clamp(42px,6.6vw,84px);font-weight:850;line-height:.92;letter-spacing:-.05em;text-wrap:balance}
+  h1 span{color:var(--accent)}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:46ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .meta{display:flex;gap:8px 22px;flex-wrap:wrap;font-size:14px}
+  .meta b{font-size:20px;letter-spacing:-.02em;margin-right:4px}
+  .stage{position:relative;border-radius:34px;padding:20px;display:grid;gap:14px;--glass-bevel:26;--glass-depth:40}
+  .stage::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .stage:hover::after{opacity:1}
+  .who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+  .art{position:relative;aspect-ratio:1;border-radius:24px;background:radial-gradient(circle at 50% 60%,var(--glow,#c5f36b) 0,transparent 62%),var(--card);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .3s}
+  .art svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .25s,translate .25s}
+  .art.swap svg{opacity:0;translate:0 10px}
+  .info{display:grid;gap:8px;min-width:0}
+  .info .cls{font-size:13px;font-weight:700;color:var(--accent)}
+  .info h2{font-size:clamp(26px,3vw,34px);font-weight:850;letter-spacing:-.04em;line-height:1}
+  .info p{font-size:14px;color:var(--soft);text-wrap:pretty}
+  .stats{display:grid;gap:7px;margin-top:4px}
+  .stats div{display:grid;grid-template-columns:64px minmax(0,1fr) 22px;gap:8px;align-items:center;font-size:12px;font-weight:600}
+  .stats dd{display:contents}
+  .stats dd b{font-variant-numeric:tabular-nums;text-align:right}
+  .meter{height:8px;border-radius:999px;background:var(--rule);overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--lime));width:var(--v,50%);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .pick button{appearance:none;border:0;font:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;border-radius:18px;padding:8px 4px 8px;display:grid;justify-items:center;gap:2px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .pick button svg{width:52px;height:52px}
+  .pick button:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .pick button[aria-selected=true]{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(107 47 214/.1),rgb(195 166 255/.14))}
+  .sec{padding:56px 0 10px;scroll-margin-top:16px}
+  .sec-h{display:flex;align-items:end;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;margin-bottom:18px}
+  .sec-h h2{font-size:clamp(28px,4vw,44px);font-weight:850;letter-spacing:-.045em;line-height:1}
+  tobi-segmented{--segmented-bg:var(--tint);max-width:100%}
+  .mode{border-radius:30px;padding:26px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:22px 36px;align-items:center;transition:opacity .2s}
+  .mode.swap{opacity:.25}
+  .mode h3{font-size:clamp(22px,2.6vw,30px);font-weight:800;letter-spacing:-.03em;margin-bottom:8px}
+  .mode p{text-wrap:pretty}
+  .specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .specs div{padding:14px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);display:grid;gap:2px}
+  .specs dt{font-size:12px;color:var(--soft)}
+  .specs dd{font-size:17px;font-weight:750;letter-spacing:-.02em}
+  .plats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .plat{border-radius:26px;padding:22px;display:grid;gap:10px;align-content:start}
+  .plat .ico{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;background:var(--card);color:var(--accent);box-shadow:inset 0 0 0 1px var(--rule)}
+  .plat h3{font-size:18px;letter-spacing:-.02em}
+  .plat p{font-size:14px;color:var(--soft)}
+  .plat .req{font-size:12px;font-weight:600;color:var(--lime)}
+  .pre{border-radius:34px;padding:30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px 40px;--glass-bevel:26;--glass-depth:40}
+  .pre h2{font-size:clamp(28px,3.6vw,40px);font-weight:850;letter-spacing:-.045em;line-height:1;margin-bottom:10px}
+  .count{font-size:clamp(30px,4vw,44px);font-weight:850;letter-spacing:-.04em;font-variant-numeric:tabular-nums;line-height:1;margin-top:18px}
+  .track{position:relative;margin-top:20px;padding-top:6px}
+  .track .rail{height:10px;border-radius:999px;background:var(--rule);overflow:hidden}
+  .track .rail i{display:block;height:100%;width:var(--p,0%);background:linear-gradient(90deg,var(--accent),var(--lime));border-radius:inherit;transition:width .8s cubic-bezier(.2,.8,.2,1)}
+  .goals{list-style:none;padding:0;margin-top:14px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .goals li{display:grid;gap:2px;font-size:12px;padding:10px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .3s,background-color .3s}
+  .goals li b{font-size:13px}
+  .goals li.got{box-shadow:inset 0 0 0 2px var(--lime)}
+  .goals li.got span::before{content:"Unlocked · ";font-weight:700;color:var(--lime)}
+  form{display:grid;gap:14px;align-content:start}
+  .f{display:grid;gap:6px;font-size:13px;font-weight:600}
+  .f input{font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--rule);width:100%;transition:box-shadow .18s}
+  .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .opt{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+  tobi-checkbox{--checkbox-on:var(--abtn)}
+  form .btn.primary{height:52px;font-size:16px}
+  .code{padding:16px;border-radius:18px;background:light-dark(rgb(77 124 15/.12),rgb(197 243 107/.1));display:grid;gap:6px;animation:pop .4s ease-out both}
+  @keyframes pop{from{opacity:0;scale:.97}}
+  .code b{font-family:ui-monospace,Menlo,monospace;font-size:20px;letter-spacing:.08em}
+  footer{padding:40px 0 48px;font-size:13px;display:flex;gap:10px 22px;flex-wrap:wrap}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:980px){.hero,.pre,.mode{grid-template-columns:minmax(0,1fr)}.plats{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){.who{grid-template-columns:minmax(0,1fr)}.art{max-width:260px;width:100%;justify-self:center}.stage,.pre,.mode{padding:18px;border-radius:26px}.pick button svg{width:40px;height:40px}.goals{grid-template-columns:repeat(2,minmax(0,1fr))}.specs{grid-template-columns:minmax(0,1fr)}.specs div{display:flex;justify-content:space-between;align-items:baseline;gap:10px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.stage::after,.art,.art svg,.meter i,.mode,.track .rail i,.goals li,.f input{transition:none}.code{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="220" rx="480" ry="300"/><ellipse class="m2" cx="1260" cy="760" rx="480" ry="280"/><ellipse class="m3" cx="1240" cy="160" rx="320" ry="180"/></g><ellipse class="ob" cx="800" cy="520" rx="760" ry="190"/><ellipse class="ob" cx="800" cy="520" rx="560" ry="130"/><path class="rk" d="M10 880Q66 985 127.6 1027L150 1090L178 1016.5Q239.60000000000002 974.5 290 880Z"/><path class="rk2" d="M116.4 880L150 1090L161.2 880Z"/><path class="gs" d="M4 882q70 -39.2 146 -28t146 28z"/><rect class="tt" x="105.8" y="823.6" width="8.399999999999999" height="36.4"/><circle class="tc" cx="110" cy="812.4" r="22.4"/><rect class="tt" x="187" y="838" width="6" height="26"/><circle class="tc" cx="190" cy="830" r="16"/><path class="rk" d="M1170 380Q1234 500 1304.4 548L1330 620L1362 536Q1432.4 488 1490 380Z"/><path class="rk2" d="M1291.6 380L1330 620L1342.8 380Z"/><path class="gs" d="M1164 382q80 -44.800000000000004 166 -32t166 32z"/><rect class="tt" x="1285.2" y="315.4" width="9.600000000000001" height="41.6"/><circle class="tc" cx="1290" cy="302.6" r="25.6"/><rect class="tt" x="1386.7" y="333.4" width="6.6000000000000005" height="28.6"/><circle class="tc" cx="1390" cy="324.6" r="17.6"/><path class="rk" d="M670 800Q706 867.5 745.6 894.5L760 935L778 887.75Q817.6 860.75 850 800Z"/><path class="rk2" d="M738.4 800L760 935L767.2 800Z"/><path class="gs" d="M664 802q45 -25.200000000000003 96 -18t96 18z"/><rect class="tt" x="757" y="760" width="6" height="26"/><circle class="tc" cx="760" cy="752" r="16"/><path class="mn" d="M1180 110a70 70 0 1 0 60 110a58 58 0 1 1-60-110z"/><path class="st" d="M40 236Q42 248 54 250Q42 252 40 264Q38 252 26 250Q38 248 40 236z"/><path class="st" d="M1500 136Q1502 148 1514 150Q1502 152 1500 164Q1498 152 1486 150Q1498 148 1500 136z"/><path class="st" d="M1450 608.8Q1451.6 618.4 1461.2 620Q1451.6 621.6 1450 631.2Q1448.4 621.6 1438.8 620Q1448.4 618.4 1450 608.8z"/><path class="st" d="M30 550.2Q31.4 558.6 39.8 560Q31.4 561.4 30 569.8Q28.6 561.4 20.200000000000003 560Q28.6 558.6 30 550.2z"/><path class="st" d="M1560 806Q1562 818 1574 820Q1562 822 1560 834Q1558 822 1546 820Q1558 818 1560 806z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3c-3 3-5 6-5 9a5 5 0 0 0 10 0c0-3-2-6-5-9zM12 17v4M9 21h6"/></svg>Brambleborne</a>
+    <nav aria-label="Main"><a href="#heroes">Heroes</a><a href="#modes">Modes</a><a href="#platforms">Platforms</a></nav>
+    <a class="btn sm primary" data-glass data-glass-press href="#preregister">Pre-register</a>
+  </header>
+
+  <section class="hero" id="heroes" aria-labelledby="h1">
+    <div class="hero-t">
+      <span class="badge" data-reveal><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l2.5 6 6.5.5-5 4.2 1.6 6.3L12 16.8 6.4 20l1.6-6.3-5-4.2 6.5-.5z"/></svg>Launching 6 March on phones and tablets</span>
+      <h1 id="h1" data-reveal data-reveal-delay="60">Small heroes. <span>Floating</span> islands. One lantern.</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="120">A tactics adventure for four tiny guardians who keep the last lantern lit over the Bramble Isles. Turn-based fights in five minutes, a story worth finishing, and no energy timers.</p>
+      <div class="row" data-reveal data-reveal-delay="180">
+        <a class="btn primary" data-glass data-glass-press href="#preregister">Pre-register free</a>
+        <button class="btn" data-glass data-glass-press type="button" data-toast="Plays the 90-second trailer" data-toast-description="Sound on: the score is by a twelve-piece folk band.">Watch the trailer</button>
+      </div>
+      <p class="meta muted" data-reveal data-reveal-delay="240"><span><b data-count>60</b>hand-drawn levels</span><span><b data-count>4.8</b>beta rating</span></p>
+    </div>
+
+    <div class="stage glass" data-glass data-tilt="4" data-reveal="scale" data-reveal-delay="120">
+      <div class="who" id="who" role="tabpanel" aria-labelledby="c-0" aria-live="polite">
+        <div class="art" id="art"><svg viewBox="0 0 300 300" role="img" aria-labelledby="art-t"><title id="art-t">Pip</title><g id="art-g"></g></svg></div>
+        <div class="info">
+          <p class="cls" id="cls">Lantern bearer</p>
+          <h2 id="cname">Pip</h2>
+          <p id="cbio"></p>
+          <dl class="stats" id="stats"></dl>
+        </div>
+      </div>
+      <div class="pick" id="pick" role="tablist" aria-label="Choose a hero"></div>
+    </div>
+  </section>
+
+  <section class="sec" id="modes" aria-labelledby="modes-h">
+    <div class="sec-h" data-reveal><h2 id="modes-h">Three ways to play</h2><tobi-segmented id="mode" value="story" aria-label="Game mode"><button value="story">Story</button><button value="coop">Co-op</button><button value="arena">Arena</button></tobi-segmented></div>
+    <article class="mode glass" data-glass data-reveal id="mode-card" aria-live="polite">
+      <div><h3 id="m-h"></h3><p class="muted" id="m-p"></p></div>
+      <dl class="specs"><div><dt>Players</dt><dd id="m-a"></dd></div><div><dt>A round takes</dt><dd id="m-b"></dd></div><div><dt>Online</dt><dd id="m-c"></dd></div></dl>
+    </article>
+  </section>
+
+  <section class="sec" id="platforms" aria-labelledby="plat-h">
+    <div class="sec-h" data-reveal><h2 id="plat-h">Wherever you are</h2><p class="muted">One save across all of them.</p></div>
+    <div class="plats" data-reveal-stagger="80">
+      <article class="plat glass" data-glass><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><h3>Phones</h3><p>Plays in portrait with one thumb. The whole story works offline.</p><span class="req">Phones from 2020 on</span></article>
+      <article class="plat glass" data-glass><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M11 17h2"/></svg></span><h3>Tablets</h3><p>Landscape layout with a bigger map and room for co-op chat.</p><span class="req">Any tablet with 3 GB memory</span></article>
+      <article class="plat glass" data-glass><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3zM7 10v4M5 12h4"/><circle cx="16" cy="11" r="1"/><circle cx="18" cy="13" r="1"/></svg></span><h3>Handheld PCs</h3><p>Full controller support and a 60 frames-per-second mode.</p><span class="req">Arrives with update 1.1</span></article>
+    </div>
+  </section>
+
+  <section class="sec" id="preregister" aria-labelledby="pre-h">
+    <div class="pre glass" data-glass data-reveal>
+      <div>
+        <h2 id="pre-h">Pre-register, unlock rewards for everyone</h2>
+        <p class="muted">Each milestone adds a gift to every player's mailbox on launch day.</p>
+        <p class="count" id="count" aria-live="polite">1,284,330</p>
+        <p class="muted" style="font-size:14px">players signed up</p>
+        <div class="track"><div class="rail" role="progressbar" id="rail" aria-label="Progress to the next milestone" aria-valuemin="0" aria-valuemax="2000000"><i></i></div></div>
+        <ul class="goals" id="goals"></ul>
+      </div>
+      <form id="form" novalidate>
+        <label class="f">Email<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+        <div class="f"><span id="dev-l">I will play on</span><tobi-segmented id="dev" value="phone" aria-labelledby="dev-l"><button value="phone">Phone</button><button value="tablet">Tablet</button><button value="handheld">Handheld</button></tobi-segmented></div>
+        <label class="opt"><tobi-checkbox id="news" checked></tobi-checkbox>Send me one email at launch, nothing else</label>
+        <button class="btn primary" data-glass data-glass-press type="submit" id="go">Pre-register</button>
+        <div class="code" id="code" hidden role="status"><span class="muted" id="code-t"></span><b id="code-v"></b></div>
+      </form>
+    </div>
+  </section>
+  <footer class="muted"><span>Brambleborne · Made by Hollyhock Games, a team of eleven</span><a href="#top">Back to top</a><a href="#presskit" data-toast="Opens the press kit" data-toast-description="Logo, key art, trailer and a fact sheet.">Press kit</a></footer>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 캐릭터: 그림은 300×300, 바닥 그림자 위에 선다
+  const shadow = '<ellipse cx="150" cy="262" rx="78" ry="12" fill="rgb(0 0 0/.18)"/>'
+  const HEROES = [
+    { name: 'Pip', cls: 'Lantern bearer', glow: '#ffe28a', bio: 'A moth who refuses to fly toward any light but her own. Heals the party and lights hidden paths.', stats: [['Attack', 40], ['Guard', 35], ['Speed', 90]],
+      art: '<path d="M150 150C90 70 40 90 52 140s60 40 98 20z" fill="#b9a2f0"/><path d="M150 150c60-80 110-60 98-10s-60 40-98 20z" fill="#b9a2f0"/><path d="M150 160c-50 10-80 40-62 70s52-10 62-50zM150 160c50 10 80 40 62 70s-52-10-62-50z" fill="#9b80e0"/><circle cx="92" cy="128" r="12" fill="#fff" opacity=".6"/><circle cx="208" cy="128" r="12" fill="#fff" opacity=".6"/><ellipse cx="150" cy="180" rx="22" ry="54" fill="#f2e6c9"/><circle cx="150" cy="122" r="26" fill="#f7eedb"/><circle cx="140" cy="120" r="6" fill="#2a1d55"/><circle cx="160" cy="120" r="6" fill="#2a1d55"/><path d="M140 100c-6-24-20-34-30-36M160 100c6-24 20-34 30-36" stroke="#2a1d55" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M175 214h18v30h-18z" fill="#6b2fd6"/><circle cx="184" cy="229" r="9" fill="#ffd86b"/>' },
+    { name: 'Ottoline', cls: 'Smith and wall', glow: '#c5f36b', bio: 'A badger who forges in the middle of a fight. Takes hits for others and builds barricades.', stats: [['Attack', 60], ['Guard', 95], ['Speed', 25]],
+      art: '<ellipse cx="150" cy="200" rx="70" ry="62" fill="#6f6a7a"/><ellipse cx="150" cy="210" rx="44" ry="42" fill="#e9e2d2"/><ellipse cx="150" cy="120" rx="56" ry="48" fill="#f4f1ea"/><path d="M110 92c10 30 16 50 40 64 24-14 30-34 40-64-12-10-24-14-40-14s-28 4-40 14z" fill="#2e2a36"/><path d="M140 80h20v76h-20z" fill="#f4f1ea"/><circle cx="128" cy="122" r="6" fill="#fff"/><circle cx="172" cy="122" r="6" fill="#fff"/><circle cx="128" cy="123" r="3.5" fill="#1d1238"/><circle cx="172" cy="123" r="3.5" fill="#1d1238"/><ellipse cx="150" cy="148" rx="9" ry="6" fill="#1d1238"/><path d="M216 140l10 100" stroke="#8a5a2e" stroke-width="10" stroke-linecap="round"/><rect x="196" y="118" width="44" height="30" rx="6" fill="#9aa4b4" transform="rotate(-8 218 133)"/>' },
+    { name: 'Wick', cls: 'Scout', glow: '#ffb08a', bio: 'A fox who maps the islands at night. Strikes first, sees traps and moves twice a turn.', stats: [['Attack', 75], ['Guard', 30], ['Speed', 85]],
+      art: '<path d="M210 230c50-10 70-60 50-100-10 30-30 50-60 60z" fill="#e8743b"/><path d="M252 132c6 14 6 26 2 36-10-6-14-20-2-36z" fill="#fff4e6"/><ellipse cx="150" cy="205" rx="52" ry="54" fill="#e8743b"/><ellipse cx="150" cy="222" rx="30" ry="34" fill="#fff4e6"/><path d="M98 112l-6-58 44 34zM202 112l6-58-44 34z" fill="#e8743b"/><path d="M104 100l-2-30 22 18zM196 100l2-30-22 18z" fill="#3b2316"/><path d="M96 120c0-34 24-52 54-52s54 18 54 52c0 24-22 40-54 40s-54-16-54-40z" fill="#e8743b"/><path d="M104 132c10 18 28 26 46 26s36-8 46-26c-10 4-24 2-30-6l-16 14-16-14c-6 8-20 10-30 6z" fill="#fff4e6"/><circle cx="130" cy="118" r="6" fill="#1d1238"/><circle cx="170" cy="118" r="6" fill="#1d1238"/><circle cx="150" cy="140" r="6" fill="#1d1238"/><path d="M104 166c30 14 62 14 92 0l4 16c-34 14-66 14-100 0z" fill="#6b2fd6"/>' },
+    { name: 'Gorse', cls: 'Knight', glow: '#9fd0ff', bio: 'A hedgehog in a thimble helmet. Rolls through enemy lines and never retreats, even when he should.', stats: [['Attack', 85], ['Guard', 70], ['Speed', 40]],
+      art: '<path d="M70 220l-6-26 18 4-10-28 22 8-4-30 22 16 4-32 18 24 12-30 12 30 18-24 4 32 22-16-4 30 22-8-10 28 18-4-6 26z" fill="#7a5638"/><ellipse cx="150" cy="215" rx="72" ry="44" fill="#9b7048"/><ellipse cx="128" cy="222" rx="44" ry="32" fill="#f2dcc0"/><circle cx="104" cy="210" r="5" fill="#1d1238"/><circle cx="84" cy="224" r="6" fill="#1d1238"/><path d="M96 178c4-20 20-30 38-28 4 14-2 26-14 32z" fill="#b8c3d1"/><path d="M92 182h44" stroke="#8792a3" stroke-width="5" stroke-linecap="round"/><path d="M190 196c20 0 32 10 32 26s-14 30-32 34c-18-4-32-18-32-34s12-26 32-26z" fill="#6b2fd6"/><path d="M190 208v38M174 224h32" stroke="#ffd86b" stroke-width="5" stroke-linecap="round"/>' },
+  ]
+  const pick = $('pick'), art = $('art')
+  let hero = 0
+  HEROES.forEach((h, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.id = 'c-' + i
+    b.setAttribute('role', 'tab')
+    b.setAttribute('aria-controls', 'who')
+    b.innerHTML = `<svg viewBox="40 40 220 220" aria-hidden="true">${h.art}</svg>`
+    b.append(h.name)
+    b.addEventListener('click', () => choose(i))
+    pick.append(b)
+  })
+  pick.addEventListener('keydown', (e) => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]
+    if (!d) return
+    e.preventDefault()
+    choose((hero + d + HEROES.length) % HEROES.length)
+    pick.children[hero].focus()
+  })
+  function choose(i) {
+    hero = i
+    const h = HEROES[i]
+    ;[...pick.children].forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1 })
+    $('who').setAttribute('aria-labelledby', 'c-' + i)
+    $('cname').textContent = h.name
+    $('cls').textContent = h.cls
+    $('cbio').textContent = h.bio
+    $('stats').innerHTML = h.stats.map(([k, v]) => `<div><dt>${k}</dt><dd><span class="meter" aria-hidden="true"><i style="--v:${v}%"></i></span><b>${v}</b></dd></div>`).join('')
+    art.style.setProperty('--glow', h.glow)
+    const paint = () => { $('art-g').innerHTML = shadow + h.art; $('art-t').textContent = h.name + ', the ' + h.cls.toLowerCase(); art.classList.remove('swap') }
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches || !$('art-g').innerHTML) paint()
+    else { art.classList.add('swap'); clearTimeout(art.t); art.t = setTimeout(paint, 170) }
+  }
+  choose(0)
+
+  const MODES = {
+    story: ['Story: the Long Dusk', 'Forty chapters across six islands, each ending in a boss you cannot beat the same way twice. Fully playable offline, with a chapter select once you finish.', 'Solo', '5–8 minutes', 'Not needed'],
+    coop: ['Co-op raids', 'Team up with a friend nearby or online. Each of you controls two heroes, and the raid changes every Monday.', '2 players', '12 minutes', 'Online or local'],
+    arena: ['The Thorn Arena', 'Ranked duels with fixed starting decks, so nobody can pay their way to the top. Seasons last six weeks.', '1 vs 1', '4 minutes', 'Always online'],
+  }
+  const mode = $('mode'), card = $('mode-card')
+  function showMode() {
+    const [h, p, a, b, c] = MODES[mode.value]
+    const set = () => { $('m-h').textContent = h; $('m-p').textContent = p; $('m-a').textContent = a; $('m-b').textContent = b; $('m-c').textContent = c; card.classList.remove('swap') }
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches || !$('m-h').textContent) return set()
+    card.classList.add('swap')
+    setTimeout(set, 170)
+  }
+  mode.addEventListener('change', showMode)
+  showMode()
+
+  const GOALS = [[500000, 'Lantern frame'], [1000000, '500 embers'], [1500000, 'Wick’s winter coat'], [2000000, 'A fifth hero: Moss']]
+  let players = 1284330
+  function paintGoals() {
+    $('count').textContent = players.toLocaleString('en-US')
+    $('rail').style.setProperty('--p', Math.min(100, (players / 2000000) * 100) + '%')
+    $('rail').setAttribute('aria-valuenow', players)
+    const next = GOALS.find(([n]) => players < n)
+    $('rail').setAttribute('aria-valuetext', players.toLocaleString('en-US') + (next ? ' players; next reward at ' + next[0].toLocaleString('en-US') : ' players; all rewards unlocked'))
+    $('goals').innerHTML = GOALS.map(([n, r]) => `<li class="${players >= n ? 'got' : ''}"><b>${n >= 1e6 ? n / 1e6 + 'M' : n / 1e3 + 'k'}</b><span>${r}</span></li>`).join('')
+  }
+  paintGoals()
+
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const email = $('email')
+    const ok = /^\S+@\S+\.\S+$/.test(email.value)
+    email.setAttribute('aria-invalid', String(!ok))
+    if (!ok) { email.focus(); TobiGlass.toast('Enter an email to save your spot', { type: 'warning' }); return }
+    players += 1
+    paintGoals()
+    const code = 'BRAM-' + Math.random().toString(36).slice(2, 6).toUpperCase() + '-' + (players % 10000)
+    $('code-t').textContent = `You're player ${players.toLocaleString('en-US')}. On launch day, enter this code on your ${$('dev').value} for a lantern frame and 500 embers:`
+    $('code-v').textContent = code
+    $('code').hidden = false
+    $('go').textContent = 'Registered'
+    $('go').disabled = true
+    TobiGlass.toast('You are on the list', { type: 'success', description: $('news').checked ? 'One email at launch, to ' + email.value + '.' : 'No emails. Check this page on 6 March.' })
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,318 @@
+<!-- tobiglass template 207 "Age and region gate" · MIT · https://tobilife.github.io/tobiglass/templates/#207 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confirm your age and country</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#221c10,#fbf6e9);--soft:light-dark(rgb(34 28 16/.72),rgb(251 246 233/.75));--tint:light-dark(rgb(255 253 245/.52),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.15));--edge:light-dark(rgb(34 28 16/.17),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.26));--pop:light-dark(#fffdf6,#1f1b12);--accent:light-dark(#7a5000,#f5c66a);--on-accent:light-dark(#fff,#2a1b00);--bad:light-dark(#a3261a,#ff9c8c);--ok:light-dark(#2d6a2f,#9ddb95);--bg:linear-gradient(170deg,light-dark(#f4f1df,#12140b),light-dark(#f9eee0,#1a1109))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#dfe8c2,#26361a)}.scene .m2{fill:light-dark(#ffdcb3,#4d2c0c)}.scene .m3{fill:light-dark(#efe2c8,#2b2418)}
+  .scene .globe{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.04));stroke:light-dark(rgb(122 80 0/.35),rgb(245 198 106/.28));stroke-width:3}
+  .scene .grat{fill:none;stroke:light-dark(rgb(122 80 0/.26),rgb(245 198 106/.2));stroke-width:2}
+  .scene .land{fill:light-dark(rgb(123 139 67/.28),rgb(157 219 149/.12))}
+  .scene .stamp{fill:none;stroke:light-dark(rgb(139 67 56/.32),rgb(255 156 140/.25));stroke-width:5}
+  .scene .stamp2{fill:none;stroke:light-dark(rgb(139 67 56/.32),rgb(255 156 140/.25));stroke-width:2;stroke-dasharray:3 7}
+  .scene .stx{fill:light-dark(rgb(139 67 56/.3),rgb(255 156 140/.22))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h1:focus,h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  main{min-height:100vh;width:min(1060px,calc(100% - 28px));margin:0 auto;padding:36px 0 60px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:48px;align-items:center}
+  .intro{display:grid;gap:18px;align-content:center}
+  .brand{display:inline-flex;align-items:center;gap:10px;font:700 19px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;border-radius:8px;justify-self:start;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:34px;height:34px;flex:none;color:var(--accent)}
+  h1{font:700 clamp(38px,5.4vw,64px)/.98 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.03em;text-wrap:balance}
+  .lead{font-size:17px;max-width:46ch}
+  .why{position:relative;border-radius:26px;padding:20px 22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;max-width:460px}
+  .why::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%);opacity:0;transition:opacity .3s}
+  .why:hover::after{opacity:1}
+  .why strong{grid-row:span 2;font:700 46px/1 ui-serif,Georgia,serif;color:var(--accent);letter-spacing:-.03em}
+  .why p{font-size:14px}
+  .gate{border-radius:34px;padding:30px;min-width:0}
+  .panel{display:grid;gap:18px;min-width:0}
+  .panel h2{font:700 28px/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em;text-wrap:balance}
+  .field{display:grid;gap:6px;min-width:0;border:0;margin:0;padding:0}
+  .lbl,.field legend{font-size:13px;font-weight:600;padding:0}
+  .field legend{margin-bottom:6px}
+  .input{appearance:none;border:0;margin:0;font:inherit;color:var(--ink);height:48px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  select.input{padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 18px) 21px,calc(100% - 13px) 21px;background-size:5px 5px;background-repeat:no-repeat}
+  .combo{position:relative}
+  .combo .input{padding-right:44px}
+  .combo .chev{position:absolute;right:6px;top:6px;width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--soft);cursor:pointer;display:grid;place-items:center;transition:background-color .2s,color .2s}
+  .combo .chev:hover{color:var(--ink);background:light-dark(rgb(34 28 16/.06),rgb(255 255 255/.08))}
+  .combo .chev svg{width:18px;height:18px;transition:rotate .2s}
+  .combo[data-open] .chev svg{rotate:180deg}
+  .opts{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;max-height:248px;overflow:auto;border-radius:16px;background:var(--pop);box-shadow:0 0 0 1px var(--edge),0 18px 40px -14px rgb(0 0 0/.45)}
+  .opts li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;cursor:pointer;transition:background-color .15s}
+  .opts li:hover,.opts li.active{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .opts li[aria-selected=true]{font-weight:700}
+  .opts code{flex:none;width:30px;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--soft);letter-spacing:.06em}
+  .opts small{margin-left:auto;color:var(--soft);font-size:12px;white-space:nowrap}
+  .opts .none{cursor:default;color:var(--soft)}
+  .dob{display:grid;grid-template-columns:minmax(0,74px) minmax(0,1fr) minmax(0,96px);gap:8px}
+  .dob label{display:grid;gap:4px;font-size:12px;color:var(--soft);min-width:0}
+  .hint{font-size:13px;color:var(--soft)}
+  .err{color:var(--bad);font-size:13.5px;font-weight:600}
+  .err:empty{display:none}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+  .check tobi-checkbox{flex:none;margin-top:1px}
+  .check label{cursor:pointer}
+  tobi-checkbox{--checkbox-on:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .row .grow{flex:1 1 180px}
+  .fine{font-size:13px}
+  .mark{width:60px;height:60px;border-radius:20px;display:grid;place-items:center;color:#fff}
+  .mark svg{width:30px;height:30px}
+  .mark.ok{background:var(--ok);color:light-dark(#fff,#0f2a10)}.mark.no{background:var(--bad);color:light-dark(#fff,#3a0a05)}.mark.away{background:var(--accent);color:var(--on-accent)}
+  .facts{margin:0;display:grid;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);padding:2px 14px}
+  .facts div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;flex-wrap:wrap}
+  .facts div+div{border-top:1px solid var(--edge)}
+  .facts dt{color:var(--soft)}.facts dd{margin:0;font-weight:600}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:4px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;justify-self:start;transition:opacity .2s}
+  .text:hover{opacity:.7}
+  .fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.2,.7,.2,1)}
+  .fold.open{grid-template-rows:1fr}
+  .fold > div{overflow:hidden;min-width:0}
+  .fold form{display:grid;gap:12px;padding:4px 2px 2px}
+  textarea.input{height:auto;min-height:88px;padding:12px 14px;resize:vertical}
+  .done{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;background:color-mix(in srgb,var(--ok) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 35%,transparent)}
+  .done svg{width:18px;height:18px;flex:none;color:var(--ok);margin-top:2px}
+  @keyframes step-in{from{opacity:0;translate:0 12px}}
+  .step-in{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,520px);justify-content:center;gap:26px;padding:26px 0 48px}.why{max-width:none}}
+  @media (max-width:480px){.gate{padding:22px 16px;border-radius:28px}.dob{grid-template-columns:minmax(0,64px) minmax(0,1fr) minmax(0,84px);gap:6px}}
+  @media (prefers-reduced-motion:reduce){.step-in{animation:none}.input,.combo .chev,.combo .chev svg,.opts li,.fold,.text,.brand,.why::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><clipPath id="scene-clip"><circle cx="1180" cy="520" r="330"/></clipPath></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1200" cy="380" rx="480" ry="360"/><ellipse class="m2" cx="240" cy="200" rx="420" ry="260"/><ellipse class="m3" cx="420" cy="880" rx="460" ry="220"/></g><circle class="globe" cx="1180" cy="520" r="330"/><g clip-path="url(#scene-clip)"><path class="land" d="M930 330c60-40 140-30 190 10s40 90 100 100 120-40 170-10 40 110-20 150-140 20-170 70-10 120-70 140-110-40-120-100-80-60-110-120 0-200 10-240Z"/><path class="land" d="M1300 760c40-20 110-10 140 30s-10 90-60 100-110-10-120-50 10-60 40-80Z"/><ellipse class="grat" cx="1180" cy="520" rx="110" ry="330"/><ellipse class="grat" cx="1180" cy="520" rx="220" ry="330"/><ellipse class="grat" cx="1180" cy="520" rx="300" ry="330"/><path class="grat" d="M1180 190v660M850 520h660M870 400h620M870 640h620M920 290h520M920 750h520"/></g><g transform="translate(250 760) rotate(-14)"><circle class="stamp" r="120"/><circle class="stamp2" r="96"/><rect class="stx" x="-70" y="-14" width="140" height="28" rx="6"/><rect class="stx" x="-40" y="34" width="80" height="12" rx="6"/><rect class="stx" x="-40" y="-46" width="80" height="12" rx="6"/></g><g transform="translate(430 96) rotate(9)"><rect class="stamp" x="-110" y="-64" width="220" height="128" rx="22"/><rect class="stamp2" x="-92" y="-46" width="184" height="92" rx="12"/><rect class="stx" x="-60" y="-10" width="120" height="20" rx="6"/></g><g transform="translate(1500 130) rotate(18)"><circle class="stamp" r="70"/><circle class="stamp2" r="52"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <section class="intro" data-reveal-stagger="80" aria-labelledby="h1">
+    <a class="brand" href="#top"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="11" fill="currentColor"/><path d="M17 11c-5 0-8 3-8 8s3 8 8 8 8-3 8-8-3-8-8-8Zm0 0c0-2 1-4 3-5" fill="none" stroke="var(--on-accent)" stroke-width="2" stroke-linecap="round"/></svg>Orchard &amp; Still</a>
+    <h1 id="h1">Before we pour you anything.</h1>
+    <p class="lead muted">We make cider and apple brandy, so the law asks us to check two things first: where you are, and that you are old enough to buy alcohol there.</p>
+    <div class="why glass" data-glass data-tilt="5"><strong data-count>28</strong><p><b>countries we deliver to</b></p><p class="muted">The legal age differs between them. We use your answers only to decide what you may see, and keep nothing if you leave.</p></div>
+  </section>
+
+  <section class="gate glass" data-glass data-reveal data-reveal-delay="120" aria-label="Age and country check">
+    <form class="panel" id="p-form" novalidate>
+      <h2 tabindex="-1">Tell us about you</h2>
+      <div class="field"><label class="lbl" for="country" id="country-l">Country you live in</label>
+        <div class="combo" id="combo">
+          <input class="input" id="country" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="clist" aria-labelledby="country-l" aria-describedby="country-e" autocomplete="off" placeholder="Start typing, e.g. Ireland">
+          <button class="chev" type="button" id="chev" tabindex="-1" aria-label="Show all countries"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <ul class="opts" id="clist" role="listbox" aria-labelledby="country-l" hidden></ul>
+        </div>
+        <p class="err" id="country-e" role="alert"></p></div>
+      <fieldset class="field" aria-describedby="dob-e"><legend>Date of birth</legend>
+        <div class="dob">
+          <label>Day<input class="input" id="dd" inputmode="numeric" maxlength="2" placeholder="DD" autocomplete="bday-day"></label>
+          <label>Month<select class="input" id="mm" autocomplete="bday-month"><option value="">Month</option><option>January</option><option>February</option><option>March</option><option>April</option><option>May</option><option>June</option><option>July</option><option>August</option><option>September</option><option>October</option><option>November</option><option>December</option></select></label>
+          <label>Year<input class="input" id="yy" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="bday-year"></label>
+        </div>
+        <p class="err" id="dob-e" role="alert"></p></fieldset>
+      <div class="check"><tobi-checkbox id="remember" aria-labelledby="remember-l"></tobi-checkbox><label for="remember" id="remember-l">Remember me on this device for 30 days. <span class="muted">Not on a shared computer.</span></label></div>
+      <button class="btn primary" data-glass data-glass-press type="submit">Continue</button>
+      <p class="fine muted">By continuing you confirm the details are true. Drink responsibly.</p>
+    </form>
+
+    <div class="panel" id="p-ok" hidden>
+      <div class="mark ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 tabindex="-1">Welcome in.</h2>
+      <dl class="facts"><div><dt>Shop for</dt><dd id="ok-where"></dd></div><div><dt>Legal age there</dt><dd id="ok-age"></dd></div><div><dt>Remembered</dt><dd id="ok-rem"></dd></div></dl>
+      <div class="row"><a class="btn primary grow" data-glass data-glass-press href="#shop" data-toast="Opens the shop" data-toast-description="Prices and delivery for your country.">Enter the shop</a><button class="btn" data-glass data-glass-press type="button" data-back>Change details</button></div>
+    </div>
+
+    <div class="panel" id="p-young" hidden>
+      <div class="mark no" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m6 6 12 12" stroke="currentColor" stroke-width="2.2"/></svg></div>
+      <h2 tabindex="-1">Sorry, we cannot let you in.</h2>
+      <p id="young-t">In your country you must be 18 to buy alcohol.</p>
+      <dl class="facts"><div><dt>You can visit from</dt><dd id="young-from"></dd></div></dl>
+      <p class="muted fine">We have not saved your date of birth. If you typed it wrong, you may correct it once.</p>
+      <div class="row"><button class="btn" data-glass data-glass-press type="button" data-back id="fix">Correct my details</button></div>
+      <button class="text" type="button" id="appeal" aria-expanded="false" aria-controls="appeal-f">Think this is wrong? Ask for a review</button>
+      <div class="fold" id="appeal-f"><div inert>
+        <form id="appeal-form" novalidate>
+          <label class="lbl" for="ap-mail" id="ap-mail-l">Email for our reply</label>
+          <input class="input" id="ap-mail" type="email" autocomplete="email" placeholder="you@example.com" aria-labelledby="ap-mail-l" aria-describedby="ap-e">
+          <label class="lbl" for="ap-why" id="ap-why-l">What went wrong?</label>
+          <textarea class="input" id="ap-why" placeholder="e.g. I live in Germany but picked the wrong country." aria-labelledby="ap-why-l" aria-describedby="ap-e"></textarea>
+          <p class="err" id="ap-e" role="alert"></p>
+          <p class="hint">We may ask for a photo of your ID by email. Do not attach anything here.</p>
+          <button class="btn primary" data-glass data-glass-press type="submit">Send for review</button>
+        </form>
+        <p class="done" id="ap-done" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="ap-done-t"></span></p>
+      </div></div>
+    </div>
+
+    <div class="panel" id="p-away" hidden>
+      <div class="mark away" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></div>
+      <h2 tabindex="-1" id="away-h">We do not deliver there yet.</h2>
+      <p class="muted" id="away-t">Import rules for alcohol differ, and we only sell where we can deliver legally.</p>
+      <form id="notify" novalidate style="display:grid;gap:10px">
+        <label class="lbl" for="nt-mail" id="nt-mail-l">Tell me when you do</label>
+        <div class="row"><input class="input grow" id="nt-mail" type="email" autocomplete="email" placeholder="you@example.com" aria-labelledby="nt-mail-l" aria-describedby="nt-e" style="width:auto"><button class="btn primary" data-glass data-glass-press type="submit">Notify me</button></div>
+        <p class="err" id="nt-e" role="alert"></p>
+      </form>
+      <p class="done" id="nt-done" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="nt-done-t"></span></p>
+      <button class="text" type="button" data-back>Choose a different country</button>
+    </div>
+  </section>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // [이름, 코드, 법적 나이 (0이면 배송하지 않는 곳)]
+  const COUNTRIES = [['Australia', 'AU', 18], ['Austria', 'AT', 16], ['Belgium', 'BE', 18], ['Brazil', 'BR', 0], ['Canada', 'CA', 19], ['Czechia', 'CZ', 18], ['Denmark', 'DK', 18], ['Estonia', 'EE', 18], ['Finland', 'FI', 18], ['France', 'FR', 18], ['Germany', 'DE', 16], ['Greece', 'GR', 18], ['Iceland', 'IS', 20], ['India', 'IN', 0], ['Ireland', 'IE', 18], ['Italy', 'IT', 18], ['Japan', 'JP', 20], ['Latvia', 'LV', 18], ['Lithuania', 'LT', 20], ['Luxembourg', 'LU', 18], ['Netherlands', 'NL', 18], ['New Zealand', 'NZ', 18], ['Norway', 'NO', 18], ['Poland', 'PL', 18], ['Portugal', 'PT', 18], ['Singapore', 'SG', 0], ['South Africa', 'ZA', 0], ['Spain', 'ES', 18], ['Sweden', 'SE', 20], ['Switzerland', 'CH', 16], ['United Kingdom', 'GB', 18], ['United States', 'US', 21]]
+  const input = $('country'), list = $('clist'), combo = $('combo')
+  let shown = [], active = -1, picked = null, corrected = false
+  // 콤보박스: 입력으로 거르고 화살표로 고른다
+  function open(term) {
+    const t = term.trim().toLowerCase()
+    shown = COUNTRIES.filter((c) => !t || c[0].toLowerCase().includes(t) || c[1].toLowerCase() === t).sort((a, b) => (b[0].toLowerCase().startsWith(t)) - (a[0].toLowerCase().startsWith(t)))
+    active = shown.length ? 0 : -1
+    list.replaceChildren(...(shown.length ? shown.map((c, i) => {
+      const li = document.createElement('li')
+      li.id = 'opt-' + c[1]
+      li.setAttribute('role', 'option')
+      li.setAttribute('aria-selected', picked === c)
+      li.innerHTML = '<code></code><span></span><small></small>'
+      li.children[0].textContent = c[1]
+      li.children[1].textContent = c[0]
+      li.children[2].textContent = c[2] ? c[2] + '+' : 'No delivery'
+      li.addEventListener('mousedown', (e) => { e.preventDefault(); choose(i) })
+      return li
+    }) : [Object.assign(document.createElement('li'), { className: 'none', textContent: 'No country matches "' + term.trim() + '"' })]))
+    list.hidden = false
+    combo.dataset.open = ''
+    input.setAttribute('aria-expanded', 'true')
+    mark()
+  }
+  function close() { list.hidden = true; delete combo.dataset.open; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant') }
+  function mark() {
+    ;[...list.children].forEach((li, i) => li.classList.toggle('active', i === active))
+    const li = list.children[active]
+    if (li && li.id) { input.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }) } else input.removeAttribute('aria-activedescendant')
+  }
+  function choose(i) {
+    picked = shown[i]
+    input.value = picked[0]
+    close()
+    fail(input, 'country-e', '')
+  }
+  input.addEventListener('input', () => { picked = null; open(input.value) })
+  input.addEventListener('focus', () => { if (!picked) open(input.value) })
+  input.addEventListener('blur', () => { close(); if (!picked) { const m = COUNTRIES.find((c) => c[0].toLowerCase() === input.value.trim().toLowerCase()); if (m) { picked = m; input.value = m[0] } } })
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (list.hidden) return open(picked ? '' : input.value)
+      if (shown.length) { active = (active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length; mark() }
+    } else if (e.key === 'Enter' && !list.hidden && active >= 0) { e.preventDefault(); choose(active) }
+    else if (e.key === 'Escape') { if (!list.hidden) { e.preventDefault(); close() } else { input.value = ''; picked = null } }
+  })
+  $('chev').addEventListener('click', () => { list.hidden ? (input.focus(), open('')) : close() })
+
+  const fail = (el, id, message) => { $(id).textContent = message; message ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid'); return !message }
+  for (const id of ['dd', 'mm', 'yy']) $(id).addEventListener('input', () => { $(id).value = id === 'mm' ? $(id).value : $(id).value.replace(/\D/g, ''); fail($(id), 'dob-e', '') })
+  const fmt = (d) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+  const panels = ['p-form', 'p-ok', 'p-young', 'p-away'].map($)
+  function show(id) {
+    panels.forEach((p) => { p.hidden = p.id !== id; p.classList.toggle('step-in', p.id === id) })
+    $(id).querySelector('h2').focus()
+  }
+  $('p-form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const d = +$('dd').value, m = $('mm').selectedIndex, y = +$('yy').value, now = new Date()
+    const dob = new Date(y, m - 1, d)
+    if (!fail(input, 'country-e', picked ? '' : 'Choose your country from the list.')) return input.focus()
+    let msg = ''
+    if (!d || !m || !y) msg = 'Enter your full date of birth: day, month and year.'
+    else if (y < 1900 || dob.getDate() !== d || dob.getMonth() !== m - 1) msg = 'That date does not exist. Check the day and year.'
+    else if (dob > now) msg = 'That date is in the future.'
+    const bad = !d ? $('dd') : !m ? $('mm') : $('yy')
+    ;['dd', 'mm', 'yy'].forEach((id) => $(id).removeAttribute('aria-invalid'))
+    if (!fail(bad, 'dob-e', msg)) return bad.focus()
+    const [name, , min] = picked
+    if (!min) {
+      $('away-h').textContent = 'We do not deliver to ' + name + ' yet.'
+      $('nt-done').hidden = true
+      $('notify').hidden = false
+      return show('p-away')
+    }
+    const from = new Date(y + min, m - 1, d)
+    if (from > now) {
+      $('young-t').textContent = 'In ' + name + ' you must be ' + min + ' or older to buy alcohol, and by the date you gave you are not yet. This is the law, not our choice.'
+      $('young-from').textContent = fmt(from)
+      $('fix').hidden = corrected
+      return show('p-young')
+    }
+    $('ok-where').textContent = name
+    $('ok-age').textContent = min + ' and over'
+    $('ok-rem').textContent = $('remember').checked ? 'For 30 days on this device' : 'Only for this visit'
+    show('p-ok')
+    TobiGlass.toast.success('Welcome to Orchard & Still', { description: 'Showing prices and delivery for ' + name + '.' })
+  })
+  for (const b of document.querySelectorAll('[data-back]')) b.addEventListener('click', () => {
+    if (b.id === 'fix') corrected = true
+    show('p-form')
+    input.focus()
+  })
+  // 이의 제기와 알림 신청: 아무 데도 보내지 않는다
+  const ap = $('appeal'), apf = $('appeal-f')
+  ap.addEventListener('click', () => {
+    const o = ap.getAttribute('aria-expanded') !== 'true'
+    ap.setAttribute('aria-expanded', o)
+    apf.classList.toggle('open', o)
+    apf.firstElementChild.inert = !o
+    if (o) setTimeout(() => $('ap-mail').focus(), 60)
+  })
+  const isMail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim())
+  $('appeal-form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!fail($('ap-mail'), 'ap-e', isMail($('ap-mail').value) ? '' : 'Enter an email address so we can reply.')) return $('ap-mail').focus()
+    if (!fail($('ap-why'), 'ap-e', $('ap-why').value.trim().length >= 10 ? '' : 'Tell us in a sentence what went wrong.')) return $('ap-why').focus()
+    const ref = 'AR-' + (10000 + crypto.getRandomValues(new Uint16Array(1))[0] % 89999)
+    $('appeal-form').hidden = true
+    $('ap-done').hidden = false
+    $('ap-done-t').textContent = 'Review ' + ref + ' requested. We reply to ' + $('ap-mail').value.trim() + ' within two working days.'
+    TobiGlass.toast.success('Review requested', { description: 'Reference ' + ref + '. Demo: nothing was sent.' })
+  })
+  $('notify').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const v = $('nt-mail').value
+    if (!fail($('nt-mail'), 'nt-e', isMail(v) ? '' : 'Enter an email address like name@example.com.')) return $('nt-mail').focus()
+    $('notify').hidden = true
+    $('nt-done').hidden = false
+    $('nt-done-t').textContent = 'We will write to ' + v.trim() + ' once, when we start delivering to ' + picked[0] + '.'
+    TobiGlass.toast.success('You are on the list', { description: 'One email, no newsletter.' })
+  })
+</script>
+</body>
+</html>

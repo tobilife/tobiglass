@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App shell</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.34),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#0a66ff,#3b9bff);--bg:linear-gradient(160deg,light-dark(#eef6ff,#071019),light-dark(#fff3f6,#0d0a18))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .m1{fill:light-dark(#ffd3e4,#3a1038)}.scene .m2{fill:light-dark(#cfe6ff,#0f2a5c)}
+  .scene .d{stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.25));stroke-width:2}.scene .d1{fill:light-dark(rgb(235 156 185/.7),rgb(172 69 110/.7))}.scene .d2{fill:light-dark(rgb(131 190 245/.7),rgb(63 106 190/.7))}.scene .d3{fill:light-dark(rgb(247 210 137/.75),rgb(175 113 8/.7))}.scene .d4{fill:light-dark(rgb(141 224 183/.7),rgb(20 140 100/.7))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#085be5,#1271c8) 92%,transparent);--glass-solid:light-dark(#085be5,#1271c8);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  main{width:min(520px,calc(100% - 32px));margin:0 auto;padding:28px 0 140px;display:grid;gap:14px}
+  h1{font-size:30px;letter-spacing:-.02em;margin-bottom:6px}
+  .card{padding:18px;border-radius:24px;display:grid;grid-template-columns:56px 1fr;gap:14px;align-items:center}
+  .thumb{width:56px;height:56px;border-radius:16px;transition:box-shadow .25s}
+  .card:hover .thumb{box-shadow:0 8px 20px -8px rgb(0 0 0/.5)}
+  .bar{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));translate:-50% 0;z-index:3;display:flex;gap:4px;padding:6px;border-radius:999px;--glass-blur:3;--glass-bevel:16;--glass-depth:34}
+  .bar a{display:grid;justify-items:center;gap:2px;min-width:68px;padding:8px 10px;border-radius:999px;color:var(--ink);text-decoration:none;font-size:12px;font-weight:600;opacity:.7;transition:opacity .2s,background-color .2s}
+  .bar a:hover{opacity:1}
+  .bar a span{font-size:20px;line-height:1}
+  .bar a[aria-current=page]{opacity:1;background:rgb(120 120 128/.24)}
+  .fab{position:fixed;right:max(18px,calc(50% - 250px));bottom:104px;z-index:3;width:58px;height:58px;padding:0;font-size:26px}
+  @media (max-width:420px){.bar a{min-width:58px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="400" cy="300" rx="480" ry="320"/><ellipse class="m2" cx="1200" cy="720" rx="480" ry="320"/></g><circle class="d d1" cx="180" cy="160" r="150"/><circle class="d d2" cx="520" cy="330" r="90"/><circle class="d d3" cx="1040" cy="140" r="200"/><circle class="d d4" cx="1420" cy="380" r="120"/><circle class="d d2" cx="760" cy="560" r="170"/><circle class="d d3" cx="260" cy="640" r="110"/><circle class="d d1" cx="1240" cy="700" r="210"/><circle class="d d4" cx="560" cy="880" r="130"/><circle class="d d1" cx="940" cy="900" r="80"/><circle class="d d2" cx="1500" cy="880" r="100"/><circle class="d d4" cx="80" cy="400" r="60"/><circle class="d d2" cx="1300" cy="60" r="50"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main data-reveal-stagger="60">
+  <h1>Today</h1>
+  <article class="card glass" data-glass><div class="thumb" style="background:linear-gradient(135deg,#ff3d81,#ffb800)"></div><div><h3>Design review</h3><p class="muted">10:00 · Studio B</p></div></article>
+  <article class="card glass" data-glass><div class="thumb" style="background:linear-gradient(135deg,#22d3ee,#6d5efc)"></div><div><h3>Release 4.2</h3><p class="muted">Ships at noon</p></div></article>
+  <article class="card glass" data-glass><div class="thumb" style="background:linear-gradient(135deg,#34c759,#22d3ee)"></div><div><h3>Lunch with Mina</h3><p class="muted">12:30 · Corner cafe</p></div></article>
+  <article class="card glass" data-glass><div class="thumb" style="background:linear-gradient(135deg,#6d5efc,#ff3d81)"></div><div><h3>Write changelog</h3><p class="muted">Due today</p></div></article>
+  <article class="card glass" data-glass><div class="thumb" style="background:linear-gradient(135deg,#ffb800,#ff3d81)"></div><div><h3>Gym</h3><p class="muted">18:00 · 45 minutes</p></div></article>
+  <article class="card glass" data-glass><div class="thumb" style="background:linear-gradient(135deg,#22d3ee,#34c759)"></div><div><h3>Call the bank</h3><p class="muted">Before 17:00</p></div></article>
+  <article class="card glass" data-glass><div class="thumb" style="background:linear-gradient(135deg,#ff3d81,#6d5efc)"></div><div><h3>Plan the weekend</h3><p class="muted">No deadline</p></div></article>
+</main>
+<button class="btn primary fab" data-glass data-glass-press aria-label="New item">+</button>
+<nav class="bar glass" data-glass aria-label="Sections">
+  <a href="#today" aria-current="page"><span aria-hidden="true">◉</span>Today</a>
+  <a href="#inbox"><span aria-hidden="true">✉</span>Inbox</a>
+  <a href="#search"><span aria-hidden="true">⌕</span>Search</a>
+  <a href="#me"><span aria-hidden="true">☺</span>Me</a>
+</nav>
+<script src="../tobiglass.global.js"></script>
+<script>
+  // 현재 위치는 aria-current 로 알린다
+  const bar = document.querySelector('.bar')
+  bar.addEventListener('click', (e) => {
+    const link = e.target.closest('a')
+    if (!link) return
+    e.preventDefault()
+    bar.querySelector('[aria-current]')?.removeAttribute('aria-current')
+    link.setAttribute('aria-current', 'page')
+  })
+  document.querySelector('.fab').addEventListener('click', () => TobiGlass.toast('New item', { description: 'Nothing was created: this is a template.' }))
+</script>
+</body>
+</html>

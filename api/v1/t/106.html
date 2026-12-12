@@ -1,0 +1,209 @@
+<!-- tobiglass template 106 "Passkey sign-in" · MIT · https://tobilife.github.io/tobiglass/templates/#106 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in with a passkey</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.46),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.58),rgb(0 0 0/.26));--accent:light-dark(#5a2fc9,#c9b3ff);--on-accent:light-dark(#fff,#1c0b4a);--bad:light-dark(#b00012,#ff8f88);--bg:linear-gradient(160deg,light-dark(#f4efff,#0e0826),light-dark(#ffeef6,#1a0716))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn.danger{color:#fff;--glass-tint:rgb(196 28 28/.88)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h1:focus,h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;justify-self:start}
+  .brand svg{width:30px;height:30px;color:var(--accent);flex:none}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small,.hint{font-weight:400;font-size:13px;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background-color .2s}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link,.text{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px;transition:opacity .2s}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;cursor:pointer;padding:4px 2px;text-decoration:underline}
+  .link:hover,.text:hover,.brand:hover{opacity:.72}
+  .card{padding:28px;border-radius:32px;display:grid;gap:18px;min-width:0}
+  @media (max-width:480px){.card{padding:22px 18px;border-radius:28px}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .tilt:hover::after{opacity:1}
+  @keyframes step-in{from{translate:0 14px}}
+  .step-in{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (prefers-reduced-motion:reduce){.step-in{animation:none}.input,.link,.text,.tilt::after{transition:none}}
+  .scene .m1{fill:light-dark(#cdbbff,#3f2786)}.scene .m2{fill:light-dark(#ffc3dc,#7a1650)}.scene .m3{fill:light-dark(#bfe0ff,#123a7a)}
+  .scene .f1{stroke:light-dark(#d9ccff,#352179)}.scene .f2{stroke:light-dark(#ffd3e5,#5c1642)}.scene .f3{stroke:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.07))}
+  tobi-segmented{--segmented-bg:var(--field)}
+  main{min-height:100vh;width:min(460px,calc(100% - 32px));margin:0 auto;padding:36px 0 48px;display:grid;gap:18px;align-content:center}
+  .brand{justify-self:center}
+  .card{text-align:center;justify-items:center;gap:14px;padding:32px 28px}
+  .state{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;justify-items:center;width:100%;min-width:0}
+  .state h1,.state h2{font-size:26px;line-height:1.15;letter-spacing:-.025em;text-wrap:balance}
+  .state p{max-width:34ch;text-wrap:pretty}
+  .badge{position:relative;width:104px;height:104px;border-radius:50%;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,var(--field));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent);transition:background-color .3s,color .3s}
+  .badge svg{width:56px;height:56px}
+  .badge.ok{color:var(--on-accent);background:var(--accent)}
+  .badge.off{color:var(--soft);background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  /* 회전 고리는 기기의 답을 기다리는 화면(#s-wait)이 보일 때만 돈다. 답이 오면 화면이 숨어 멈춘다 */
+  .badge .spin{position:absolute;left:-7px;top:-7px;width:calc(100% + 14px);height:calc(100% + 14px);animation:spin 1.1s linear infinite}
+  @keyframes spin{to{rotate:360deg}}
+  /* 퍼지는 고리는 장식이라 세 번만 퍼지고 사라진 채로 멈춘다 */
+  .badge .pulse{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px var(--accent);opacity:0;animation:pulse 1.6s ease-out 3}
+  @keyframes pulse{from{opacity:.7;scale:1}to{opacity:0;scale:1.45}}
+  .badge .tick path{stroke-dasharray:30;animation:draw .5s .1s ease-out both}
+  @keyframes draw{from{stroke-dashoffset:30}}
+  .btn.wide{width:100%}
+  .who{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:999px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);max-width:100%;text-align:left}
+  .who i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;color:var(--on-accent);background:var(--accent)}
+  .who span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:14px}
+  .or{display:flex;align-items:center;gap:12px;width:100%;font-size:13px;color:var(--soft)}
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--edge)}
+  form.state{text-align:left;justify-items:stretch}
+  form.state h2,form.state > p{text-align:center;justify-self:center}
+  .demo{padding:14px 18px;border-radius:24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;font-size:14px}
+  .demo b{display:block}
+  .demo span{color:var(--soft);font-size:13px}
+  .facts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .facts li{padding:14px 12px;border-radius:20px;display:grid;gap:2px;text-align:center}
+  .facts strong{font-size:24px;line-height:1.1;letter-spacing:-.02em}
+  .facts span{font-size:12.5px;line-height:1.3;color:var(--soft)}
+  .foot{text-align:center;font-size:14px}
+  @media (max-width:420px){.card{padding:26px 18px}}
+  @media (prefers-reduced-motion:reduce){.badge{transition:none}.badge .spin{animation:none}.badge .pulse{animation:none;opacity:.4}.badge .tick path{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="380" cy="240" rx="460" ry="320"/><ellipse class="m2" cx="1300" cy="760" rx="480" ry="320"/><ellipse class="m3" cx="1280" cy="120" rx="280" ry="180"/></g><g fill="none" stroke-linecap="round"><path class="f1" stroke-width="16" d="M1112.3 239.7A388 388 0 0 1 786.1 857.8"/><path class="f1" stroke-width="16" d="M649.6 827.7A388 388 0 0 1 535.4 186.2"/><path class="f1" stroke-width="16" d="M608.5 132.5A388 388 0 0 1 1086.5 208.3"/><path class="f1" stroke-width="16" d="M597.1 35.0A480 480 0 0 1 1092.3 89.3"/><path class="f3" stroke-width="16" d="M1205.0 212.3A480 480 0 0 1 873.1 944.4"/><path class="f1" stroke-width="16" d="M719.8 943.2A480 480 0 0 1 533.1 71.1"/><path class="f3" stroke-width="16" d="M1259.5 129.3A572 572 0 0 1 975.7 1014.4"/><path class="f2" stroke-width="16" d="M796.5 1042.0A572 572 0 0 1 371.0 91.6"/><path class="f2" stroke-width="16" d="M564.4 -51.2A572 572 0 0 1 1221.3 83.1"/><path class="f1" stroke-width="16" d="M1022.4 1095.6A664 664 0 0 1 194.2 741.9"/><path class="f1" stroke-width="16" d="M142.5 562.6A664 664 0 0 1 239.3 114.3"/><path class="f1" stroke-width="16" d="M329.1 1.9A664 664 0 0 1 1463.5 495.9"/><path class="f2" stroke-width="16" d="M1426.1 691.2A664 664 0 0 1 1086.6 1069.0"/><path class="f3" stroke-width="16" d="M559.4 -246.7A756 756 0 0 1 1375.9 959.8"/><path class="f3" stroke-width="16" d="M1214.9 1101.9A756 756 0 0 1 70.0 666.5"/><path class="f1" stroke-width="16" d="M46.6 406.9A756 756 0 0 1 485.8 -217.6"/><path class="f2" stroke-width="16" d="M483.8 -316.8A848 848 0 0 1 1644.2 389.5"/><path class="f3" stroke-width="16" d="M1616.3 699.7A848 848 0 0 1 35.6 837.1"/><path class="f2" stroke-width="16" d="M-46.5 520.2A848 848 0 0 1 403.3 -279.5"/><path class="f1" stroke-width="16" d="M-75.4 127.7A940 940 0 0 1 1298.2 -327.1"/><path class="f2" stroke-width="16" d="M1477.5 -181.6A940 940 0 0 1 734.3 1407.7"/><path class="f2" stroke-width="16" d="M392.4 1317.0A940 940 0 0 1 -106.4 221.0"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <a class="brand" href="#top" data-reveal="down"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M9 21c3-8 11-8 14 0M12 21c2-4 6-4 8 0" fill="none" stroke="var(--on-accent)" stroke-width="2.200" stroke-linecap="round"/></svg>Tidewell</a>
+  <section class="card glass" data-glass data-reveal="scale" aria-label="Sign in to Tidewell">
+    <div class="state" id="s-idle">
+      <div class="badge" aria-hidden="true"><svg class="fp" viewBox="0 0 96 96" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M22 34a30 30 0 0 1 52 0"/><path d="M16 54c0-18 14-30 32-30s32 12 32 30"/><path d="M28 70c-2-5-2-10-2-16 0-12 9-20 22-20s22 8 22 20c0 4 0 8-1 12"/><path d="M38 80c-2-8-2-16-2-26 0-7 5-11 12-11s12 4 12 11c0 10 0 18-3 27"/><path d="M48 54c0 10 0 18-2 28"/></g></svg></div>
+      <h1 tabindex="-1">Welcome back</h1>
+      <div class="who"><i aria-hidden="true">IO</i><span>ines.okonkwo@tidewell.example</span></div>
+      <p class="muted">Use the passkey saved on this device. No password to type.</p>
+      <button class="btn primary wide" data-glass data-glass-press type="button" id="start">Sign in with a passkey</button>
+      <div class="or">or</div>
+      <button class="btn wide" data-glass data-glass-press type="button" data-email><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7.500 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Email me a sign-in link</button>
+    </div>
+    <div class="state" id="s-wait" hidden>
+      <div class="badge" aria-hidden="true"><svg class="fp" viewBox="0 0 96 96" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M22 34a30 30 0 0 1 52 0"/><path d="M16 54c0-18 14-30 32-30s32 12 32 30"/><path d="M28 70c-2-5-2-10-2-16 0-12 9-20 22-20s22 8 22 20c0 4 0 8-1 12"/><path d="M38 80c-2-8-2-16-2-26 0-7 5-11 12-11s12 4 12 11c0 10 0 18-3 27"/><path d="M48 54c0 10 0 18-2 28"/></g></svg><span class="pulse"></span><svg class="spin" viewBox="0 0 120 120"><circle cx="60" cy="60" r="57" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="80 280"/></svg></div>
+      <h2 tabindex="-1">Waiting for your device</h2>
+      <p class="muted">Touch the fingerprint sensor, look at the camera or enter your screen lock when your device asks.</p>
+      <button class="btn wide" data-glass data-glass-press type="button" id="cancel">Cancel</button>
+    </div>
+    <div class="state" id="s-ok" hidden>
+      <div class="badge ok" aria-hidden="true"><svg class="tick" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 tabindex="-1">You are signed in</h2>
+      <p class="muted">Verified with the passkey on this device at <span id="ok-time"></span>.</p>
+      <a class="btn primary wide" data-glass data-glass-press href="#workspace" data-toast="Opens your Tidewell workspace">Continue to workspace</a>
+      <button class="text" type="button" data-reset>Sign out and start again</button>
+    </div>
+    <div class="state" id="s-stop" hidden>
+      <div class="badge off" aria-hidden="true"><svg class="fp" viewBox="0 0 96 96" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M22 34a30 30 0 0 1 52 0"/><path d="M16 54c0-18 14-30 32-30s32 12 32 30"/><path d="M28 70c-2-5-2-10-2-16 0-12 9-20 22-20s22 8 22 20c0 4 0 8-1 12"/><path d="M38 80c-2-8-2-16-2-26 0-7 5-11 12-11s12 4 12 11c0 10 0 18-3 27"/><path d="M48 54c0 10 0 18-2 28"/></g></svg></div>
+      <h2 tabindex="-1" id="stop-h">Passkey request cancelled</h2>
+      <p class="muted" id="stop-p"></p>
+      <button class="btn primary wide" data-glass data-glass-press type="button" id="retry">Try the passkey again</button>
+      <button class="btn wide" data-glass data-glass-press type="button" data-email><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7.500 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Email me a sign-in link</button>
+    </div>
+    <form class="state" id="s-email" novalidate hidden>
+      <h2 tabindex="-1">Sign in by email</h2>
+      <p class="muted">We send a link that signs you in once and expires after 15 minutes.</p>
+      <div class="field"><label for="email" id="l-email">Email</label>
+        <input class="input" id="email" type="email" autocomplete="email" value="ines.okonkwo@tidewell.example" aria-labelledby="l-email" aria-describedby="e-email">
+        <p class="error" id="e-email" role="alert"></p>
+      </div>
+      <button class="btn primary wide" data-glass data-glass-press type="submit">Send the link</button>
+      <button class="text" type="button" data-reset style="justify-self:center">Back to passkey</button>
+    </form>
+    <div class="state" id="s-sent" hidden>
+      <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.600"/><path d="m4 7.500 8 6 8-6" fill="none" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 tabindex="-1">Check your inbox</h2>
+      <p class="muted">A sign-in link is on its way to <b id="sent-to"></b>. Demo: no email was really sent.</p>
+      <button class="btn wide" data-glass data-glass-press type="button" id="resend">Send it again</button>
+      <button class="text" type="button" data-reset>Back to passkey</button>
+    </div>
+    <p class="vh" id="live" role="status"></p>
+  </section>
+  <section class="demo glass" data-glass data-reveal data-reveal-delay="120" aria-label="Demo control">
+    <div><b id="l-out">Demo: the device will…</b><span>Pick what the simulated prompt answers.</span></div>
+    <tobi-segmented id="outcome" value="approve" aria-labelledby="l-out"><button value="approve">Approve</button><button value="dismiss">Dismiss</button></tobi-segmented>
+  </section>
+  <ul class="facts" data-reveal-stagger="70" data-reveal-delay="200">
+    <li class="glass tilt" data-glass data-tilt="5"><strong data-count>1</strong><span>touch to sign in</span></li>
+    <li class="glass tilt" data-glass data-tilt="5"><strong data-count>3</strong><span>devices hold your passkey</span></li>
+    <li class="glass tilt" data-glass data-tilt="5"><strong data-count>0</strong><span>secrets leave the device</span></li>
+  </ul>
+  <p class="foot muted" data-reveal data-reveal-delay="260">New to Tidewell? <a class="link" href="#sign-up" data-toast="Goes to the sign-up page">Create an account</a></p>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const states = [...document.querySelectorAll('.state')], email = $('email')
+  let timer = 0
+  // 한 번에 한 상태만 보인다. 새 상태의 제목으로 초점을 옮겨 읽히게 한다
+  function show(id, announce) {
+    clearTimeout(timer)
+    for (const state of states) { state.hidden = state.id !== id; state.classList.toggle('step-in', state.id === id) }
+    $(id).querySelector('h1,h2').focus()
+    $('live').textContent = announce || ''
+  }
+  function stop(title, text) {
+    $('stop-h').textContent = title
+    $('stop-p').textContent = text
+    show('s-stop', title)
+  }
+  function ask() {
+    show('s-wait', 'Waiting for your device.')
+    // 진짜라면 navigator.credentials.get() 의 결과가 여기로 온다
+    timer = setTimeout(() => {
+      if ($('outcome').value === 'approve') {
+        $('ok-time').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+        show('s-ok', 'You are signed in.')
+        TobiGlass.toast.success('Signed in with a passkey', { description: 'Demo only: no credential was read.' })
+      } else stop('Your device dismissed the request', 'The prompt was closed or timed out before a passkey was chosen. Nothing was shared.')
+    }, 2400)
+  }
+  $('start').addEventListener('click', ask)
+  $('retry').addEventListener('click', ask)
+  $('cancel').addEventListener('click', () => stop('Passkey request cancelled', 'You cancelled before the device answered. You can try again or sign in by email.'))
+  for (const button of document.querySelectorAll('[data-email]')) button.addEventListener('click', () => { show('s-email'); email.focus() })
+  for (const button of document.querySelectorAll('[data-reset]')) button.addEventListener('click', () => show('s-idle'))
+  email.addEventListener('input', () => { if (email.hasAttribute('aria-invalid')) { email.removeAttribute('aria-invalid'); $('e-email').textContent = '' } })
+  $('s-email').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) {
+      email.setAttribute('aria-invalid', 'true')
+      $('e-email').textContent = 'Enter an email address like name@example.com.'
+      return email.focus()
+    }
+    $('sent-to').textContent = email.value.trim()
+    show('s-sent', 'Sign-in link sent.')
+  })
+  $('resend').addEventListener('click', () => TobiGlass.toast('Link sent again', { description: 'To ' + email.value.trim() + '. Demo only: nothing was sent.' }))
+  $('outcome').addEventListener('change', (e) => { $('live').textContent = 'The simulated device will ' + e.target.value + ' the next request.' })
+</script>
+</body>
+</html>

@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>New sign-in: was this you?</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0f1a2b,#f2f6ff);--soft:light-dark(rgb(15 26 43/.7),rgb(242 246 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.15));--edge:light-dark(rgb(15 26 43/.16),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.55),rgb(0 0 0/.24));--accent:light-dark(#1d4ed8,#9cc0ff);--on-accent:light-dark(#fff,#0a1a40);--warn:light-dark(#a53909,#ffad7a);--bad:light-dark(#b42318,#ff9b91);--ok:light-dark(#126a44,#7ee2b0);--bg:linear-gradient(170deg,light-dark(#eaf3ff,#08142a),light-dark(#fff3e6,#170e08))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bcd9ff,#123a7a)}.scene .m2{fill:light-dark(#ffd9b0,#5e2c0c)}.scene .m3{fill:light-dark(#d4f1ea,#0d3b3b)}
+  .scene .c{fill:none;stroke:light-dark(rgb(67 94 152/.28),rgb(156 192 255/.24));stroke-width:2}
+  .scene .c2{fill:none;stroke:light-dark(rgb(158 87 63/.3),rgb(255 173 122/.22));stroke-width:2}
+  .scene .peak{fill:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.06))}
+  .scene .route{fill:none;stroke:light-dark(#efa187,#b66a37);stroke-width:4;stroke-dasharray:14 12;stroke-linecap:round;opacity:.7}
+  .scene .wp{fill:light-dark(#ffffff,#170e08);stroke:light-dark(#efa187,#b66a37);stroke-width:4}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn.danger{color:#fff;--glass-tint:rgb(186 36 28/.9)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h1:focus,h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .wrap{width:min(1060px,calc(100% - 28px));margin:0 auto;padding:28px 0 80px}
+  .head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px;margin-bottom:34px}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:30px;height:30px;flex:none;color:var(--accent)}
+  .who{font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+  .grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:22px;align-items:start}
+  .alert{border-radius:32px;padding:30px;min-width:0}
+  .panel{display:grid;gap:18px}
+  .flag{display:inline-flex;align-items:center;gap:8px;justify-self:start;padding:6px 12px 6px 8px;border-radius:999px;font-size:13px;font-weight:700;color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 35%,transparent)}
+  .flag svg{width:18px;height:18px}
+  .flag.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 35%,transparent)}
+  h1{font-size:clamp(32px,4.6vw,48px);line-height:1.03;letter-spacing:-.04em;text-wrap:balance}
+  .panel h2{font-size:clamp(26px,3.4vw,34px);line-height:1.08;letter-spacing:-.03em;text-wrap:balance}
+  .lead{font-size:16.5px;max-width:48ch}
+  .facts{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border-radius:20px;overflow:hidden;background:var(--edge);box-shadow:inset 0 0 0 1px var(--edge)}
+  .facts div{padding:14px 16px;background:light-dark(rgb(255 255 255/.66),rgb(10 16 30/.6));display:grid;gap:2px;min-width:0}
+  .facts dt{font-size:12.5px;color:var(--soft);display:flex;align-items:center;gap:6px}
+  .facts dt svg{width:15px;height:15px}
+  .facts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+  .facts dd small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  .row .btn{flex:1 1 180px}
+  .fine{font-size:13.5px}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:4px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;justify-self:start;transition:opacity .2s}
+  .text:hover{opacity:.7}
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .steps li{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);color:var(--soft);transition:color .3s,box-shadow .3s}
+  .steps li.done{color:var(--ink);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 45%,transparent)}
+  .steps i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--edge);transition:background-color .3s,box-shadow .3s}
+  .steps i svg{width:14px;height:14px;opacity:0;transition:opacity .3s;color:#fff}
+  .steps li.done i{background:var(--ok);box-shadow:none}
+  .steps li.done i svg{opacity:1}
+  .steps small{display:block;color:var(--soft);font-size:13px}
+  .opt{display:flex;gap:12px;align-items:flex-start;font-size:14.5px}
+  .opt tobi-checkbox,.opt tobi-switch{flex:none;margin-top:1px}
+  .opt label{cursor:pointer}
+  .opt small{display:block;color:var(--soft);font-size:13px}
+  .seal{width:64px;height:64px;border-radius:22px;display:grid;place-items:center;color:#fff;background:light-dark(#126a44,#038155)}
+  .seal svg{width:34px;height:34px}
+  .side{display:grid;gap:22px;min-width:0}
+  .map{position:relative;border-radius:30px;padding:12px;min-width:0}
+  .map::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%);opacity:0;transition:opacity .3s}
+  .map:hover::after{opacity:1}
+  .map svg{display:block;width:100%;height:auto;border-radius:20px}
+  .map figcaption{padding:12px 8px 4px;font-size:13.5px;color:var(--soft);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  .map figcaption b{color:var(--ink)}
+  .mp .land{fill:light-dark(#f3efe6,#1a2233)}.mp .sea{fill:light-dark(#cfe3f7,#0c1a33)}.mp .park{fill:light-dark(#d6ecd0,#16301f)}
+  .mp .rd{fill:none;stroke:light-dark(#fff,#2a3550);stroke-width:7;stroke-linecap:round}.mp .rd2{fill:none;stroke:light-dark(#fff,#2a3550);stroke-width:3.5}
+  .mp .blk{fill:light-dark(#e6e0d3,#212b40)}
+  .mp .area{fill:color-mix(in srgb,var(--warn) 16%,transparent);stroke:var(--warn);stroke-width:2;stroke-dasharray:6 6}
+  .mp .pin{fill:var(--warn)}.mp .pin-in{fill:#fff}
+  /* 위치 표시 물결: 세 번 퍼지고 사라진 채로 멈춘다. 다시 검토하면 .pinging 을 다시 붙여 한 번 더 */
+  .mp .ping{fill:none;stroke:var(--warn);stroke-width:3;transform-origin:240px 150px;transform-box:view-box;opacity:0}
+  .mp.pinging .ping{animation:ping 2.4s ease-out 3}
+  @keyframes ping{from{scale:.3;opacity:.9}to{scale:1.6;opacity:0}}
+  .recent{border-radius:28px;padding:22px;display:grid;gap:12px}
+  .recent h2{font-size:18px;letter-spacing:-.01em}
+  .count{font-size:14px;color:var(--soft)}
+  .count b{font-size:22px;color:var(--ink);letter-spacing:-.02em}
+  .list{list-style:none;margin:0;padding:0;display:grid}
+  .list li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0}
+  .list li+li{border-top:1px solid var(--edge)}
+  .list .ic{grid-row:span 2;width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);color:var(--soft)}
+  .list .ic svg{width:18px;height:18px}
+  .list b{font-size:14.5px}
+  .list span{font-size:13px;color:var(--soft)}
+  .pill{grid-row:span 2;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;color:var(--soft);box-shadow:inset 0 0 0 1px var(--edge);transition:color .3s,background-color .3s}
+  .pill.warn{color:var(--warn);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warn) 45%,transparent)}
+  .pill.ok{color:var(--ok);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 45%,transparent)}
+  .pill.bad{color:var(--bad);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad) 45%,transparent)}
+  @keyframes step-in{from{opacity:0;translate:0 12px}}
+  .step-in{animation:step-in .42s cubic-bezier(.2,.7,.2,1)}
+  tobi-checkbox{--checkbox-on:var(--ok)}
+  tobi-switch{--switch-on:var(--ok)}
+  @media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.alert{padding:22px 18px;border-radius:28px}.facts{grid-template-columns:minmax(0,1fr)}.head{margin-bottom:22px}}
+  @media (prefers-reduced-motion:reduce){.step-in,.mp.pinging .ping{animation:none}.mp .ping{opacity:0}.brand,.text,.steps li,.steps i,.steps i svg,.pill,.map::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><path id="scene-hill" vector-effect="non-scaling-stroke" d="M0-100C60-104 110-70 118-20 126 34 96 88 40 104-14 120-82 100-108 52-134 4-116-50-74-80-52-96-28-99 0-100Z"/></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="480" ry="300"/><ellipse class="m2" cx="1320" cy="820" rx="460" ry="300"/><ellipse class="m3" cx="1300" cy="160" rx="340" ry="220"/></g><g transform="translate(1290 250)"><use class="peak" href="#scene-hill" transform="scale(1.1)"/><use class="c" href="#scene-hill" transform="scale(4.6) rotate(8)"/><use class="c" href="#scene-hill" transform="scale(3.9) rotate(6)"/><use class="c" href="#scene-hill" transform="scale(3.2) rotate(4)"/><use class="c" href="#scene-hill" transform="scale(2.5) rotate(2)"/><use class="c" href="#scene-hill" transform="scale(1.8)"/><use class="c" href="#scene-hill" transform="scale(1.1)"/></g><g transform="translate(260 820) rotate(140)"><use class="peak" href="#scene-hill" transform="scale(.9)"/><use class="c2" href="#scene-hill" transform="scale(4.2) rotate(-8)"/><use class="c2" href="#scene-hill" transform="scale(3.4) rotate(-6)"/><use class="c2" href="#scene-hill" transform="scale(2.6) rotate(-4)"/><use class="c2" href="#scene-hill" transform="scale(1.8) rotate(-2)"/><use class="c2" href="#scene-hill" transform="scale(.9)"/></g><g transform="translate(780 560) rotate(60)"><use class="c" href="#scene-hill" transform="scale(1.9)"/><use class="c" href="#scene-hill" transform="scale(1.3)"/><use class="c" href="#scene-hill" transform="scale(.7)"/></g><path class="route" d="M260 820C420 700 520 640 640 600S900 520 980 430 1140 300 1290 250"/><circle class="wp" cx="260" cy="820" r="12"/><circle class="wp" cx="1290" cy="250" r="12"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="wrap">
+  <header class="head" data-reveal>
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M7 11l9 6 9-6M8 10h16v12H8z" fill="none" stroke="var(--on-accent)" stroke-width="2" stroke-linejoin="round"/></svg>Wrenpost</a>
+    <p class="who">Signed in as rosalind.achebe@wrenpost.example</p>
+  </header>
+
+  <div class="grid">
+    <section class="alert glass" data-glass data-reveal aria-label="Sign-in alert">
+      <div class="panel" id="p-ask">
+        <p class="flag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 8v5m0 3v.01" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Needs your answer</p>
+        <h1 tabindex="-1">Was this you?</h1>
+        <p class="lead muted">Someone signed in to your account from a device we have not seen before. The password was right, so we let it in, but we would like you to confirm.</p>
+        <dl class="facts">
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 19h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Device</dt><dd>Laptop<small>Desktop browser, first visit</small></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Place</dt><dd>Near Porto, Portugal<small>From the network address, roughly</small></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Time</dt><dd id="when">Today<small id="ago">12 minutes ago</small></dd></div>
+          <div><dt><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16M9 4 8 20M16 4l-1 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Network</dt><dd>203.0.113.48<small>Mobile broadband</small></dd></div>
+        </dl>
+        <div class="row">
+          <button class="btn primary" data-glass data-glass-press type="button" id="yes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Yes, it was me</button>
+          <button class="btn danger" data-glass data-glass-press type="button" id="no"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m6 6 12 12" stroke="currentColor" stroke-width="2"/></svg>No, block it</button>
+        </div>
+        <p class="fine muted">Not sure? Blocking is safe: if it was you, sign in again on that laptop and confirm with your phone.</p>
+      </div>
+
+      <div class="panel" id="p-yes" hidden>
+        <p class="flag ok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Confirmed</p>
+        <h2 tabindex="-1">Thanks. That laptop is now trusted.</h2>
+        <p class="muted">We will not ask about sign-ins from it again unless something about it changes.</p>
+        <div class="opt"><tobi-switch id="remember" checked aria-labelledby="remember-l"></tobi-switch><label for="remember" id="remember-l">Remember this laptop for 30 days<small id="remember-s">No two-step code needed on it until 9 January.</small></label></div>
+        <div class="row"><a class="btn primary" data-glass data-glass-press href="#inbox" data-toast="Returns to your inbox">Back to inbox</a></div>
+        <button class="text" type="button" id="undo-yes">Actually, it was not me</button>
+      </div>
+
+      <div class="panel" id="p-no" hidden>
+        <p class="flag"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Securing your account</p>
+        <h2 tabindex="-1">We are locking that laptop out</h2>
+        <ol class="steps" aria-live="polite">
+          <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Sign the laptop out<small>Its session near Porto ends now.</small></span></li>
+          <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Block its network for 24 hours<small>203.0.113.48 cannot try your password.</small></span></li>
+          <li><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></i><span>Freeze mail forwarding rules<small>Nobody can quietly copy your mail elsewhere.</small></span></li>
+        </ol>
+        <fieldset style="border:0;margin:0;padding:0;display:grid;gap:12px" id="extras" disabled>
+          <legend class="vh">Extra steps</legend>
+          <div class="opt"><tobi-checkbox id="x-all" checked aria-labelledby="x-all-l"></tobi-checkbox><label for="x-all" id="x-all-l">Also sign out my 3 other devices<small>You stay signed in here.</small></label></div>
+          <div class="opt"><tobi-checkbox id="x-2fa" checked aria-labelledby="x-2fa-l"></tobi-checkbox><label for="x-2fa" id="x-2fa-l">Turn on two-step sign-in next<small>A code from your phone after the password.</small></label></div>
+        </fieldset>
+        <div class="row"><button class="btn primary" data-glass data-glass-press type="button" id="finish" disabled>Finish securing</button></div>
+      </div>
+
+      <div class="panel" id="p-done" hidden>
+        <div class="seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h2 tabindex="-1">Your account is secure</h2>
+        <p class="muted" id="done-t">The laptop near Porto is signed out and blocked. Choose a new password now to finish.</p>
+        <dl class="facts" id="done-list">
+          <div><dt>Unknown laptop</dt><dd>Signed out, blocked</dd></div>
+          <div><dt>Other devices</dt><dd id="d-others">Signed out</dd></div>
+          <div><dt>Mail forwarding</dt><dd>Frozen for 24 hours</dd></div>
+          <div><dt>Two-step sign-in</dt><dd id="d-2fa">Set-up starts next</dd></div>
+        </dl>
+        <div class="row"><a class="btn primary" data-glass data-glass-press href="#password" data-toast="Opens the new password form" data-toast-description="You will need it on every device you signed out.">Choose a new password</a></div>
+        <button class="text" type="button" id="again">Replay the alert</button>
+      </div>
+      <p class="vh" role="status" id="live"></p>
+    </section>
+
+    <aside class="side">
+      <figure class="map glass" data-glass data-tilt="5" data-reveal data-reveal-delay="100" style="margin:0">
+        <svg class="mp pinging" viewBox="0 0 480 300" role="img" aria-label="Map of the approximate sign-in area, near the coast north of a river mouth"><rect class="land" width="480" height="300"/><path class="sea" d="M0 0h96c-12 40 6 74-8 112-10 30-2 62-24 96-14 22-6 60-14 92H0Z"/><path class="sea" d="M70 210c60-10 120 6 180-4s140-38 230-30v30c-80-6-150 20-226 30-64 8-120-6-184 2Z"/><rect class="park" x="300" y="40" width="110" height="70" rx="14"/><g class="blk"><rect x="140" y="30" width="60" height="44" rx="6"/><rect x="214" y="30" width="62" height="44" rx="6"/><rect x="140" y="92" width="60" height="40" rx="6"/><rect x="300" y="128" width="54" height="40" rx="6"/><rect x="368" y="128" width="70" height="40" rx="6"/><rect x="214" y="92" width="62" height="40" rx="6"/></g><path class="rd" d="M120 0v206M0 150h480M290 0v196"/><path class="rd2" d="M120 82h170M206 0v150M290 118h190M360 118v60M120 40h-40"/><circle class="area" cx="240" cy="150" r="74"/><circle class="ping" cx="240" cy="150" r="40"/><path class="pin" d="M240 152s-22-20-22-36a22 22 0 0 1 44 0c0 16-22 36-22 36Z"/><circle class="pin-in" cx="240" cy="116" r="8"/></svg>
+        <figcaption><b>Near Porto, Portugal</b><span>Accurate to about 5 km</span></figcaption>
+      </figure>
+      <section class="recent glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="recent-h">
+        <h2 id="recent-h">Recent sign-ins</h2>
+        <p class="count"><b data-count>14</b> sign-ins in the last 30 days, from 3 devices you know.</p>
+        <ul class="list">
+          <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 19h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>Laptop, near Porto</b><em class="pill warn" id="now-pill" style="font-style:normal">Review</em><span id="now-when">Today, 12 minutes ago</span></li>
+          <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><b>Phone, near Bristol</b><em class="pill ok" style="font-style:normal">Known</em><span>Today, 08:10</span></li>
+          <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 21h6M12 17v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><b>Desktop, near Bristol</b><em class="pill ok" style="font-style:normal">Known</em><span>Yesterday, 17:45</span></li>
+          <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></span><b>Tablet, near Bath</b><em class="pill ok" style="font-style:normal">Known</em><span>Sunday, 21:02</span></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const panels = { ask: $('p-ask'), yes: $('p-yes'), no: $('p-no'), done: $('p-done') }
+  const steps = [...document.querySelectorAll('.steps li')], pill = $('now-pill')
+  const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  // 시각은 지금으로부터 12분 전으로 보여 준다
+  const at = new Date(Date.now() - 12 * 60000)
+  $('when').firstChild.textContent = 'Today, ' + at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const until = new Date(Date.now() + 30 * 864e5).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+  $('remember-s').textContent = 'No two-step code needed on it until ' + until + '.'
+  let timers = []
+  function show(name) {
+    for (const [key, panel] of Object.entries(panels)) { panel.hidden = key !== name; panel.classList.toggle('step-in', key === name) }
+    panels[name].querySelector('h1,h2').focus()
+  }
+  function setPill(text, kind) { pill.textContent = text; pill.className = 'pill ' + kind }
+  $('yes').addEventListener('click', () => {
+    show('yes')
+    setPill('Trusted', 'ok')
+    TobiGlass.toast.success('Sign-in confirmed', { description: 'The laptop near Porto is now on your trusted list.' })
+  })
+  $('remember').addEventListener('change', (e) => {
+    $('remember-s').textContent = e.target.checked ? 'No two-step code needed on it until ' + until + '.' : 'It will ask for a two-step code every time.'
+  })
+  // 막기: 단계마다 하나씩 체크해 보여 준다
+  function block() {
+    timers.forEach(clearTimeout)
+    steps.forEach((s) => s.classList.remove('done'))
+    $('extras').disabled = true
+    $('finish').disabled = true
+    show('no')
+    setPill('Blocking', 'bad')
+    const gap = still() ? 0 : 650
+    steps.forEach((s, i) => timers.push(setTimeout(() => { s.classList.add('done'); $('live').textContent = s.querySelector('span').firstChild.textContent + ': done' }, gap * (i + 1))))
+    timers.push(setTimeout(() => { $('extras').disabled = false; $('finish').disabled = false; setPill('Blocked', 'bad') }, gap * (steps.length + 1)))
+  }
+  $('no').addEventListener('click', block)
+  $('undo-yes').addEventListener('click', block)
+  $('finish').addEventListener('click', () => {
+    const all = $('x-all').checked, two = $('x-2fa').checked
+    $('d-others').textContent = all ? '3 signed out' : 'Still signed in'
+    $('d-2fa').textContent = two ? 'Set-up starts next' : 'Not turned on'
+    show('done')
+    TobiGlass.toast.success('Account secured', { description: all ? 'Every other device is signed out.' : 'Only the unknown laptop was signed out.' })
+  })
+  $('again').addEventListener('click', () => {
+    timers.forEach(clearTimeout); setPill('Review', 'warn'); show('ask')
+    // 다시 검토할 때 지도의 물결을 처음부터 몇 번만 다시 퍼뜨린다
+    const map = document.querySelector('.mp')
+    map.classList.remove('pinging'); void map.getBoundingClientRect(); map.classList.add('pinging')
+  })
+</script>
+</body>
+</html>

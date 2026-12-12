@@ -1,0 +1,121 @@
+Port this tobiglass template into my project.
+
+Template: Media player (#05, App)
+What it is: Now-playing card with a scrubber that shows elapsed time, transport buttons and volume.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 05 "Media player" · MIT · https://tobilife.github.io/tobiglass/templates/#05 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Now playing</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.34),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#0a66ff,#3b9bff);--bg:linear-gradient(160deg,light-dark(#fff1ea,#16060f),light-dark(#f6eaff,#0a0614))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .m1{fill:light-dark(#fdae90,#a73b13)}.scene .m2{fill:light-dark(#fca6cb,#9b2b51)}.scene .m3{fill:light-dark(#ccb6fd,#492988)}
+  .scene .bars{fill:url(#scene-bars)}.scene .b1{stop-color:light-dark(#ef9cad,#c0587e)}.scene .b2{stop-color:light-dark(#e8aa76,#b17017)}.scene .b3{stop-color:light-dark(#b2aef5,#826ecc)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#085be5,#1271c8) 92%,transparent);--glass-solid:light-dark(#085be5,#1271c8);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  main{min-height:100vh;display:grid;place-items:center;padding:24px}
+  .player{width:min(380px,100%);padding:22px;border-radius:40px;display:grid;gap:18px}
+  .art{aspect-ratio:1;border-radius:26px;background:conic-gradient(from 200deg at 60% 40%,#ff3d81,#ffb800,#22d3ee,#6d5efc,#ff3d81);box-shadow:0 18px 40px -16px rgb(0 0 0/.5);transition:filter .6s}
+  h1{font-size:22px;letter-spacing:-.01em}
+  tobi-slider{--slider-width:100%;--slider-fill:var(--ink);--slider-rail:rgb(120 120 128/.35)}
+  .time{display:flex;justify-content:space-between;font-size:12px;font-variant-numeric:tabular-nums;margin-top:-10px}
+  .transport{display:flex;justify-content:center;align-items:center;gap:16px}
+  .btn{width:52px;padding:0;height:52px;font-size:18px}
+  .btn.play{width:68px;height:68px;font-size:24px}
+  .vol{display:flex;align-items:center;gap:12px;font-size:14px}
+  @media (prefers-reduced-motion:reduce){.art{transition:none}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><linearGradient id="scene-bars" gradientUnits="userSpaceOnUse" x1="0" y1="150" x2="0" y2="850"><stop class="b3" offset="0"/><stop class="b1" offset=".5"/><stop class="b2" offset="1"/></linearGradient></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="250" rx="440" ry="300"/><ellipse class="m2" cx="1300" cy="300" rx="420" ry="320"/><ellipse class="m3" cx="800" cy="900" rx="560" ry="220"/></g><circle class="ln" cx="800" cy="500" r="330"/><circle class="ln" cx="800" cy="500" r="430"/><circle class="ln" cx="800" cy="500" r="540"/><g class="bars"><rect x="12" y="440" width="20" height="120" rx="10"/><rect x="90" y="235" width="20" height="530" rx="10"/><rect x="168" y="282" width="20" height="436" rx="10"/><rect x="246" y="380" width="20" height="240" rx="10"/><rect x="324" y="357" width="20" height="286" rx="10"/><rect x="402" y="291" width="20" height="418" rx="10"/><rect x="480" y="312" width="20" height="376" rx="10"/><rect x="558" y="150" width="20" height="700" rx="10"/><rect x="636" y="248" width="20" height="504" rx="10"/><rect x="714" y="305" width="20" height="390" rx="10"/><rect x="792" y="291" width="20" height="418" rx="10"/><rect x="870" y="410" width="20" height="180" rx="10"/><rect x="948" y="394" width="20" height="212" rx="10"/><rect x="1026" y="271" width="20" height="458" rx="10"/><rect x="1104" y="344" width="20" height="312" rx="10"/><rect x="1182" y="230" width="20" height="540" rx="10"/><rect x="1260" y="184" width="20" height="632" rx="10"/><rect x="1338" y="352" width="20" height="296" rx="10"/><rect x="1416" y="316" width="20" height="368" rx="10"/><rect x="1494" y="346" width="20" height="308" rx="10"/><rect x="1572" y="377" width="20" height="246" rx="10"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="player glass" data-glass data-reveal="scale" aria-label="Now playing">
+    <div class="art" id="art" data-tilt="7" role="img" aria-label="Album cover"></div>
+    <div id="meta" aria-live="polite"><h1 id="title">Glass Hours</h1><p class="muted" id="artist">Aurelia Wren</p></div>
+    <tobi-slider id="seek" min="0" max="214" step="1" value="48" aria-label="Seek"></tobi-slider>
+    <div class="time muted"><span id="now">0:48</span><span id="left">-2:46</span></div>
+    <div class="transport">
+      <button class="btn" data-glass data-glass-press id="prev" aria-label="Previous track">⏮</button>
+      <button class="btn play primary" data-glass data-glass-press id="play" aria-label="Play" aria-pressed="false">▶</button>
+      <button class="btn" data-glass data-glass-press id="next" aria-label="Next track">⏭</button>
+    </div>
+    <div class="vol"><span aria-hidden="true">🔈</span><tobi-slider min="0" max="100" value="70" aria-label="Volume"></tobi-slider><span aria-hidden="true">🔊</span></div>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const seek = document.getElementById('seek'), play = document.getElementById('play')
+  const mmss = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+  const paint = () => {
+    document.getElementById('now').textContent = mmss(seek.value)
+    document.getElementById('left').textContent = '-' + mmss(seek.max - seek.value)
+    seek.setAttribute('aria-valuetext', mmss(seek.value) + ' of ' + mmss(seek.max))
+  }
+  seek.addEventListener('input', paint)
+  let timer = 0
+  play.addEventListener('click', () => {
+    const on = play.getAttribute('aria-pressed') !== 'true'
+    play.setAttribute('aria-pressed', String(on))
+    play.setAttribute('aria-label', on ? 'Pause' : 'Play')
+    play.textContent = on ? '⏸' : '▶'
+    clearInterval(timer)
+    if (on) timer = setInterval(() => { seek.value = seek.value >= seek.max ? 0 : seek.value + 1; paint() }, 1000)
+  })
+  // 이전·다음: 곡 정보와 길이를 바꾸고 처음부터 다시 센다
+  const tracks = [
+    { title: 'Glass Hours', artist: 'Aurelia Wren', length: 214, hue: 0 },
+    { title: 'Paper Lanterns', artist: 'Odd Harbor', length: 187, hue: 110 },
+    { title: 'Slow Meridian', artist: 'Tessel & Vane', length: 242, hue: 215 },
+  ]
+  let at = 0
+  const still = matchMedia('(prefers-reduced-motion:reduce)')
+  const load = (step) => {
+    at = (at + step + tracks.length) % tracks.length
+    const track = tracks[at]
+    document.getElementById('title').textContent = track.title
+    document.getElementById('artist').textContent = track.artist
+    document.getElementById('art').style.filter = 'hue-rotate(' + track.hue + 'deg)'
+    seek.max = track.length
+    seek.value = 0
+    paint()
+    if (!still.matches) document.getElementById('meta').animate([{ opacity: 0, translate: step * 14 + 'px 0' }, { opacity: 1, translate: '0 0' }], { duration: 320, easing: 'cubic-bezier(.2,.7,.2,1)' })
+  }
+  document.getElementById('prev').addEventListener('click', () => load(-1))
+  document.getElementById('next').addEventListener('click', () => load(1))
+  customElements.whenDefined('tobi-slider').then(paint)
+</script>
+</body>
+</html>

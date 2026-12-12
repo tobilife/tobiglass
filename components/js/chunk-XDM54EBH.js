@@ -1,0 +1,1 @@
+import{a as t}from"./chunk-JWSELLA3.js";import{a as r}from"./chunk-TFUN2JP3.js";import{g as s,j as e}from"./chunk-ISDLYSWG.js";import{b as o}from"./chunk-SQE76S5B.js";var p=o(e());function R({glass:n,press:m=!0,ref:a,...l}){let i=r(n,m),u=s(a,i);return(0,p.jsx)(t,{...l,ref:u})}export{R as a};

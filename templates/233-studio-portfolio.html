@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Architecture studio portfolio</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1c1b19,#f4f2ee);--soft:light-dark(rgb(28 27 25/.68),rgb(244 242 238/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(22 22 24/.52));--line:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.14));--rule:light-dark(rgb(28 27 25/.14),rgb(255 255 255/.14));--accent:light-dark(#af2d12,#ff8d6e);--abtn:light-dark(#b8361c,#b43a20);--card:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.07));--bg:linear-gradient(165deg,light-dark(#f2f0eb,#161514),light-dark(#e3e7ea,#0c1014))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f4cdbd,#55200f)}.scene .m2{fill:light-dark(#cdd9e0,#1b2a36)}.scene .m3{fill:light-dark(#ebe4d4,#2a251c)}
+  .scene .gd{fill:none;stroke:light-dark(rgb(28 27 25/.08),rgb(255 255 255/.06));stroke-width:1}
+  .scene .ft{fill:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.09));stroke:light-dark(rgb(28 27 25/.28),rgb(255 255 255/.22));stroke-width:1.2;stroke-linejoin:round}
+  .scene .fl{fill:light-dark(rgb(214 206 192/.55),rgb(40 38 36/.7));stroke:light-dark(rgb(28 27 25/.28),rgb(255 255 255/.2));stroke-width:1.2;stroke-linejoin:round}
+  .scene .fr{fill:light-dark(rgb(186 196 204/.5),rgb(20 26 32/.75));stroke:light-dark(rgb(28 27 25/.28),rgb(255 255 255/.2));stroke-width:1.2;stroke-linejoin:round}
+  .scene .wn{fill:none;stroke:light-dark(rgb(28 27 25/.16),rgb(255 255 255/.12));stroke-width:1}
+  .scene .sun{fill:light-dark(#f0a08e,#b54e35);opacity:.75}
+  .scene .ax{fill:none;stroke:light-dark(rgb(155 83 67/.5),rgb(252 143 113/.4));stroke-width:1.4;stroke-dasharray:14 6 2 6}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,dl,dd{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1160px,calc(100% - 32px));margin:0 auto}
+  .top{padding:20px 0 0;display:flex;align-items:center;gap:10px 26px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:700;letter-spacing:-.01em;font-size:17px;margin-right:auto;border-radius:6px}
+  .brand svg{color:var(--accent)}
+  .top nav{display:flex;gap:24px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:500;opacity:.75;border-radius:6px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:720px){.top nav{display:none}}
+  .hero{padding:72px 0 40px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px 56px;align-items:end}
+  h1{font-size:clamp(36px,6vw,76px);font-weight:600;line-height:1;letter-spacing:-.045em;text-wrap:balance}
+  h1 span{color:var(--accent)}
+  .hero p{font-size:17px;max-width:44ch;text-wrap:pretty}
+  .ledger{display:flex;gap:28px;flex-wrap:wrap;margin-top:18px;padding-top:16px;border-top:1px solid var(--rule)}
+  .ledger div{display:grid}
+  .ledger strong{font-size:34px;font-weight:600;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .ledger span{font-size:13px;color:var(--soft)}
+  .sec{padding:44px 0 10px;scroll-margin-top:16px}
+  .sec-h{display:flex;align-items:end;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;margin-bottom:20px}
+  .sec-h h2{font-size:clamp(26px,3.4vw,38px);font-weight:600;letter-spacing:-.035em}
+  .sec-h p{font-size:14px}
+  .seg{max-width:calc(100% + 12px);overflow-x:auto;padding:6px;margin:-6px;scrollbar-width:none}
+  tobi-segmented{--segmented-bg:var(--tint)}
+  .work{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .index{border-radius:26px;padding:8px}
+  .index ol{list-style:none;margin:0;padding:0}
+  .row{width:100%;appearance:none;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 14px;align-items:baseline;padding:14px 16px;border-radius:18px}
+  .row+.row,li+li .row{box-shadow:0 -1px 0 var(--rule)}
+  .row:hover{background:var(--card)}
+  .row[aria-pressed=true]{background:var(--card)}
+  .row[aria-pressed=true]::before{content:"";position:absolute;left:6px;top:16px;bottom:16px;width:3px;border-radius:2px;background:var(--accent)}
+  .row .no{font-variant-numeric:tabular-nums;font-size:13px;color:var(--soft)}
+  .row b{font-weight:600;font-size:16px;letter-spacing:-.01em}
+  .row .yr{font-variant-numeric:tabular-nums;color:var(--soft);font-size:14px}
+  .row .meta{grid-column:2/4;font-size:13px;color:var(--soft)}
+  .index li{animation:in .35s ease-out both}
+  @keyframes in{from{opacity:0}}
+  .count{padding:10px 16px 6px;font-size:13px;color:var(--soft)}
+  .detail{position:sticky;top:16px;border-radius:30px;padding:22px;display:grid;gap:14px;scroll-margin-top:16px}
+  .detail>*{transition:opacity .2s}
+  .detail.swap>*{opacity:.15}
+  .draw{border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);display:block;width:100%;height:auto;color:var(--ink)}
+  .draw .o{fill:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.06));stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+  .draw .w{fill:none;stroke:currentColor;stroke-width:1;opacity:.55}
+  .draw .gl{stroke:currentColor;stroke-width:1.6}
+  .draw .ht{stroke:currentColor;stroke-width:1;opacity:.3}
+  .draw .sn{fill:var(--accent)}
+  .draw .tr{fill:light-dark(rgb(90 120 80/.35),rgb(150 190 130/.25));stroke:currentColor;stroke-width:1.2}
+  .draw text{font:600 10px ui-sans-serif,system-ui,sans-serif;fill:currentColor;opacity:.6;letter-spacing:.08em}
+  .d-h{display:flex;gap:10px 16px;align-items:baseline;flex-wrap:wrap}
+  .d-h h3{font-size:clamp(22px,2.6vw,28px);font-weight:600;letter-spacing:-.03em;margin-right:auto}
+  .tag{font-size:12px;font-weight:650;padding:5px 11px;border-radius:999px;color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent)}
+  .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border-block:1px solid var(--rule);padding:12px 0}
+  .facts dt{font-size:12px;color:var(--soft)}
+  .facts dd{font-weight:600;font-size:14px;font-variant-numeric:tabular-nums}
+  .d-text{text-wrap:pretty}
+  .d-nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .d-nav .btn:first-child{margin-right:auto}
+  .team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .person{position:relative;border-radius:26px;padding:22px;display:grid;gap:10px;align-content:start}
+  .person::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .person:hover::after{opacity:1}
+  .person svg{width:56px;height:56px}
+  .person h3{font-size:18px;font-weight:600;letter-spacing:-.02em}
+  .person p{font-size:14px}
+  .enq{border-radius:30px;padding:28px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px 40px}
+  .enq h2{font-size:clamp(24px,3vw,34px);font-weight:600;letter-spacing:-.035em;margin-bottom:10px}
+  form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .f{display:grid;gap:6px;font-size:13px;font-weight:600}
+  .f.full{grid-column:1/-1}
+  input,select,textarea{font:inherit;font-weight:400;font-size:15px;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:11px 14px;box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .18s;width:100%;min-width:0}
+  input:hover,select:hover,textarea:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  textarea{resize:vertical;min-height:96px}
+  [aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+  .err{font-weight:500;color:var(--accent);min-height:0}
+  .actions{grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .ok{font-weight:600;transition:opacity .3s}
+  .ok:empty{opacity:0}
+  footer{padding:40px 0 48px;font-size:13px;display:flex;gap:10px 24px;flex-wrap:wrap}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:900px){.hero,.work,.enq{grid-template-columns:minmax(0,1fr)}.detail{position:static}.team{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){.hero{padding-top:44px}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}form{grid-template-columns:minmax(0,1fr)}.enq{padding:22px}.detail{padding:18px}.ledger{gap:20px}.ledger strong{font-size:28px}tobi-segmented button{padding:8px 11px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.person::after,.detail>*,input,select,textarea,.ok{transition:none}.index li{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1320" cy="180" rx="420" ry="260"/><ellipse class="m2" cx="240" cy="760" rx="520" ry="320"/><ellipse class="m3" cx="800" cy="460" rx="460" ry="220"/></g><circle class="sun" cx="1330" cy="150" r="74"/><path class="gd" d="M682 -470L-496 210M741 -436L-437 244M800 -402L-378 278M859 -368L-319 312M918 -334L-260 346M977 -300L-201 380M1036 -266L-142 414M1094 -232L-83 448M1153 -198L-24 482M1212 -164L34 516M1271 -130L93 550M1330 -96L152 584M1389 -62L211 618M1448 -28L270 652M1507 6L329 686M1566 40L388 720M1624 74L447 754M1683 108L506 788M1742 142L564 822M1801 176L623 856M1860 210L682 890M1919 244L741 924M1978 278L800 958M2037 312L859 992M2096 346L918 1026M682 -470L2096 346M623 -436L2037 380M564 -402L1978 414M506 -368L1919 448M447 -334L1860 482M388 -300L1801 516M329 -266L1742 550M270 -232L1683 584M211 -198L1624 618M152 -164L1566 652M93 -130L1507 686M34 -96L1448 720M-24 -62L1389 754M-83 -28L1330 788M-142 6L1271 822M-201 40L1212 856M-260 74L1153 890M-319 108L1094 924M-378 142L1036 958M-437 176L977 992M-496 210L918 1026"/><path class="ft" d="M329 -198L476 -113L358 -45L211 -130Z"/><path class="fl" d="M211 -130L358 -45L358 159L211 74Z"/><path class="fr" d="M476 -113L358 -45L358 159L476 91Z"/><path class="wn" d="M223 47L347 118M223 13L347 84M223 -21L347 50M223 -55L347 16M223 -89L347 -18"/><path class="ft" d="M1242 -79L1418 23L1330 74L1153 -28Z"/><path class="fl" d="M1153 -28L1330 74L1330 210L1153 108Z"/><path class="fr" d="M1418 23L1330 74L1330 210L1418 159Z"/><path class="wn" d="M1165 81L1318 169M1165 47L1318 135M1165 13L1318 101"/><path class="ft" d="M1094 40L1242 125L1094 210L947 125Z"/><path class="fl" d="M947 125L1094 210L1094 448L947 363Z"/><path class="fr" d="M1242 125L1094 210L1094 448L1242 363Z"/><path class="wn" d="M959 336L1083 407M959 302L1083 373M959 268L1083 339M959 234L1083 305M959 200L1083 271M959 166L1083 237"/><path class="ft" d="M1448 40L1566 108L1477 159L1359 91Z"/><path class="fl" d="M1359 91L1477 159L1477 499L1359 431Z"/><path class="fr" d="M1566 108L1477 159L1477 499L1566 448Z"/><path class="wn" d="M1371 404L1465 458M1371 370L1465 424M1371 336L1465 390M1371 302L1465 356M1371 268L1465 322M1371 234L1465 288M1371 200L1465 254M1371 166L1465 220M1371 132L1465 186"/><path class="ft" d="M358 227L476 295L358 363L241 295Z"/><path class="fl" d="M241 295L358 363L358 533L241 465Z"/><path class="fr" d="M476 295L358 363L358 533L476 465Z"/><path class="wn" d="M252 438L347 492M252 404L347 458M252 370L347 424M252 336L347 390"/><path class="ft" d="M1301 363L1389 414L1301 465L1212 414Z"/><path class="fl" d="M1212 414L1301 465L1301 669L1212 618Z"/><path class="fr" d="M1389 414L1301 465L1301 669L1389 618Z"/><path class="wn" d="M1224 591L1289 628M1224 557L1289 594M1224 523L1289 560M1224 489L1289 526M1224 455L1289 492"/><path class="ax" d="M-20 940L1620 120"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 20h18M5 20V9l7-5 7 5v11M9 20v-6h6v6"/></svg>Morrow &amp; Quist</a>
+    <nav aria-label="Main"><a href="#work">Work</a><a href="#studio">Studio</a><a href="#enquire">Enquire</a></nav>
+    <a class="btn sm primary" data-glass data-glass-press href="#enquire">Start a project</a>
+  </header>
+  <section class="hero" aria-labelledby="h1">
+    <div data-reveal>
+      <h1 id="h1">Buildings that are quiet on the street and <span>generous inside.</span></h1>
+    </div>
+    <div data-reveal data-reveal-delay="120">
+      <p class="muted">A practice of nineteen architects in a former rope works. We design homes, libraries and workplaces for clients who plan to stay for fifty years.</p>
+      <div class="ledger">
+        <div><strong data-count>38</strong><span>buildings built</span></div>
+        <div><strong data-count>17</strong><span>years open</span></div>
+        <div><strong data-count>6</strong><span>civic awards</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="work" aria-labelledby="work-h">
+    <div class="sec-h" data-reveal>
+      <div><h2 id="work-h">Project index</h2><p class="muted">Choose a project to see its elevation and the brief behind it.</p></div>
+      <div class="seg"><tobi-segmented id="filter" value="all" aria-label="Filter by type"><button value="all">All</button><button value="Housing">Housing</button><button value="Civic">Civic</button><button value="Workplace">Work</button><button value="Landscape">Land</button></tobi-segmented></div>
+    </div>
+    <div class="work">
+      <div class="index glass" data-glass data-reveal>
+        <ol id="list" aria-label="Projects"></ol>
+        <p class="count" id="count" role="status">12 projects</p>
+      </div>
+      <article class="detail glass" data-glass id="detail" aria-live="polite" data-reveal data-reveal-delay="100">
+        <svg class="draw" id="draw" viewBox="0 0 400 230" role="img" aria-labelledby="draw-t"><title id="draw-t">Elevation</title><g id="draw-g"></g></svg>
+        <div class="d-h"><h3 id="d-name">Saltmarsh Houses</h3><span class="tag" id="d-type">Housing</span></div>
+        <dl class="facts">
+          <div><dt>Place</dt><dd id="d-place">Brackenby</dd></div>
+          <div><dt>Completed</dt><dd id="d-year">2025</dd></div>
+          <div><dt>Area</dt><dd id="d-area">3,100 m²</dd></div>
+          <div><dt>Client</dt><dd id="d-client">Housing co-op</dd></div>
+        </dl>
+        <p class="d-text muted" id="d-text"></p>
+        <div class="d-nav">
+          <button class="btn sm" data-glass data-glass-press type="button" id="drawings" data-toast="Opens the drawing set request" data-toast-description="Plans and sections arrive as a PDF within two working days.">Request drawings</button>
+          <button class="btn sm" data-glass data-glass-press type="button" id="prev" aria-label="Previous project"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <button class="btn sm" data-glass data-glass-press type="button" id="next" aria-label="Next project"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec" id="studio" aria-labelledby="studio-h">
+    <div class="sec-h" data-reveal><div><h2 id="studio-h">Three partners, one drawing board</h2><p class="muted">Every project is led by a partner from first sketch to handover.</p></div></div>
+    <div class="team" data-reveal-stagger="90">
+      <article class="person glass" data-glass data-tilt="5"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="18" fill="#b8361c"/><path d="M14 40V18l14 12 14-12v22" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg><h3>Maren Morrow</h3><p class="muted">Founding partner. Leads housing and the studio's work with co-operatives.</p></article>
+      <article class="person glass" data-glass data-tilt="5"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="18" fill="#3c4f5c"/><circle cx="28" cy="27" r="12" fill="none" stroke="#fff" stroke-width="3"/><path d="M34 34l8 8" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><h3>Iver Quist</h3><p class="muted">Founding partner. Civic buildings, libraries and anything with a pool in it.</p></article>
+      <article class="person glass" data-glass data-tilt="5"><svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="18" fill="#6b6a3a"/><path d="M16 40c4-14 8-22 12-22s8 8 12 22M20 32h16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><h3>Ada Lindqvist</h3><p class="muted">Partner since 2019. Landscape, reuse and the studio's timber research.</p></article>
+    </div>
+  </section>
+
+  <section class="sec" id="enquire" aria-labelledby="enq-h">
+    <div class="enq glass" data-glass data-reveal>
+      <div>
+        <h2 id="enq-h">Tell us about the site</h2>
+        <p class="muted">A partner reads every enquiry and replies within a week. Early is better: the best decisions happen before the brief is fixed.</p>
+      </div>
+      <form id="form" novalidate>
+        <label class="f">Your name<input id="f-name" name="name" autocomplete="name" required aria-describedby="e-name"><span class="err" id="e-name"></span></label>
+        <label class="f">Email<input id="f-mail" name="email" type="email" autocomplete="email" required aria-describedby="e-mail"><span class="err" id="e-mail"></span></label>
+        <label class="f">Kind of project<select name="kind" id="f-kind"><option>New building</option><option>Extension or reuse</option><option>Masterplan</option><option>Landscape</option></select></label>
+        <label class="f">Expected start<select name="when"><option>Within a year</option><option>In one to two years</option><option>Not sure yet</option></select></label>
+        <label class="f full">About the site<textarea name="about" placeholder="Where it is, what is there now, what you hope it becomes."></textarea></label>
+        <div class="actions"><button class="btn primary" data-glass data-glass-press type="submit">Send enquiry</button><p class="ok" id="ok" role="status"></p></div>
+      </form>
+    </div>
+  </section>
+  <footer class="muted"><span>Morrow &amp; Quist Architects · The Rope Works, Edlow</span><a href="#top">Back to top</a><a href="#press" data-toast="Opens the press kit" data-toast-description="Photographs, drawings and a short studio biography.">Press kit</a></footer>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const P = [
+    ['Saltmarsh Houses', 'Housing', 'Brackenby', 2025, '3,100 m²', 'Housing co-op', 'gable', 6, 'Twenty-four homes for a co-operative, set in two terraces that frame a shared orchard. Brick from the marsh clay, timber floors, no corridors.'],
+    ['Fennick Library', 'Civic', 'Orrin Quay', 2024, '1,850 m²', 'Orrin Council', 'vault', 3, 'A reading room under one long vault, open to the quay on one side and the old market on the other. The stacks double as the structure.'],
+    ['The Tannery Yards', 'Workplace', 'Edlow', 2023, '6,400 m²', 'Holm Estates', 'saw', 7, 'Three tannery sheds kept and re-roofed with north lights. Sixty small firms now share one yard, one canteen and a lot of bicycles.'],
+    ['Quarry Garden', 'Landscape', 'Stannet Moor', 2023, '2.4 ha', 'Moor Trust', 'land', 4, 'A worked-out quarry made into a public garden in five terraces. The cut faces stay; the planting climbs them a little more each year.'],
+    ['Alder Court', 'Housing', 'Wexmoor', 2022, '4,700 m²', 'Wexmoor Homes', 'block', 5, 'Forty flats around a courtyard deep enough for two alders. Every home has windows on two sides and a balcony you can eat on.'],
+    ['Kestle Swimming Baths', 'Civic', 'Kestle', 2021, '2,900 m²', 'Kestle Council', 'vault', 2, 'A 25-metre pool under a glulam roof, rebuilt on the site of the 1911 baths. The old tiled entrance hall is now the café.'],
+    ['Rope Walk Studios', 'Workplace', 'Penhallow', 2021, '1,200 m²', 'Private', 'saw', 4, 'A 140-metre rope walk turned into twelve workshops. One roof, one long gallery, and a door every twelve metres.'],
+    ['Orchard Steps', 'Landscape', 'Marrow Hill', 2020, '0.8 ha', 'Marrow Parish', 'land', 3, 'Stone steps and seating terraces cut into an old orchard on a hill, so the village can use it for its summer fair.'],
+    ['Weir House', 'Housing', 'Ambry Mill', 2019, '240 m²', 'Private', 'gable', 1, 'A house for a family of five beside a working weir. Heavy masonry below, a light timber room above that looks up the river.'],
+    ['Granary Hall', 'Civic', 'Thorncastle', 2018, '980 m²', 'Village trust', 'gable', 2, 'A grain store reused as a village hall. A new floor, a new stair and a door big enough for a tractor, kept for the harvest dance.'],
+    ['Signal Box Offices', 'Workplace', 'Edlow', 2017, '640 m²', 'Line Studio', 'block', 3, 'Offices for a design firm stacked beside the railway, with deep window reveals that keep the trains quiet and the morning sun out.'],
+    ['Lantern Pavilion', 'Landscape', 'Harl Park', 2016, '120 m²', 'Harl Park Trust', 'tower', 1, 'A small timber tower at the end of a lake path. Lit from inside at dusk, it is how people find their way back to the gate.'],
+  ].map(([name, type, place, year, area, client, kind, n, text], i) => ({ i, name, type, place, year, area, client, kind, n, text }))
+
+  // 입면도: 종류마다 다른 윤곽을 그린다 (그림 400×230, 땅은 y=196)
+  function elevation(p) {
+    const G = 196, out = []
+    const win = (x, y, w, h, cols, rows) => { let d = ''; for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) { const wx = x + 10 + c * ((w - 20) / cols), wy = y + 10 + r * ((h - 16) / rows); d += `M${wx} ${wy}h${(w - 20) / cols - 8}v${(h - 16) / rows - 10}h${-((w - 20) / cols - 8)}z` } return `<path class="w" d="${d}"/>` }
+    if (p.kind === 'gable') {
+      const n = Math.max(2, p.n), w = Math.min(300 / n, 70), x0 = 200 - (n * w) / 2
+      for (let k = 0; k < n; k++) { const x = x0 + k * w, h = 70 + (k % 2) * 14; out.push(`<path class="o" d="M${x} ${G}V${G - h}L${x + w / 2} ${G - h - 38}L${x + w} ${G - h}V${G}Z"/>`, win(x, G - h, w, h, 1, 2)) }
+    } else if (p.kind === 'vault') {
+      const w = 140 + p.n * 30, x = 200 - w / 2
+      out.push(`<path class="o" d="M${x} ${G}V${G - 70}Q200 ${G - 160} ${x + w} ${G - 70}V${G}Z"/>`, win(x, G - 70, w, 70, 6, 1), `<path class="w" d="M${x} ${G - 70}H${x + w}"/>`)
+    } else if (p.kind === 'saw') {
+      const n = p.n, w = Math.min(320 / n, 56), x0 = 200 - (n * w) / 2
+      let d = `M${x0} ${G}V${G - 80}`
+      for (let k = 0; k < n; k++) d += `L${x0 + k * w + w} ${G - 120}V${G - 80}`
+      out.push(`<path class="o" d="${d}V${G}Z"/>`, win(x0, G - 80, n * w, 80, n, 2))
+    } else if (p.kind === 'block') {
+      const f = p.n + 1, w = 220, x = 90, h = f * 26
+      out.push(`<path class="o" d="M${x} ${G}V${G - h}H${x + w}V${G}Z"/>`, `<path class="o" d="M${x + w} ${G}V${G - h + 26}H${x + w + 60}V${G}Z"/>`, win(x, G - h, w, h, 6, f), win(x + w, G - h + 26, 60, h - 26, 1, f - 1))
+    } else if (p.kind === 'tower') {
+      out.push(`<path class="o" d="M176 ${G}V80L200 44L224 80V${G}Z"/>`, win(176, 84, 48, 100, 1, 4), `<path class="tr" d="M80 ${G}a26 26 0 0 1 52 0zM270 ${G}a34 34 0 0 1 68 0z"/>`)
+    } else {
+      let d = '', x = 30
+      for (let k = 0; k <= p.n; k++) { const y = G - k * 22; d += `M${x + k * 46} ${y}H${370 - k * 30}` }
+      out.push(`<path class="gl" d="${d}"/>`)
+      for (let k = 0; k < p.n + 2; k++) out.push(`<path class="tr" d="M${60 + k * 62} ${G - (k % (p.n + 1)) * 22}a${14 + (k % 3) * 5} ${14 + (k % 3) * 5} 0 0 1 ${2 * (14 + (k % 3) * 5)} 0z"/>`)
+    }
+    let ht = ''
+    for (let x = 0; x < 400; x += 10) ht += `M${x} ${G + 2}l-10 14`
+    out.push(`<path class="gl" d="M10 ${G}H390"/>`, `<path class="ht" d="${ht}"/>`, `<circle class="sn" cx="${p.kind === 'tower' ? 320 : 344}" cy="50" r="13"/>`, `<text x="16" y="24">NO. ${String(p.i + 1).padStart(2, '0')} · SOUTH ELEVATION</text>`)
+    return out.join('')
+  }
+
+  const list = $('list'), detail = $('detail'), filter = $('filter')
+  let current = 0
+  function rows() {
+    const f = filter.value
+    list.innerHTML = ''
+    for (const p of P) {
+      if (f !== 'all' && p.type !== f) continue
+      const li = document.createElement('li')
+      li.innerHTML = `<button class="row" type="button" data-i="${p.i}" aria-pressed="${p.i === current}" aria-controls="detail"><span class="no">${String(p.i + 1).padStart(2, '0')}</span><b></b><span class="yr">${p.year}</span><span class="meta"></span></button>`
+      li.querySelector('b').textContent = p.name
+      li.querySelector('.meta').textContent = p.type + ' · ' + p.place
+      list.append(li)
+    }
+    const n = list.children.length
+    $('count').textContent = n + (n === 1 ? ' project' : ' projects') + (f === 'all' ? '' : ' in ' + f.toLowerCase())
+  }
+  const visible = () => [...list.querySelectorAll('.row')].map((b) => Number(b.dataset.i))
+  function select(i, scroll) {
+    current = i
+    const p = P[i]
+    const paint = () => {
+      $('draw-g').innerHTML = elevation(p)
+      $('draw-t').textContent = 'South elevation of ' + p.name
+      $('d-name').textContent = p.name
+      $('d-type').textContent = p.type
+      $('d-place').textContent = p.place
+      $('d-year').textContent = p.year
+      $('d-area').textContent = p.area
+      $('d-client').textContent = p.client
+      $('d-text').textContent = p.text
+      detail.classList.remove('swap')
+    }
+    for (const b of list.querySelectorAll('.row')) b.setAttribute('aria-pressed', String(Number(b.dataset.i) === i))
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) paint()
+    else { detail.classList.add('swap'); setTimeout(paint, 150) }
+    if (scroll && innerWidth < 900) detail.scrollIntoView({ block: 'start' })
+  }
+  list.addEventListener('click', (e) => { const b = e.target.closest('.row'); if (b) select(Number(b.dataset.i), true) })
+  filter.addEventListener('change', () => {
+    rows()
+    const v = visible()
+    if (!v.includes(current)) select(v[0])
+  })
+  const step = (d) => { const v = visible(), k = v.indexOf(current); select(v[(k + d + v.length) % v.length]) }
+  $('prev').addEventListener('click', () => step(-1))
+  $('next').addEventListener('click', () => step(1))
+  rows()
+  select(0)
+
+  const form = $('form')
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const checks = [[$('f-name'), $('e-name'), (v) => v.trim() ? '' : 'Tell us who to reply to.'], [$('f-mail'), $('e-mail'), (v) => /^\S+@\S+\.\S+$/.test(v) ? '' : 'Enter an email like name@example.com.']]
+    let first = null
+    for (const [input, err, test] of checks) {
+      const msg = test(input.value)
+      err.textContent = msg
+      input.setAttribute('aria-invalid', String(Boolean(msg)))
+      if (msg && !first) first = input
+    }
+    if (first) { $('ok').textContent = ''; first.focus(); return }
+    $('ok').textContent = 'Thank you, ' + $('f-name').value.trim().split(' ')[0] + '. A partner will reply about your ' + $('f-kind').value.toLowerCase() + ' within a week.'
+    form.reset()
+  })
+</script>
+</body>
+</html>

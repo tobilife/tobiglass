@@ -1,0 +1,237 @@
+Port this tobiglass template into my project.
+
+Template: Notification matrix (#85, Forms)
+What it is: A table of events by channel built from checkboxes, with select-all column headers, delivery options and a save bar that counts unsaved changes.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 85 "Notification matrix" · MIT · https://tobilife.github.io/tobiglass/templates/#85 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Notification preferences</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#3d39cf,#b3b6ff);--on-accent:light-dark(#fff,#12104a);--bg:linear-gradient(160deg,light-dark(#eceeff,#0a0b22),light-dark(#e3f8f0,#06201a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-size:12px;font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  [hidden]{display:none!important}
+  .input,tbody tr{transition:background-color .15s,box-shadow .15s,color .15s}
+  @media (prefers-reduced-motion:reduce){.input,tbody tr{transition:none}}
+  tbody tr:has(th[scope=row]):hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .scene .m1{fill:light-dark(#c9ccff,#282985)}.scene .m2{fill:light-dark(#b5eed9,#0c5a45)}.scene .m3{fill:light-dark(#e2d2ff,#3d1f7a)}
+  .scene .ring{fill:none;stroke:light-dark(rgb(71 82 143/.5),rgb(179 182 255/.45));stroke-width:1.6}
+  .scene .core{fill:light-dark(#a4b3f8,#7778bc)}
+  .scene .dt{fill:light-dark(rgb(18 17 73/.22),rgb(255 255 255/.2))}
+  .scene .off{fill:none;stroke:light-dark(rgb(18 17 73/.22),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .on{fill:light-dark(#b4b7fe,#303389)}.scene .on2{fill:light-dark(#a3e6cf,#0f5c4c)}
+  tobi-checkbox{--checkbox-on:#4a46dc}tobi-switch{--switch-on:#4a46dc}
+  form{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:56px 0 28px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+  .top{grid-column:1/-1;display:grid;gap:12px;margin-bottom:8px}
+  .top h1{font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:56ch}
+  .card{padding:12px 24px 16px;border-radius:32px;overflow-x:auto}
+  table{width:100%;border-collapse:collapse;table-layout:fixed}
+  col.ch{width:76px}
+  thead th{padding:12px 0 10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;vertical-align:bottom}
+  thead th:first-child{text-align:left;color:var(--soft)}
+  thead label{display:grid;justify-items:center;gap:8px;cursor:pointer}
+  tbody th[scope=rowgroup]{text-align:left;padding:22px 0 6px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  tbody th[scope=row]{text-align:left;font-weight:600;padding:12px 12px 12px 0}
+  tbody th small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+  tbody tr:not(:first-child) th,tbody tr:not(:first-child) td{border-top:1px solid var(--edge)}
+  thead tr{border-bottom:1px solid var(--edge)}
+  td{text-align:center;padding:0}
+  td tobi-checkbox,thead tobi-checkbox{vertical-align:middle}
+  .lock{display:block;font-size:12px;font-weight:600;color:var(--soft);margin-top:2px}
+  .side{padding:24px;border-radius:28px;display:grid;gap:18px}
+  .side h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);display:flex}
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(14 14 44/.14))}
+  tobi-segmented button{flex:1;padding:8px 4px}
+  .toggle{display:flex;align-items:center;justify-content:space-between;gap:14px;font-weight:600;font-size:14px;cursor:pointer}
+  .toggle small{display:block;font-weight:400;font-size:13px;color:var(--soft)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .input:disabled{opacity:.5}
+  .savebar{grid-column:1/-1;position:sticky;bottom:16px;z-index:2;margin-top:4px;padding:10px 10px 10px 22px;border-radius:999px;display:flex;align-items:center;gap:10px;--glass-blur:10;--glass-tint:light-dark(rgb(255 255 255/.62),rgb(20 20 50/.5))}
+  .savebar p{margin-right:auto;font-weight:600;display:flex;align-items:center;gap:10px;min-width:0}
+  .savebar i{flex:none;width:10px;height:10px;border-radius:50%;background:light-dark(#16865f,#63e0b4)}
+  .savebar[data-dirty] i{background:light-dark(#c26a00,#ffc46b)}
+  .savebar .btn{height:42px;padding:0 20px}
+  @media (max-width:900px){form{grid-template-columns:minmax(0,1fr);padding:32px 0 20px;gap:20px}}
+  @media (max-width:520px){.card{padding:6px 14px 10px;border-radius:26px}col.ch{width:54px}thead th{font-size:12px;letter-spacing:.04em}tbody th small{display:none}.savebar{flex-wrap:wrap;border-radius:26px;padding:14px}.savebar p{flex:1 1 100%}.savebar .btn{flex:1}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-dots" width="75" height="75" x="12.5" y="12.5" patternUnits="userSpaceOnUse"><circle class="dt" cx="37.5" cy="37.5" r="3.5"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="1380" cy="780" rx="460" ry="300"/><ellipse class="m3" cx="1250" cy="120" rx="300" ry="180"/></g><circle class="ring" cx="1180" cy="250" r="62" style="opacity:0.86"/><circle class="ring" cx="1180" cy="250" r="124" style="opacity:0.71"/><circle class="ring" cx="1180" cy="250" r="186" style="opacity:0.57"/><circle class="ring" cx="1180" cy="250" r="248" style="opacity:0.43"/><circle class="core" cx="1180" cy="250" r="20"/><circle class="ring" cx="330" cy="760" r="62" style="opacity:0.83"/><circle class="ring" cx="330" cy="760" r="124" style="opacity:0.67"/><circle class="ring" cx="330" cy="760" r="186" style="opacity:0.50"/><circle class="ring" cx="330" cy="760" r="248" style="opacity:0.33"/><circle class="core" cx="330" cy="760" r="20"/><rect width="1600" height="1000" fill="url(#scene-dots)"/><rect class="on" x="35" y="35" width="30" height="30" rx="9"/><rect class="on2" x="785" y="35" width="30" height="30" rx="9"/><rect class="on2" x="935" y="35" width="30" height="30" rx="9"/><rect class="on2" x="1385" y="35" width="30" height="30" rx="9"/><rect class="on2" x="185" y="185" width="30" height="30" rx="9"/><rect class="on" x="1235" y="185" width="30" height="30" rx="9"/><rect class="on" x="185" y="335" width="30" height="30" rx="9"/><rect class="on2" x="1385" y="335" width="30" height="30" rx="9"/><rect class="on" x="1235" y="485" width="30" height="30" rx="9"/><rect class="on" x="335" y="635" width="30" height="30" rx="9"/><rect class="on2" x="1235" y="635" width="30" height="30" rx="9"/><rect class="on2" x="1385" y="785" width="30" height="30" rx="9"/><rect class="on" x="785" y="935" width="30" height="30" rx="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<form id="form" novalidate>
+  <header class="top" data-reveal-stagger>
+    <p class="eyebrow">Quillbase · your account</p>
+    <h1>What should reach you, and where.</h1>
+    <p class="lead muted">Tick a box to be told about an event on that channel. Changes apply to the Marlowe &amp; Finch workspace only.</p>
+  </header>
+  <div class="card glass" data-glass data-reveal data-reveal-delay="120">
+    <table aria-label="Notifications by event and channel">
+      <colgroup><col><col class="ch"><col class="ch"><col class="ch"></colgroup>
+      <thead><tr>
+        <th scope="col">Event</th>
+        <th scope="col"><label>Email<tobi-checkbox data-all="email" aria-label="All events by email"></tobi-checkbox></label></th>
+        <th scope="col"><label>Push<tobi-checkbox data-all="push" aria-label="All events by push"></tobi-checkbox></label></th>
+        <th scope="col"><label>Text<tobi-checkbox data-all="text" aria-label="All events by text message"></tobi-checkbox></label></th>
+      </tr></thead>
+      <tbody>
+        <tr><th scope="rowgroup" colspan="4">Conversations</th></tr>
+        <tr><th scope="row">Mentions of you<small>Someone writes @you in a comment</small></th>
+          <td><tobi-checkbox name="mention-email" data-col="email" aria-label="Mentions of you, by email" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="mention-push" data-col="push" aria-label="Mentions of you, by push" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="mention-text" data-col="text" aria-label="Mentions of you, by text message"></tobi-checkbox></td></tr>
+        <tr><th scope="row">Replies to your threads<small>Including threads you only commented on</small></th>
+          <td><tobi-checkbox name="reply-email" data-col="email" aria-label="Replies to your threads, by email" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="reply-push" data-col="push" aria-label="Replies to your threads, by push" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="reply-text" data-col="text" aria-label="Replies to your threads, by text message"></tobi-checkbox></td></tr>
+        <tr><th scope="row">Direct messages<small>One to one, outside any document</small></th>
+          <td><tobi-checkbox name="dm-email" data-col="email" aria-label="Direct messages, by email"></tobi-checkbox></td>
+          <td><tobi-checkbox name="dm-push" data-col="push" aria-label="Direct messages, by push" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="dm-text" data-col="text" aria-label="Direct messages, by text message" checked></tobi-checkbox></td></tr>
+      </tbody>
+      <tbody>
+        <tr><th scope="rowgroup" colspan="4">Work</th></tr>
+        <tr><th scope="row">Assigned to you<small>A task or review lands on your list</small></th>
+          <td><tobi-checkbox name="assign-email" data-col="email" aria-label="Assigned to you, by email" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="assign-push" data-col="push" aria-label="Assigned to you, by push" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="assign-text" data-col="text" aria-label="Assigned to you, by text message"></tobi-checkbox></td></tr>
+        <tr><th scope="row">Due tomorrow<small>Sent at nine in the morning, your time</small></th>
+          <td><tobi-checkbox name="due-email" data-col="email" aria-label="Due tomorrow, by email" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="due-push" data-col="push" aria-label="Due tomorrow, by push"></tobi-checkbox></td>
+          <td><tobi-checkbox name="due-text" data-col="text" aria-label="Due tomorrow, by text message"></tobi-checkbox></td></tr>
+        <tr><th scope="row">Status changes<small>On documents you follow</small></th>
+          <td><tobi-checkbox name="status-email" data-col="email" aria-label="Status changes, by email"></tobi-checkbox></td>
+          <td><tobi-checkbox name="status-push" data-col="push" aria-label="Status changes, by push"></tobi-checkbox></td>
+          <td><tobi-checkbox name="status-text" data-col="text" aria-label="Status changes, by text message"></tobi-checkbox></td></tr>
+      </tbody>
+      <tbody>
+        <tr><th scope="rowgroup" colspan="4">Account</th></tr>
+        <tr><th scope="row">New sign-in<small>Email is always sent for this one</small></th>
+          <td><tobi-checkbox name="signin-email" data-col="email" aria-label="New sign-in, by email, always on" checked disabled></tobi-checkbox></td>
+          <td><tobi-checkbox name="signin-push" data-col="push" aria-label="New sign-in, by push" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="signin-text" data-col="text" aria-label="New sign-in, by text message" checked></tobi-checkbox></td></tr>
+        <tr><th scope="row">Invoices and receipts<small>Workspace owners only</small></th>
+          <td><tobi-checkbox name="invoice-email" data-col="email" aria-label="Invoices and receipts, by email" checked></tobi-checkbox></td>
+          <td><tobi-checkbox name="invoice-push" data-col="push" aria-label="Invoices and receipts, by push"></tobi-checkbox></td>
+          <td><tobi-checkbox name="invoice-text" data-col="text" aria-label="Invoices and receipts, by text message"></tobi-checkbox></td></tr>
+        <tr><th scope="row">Product news<small>About once a month</small></th>
+          <td><tobi-checkbox name="news-email" data-col="email" aria-label="Product news, by email"></tobi-checkbox></td>
+          <td><tobi-checkbox name="news-push" data-col="push" aria-label="Product news, by push"></tobi-checkbox></td>
+          <td><tobi-checkbox name="news-text" data-col="text" aria-label="Product news, by text message"></tobi-checkbox></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <aside class="side glass" data-glass data-reveal data-reveal-delay="220" aria-labelledby="l-side">
+    <h2 id="l-side">Delivery</h2>
+    <div class="field"><span id="l-digest">Email arrives</span>
+      <tobi-segmented id="digest" name="digest" value="daily" aria-labelledby="l-digest"><button value="now">At once</button><button value="daily">Daily</button><button value="weekly">Weekly</button></tobi-segmented>
+      <small id="digest-note"></small>
+    </div>
+    <label class="toggle"><span>Quiet hours<small>Hold push and text overnight</small></span><tobi-switch id="quiet" name="quiet" checked></tobi-switch></label>
+    <div class="two">
+      <div class="field"><label for="q-from" id="l-q-from">From</label><input class="input" id="q-from" name="quiet-from" type="time" value="22:00" aria-labelledby="l-q-from"></div>
+      <div class="field"><label for="q-to" id="l-q-to">Until</label><input class="input" id="q-to" name="quiet-to" type="time" value="07:00" aria-labelledby="l-q-to"></div>
+    </div>
+    <p class="muted" style="font-size:13px">Text messages go to the number ending 4471. Sign-in alerts ignore quiet hours.</p>
+  </aside>
+  <div class="savebar glass" data-glass id="bar" role="group" aria-label="Save changes">
+    <p><i aria-hidden="true"></i><span id="state" role="status">Everything is saved</span></p>
+    <button class="btn" data-glass data-glass-press type="button" id="discard" disabled>Discard</button>
+    <button class="btn primary" data-glass data-glass-press type="submit" id="save" disabled>Save changes</button>
+  </div>
+</form>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('form'), bar = document.getElementById('bar'), state = document.getElementById('state')
+  const boxes = [...form.querySelectorAll('tobi-checkbox[data-col]')], heads = [...form.querySelectorAll('tobi-checkbox[data-all]')]
+  const digest = document.getElementById('digest'), quiet = document.getElementById('quiet'), times = [document.getElementById('q-from'), document.getElementById('q-to')]
+  const notes = { now: 'One email per event, as it happens.', daily: 'One summary at 8:00 each morning.', weekly: 'One summary on Monday at 8:00.' }
+  const read = () => [...boxes.map((box) => box.checked), digest.value, quiet.checked, ...times.map((t) => t.value)]
+  let saved = read()
+
+  function refresh() {
+    // a column header is on, off or mixed
+    for (const head of heads) {
+      const column = boxes.filter((box) => box.dataset.col === head.dataset.all), on = column.filter((box) => box.checked).length
+      head.checked = on === column.length
+      head.indeterminate = on > 0 && on < column.length
+    }
+    times.forEach((t) => (t.disabled = !quiet.checked))
+    document.getElementById('digest-note').textContent = notes[digest.value]
+    const now = read(), changes = now.filter((value, i) => value !== saved[i]).length
+    bar.toggleAttribute('data-dirty', changes > 0)
+    document.getElementById('save').disabled = document.getElementById('discard').disabled = !changes
+    const text = changes ? changes + (changes === 1 ? ' unsaved change' : ' unsaved changes') : 'Everything is saved'
+    if (state.textContent !== text) state.textContent = text
+  }
+  // input comes first: copy a header's new state to its column before refresh() recomputes the header
+  const edited = (e) => {
+    const all = e.target.dataset?.all
+    if (all) for (const box of boxes) if (box.dataset.col === all && !box.disabled) box.checked = e.target.checked
+    refresh()
+  }
+  form.addEventListener('input', edited)
+  form.addEventListener('change', edited)
+  document.getElementById('discard').addEventListener('click', () => {
+    boxes.forEach((box, i) => (box.checked = saved[i]))
+    digest.value = saved[boxes.length]
+    quiet.checked = saved[boxes.length + 1]
+    times.forEach((t, i) => (t.value = saved[boxes.length + 2 + i]))
+    refresh()
+    TobiGlass.toast('Changes discarded')
+  })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    // nothing is sent: the saved state only lives in this page
+    saved = read()
+    refresh()
+    const on = boxes.filter((box) => box.checked).length
+    TobiGlass.toast.success('Preferences saved', { description: on + ' notifications on. Demo only: nothing was sent.' })
+  })
+  customElements.whenDefined('tobi-checkbox').then(() => { saved = read(); refresh() })
+</script>
+</body>
+</html>

@@ -1,0 +1,311 @@
+<!-- tobiglass template 278 "Local bakery" · MIT · https://tobilife.github.io/tobiglass/templates/#278 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Local bakery</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#33200f,#fbf0e2);--soft:light-dark(rgb(51 32 15/.68),rgb(251 240 226/.72));--tint:light-dark(rgb(255 251 243/.5),rgb(36 22 12/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(51 32 15/.13),rgb(255 255 255/.14));--accent:light-dark(#a04016,#ffb07a);--abtn:light-dark(#a8481f,#ae4d22);--rose:light-dark(#a13a51,#f29bb0);--wheat:light-dark(#c78f1c,#f5c75c);--card:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.06));--bg:linear-gradient(165deg,light-dark(#fff4e0,#1c120a),light-dark(#fbe9ec,#1a0b10))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd98f,#5a3a06)}.scene .m2{fill:light-dark(#ffc6d0,#5a1428)}.scene .m3{fill:light-dark(#f6dcc0,#3a2010)}
+  .scene .stk{fill:none;stroke:light-dark(rgb(188 147 78/.5),rgb(245 199 92/.3));stroke-width:3;stroke-linecap:round}
+  .scene .awn{fill:none;stroke:light-dark(rgb(51 32 15/.14),rgb(255 255 255/.1));stroke-width:1.5}
+  .scene .dust{fill:light-dark(rgb(153 84 57/.22),rgb(255 255 255/.18))}
+  .scene .scal{fill:light-dark(rgb(176 99 112/.16),rgb(242 155 176/.12))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,ul,ol{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .hand{font-family:"Bradley Hand","Segoe Print","Comic Sans MS",cursive}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1100px,calc(100% - 32px));margin:0 auto}
+  .top{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;padding:20px 0}
+  .brand{margin-right:auto;color:var(--ink);text-decoration:none;font-weight:800;font-size:18px;letter-spacing:.02em;display:inline-flex;align-items:center;gap:10px;border-radius:6px}
+  .brand svg{width:30px;height:30px}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,460px);gap:36px;align-items:center;padding:40px 0 30px}
+  .open{display:inline-flex;gap:8px;align-items:center;font-size:14px;font-weight:600;color:var(--accent)}
+  h1{font-size:clamp(42px,6.8vw,84px);line-height:.95;letter-spacing:-.045em;margin:14px 0 18px;text-wrap:balance}
+  h1 span{color:var(--rose)}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:44ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+  .shop{position:relative;border-radius:32px;padding:14px;--glass-bevel:24;--glass-depth:38}
+  .shop::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .shop:hover::after{opacity:1}
+  .shop svg{display:block;width:100%;border-radius:22px}
+  .shop .sign{font:800 22px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.18em}
+  .shop .chalk{font:400 15px/1 "Bradley Hand","Segoe Print","Comic Sans MS",cursive}
+  .bake-sec{padding:56px 0 0;scroll-margin-top:12px}
+  .sec-h{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 20px;margin-bottom:18px}
+  .sec-h h2{font-size:clamp(30px,4.2vw,46px);letter-spacing:-.04em;line-height:1}
+  tobi-segmented{--segmented-bg:var(--card)}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+  .bakes{display:grid;gap:18px}
+  .batch{border-radius:28px;padding:18px 20px;display:grid;gap:4px}
+  .batch h3{display:flex;align-items:baseline;gap:12px;font-size:15px;padding-bottom:8px;border-bottom:1px solid var(--rule)}
+  .batch h3 b{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .item{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;transition:opacity .25s}
+  .item+.item{border-top:1px dashed var(--rule)}
+  .item svg.loaf{width:52px;height:52px;border-radius:14px;background:light-dark(#fff3df,rgb(255 255 255/.06))}
+  .item b{font-size:16px}
+  .item .meta{grid-column:2;font-size:13px;display:flex;gap:4px 12px;flex-wrap:wrap}
+  .item .nm{grid-column:2;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+  .item .pr{font-variant-numeric:tabular-nums;color:var(--soft)}
+  .stock{font-weight:700}
+  .stock.few{color:var(--rose)}
+  .stock.lots{color:light-dark(#3d6118,#a9dc6c)}
+  .item.out .loaf{opacity:.5}.item.out b{color:var(--soft)}
+  .item .add{grid-row:1/3;grid-column:3}
+  .step{display:inline-flex;align-items:center;gap:2px;background:var(--card);border-radius:999px;padding:3px;box-shadow:inset 0 0 0 1px var(--rule)}
+  .step button{appearance:none;border:0;background:none;color:var(--ink);width:32px;height:32px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+  .step button:hover:not(:disabled){background:var(--card)}
+  .step button:disabled{opacity:.3;cursor:default}
+  .step output{min-width:22px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+  .basket{position:sticky;top:16px;border-radius:30px;padding:22px;display:grid;gap:14px}
+  .basket h3{font-size:19px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px}
+  .basket h3 span{font-size:13px;font-weight:600;color:var(--soft)}
+  .lines{list-style:none;padding:0;display:grid;gap:8px;font-size:14px}
+  .lines li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;animation:in .25s ease-out both}
+  @keyframes in{from{opacity:0;translate:0 4px}}
+  .lines li span:nth-child(2){font-variant-numeric:tabular-nums;font-weight:600}
+  .rm{appearance:none;border:0;background:none;color:var(--soft);width:28px;height:28px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+  .rm:hover{background:var(--card);color:var(--ink)}
+  .empty{font-size:14px;color:var(--soft);padding:12px;border-radius:14px;box-shadow:inset 0 0 0 1px dashed var(--rule);background:var(--card)}
+  .sum{display:flex;justify-content:space-between;align-items:baseline;padding-top:12px;border-top:1px solid var(--rule)}
+  .sum strong{font-size:28px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .slots{display:flex;flex-wrap:wrap;gap:6px;border:0;margin:0;padding:0;min-width:0}
+  .slots legend{font-size:13px;font-weight:600;margin-bottom:8px;padding:0}
+  .slot{position:relative}
+  .slot input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+  .slot span{display:block;padding:7px 11px;border-radius:999px;font-size:13.5px;font-weight:600;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);font-variant-numeric:tabular-nums;transition:background-color .18s,box-shadow .18s,color .18s}
+  .slot input:checked+span{background:var(--abtn);color:#fff;box-shadow:none}
+  .slot input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+  .slot input:disabled+span{opacity:.4}
+  .slot input:disabled{cursor:default}
+  .f{display:grid;gap:5px;font-size:13px;font-weight:600}
+  .f input{font:inherit;font-weight:400;font-size:15px;color:var(--ink);background:var(--card);border:0;border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 1px var(--rule);width:100%;transition:box-shadow .18s}
+  .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .basket .btn.primary{width:100%}
+  .ticket{border-radius:20px;padding:18px;display:grid;gap:8px;background:light-dark(#fff8ea,rgb(255 255 255/.07));box-shadow:inset 0 0 0 1.5px dashed var(--accent);border:1.5px dashed var(--accent);animation:in .35s ease-out both}
+  .ticket .code{font-size:34px;font-weight:800;letter-spacing:.12em;color:var(--accent);font-variant-numeric:tabular-nums}
+  .ticket p{font-size:14px}
+  .visit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+  .visit div{border-radius:24px;padding:20px;display:grid;gap:6px;align-content:start}
+  .visit h3{font-size:15px}
+  .visit p{font-size:14px}
+  footer{padding:56px 0 44px;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:13px}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:920px){.hero,.grid{grid-template-columns:minmax(0,1fr)}.basket{position:static}.visit{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:460px){.item{grid-template-columns:44px minmax(0,1fr)}.item svg.loaf{width:44px;height:44px}.item .add{grid-row:auto;grid-column:2;justify-self:start;margin-top:4px}.batch,.basket{padding:16px}.hero{padding-top:16px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.item,.slot span,.f input,.shop::after{transition:none}.lines li,.ticket{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="480" ry="280"/><ellipse class="m2" cx="1320" cy="820" rx="480" ry="280"/><ellipse class="m3" cx="1360" cy="140" rx="320" ry="160"/></g><g id="scene-awning"></g><g id="scene-wheat"></g><g id="scene-dust"></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><svg viewBox="0 0 30 30" aria-hidden="true"><ellipse cx="15" cy="17" rx="13" ry="9" style="fill:var(--wheat)"/><path d="M8 14l3 5M14 12l3 6M20 13l3 5" style="stroke:var(--ink)" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>Saltmeadow Bakery</a>
+    <a class="btn sm primary" data-glass data-glass-press href="#bake">Pre-order</a>
+  </header>
+
+  <section class="hero" aria-labelledby="h1">
+    <div>
+      <p class="open" data-reveal><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Doors open 07:00 · first loaves out of the oven at 06:40</p>
+      <h1 id="h1" data-reveal data-reveal-delay="60">Bread worth <span>getting up</span> for.</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="120">Sourdough, laminated pastry and one very good cardamom bun, baked in three batches a day on Mill Street. Pre-order before it sells out and we keep it on the shelf behind the counter with your name on it.</p>
+      <div class="row" data-reveal data-reveal-delay="180"><a class="btn primary" data-glass data-glass-press href="#bake">See today’s bake</a><a class="btn" data-glass data-glass-press href="#visit">Find the shop</a></div>
+    </div>
+    <div class="shop glass" data-glass data-tilt="5" data-reveal="scale" data-reveal-delay="120">
+      <svg viewBox="0 0 440 380" role="img" aria-label="Drawing of the shopfront: a striped awning, a window full of loaves, a green door and a chalkboard with today's special">
+        <rect width="440" height="380" fill="#f6e3c8"/>
+        <rect x="0" y="330" width="440" height="50" fill="#d8c3a2"/><path d="M0 330H440" stroke="#b79d78" stroke-width="3"/>
+        <rect x="28" y="36" width="384" height="296" fill="#e7cfa9"/><rect x="28" y="36" width="384" height="58" fill="#3f5a3a"/>
+        <text class="sign" x="220" y="74" text-anchor="middle" fill="#f6e3c8">SALTMEADOW</text>
+        <g id="awn"></g>
+        <rect x="46" y="150" width="226" height="160" rx="6" fill="#fff6e6" stroke="#3f5a3a" stroke-width="8"/>
+        <path d="M159 150V310M46 230H272" stroke="#3f5a3a" stroke-width="5"/>
+        <g><ellipse cx="96" cy="214" rx="34" ry="16" fill="#c98a3c"/><path d="M76 208l8 10M92 204l8 10M108 204l8 10" stroke="#8a5420" stroke-width="3" stroke-linecap="round"/><ellipse cx="206" cy="214" rx="22" ry="14" fill="#b4702e"/><ellipse cx="240" cy="216" rx="20" ry="12" fill="#d79a4a"/><path d="M70 286q20-26 46 0z" fill="#d79a4a"/><path d="M122 286q16-22 34 0z" fill="#c98a3c"/><circle cx="194" cy="280" r="14" fill="#e0b062"/><circle cx="194" cy="280" r="5" fill="#8a5420"/><circle cx="232" cy="282" r="12" fill="#e0b062"/><circle cx="232" cy="282" r="4" fill="#8a5420"/></g>
+        <rect x="292" y="140" width="100" height="190" rx="4" fill="#3f6b4a" stroke="#2c4a34" stroke-width="5"/><rect x="306" y="158" width="72" height="70" rx="3" fill="#fff6e6" opacity=".85"/><circle cx="374" cy="250" r="5" fill="#e0b062"/>
+        <path d="M316 340l-12 36M376 340l12 36" stroke="#3a2a1a" stroke-width="5"/><rect x="300" y="290" width="92" height="62" rx="6" fill="#2c2a26" stroke="#7a5a32" stroke-width="5" transform="rotate(-3 346 320)"/>
+        <text class="chalk" x="346" y="314" text-anchor="middle" fill="#f6e3c8" transform="rotate(-3 346 320)">Today:</text><text class="chalk" x="346" y="336" text-anchor="middle" fill="#ffd98f" transform="rotate(-3 346 320)">rye &amp; fig</text>
+        <path d="M96 0V30M340 0V30" stroke="#3a2a1a" stroke-width="2"/><path d="M84 30h24l-4 10H88zM328 30h24l-4 10h-16z" fill="#c78f1c"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="bake-sec" id="bake" aria-labelledby="bake-h">
+    <div class="sec-h" data-reveal><h2 id="bake-h">The daily bake</h2><tobi-segmented id="day" value="today" aria-label="Pickup day"><button value="today">Today</button><button value="tomorrow">Tomorrow</button></tobi-segmented></div>
+    <div class="grid">
+      <div class="bakes" id="bakes" data-reveal-stagger="80"></div>
+      <form class="basket glass" data-glass data-reveal id="form" novalidate aria-labelledby="bk-h">
+        <h3 id="bk-h">Your pre-order <span id="bk-day">for today</span></h3>
+        <ul class="lines" id="lines" aria-live="polite"></ul>
+        <p class="empty" id="empty">Nothing yet. Add something from the bake list; we hold it until your pickup time.</p>
+        <div class="sum"><span class="muted">Pay at pickup</span><strong id="total">£0.00</strong></div>
+        <fieldset class="slots" id="slots"><legend>Pickup time</legend></fieldset>
+        <label class="f">Name for the bag<input id="name" autocomplete="given-name" required placeholder="Rosa"></label>
+        <label class="f">Email for the reminder<input id="email" type="email" autocomplete="email" required placeholder="rosa@example.com"></label>
+        <button class="btn primary" data-glass data-glass-press type="submit">Place pre-order</button>
+        <div class="ticket" id="ticket" role="status" tabindex="-1" hidden></div>
+      </form>
+    </div>
+  </section>
+
+  <section class="bake-sec" id="visit" aria-labelledby="v-h">
+    <div class="sec-h" data-reveal><h2 id="v-h">Visit</h2></div>
+    <div class="visit" data-reveal-stagger="80">
+      <div class="glass" data-glass><h3>Where</h3><p class="muted">22 Mill Street, next to the launderette. Step-free; dogs welcome on the bench outside.</p><a class="btn sm" data-glass data-glass-press href="#dir" style="justify-self:start;margin-top:6px" data-toast="Opens directions to 22 Mill Street">Directions</a></div>
+      <div class="glass" data-glass><h3>When</h3><p class="muted">Tuesday to Saturday 07:00–16:00, Sunday 08:00–13:00. Closed Mondays while the starter rests (and so do we).</p></div>
+      <div class="glass" data-glass><h3>Wholesale</h3><p class="muted">We bake for six cafés nearby and have room for two more. Orders by 14:00 the day before.</p><a class="btn sm" data-glass data-glass-press href="#trade" style="justify-self:start;margin-top:6px" data-toast="Opens the wholesale enquiry form" data-toast-description="Tell us roughly how much and how often.">Ask about wholesale</a></div>
+    </div>
+  </section>
+
+  <footer class="muted"><span>Saltmeadow Bakery · flour from a mill 30 miles up the river</span><a href="#top">Back to top</a><a href="#allergens" data-toast="Opens the allergen sheet" data-toast-description="Everything is made in one kitchen with wheat, nuts, sesame, dairy and eggs.">Allergens</a></footer>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 배경: 줄무늬 차양 끝, 밀 이삭, 밀가루 점
+  let aw = ''
+  for (let i = 0; i < 20; i++) aw += `<path class="scal" d="M${i * 84 - 10} 0V60a42 42 0 0 0 84 0V0z"/>`
+  aw += '<path class="awn" d="M0 60H1600"/>'
+  $('scene-awning').innerHTML = aw
+  let wh = ''
+  for (const [x, h, lean] of [[80, 300, -20], [130, 360, 10], [175, 280, 30], [1420, 340, -30], [1470, 400, -8], [1520, 310, 18], [1560, 260, 34]]) {
+    const top = 1000 - h, tx = x + lean
+    wh += `<path class="stk" d="M${x} 1010Q${x + lean * .3} ${1000 - h * .5} ${tx} ${top}"/>`
+    for (let k = 0; k < 6; k++) { const y = top + 14 + k * 18, cx = tx - lean * (k / 30); wh += `<ellipse class="stk" cx="${cx - 9}" cy="${y}" rx="5" ry="10" transform="rotate(-28 ${cx - 9} ${y})"/><ellipse class="stk" cx="${cx + 9}" cy="${y}" rx="5" ry="10" transform="rotate(28 ${cx + 9} ${y})"/>` }
+  }
+  $('scene-wheat').innerHTML = wh
+  let ds = ''
+  for (let i = 0; i < 60; i++) ds += `<circle class="dust" cx="${(i * 263) % 1600}" cy="${120 + ((i * 151) % 820)}" r="${1.5 + (i % 4)}"/>`
+  $('scene-dust').innerHTML = ds
+  let st = ''
+  for (let i = 0; i < 8; i++) st += `<path d="M${28 + i * 48} 94h48v34q-24 14-48 0z" fill="${i % 2 ? '#f6e3c8' : '#c0566b'}"/>`
+  $('awn').innerHTML = st
+
+  // 빵 그림 (모양만 바꿔서)
+  const LOAF = {
+    round: '<ellipse cx="26" cy="30" rx="18" ry="12" fill="#c98a3c"/><path d="M16 26l6 6M24 23l6 7M32 24l5 6" stroke="#8a5420" stroke-width="2" stroke-linecap="round"/>',
+    long: '<path d="M6 34C10 20 42 16 46 22S40 38 26 38 4 40 6 34z" fill="#b4702e"/><path d="M14 30l6-4M24 28l6-4M34 26l5-3" stroke="#f0c98a" stroke-width="2" stroke-linecap="round"/>',
+    crois: '<path d="M8 34C10 22 20 16 26 16S42 22 44 34L36 30 30 34 26 28 22 34 16 30z" fill="#d79a4a"/>',
+    bun: '<circle cx="26" cy="28" r="13" fill="#e0b062"/><path d="M26 28m-7 0a7 7 0 1 1 7 7" fill="none" stroke="#8a5420" stroke-width="2.4"/>',
+    tart: '<ellipse cx="26" cy="30" rx="18" ry="9" fill="#d79a4a"/><ellipse cx="26" cy="28" rx="13" ry="6" fill="#c0566b"/>',
+    rye: '<rect x="9" y="18" width="34" height="20" rx="6" fill="#7a4a22"/><path d="M14 22v12M22 22v12M30 22v12M38 22v12" stroke="#a8743c" stroke-width="2"/>',
+  }
+  const BAKE = [
+    ['06:40', 'First batch', [['Country sourdough', 'round', 5.2, 'Wild yeast, 36-hour ferment', 14, 3], ['Seeded rye tin', 'rye', 4.8, 'Sunflower, flax, a little treacle', 10, 0], ['Butter croissant', 'crois', 2.6, 'Three days from dough to shelf', 40, 9]]],
+    ['09:30', 'Second batch', [['Cardamom bun', 'bun', 3.1, 'The one people queue for', 60, 4], ['Baguette', 'long', 2.4, 'Out of the oven every 90 minutes', 30, 18], ['Rhubarb custard tart', 'tart', 3.9, 'Forced rhubarb, vanilla custard', 18, 12]]],
+    ['12:00', 'Third batch', [['Rye and fig', 'rye', 6.0, 'Today’s special: dark rye, dried figs, fennel', 12, 7], ['Focaccia slab', 'long', 4.5, 'Olive oil, rosemary, flaky salt', 16, 11]]],
+  ]
+  // [이름, 모양, 값, 설명, 하루 수량, 오늘 남은 수량]
+  const basket = new Map()
+  const left = (it) => ($('day').value === 'today' ? it[5] : it[4])
+  function drawBake() {
+    const bakes = $('bakes')
+    bakes.innerHTML = ''
+    for (const [time, name, items] of BAKE) {
+      const sec = document.createElement('section')
+      sec.className = 'batch glass'; sec.setAttribute('data-glass', '')
+      sec.setAttribute('aria-label', name + ', out of the oven at ' + time)
+      sec.innerHTML = `<h3><b>${time}</b>${name}</h3>`
+      for (const it of items) {
+        const n = left(it), inB = basket.get(it[0]) || 0
+        const row = document.createElement('div')
+        row.className = 'item' + (n === 0 ? ' out' : '')
+        const stock = n === 0 ? '<span class="stock">Sold out today</span>' : n <= 5 ? `<span class="stock few">${n} left</span>` : `<span class="stock lots">${$('day').value === 'today' ? n + ' on the shelf' : 'Pre-order open'}</span>`
+        row.innerHTML = `<svg class="loaf" viewBox="0 0 52 52" aria-hidden="true">${LOAF[it[1]]}</svg><span class="nm"><b></b><span class="pr">£${it[2].toFixed(2)}</span></span><span class="meta muted"><span></span>${stock}</span><span class="add step"><button type="button" aria-label="Remove one ${it[0]}"${inB ? '' : ' disabled'}><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 12h12"/></svg></button><output aria-label="${it[0]} in your order">${inB}</output><button type="button" aria-label="Add one ${it[0]}"${inB < n ? '' : ' disabled'}><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></span>`
+        row.querySelector('b').textContent = it[0]
+        row.querySelector('.meta>span').textContent = it[3]
+        const [minus, plus] = row.querySelectorAll('.add button')
+        minus.addEventListener('click', () => change(it, -1, 0))
+        plus.addEventListener('click', () => change(it, 1, 1))
+        sec.append(row)
+      }
+      bakes.append(sec)
+    }
+  }
+  function change(it, d, which) {
+    const n = Math.max(0, Math.min(left(it), (basket.get(it[0]) || 0) + d))
+    n ? basket.set(it[0], n) : basket.delete(it[0])
+    drawBake(); drawBasket()
+    const btns = [...document.querySelectorAll('.item b')].find((b) => b.textContent === it[0]).closest('.item').querySelectorAll('.add button')
+    ;(btns[which].disabled ? btns[1 - which] : btns[which]).focus()
+  }
+  const find = (name) => BAKE.flatMap((b) => b[2].map((it) => [...it, b[0]])).find((it) => it[0] === name)
+  function drawBasket() {
+    const ul = $('lines')
+    ul.innerHTML = ''
+    let total = 0, latest = '06:40'
+    for (const [name, q] of basket) {
+      const it = find(name)
+      total += q * it[2]
+      if (it[6] > latest) latest = it[6]
+      const li = document.createElement('li')
+      li.innerHTML = `<span></span><span>£${(q * it[2]).toFixed(2)}</span><button type="button" class="rm" aria-label="Remove ${name} from the order"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`
+      li.firstChild.textContent = q + ' × ' + name
+      li.querySelector('.rm').addEventListener('click', () => { basket.delete(name); drawBake(); drawBasket(); const nx = $('lines').querySelector('.rm'); nx ? nx.focus() : $('bakes').querySelector('.add button:not(:disabled)')?.focus() })
+      ul.append(li)
+    }
+    $('empty').hidden = basket.size > 0
+    $('total').textContent = '£' + total.toFixed(2)
+    // 가장 늦게 나오는 빵 이후에만 찾아갈 수 있다
+    const keep = document.querySelector('input[name=slot]:checked')?.value
+    $('slots').querySelectorAll('.slot').forEach((s) => s.remove())
+    for (const t of ['07:30', '08:30', '09:30', '10:30', '12:00', '13:00', '14:30', '15:30']) {
+      const l = document.createElement('label')
+      l.className = 'slot'
+      const off = t < latest
+      l.innerHTML = `<input type="radio" name="slot" value="${t}"${off ? ' disabled' : ''}${!off && t === keep ? ' checked' : ''}><span>${t}</span>`
+      if (off) l.querySelector('input').setAttribute('aria-label', t + ', before your order is baked')
+      $('slots').append(l)
+    }
+  }
+  $('day').addEventListener('change', () => {
+    for (const [name, q] of basket) { const n = left(find(name)); n ? basket.set(name, Math.min(q, n)) : basket.delete(name) }
+    $('bk-day').textContent = $('day').value === 'today' ? 'for today' : 'for tomorrow'
+    $('ticket').hidden = true
+    drawBake(); drawBasket()
+  })
+  drawBake(); drawBasket()
+
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!basket.size) { TobiGlass.toast('Add something to the order first', { type: 'warning' }); $('bakes').querySelector('.add button:not(:disabled)')?.focus(); return }
+    const slot = document.querySelector('input[name=slot]:checked')
+    if (!slot) { TobiGlass.toast('Choose a pickup time', { type: 'warning' }); $('slots').querySelector('input:not(:disabled)').focus(); return }
+    const nm = $('name'), em = $('email'), okN = !!nm.value.trim(), okE = /^\S+@\S+\.\S+$/.test(em.value)
+    nm.setAttribute('aria-invalid', String(!okN)); em.setAttribute('aria-invalid', String(!okE))
+    if (!okN || !okE) { (okN ? em : nm).focus(); TobiGlass.toast(okN ? 'Enter an email for the reminder' : 'Enter a name for the bag', { type: 'warning' }); return }
+    const code = String(100 + ((nm.value.length * 37 + basket.size * 91) % 900))
+    const t = $('ticket')
+    t.innerHTML = '<span class="muted" style="font-size:13px;font-weight:600">Pickup code</span><span class="code"></span><p></p><button class="btn sm" data-glass data-glass-press type="button" id="cancel" style="justify-self:start">Cancel pre-order</button>'
+    t.querySelector('.code').textContent = '#' + code
+    t.querySelector('p').textContent = `${nm.value.trim()}, your bag will be behind the counter ${$('day').value === 'today' ? 'today' : 'tomorrow'} from ${slot.value}. Pay ${$('total').textContent} when you collect. A reminder goes to ${em.value}.`
+    const taken = $('day').value === 'today' ? [...basket] : []
+    for (const [name, q] of taken) BAKE.flatMap((b) => b[2]).find((x) => x[0] === name)[5] -= q
+    basket.clear(); drawBake(); drawBasket()
+    t.hidden = false; t.focus()
+    $('cancel').addEventListener('click', () => { t.hidden = true; for (const [name, q] of taken) BAKE.flatMap((b) => b[2]).find((x) => x[0] === name)[5] += q; drawBake(); TobiGlass.toast('Pre-order cancelled', { description: 'Nothing to pay. The bread goes back on the shelf.' }) })
+  })
+</script>
+</body>
+</html>

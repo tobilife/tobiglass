@@ -1,0 +1,291 @@
+<!-- tobiglass template 227 "Contacts" · MIT · https://tobilife.github.io/tobiglass/templates/#227 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contacts</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#18200b,#fff);--soft:light-dark(rgb(24 32 11/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(16 20 10/.55));--line:light-dark(rgb(255 255 255/.58),rgb(255 255 255/.16));--accent:light-dark(#4c6b10,#5d8417);--hi:light-dark(#40600a,#c2e57f);--star:light-dark(#845410,#ffc94d);--rule:light-dark(rgb(24 32 11/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.08));--err:light-dark(#b42318,#ff9b8f);--bg:linear-gradient(150deg,light-dark(#f3f8e6,#0d1206),light-dark(#f4effd,#120c1f))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d4ecaa,#30480c)}.scene .m2{fill:light-dark(#dccdff,#3a2577)}.scene .m3{fill:light-dark(#ffd8bf,#5e2c12)}
+  .scene .ed{fill:none;stroke:light-dark(rgb(67 95 27/.3),rgb(194 229 127/.22));stroke-width:2}
+  .scene .ed2{fill:none;stroke:light-dark(rgb(67 95 27/.22),rgb(194 229 127/.16));stroke-width:1.5;stroke-dasharray:3 8;stroke-linecap:round}
+  .scene .n1{fill:light-dark(#c9e399,#4a6d12)}.scene .n2{fill:light-dark(#cdbaff,#4d3a93)}.scene .n3{fill:light-dark(#ffc6a3,#8a3d16)}
+  .scene .rg{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.18));stroke-width:5}
+  .scene use{fill:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.16))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#4c6b10,#557c06) 92%,transparent);--glass-solid:light-dark(#4c6b10,#557c06);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:20px 0 64px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:16px;align-items:start}
+  .bar{grid-column:1/-1;min-height:60px;border-radius:30px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .n{font-size:13.5px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  .inp[aria-invalid=true]{border-color:var(--err)}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .av{--h:90;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;letter-spacing:.01em;color:light-dark(hsl(var(--h) 55% 22%),hsl(var(--h) 90% 92%));background:light-dark(hsl(var(--h) 70% 84%),hsl(var(--h) 42% 32%));box-shadow:inset 0 0 0 1.5px light-dark(rgb(255 255 255/.8),rgb(255 255 255/.16))}
+  /* book */
+  .book{border-radius:32px;padding:18px;display:grid;gap:14px;min-width:0}
+  .search{position:relative}
+  .search .ico{position:absolute;left:14px;top:13px;color:var(--soft);pointer-events:none}
+  .search .inp{padding-left:44px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;font-size:14px;font-weight:600}
+  tobi-switch{--switch-on:var(--accent)}
+  .favs{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+  .fav{appearance:none;border:0;background:none;font:inherit;color:var(--ink);display:grid;justify-items:center;gap:4px;width:64px;flex:none;padding:6px 0;border-radius:16px;cursor:pointer;font-size:12.5px;font-weight:600}
+  .fav:hover{background:rgb(120 120 128/.14)}
+  .fav .av{width:48px;height:48px;font-size:16px}
+  .fav span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;min-width:0}
+  .list{position:relative;max-height:520px;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:0 4px 0 0;list-style:none;scrollbar-width:thin}
+  .list h3{position:sticky;top:4px;z-index:1;width:fit-content;min-width:28px;text-align:center;font-size:12.5px;font-weight:700;color:var(--hi);margin:8px 0 2px 8px;padding:1px 9px;border-radius:999px;background:light-dark(rgb(255 255 255/.88),rgb(40 48 26/.92));box-shadow:0 0 0 1px var(--rule)}
+  .list ul{list-style:none;margin:0;padding:0}
+  .person{appearance:none;border:0;background:transparent;font:inherit;color:var(--ink);text-align:left;width:100%;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;align-items:center;padding:8px 10px;border-radius:16px;cursor:pointer}
+  .person:hover{background:rgb(120 120 128/.12)}
+  .person:focus-visible{outline-offset:-2px}
+  .person[aria-current=true]{background:color-mix(in srgb,var(--hi) 16%,transparent)}
+  .person b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .person small{display:block;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .person .st{width:16px;height:16px;color:var(--star);fill:currentColor;stroke:none}
+  /* 레일 높이는 목록 높이를 따르고, 넘치면 레일 안에서 스크롤 */
+  .az{display:flex;flex-direction:column;gap:0;align-items:center;width:24px;contain:size;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+  .az button{appearance:none;border:0;background:none;font:inherit;font-size:12px;font-weight:700;color:var(--hi);width:24px;height:24px;flex:none;border-radius:6px;cursor:pointer;padding:0}
+  .az button:hover{background:rgb(120 120 128/.18)}
+  .az button:focus-visible{outline-offset:-2px}
+  .az button:disabled{color:var(--soft);opacity:.45;cursor:default;background:none}
+  .none{padding:24px 10px;text-align:center;font-size:14px}
+  /* detail */
+  .right{display:grid;gap:16px;min-width:0}
+  .detail{border-radius:34px;padding:28px;display:grid;gap:22px;scroll-margin-top:16px}
+  .who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;align-items:center}
+  .who .av{width:96px;height:96px;font-size:34px;grid-row:1/3}
+  .who h1{font-size:clamp(26px,3.6vw,34px);letter-spacing:-.03em;line-height:1.1;overflow-wrap:anywhere}
+  .who p{font-size:15px}
+  .quick{display:flex;gap:10px;flex-wrap:wrap}
+  .quick .btn{height:42px;padding:0 16px;font-size:14px}
+  .favbtn[aria-pressed=true]{color:var(--star)}
+  .favbtn[aria-pressed=true] .ico{fill:currentColor}
+  .favbtn .ico{transition:fill .2s}
+  dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 24px}
+  dl div{padding:12px 0;border-top:1px solid var(--rule);min-width:0}
+  dt{font-size:13px;color:var(--soft);font-weight:600}
+  dd{margin:2px 0 0;font-weight:550;overflow-wrap:anywhere}
+  .note{grid-column:1/-1}
+  .copy{appearance:none;border:0;background:none;font:inherit;font-weight:550;color:var(--ink);padding:0;min-height:24px;cursor:pointer;text-align:left;border-radius:6px;text-decoration:underline 1px var(--rule);text-underline-offset:4px;overflow-wrap:anywhere}
+  .copy:hover{text-decoration-color:var(--hi)}
+  .fadein{animation:fadein .35s}
+  @keyframes fadein{from{opacity:.2}}
+  .bday{border-radius:28px;padding:20px 22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 20px;align-items:center;position:relative}
+  .bday::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .bday:hover::after{opacity:1}
+  .bday strong{grid-row:1/3;font-size:48px;font-weight:650;letter-spacing:-.04em;line-height:1}
+  .bday h2{font-size:17px;letter-spacing:-.01em}
+  .bday p{font-size:14px}
+  /* dialog */
+  tobi-dialog{--dialog-tint:light-dark(rgb(248 252 240/.72),rgb(18 24 10/.62));--dialog-width:440px;--dialog-padding:26px}
+  tobi-dialog h2{font-size:22px;letter-spacing:-.02em}
+  tobi-dialog form{display:grid;gap:12px;margin-top:16px}
+  .field{display:grid;gap:6px;font-weight:600;font-size:14px}
+  .err{color:var(--err);font-size:13px;font-weight:600}
+  .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:6px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.favbtn .ico,.bday::after{transition:none}.fadein{animation:none}}
+  @media (max-width:820px){.app{grid-template-columns:minmax(0,1fr)}.list{max-height:420px}}
+  @media (max-width:520px){.detail{padding:22px 18px;border-radius:28px}.who{grid-template-columns:minmax(0,1fr)}.who .av{grid-row:auto;width:76px;height:76px;font-size:27px}dl{grid-template-columns:minmax(0,1fr)}.book{padding:14px;border-radius:28px}.bar .n{display:none}.quick .btn{flex:1 1 auto}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><symbol id="scene-p" viewBox="-50 -50 100 100"><circle cy="-12" r="17"/><path d="M-30 34a30 26 0 0 1 60 0z"/></symbol></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="300" rx="440" ry="320"/><ellipse class="m2" cx="1350" cy="300" rx="420" ry="300"/><ellipse class="m3" cx="900" cy="900" rx="520" ry="200"/></g><path class="ed" d="M220 210L560 380L900 180L1260 330L1430 640L1060 760L700 700L560 380M700 700L330 820L220 210M900 180L1060 760M1260 330L1430 120"/><path class="ed2" d="M560 380L1260 330M330 820L1060 760M100 520L330 820M1430 640L1560 900"/><circle class="n1" cx="220" cy="210" r="62"/><circle class="rg" cx="220" cy="210" r="62"/><use href="#scene-p" x="158" y="148" width="124" height="124"/><circle class="n2" cx="560" cy="380" r="44"/><circle class="rg" cx="560" cy="380" r="44"/><use href="#scene-p" x="516" y="336" width="88" height="88"/><circle class="n3" cx="900" cy="180" r="74"/><circle class="rg" cx="900" cy="180" r="74"/><use href="#scene-p" x="826" y="106" width="148" height="148"/><circle class="n1" cx="1260" cy="330" r="52"/><circle class="rg" cx="1260" cy="330" r="52"/><use href="#scene-p" x="1208" y="278" width="104" height="104"/><circle class="n2" cx="1430" cy="640" r="80"/><circle class="rg" cx="1430" cy="640" r="80"/><use href="#scene-p" x="1350" y="560" width="160" height="160"/><circle class="n3" cx="1060" cy="760" r="48"/><circle class="rg" cx="1060" cy="760" r="48"/><circle class="n1" cx="700" cy="700" r="66"/><circle class="rg" cx="700" cy="700" r="66"/><use href="#scene-p" x="634" y="634" width="132" height="132"/><circle class="n2" cx="330" cy="820" r="40"/><circle class="rg" cx="330" cy="820" r="40"/><circle class="n3" cx="1430" cy="120" r="26"/><circle class="n1" cx="100" cy="520" r="22"/><circle class="n2" cx="1560" cy="900" r="30"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/></svg>Kith</a>
+    <span class="n muted" id="count"></span>
+    <button class="btn primary" data-glass data-glass-press type="button" id="add"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>New contact</button>
+  </header>
+
+  <section class="book glass" data-glass data-reveal data-reveal-delay="60" aria-label="Address book">
+    <label class="search"><span class="sr">Search contacts</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4"/></svg><input class="inp" id="q" type="search" autocomplete="off" placeholder="Search name, company or email"></label>
+    <label class="row"><span>Favourites only</span><tobi-switch id="only"></tobi-switch></label>
+    <div class="favs" id="favs" aria-label="Favourites" role="group"></div>
+    <div class="body">
+      <div class="list" id="list" tabindex="-1" aria-label="All contacts"></div>
+      <nav class="az" id="az" aria-label="Jump to letter"></nav>
+    </div>
+    <p class="none muted" id="none" hidden></p>
+    <p class="sr" id="status" role="status"></p>
+  </section>
+
+  <div class="right">
+    <main class="detail glass" data-glass data-reveal data-reveal-delay="100" id="detail" aria-labelledby="d-name">
+      <div class="who" id="who"><span class="av" id="d-av"></span><h1 id="d-name" tabindex="-1"></h1><p class="muted" id="d-role"></p></div>
+      <div class="quick">
+        <button class="btn primary" data-glass data-glass-press type="button" id="call"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Call</button>
+        <button class="btn" data-glass data-glass-press type="button" id="msg"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5h16v11H9l-5 4z"/></svg>Message</button>
+        <button class="btn" data-glass data-glass-press type="button" id="mail"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 6h17v12h-17zM3.5 6.5l8.5 7 8.5-7"/></svg>Email</button>
+        <button class="btn favbtn" data-glass data-glass-press type="button" id="fav" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg><span>Favourite</span></button>
+      </div>
+      <dl id="fields"></dl>
+    </main>
+    <section class="bday glass" data-glass data-tilt="5" data-reveal data-reveal-delay="160" aria-labelledby="bday-h">
+      <strong data-count>3</strong>
+      <h2 id="bday-h">birthdays in December</h2>
+      <p class="muted">Inès on the 14th, Theo on the 19th and Wren on the 28th.</p>
+    </section>
+  </div>
+</div>
+
+<tobi-dialog id="dlg" label="New contact">
+  <h2>New contact</h2>
+  <form id="form" novalidate>
+    <label class="field">Full name<input class="inp" id="n-name" type="text" autocomplete="off" maxlength="50" aria-describedby="n-err"></label>
+    <label class="field">Company or role<input class="inp" id="n-role" type="text" autocomplete="off" maxlength="60"></label>
+    <label class="field">Phone<input class="inp" id="n-phone" type="tel" autocomplete="off" maxlength="24"></label>
+    <label class="field">Email<input class="inp" id="n-mail" type="email" autocomplete="off" maxlength="60"></label>
+    <p class="err" id="n-err" aria-live="polite"></p>
+    <div class="acts">
+      <button class="btn" data-glass data-glass-press type="button" data-close="cancel">Cancel</button>
+      <button class="btn primary" data-glass data-glass-press type="submit">Add contact</button>
+    </div>
+  </form>
+</tobi-dialog>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else if (k === 'style') n.style.cssText = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const STAR = '<svg class="st" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>'
+  const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches
+  // Invented people. Phone numbers use the reserved 555 range.
+  let seq = 0
+  const P = (name, role, phone, mail, city, bday, note, fav) => ({ id: ++seq, name, role, phone, mail, city, bday, note, fav: !!fav, h: (seq * 47) % 360 })
+  let people = [
+    P('Ada Brennan', 'Head of design, Lantern & Pine', '+1 555 0142', 'ada@lanternpine.example', 'Portland', '3 March', 'Met at the type conference. Prefers calls before ten.', 1),
+    P('Amir Haddad', 'Structural engineer', '+1 555 0177', 'amir.haddad@example.net', 'Calgary', '22 July', 'Helped with the porch beams. Owes us a lasagne.'),
+    P('Bea Lindqvist', 'Choir director', '+1 555 0108', 'bea@northchoir.example', 'Duluth', '9 May', 'Rehearsals Thursday 7 pm, St Brendan hall.'),
+    P('Caleb Ortiz', 'Landlord', '+1 555 0163', 'caleb.ortiz@example.com', 'Portland', '30 January', 'Text for repairs; call only if urgent.'),
+    P('Dana Whitlock', 'Physio, Riverside Clinic', '+1 555 0119', 'front@riversideclinic.example', 'Portland', '17 April', 'Knee check every six weeks. Next: 8 January.'),
+    P('Elif Kaya', 'Product lead, Orchid Labs', '+1 555 0185', 'elif@orchidlabs.example', 'Seattle', '11 October', 'Prefers async updates. Time zone same as ours.', 1),
+    P('Felix Moreau', 'Bike mechanic', '+1 555 0131', 'felix@spokeandgear.example', 'Portland', '2 June', 'Saturday mornings only.'),
+    P('Grace Oyelaran', 'University friend', '+1 555 0156', 'grace.oye@example.org', 'Toronto', '25 August', 'Kids: Tomi (6) and Ayo (3).'),
+    P('Hana Sato', 'Illustrator', '+1 555 0124', 'hana@hanasato.example', 'Vancouver', '14 February', 'Did the poster for the market. Invoice paid.'),
+    P('Inès Laurent', 'Sister', '+1 555 0101', 'ines.laurent@example.com', 'Montréal', '14 December', 'Birthday soon: she wanted the blue teapot.', 1),
+    P('Jonah Reyes', 'Hiking partner', '+1 555 0198', 'jonah.r@example.net', 'Portland', '5 September', 'Lighthouse loop again in spring.', 1),
+    P('Kofi Mensah', 'Accountant, Mensah & Day', '+1 555 0147', 'kofi@mensahday.example', 'Portland', '19 November', 'Receipts due by 31 January.'),
+    P('Lena Vogel', 'Neighbour, number 14', '+1 555 0115', 'lena.vogel@example.com', 'Portland', '8 April', 'Has our spare key.'),
+    P('Malik Turner', 'Former colleague', '+1 555 0172', 'malik.t@example.org', 'Austin', '27 March', 'Now at a robotics start-up.'),
+    P('Nora Quinlan', 'Vet, Elm Street Animal Care', '+1 555 0139', 'desk@elmstreetvets.example', 'Portland', '12 June', 'Pip: booster due in February.'),
+    P('Owen Price', 'Cousin', '+1 555 0193', 'owen.price@example.com', 'Cardiff', '4 August', 'Eight hours ahead. Call on Sunday evenings.'),
+    P('Priya Raman', 'Market stall, Fernhill Bakery', '+1 555 0128', 'priya@fernhillbakery.example', 'Portland', '21 January', 'Orders sourdough for Fridays.'),
+    P('Rosa Delgado', 'Spanish tutor', '+1 555 0166', 'rosa.delgado@example.net', 'Portland', '16 October', 'Tuesdays 6 pm, online.'),
+    P('Sami Virtanen', 'Photographer', '+1 555 0151', 'sami@northlight.example', 'Helsinki', '1 July', 'Shot the wedding. Has the raw files.'),
+    P('Theo Achterberg', 'Brother-in-law', '+1 555 0189', 'theo.a@example.com', 'Utrecht', '19 December', 'Allergic to nuts.'),
+    P('Uma Patel', 'Dentist, Bright Bay Dental', '+1 555 0112', 'hello@brightbay.example', 'Portland', '29 May', 'Cleaning booked for 3 March.'),
+    P('Wren Castillo', 'Best friend', '+1 555 0104', 'wren@example.org', 'Portland', '28 December', 'Movie night on the first Friday.', 1)
+  ]
+  let selId = 10, query = '', favOnly = false
+  const initials = (n) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join('')
+  const av = (p, cls = 'av') => el('span', { class: cls, style: '--h:' + p.h, text: initials(p.name), 'aria-hidden': 'true' })
+  const say = (t) => { $('#status').textContent = t }
+  const byName = (a, b) => a.name.localeCompare(b.name)
+  const matches = (p) => (!favOnly || p.fav) && (!query || (p.name + ' ' + p.role + ' ' + p.mail).toLowerCase().includes(query))
+
+  const select = (id, focus) => { selId = id; paintList(); paintDetail(); if (focus) { if (innerWidth < 820) $('#detail').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); $('#d-name').focus({ preventScroll: innerWidth >= 820 }) } }
+
+  const paintFavs = () => {
+    const favs = people.filter((p) => p.fav).sort(byName)
+    $('#favs').replaceChildren(...favs.map((p) => { const b = el('button', { class: 'fav', type: 'button', 'aria-label': p.name }, av(p), el('span', { text: p.name.split(' ')[0] })); b.addEventListener('click', () => select(p.id, true)); return b }))
+    $('#favs').hidden = !favs.length
+  }
+  const paintList = () => {
+    const shown = people.filter(matches).sort(byName)
+    const groups = new Map()
+    shown.forEach((p) => { const L = p.name[0].toUpperCase(); if (!groups.has(L)) groups.set(L, []); groups.get(L).push(p) })
+    $('#list').replaceChildren(...[...groups].map(([L, ps]) => el('section', { 'aria-labelledby': 'g-' + L }, el('h3', { id: 'g-' + L, text: L }), el('ul', {}, ...ps.map((p) => {
+      const b = el('button', { class: 'person', type: 'button', 'aria-current': p.id === selId ? 'true' : 'false' }, av(p), el('span', {}, el('b', { text: p.name }), el('small', { text: p.role })), el('span', { html: p.fav ? STAR : '' }))
+      if (p.fav) b.lastChild.firstChild.setAttribute('aria-label', 'Favourite')
+      b.addEventListener('click', () => select(p.id, true))
+      return el('li', {}, b)
+    })))))
+    $('#az').replaceChildren(...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((L) => {
+      const b = el('button', { type: 'button', text: L, 'aria-label': 'Jump to ' + L })
+      b.disabled = !groups.has(L)
+      b.addEventListener('click', () => { const h = $('#g-' + L), list = $('#list'); list.scrollTo({ top: h.parentElement.offsetTop, behavior: calm() ? 'auto' : 'smooth' }); h.parentElement.querySelector('.person').focus({ preventScroll: true }) })
+      return b
+    }))
+    $('#none').hidden = shown.length > 0
+    $('#none').textContent = favOnly && !query ? 'No favourites yet. Star someone to pin them here.' : 'Nobody matches “' + query + '”.'
+    $('#count').textContent = people.length + ' people · ' + people.filter((p) => p.fav).length + ' favourites'
+    say(query || favOnly ? shown.length + (shown.length === 1 ? ' contact' : ' contacts') + ' shown' : '')
+  }
+  const paintDetail = () => {
+    const p = people.find((x) => x.id === selId)
+    if (!p) return
+    const a = $('#d-av'); a.style.setProperty('--h', p.h); a.textContent = initials(p.name)
+    $('#d-name').textContent = p.name
+    $('#d-role').textContent = p.role + ' · ' + p.city
+    $('#fav').setAttribute('aria-pressed', p.fav)
+    $('#fav span').textContent = p.fav ? 'Favourite' : 'Add to favourites'
+    const copyBtn = (text, what) => { const b = el('button', { class: 'copy', type: 'button', text, 'aria-label': 'Copy ' + what + ' ' + text }); b.addEventListener('click', () => { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); TobiGlass.toast.success('Copied ' + what, { description: text }) }); return b }
+    const row = (k, v, cls) => el('div', cls ? { class: cls } : {}, el('dt', { text: k }), el('dd', {}, v))
+    $('#fields').replaceChildren(row('Phone', copyBtn(p.phone, 'phone number')), row('Email', copyBtn(p.mail, 'email address')), row('City', p.city), row('Birthday', p.bday), row('Notes', p.note || 'No notes yet.', 'note'))
+    $('#detail').classList.remove('fadein'); void $('#detail').offsetWidth; $('#detail').classList.add('fadein')
+  }
+  const current = () => people.find((x) => x.id === selId)
+
+  $('#q').addEventListener('input', () => { query = $('#q').value.trim().toLowerCase(); paintList() })
+  $('#only').addEventListener('change', () => { favOnly = $('#only').checked; paintList() })
+  $('#fav').addEventListener('click', () => {
+    const p = current(); p.fav = !p.fav
+    paintFavs(); paintList(); paintDetail()
+    say(p.fav ? p.name + ' added to favourites' : p.name + ' removed from favourites')
+  })
+  $('#call').addEventListener('click', () => TobiGlass.toast('Calling ' + current().name.split(' ')[0], { description: 'Your phone would dial ' + current().phone + '.' }))
+  $('#msg').addEventListener('click', () => TobiGlass.toast('Opens a message to ' + current().name.split(' ')[0], { description: 'In your messaging app, to ' + current().phone + '.' }))
+  $('#mail').addEventListener('click', () => TobiGlass.toast('Opens a new email', { description: 'To ' + current().mail + ' in your mail app.' }))
+
+  // New contact
+  const dlg = $('#dlg')
+  $('#add').addEventListener('click', () => { $('#form').reset(); $('#n-err').textContent = ''; $('#n-name').removeAttribute('aria-invalid'); dlg.show(); setTimeout(() => $('#n-name').focus(), 50) })
+  $('#form').addEventListener('submit', (event) => {
+    event.preventDefault()
+    const name = $('#n-name').value.trim(), mail = $('#n-mail').value.trim()
+    let err = ''
+    if (name.split(/\s+/).filter(Boolean).length < 1) err = 'Add a name so you can find them again.'
+    else if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) err = 'That email address looks incomplete.'
+    $('#n-err').textContent = err
+    $('#n-name').setAttribute('aria-invalid', !name); $('#n-mail').setAttribute('aria-invalid', !!err && !!name)
+    if (err) { (name ? $('#n-mail') : $('#n-name')).focus(); return }
+    const p = P(name, $('#n-role').value.trim() || 'No company yet', $('#n-phone').value.trim() || 'No phone yet', mail || 'No email yet', 'Portland', 'Not set', '')
+    people.push(p)
+    dlg.close('add')
+    query = ''; $('#q').value = ''
+    select(p.id)
+    TobiGlass.toast.success(name + ' added', { description: 'Find them under ' + name[0].toUpperCase() + '.' })
+  })
+
+  paintFavs(); paintList(); paintDetail()
+</script>
+</body>
+</html>

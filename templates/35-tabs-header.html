@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Page header with tabs</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1e0f1c,#fff);--soft:light-dark(rgb(30 15 28/.7),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(14 8 22/.36));--line:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.15));--accent:light-dark(#b82003,#fb8f77);--rule:light-dark(rgb(30 15 28/.1),rgb(255 255 255/.12));--bg:linear-gradient(160deg,light-dark(#fff0ea,#1b0a0d),light-dark(#edeeff,#080a20))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc4b3,#7a1f1a)}.scene .m2{fill:light-dark(#c5c9ff,#1d2378)}.scene .m3{fill:light-dark(#ffe1bd,#5c300c)}
+  .scene .sh{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.24));stroke-width:2.5}
+  .scene .c1{fill:light-dark(rgb(240 160 142/.6),rgb(178 74 56/.6))}.scene .c2{fill:light-dark(rgb(147 156 224/.5),rgb(67 81 169/.55))}.scene .c3{fill:light-dark(rgb(255 200 140/.62),rgb(170 100 30/.55))}
+  .scene .tick{fill:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.3))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#c42e16,#ce3921) 92%,transparent);--glass-solid:light-dark(#c42e16,#ce3921);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,[role=tab]:focus-visible,[role=tabpanel]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}.btn{font-weight:600;line-height:1}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .page{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:24px 0 80px}
+  .head{border-radius:32px;padding:22px 26px 26px}
+  .crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px}
+  .crumbs li{display:flex;align-items:center;gap:6px}
+  .crumbs li+li::before{content:"";width:6px;height:6px;border:solid var(--soft);border-width:1.5px 1.5px 0 0;rotate:45deg;margin-right:4px;opacity:.7}
+  .crumbs a{color:var(--soft);text-decoration:none;border-radius:6px;padding:2px 4px;margin:-2px -4px}
+  .crumbs a:hover{color:var(--ink);text-decoration:underline}
+  .crumbs [aria-current]{font-weight:600}
+  .title{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;margin-top:20px}
+  .glyph{width:60px;height:60px;border-radius:18px;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,#ff7a59,#6a55f0)}
+  .glyph .ic{width:28px;height:28px}
+  h1{font-size:clamp(28px,4.6vw,44px);line-height:1.05;letter-spacing:-.03em}
+  .title p{font-size:14px;margin-top:4px}
+  .ok{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:light-dark(#11703c,#7be3a5)}
+  .ok::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 22%,transparent)}
+  .title .acts{margin-left:auto;display:flex;gap:10px}
+  .title .btn{height:42px;padding:0 18px;font-size:14px}
+
+  .tabs{position:sticky;top:12px;z-index:2;margin:14px 0;display:flex;gap:4px;padding:6px;border-radius:999px;width:fit-content;max-width:100%;--glass-blur:8}
+  [role=tab]{appearance:none;border:0;background:none;font-size:14px;font-weight:600;line-height:1;color:var(--soft);height:40px;padding:0 18px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+  [role=tab]:hover{color:var(--ink)}
+  [role=tab][aria-selected=true]{background:var(--ink);color:light-dark(#fff,#1e0f1c)}
+  [role=tab] .n{font-size:12px;font-weight:700;line-height:1;min-width:20px;text-align:center;padding:3px 7px;border-radius:99px;background:rgb(127 127 127/.26)}
+
+  [role=tabpanel]{border-radius:28px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{border-radius:26px;padding:22px}
+  .metric span{font-size:13px;font-weight:600}.metric strong span{font-size:inherit;font-weight:inherit}
+  .metric strong{display:block;font-size:34px;line-height:1.1;letter-spacing:-.03em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+  .metric strong small{font-size:16px;font-weight:600;letter-spacing:0;color:var(--soft)}
+  .metric em{font-style:normal;font-size:13px;color:var(--soft)}
+  .chart{margin-top:14px}
+  .chart h2,.card>h2{font-size:17px;letter-spacing:-.01em}
+  .chart svg{display:block;width:100%;height:170px;margin-top:14px;overflow:visible}
+  .chart .area{fill:color-mix(in srgb,var(--accent) 22%,transparent)}
+  .chart .curve{fill:none;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+  .chart .axis{stroke:var(--rule);stroke-width:1;vector-effect:non-scaling-stroke}
+  .chart .x{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-top:8px}
+  .scroll{overflow-x:auto;margin-top:8px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);padding:10px 12px 10px 0}
+  td{padding:13px 12px 13px 0;border-top:1px solid var(--rule);vertical-align:top}
+  td:last-child,th:last-child{padding-right:0;text-align:right;white-space:nowrap}
+  code,.mono{font:500 13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:light-dark(rgb(17 112 60/.13),rgb(123 227 165/.16));color:light-dark(#11703c,#7be3a5)}
+  .tag.old{background:rgb(127 127 127/.18);color:var(--soft)}
+  .tag.bad{background:light-dark(rgb(200 40 30/.12),rgb(255 130 110/.18));color:light-dark(#b3261a,#ffa08f)}
+  .logs{list-style:none;margin:12px 0 0;padding:0}
+  .logs li{display:grid;grid-template-columns:76px 52px minmax(0,1fr);gap:10px;padding:8px 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+  .logs time{color:var(--soft)}
+  .logs b{font-weight:700}
+  .logs .w b{color:light-dark(#a05a00,#ffc46b)}.logs .e b{color:light-dark(#b3261a,#ffa08f)}.logs .i b{color:light-dark(#1a56b3,#8fbaff)}
+  .opts{display:grid;margin-top:6px}
+  .opts label{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 0;border-top:1px solid var(--rule);cursor:pointer}
+  .opts label:first-child{border-top:0}
+  .opts b{display:block;font-weight:600}
+  .opts small{font-size:13px;color:var(--soft)}
+  tobi-switch{flex:none;--switch-on:light-dark(#d8432b,#e2553d);--switch-ring:var(--accent)}
+  [hidden]{display:none!important}
+  @media (max-width:720px){
+    .head{padding:18px 18px 20px;border-radius:26px}
+    .title .acts{margin-left:0;width:100%}.title .acts .btn{flex:1}
+    .glyph{width:48px;height:48px;border-radius:15px}
+    .tabs{width:100%}[role=tab]{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:13px}[role=tab] .n{display:none}
+    .grid3{grid-template-columns:1fr}
+    .hide-s{display:none}
+    .logs li{grid-template-columns:64px minmax(0,1fr)}.logs b{display:none}
+  }
+  @media (max-width:360px){.tabs{flex-wrap:wrap;border-radius:24px}[role=tab]{flex-basis:40%}}
+  html{scroll-behavior:smooth}
+  .crumbs a{transition:color .2s}
+  [role=tab]{transition:background-color .2s,color .2s}
+  .logs li,tbody tr{transition:background-color .2s}
+  .logs li:hover,tbody tr:hover{background:rgb(127 127 127/.08)}
+  .opts label b{transition:color .2s}.opts label:hover b{color:var(--accent)}
+  [role=tabpanel].in{animation:panel-in .38s cubic-bezier(.2,.7,.2,1)}
+  @keyframes panel-in{from{translate:0 16px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.crumbs a,[role=tab],.logs li,tbody tr,.opts label b{transition:none}[role=tabpanel].in{animation:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1280" cy="260" rx="440" ry="320"/><ellipse class="m2" cx="300" cy="760" rx="480" ry="320"/><ellipse class="m3" cx="620" cy="120" rx="320" ry="180"/></g><g><rect class="sh c2" x="980" y="260" width="620" height="900" rx="56" transform="rotate(-52 1290 1260)"/><rect class="sh c1" x="980" y="260" width="620" height="900" rx="56" transform="rotate(-38 1290 1260)"/><rect class="sh c3" x="980" y="260" width="620" height="900" rx="56" transform="rotate(-24 1290 1260)"/><rect class="sh c2" x="980" y="260" width="620" height="900" rx="56" transform="rotate(-10 1290 1260)"/><rect class="sh c1" x="980" y="260" width="620" height="900" rx="56" transform="rotate(4 1290 1260)"/><rect class="sh c3" x="980" y="260" width="620" height="900" rx="56" transform="rotate(18 1290 1260)"/></g><g><rect class="sh c3" x="-60" y="-420" width="420" height="600" rx="44" transform="rotate(128 150 -120)"/><rect class="sh c1" x="-60" y="-420" width="420" height="600" rx="44" transform="rotate(146 150 -120)"/><rect class="sh c2" x="-60" y="-420" width="420" height="600" rx="44" transform="rotate(164 150 -120)"/></g><g class="tick" transform="rotate(-10 1290 1260)"><rect x="1040" y="320" width="150" height="14" rx="7"/><rect x="1040" y="352" width="90" height="14" rx="7"/></g><g class="tick" transform="rotate(-38 1290 1260)"><rect x="1040" y="320" width="150" height="14" rx="7"/><rect x="1040" y="352" width="90" height="14" rx="7"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="page">
+  <header class="head glass" data-glass data-reveal>
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="#projects" data-toast="Opens all projects">Projects</a></li>
+        <li><a href="#payments" data-toast="Opens the Payments team" data-toast-description="Six services, kestrel-api among them.">Payments</a></li>
+        <li><span aria-current="page">kestrel-api</span></li>
+      </ol>
+    </nav>
+    <div class="title">
+      <span class="glyph" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 7l8-4 8 4-8 4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg></span>
+      <div>
+        <h1>Kestrel API</h1>
+        <p class="muted"><span class="ok">Healthy</span> · Production · v4.12.0 deployed 38 minutes ago</p>
+      </div>
+      <div class="acts">
+        <a class="btn" data-glass data-glass-press href="#rollback">Roll back</a>
+        <a class="btn primary" data-glass data-glass-press href="#deploy">Deploy</a>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs glass" data-glass role="tablist" aria-label="Kestrel API sections">
+    <button role="tab" id="tab-overview" aria-controls="panel-overview" aria-selected="true">Overview</button>
+    <button role="tab" id="tab-deployments" aria-controls="panel-deployments" aria-selected="false" tabindex="-1">Deployments <span class="n" aria-hidden="true">4</span></button>
+    <button role="tab" id="tab-logs" aria-controls="panel-logs" aria-selected="false" tabindex="-1">Logs</button>
+    <button role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">Settings</button>
+  </div>
+
+  <section role="tabpanel" id="panel-overview" aria-labelledby="tab-overview" tabindex="0">
+    <div class="grid3" data-reveal-stagger="70" data-reveal-delay="80">
+      <div class="card metric glass" data-glass data-tilt="5"><span>Requests</span><strong><span data-count>1,284</span> <small>/ min</small></strong><em>Peak 2,910 at 09:14</em></div>
+      <div class="card metric glass" data-glass data-tilt="5"><span>p95 latency</span><strong><span data-count>182</span> <small>ms</small></strong><em>Budget 250 ms</em></div>
+      <div class="card metric glass" data-glass data-tilt="5"><span>Error rate</span><strong><span data-count>0.04</span> <small>%</small></strong><em>31 failed of 77,040</em></div>
+    </div>
+    <div class="card chart glass" data-glass data-reveal data-reveal-delay="200">
+      <h2>Traffic, last 24 hours</h2>
+      <svg viewBox="0 0 600 170" preserveAspectRatio="none" role="img" aria-label="Requests per minute rose from about 300 overnight to a peak near 2,900 at 09:14, then settled around 1,300."><path class="axis" d="M0 169.5h600M0 113h600M0 56.5h600"/><path class="area" d="M0 150L40 146 80 152 120 148 160 140 200 110 230 52 250 18 275 40 310 70 350 82 390 76 430 92 470 88 510 96 550 90 600 94V170H0z"/><path class="curve" d="M0 150L40 146 80 152 120 148 160 140 200 110 230 52 250 18 275 40 310 70 350 82 390 76 430 92 470 88 510 96 550 90 600 94"/></svg>
+      <div class="x" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>Now</span></div>
+    </div>
+  </section>
+
+  <section class="card glass" data-glass role="tabpanel" id="panel-deployments" aria-labelledby="tab-deployments" tabindex="0" hidden>
+    <h2>Recent deployments</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Version</th><th scope="col">Change</th><th scope="col" class="hide-s">Author</th><th scope="col" class="hide-s">When</th><th scope="col">Status</th></tr></thead>
+        <tbody>
+          <tr><td><code>v4.12.0</code></td><td>Retry idempotent refunds on gateway timeout</td><td class="hide-s">Dara Whitlock</td><td class="hide-s">38 min ago</td><td><span class="tag">Live</span></td></tr>
+          <tr><td><code>v4.11.2</code></td><td>Raise webhook signature window to five minutes</td><td class="hide-s">Tomas Reyes</td><td class="hide-s">Yesterday</td><td><span class="tag old">Replaced</span></td></tr>
+          <tr><td><code>v4.11.1</code></td><td>Ledger export: stream rows instead of buffering</td><td class="hide-s">Dara Whitlock</td><td class="hide-s">Monday</td><td><span class="tag bad">Rolled back</span></td></tr>
+          <tr><td><code>v4.11.0</code></td><td>Add currency rounding rules for JPY and KWD</td><td class="hide-s">Noor Haddad</td><td class="hide-s">2 June</td><td><span class="tag old">Replaced</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card glass" data-glass role="tabpanel" id="panel-logs" aria-labelledby="tab-logs" tabindex="0" hidden>
+    <h2>Live tail</h2>
+    <ul class="logs mono" data-reveal-stagger="40">
+      <li class="i"><time>14:02:11</time><b>INFO</b><span>POST /v2/charges 201 in 94 ms</span></li>
+      <li class="i"><time>14:02:11</time><b>INFO</b><span>GET /v2/customers/cus_81f2 200 in 31 ms</span></li>
+      <li class="w"><time>14:02:09</time><b>WARN</b><span>gateway slow: 1,820 ms, retrying (1 of 3)</span></li>
+      <li class="i"><time>14:02:08</time><b>INFO</b><span>POST /v2/refunds 202 in 118 ms</span></li>
+      <li class="e"><time>14:02:04</time><b>ERROR</b><span>webhook delivery failed: endpoint returned 503</span></li>
+      <li class="i"><time>14:02:03</time><b>INFO</b><span>GET /healthz 200 in 2 ms</span></li>
+      <li class="i"><time>14:01:58</time><b>INFO</b><span>POST /v2/charges 201 in 102 ms</span></li>
+    </ul>
+  </section>
+
+  <section class="card glass" data-glass role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" tabindex="0" hidden>
+    <h2>Delivery</h2>
+    <div class="opts">
+      <label><span><b>Deploy on merge</b><small>Ship every merge to <code>main</code> after checks pass.</small></span><tobi-switch name="auto" checked></tobi-switch></label>
+      <label><span><b>Preview environments</b><small>Create a temporary copy for each pull request.</small></span><tobi-switch name="preview" checked></tobi-switch></label>
+      <label><span><b>Maintenance page</b><small>Answer every request with a 503 and a short notice.</small></span><tobi-switch name="maintenance"></tobi-switch></label>
+    </div>
+  </section>
+</div>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const tablist = document.querySelector('[role=tablist]'), tabs = [...tablist.querySelectorAll('[role=tab]')]
+
+  // 고른 탭만 Tab 순서에 남기고(roving tabindex), 패널은 hidden 으로 바꾼다
+  function select(tab, focus) {
+    for (const t of tabs) {
+      const on = t === tab
+      t.setAttribute('aria-selected', String(on))
+      t.tabIndex = on ? 0 : -1
+      const panel = document.getElementById(t.getAttribute('aria-controls'))
+      // 새로 보이는 패널은 살짝 올라오며 들어온다
+      panel.classList.toggle('in', on && panel.hidden)
+      panel.hidden = !on
+    }
+    if (focus) tab.focus()
+  }
+
+  tablist.addEventListener('click', (e) => {
+    const tab = e.target.closest('[role=tab]')
+    if (tab) select(tab)
+  })
+  tablist.addEventListener('keydown', (e) => {
+    const at = tabs.indexOf(document.activeElement)
+    if (at < 0) return
+    const rtl = getComputedStyle(tablist).direction === 'rtl'
+    const to = { ArrowRight: at + (rtl ? -1 : 1), ArrowLeft: at + (rtl ? 1 : -1), Home: 0, End: tabs.length - 1 }[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    select(tabs[(to + tabs.length) % tabs.length], true)
+  })
+
+  for (const link of document.querySelectorAll('.acts a')) link.addEventListener('click', (e) => {
+    e.preventDefault()
+    TobiGlass.toast(link.textContent, { description: 'Nothing was deployed: this is a template.' })
+  })
+</script>
+</body>
+</html>

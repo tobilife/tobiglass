@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Check your email</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--accent:light-dark(#8a4f00,#ffcc6a);--on-accent:light-dark(#fff,#2a1a00);--bg:linear-gradient(160deg,light-dark(#fff8e2,#191102),light-dark(#ffedc9,#291703))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.72;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  tobi-checkbox{--checkbox-on:#8a4f00}tobi-switch{--switch-on:#8a4f00}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 16px;border-radius:16px;width:100%;--glass-tint:var(--tint);--glass-bevel:8;--glass-depth:12;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{--glass-shadow:inset 0 0 0 2px #ff453a}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px}
+  .card{padding:32px;border-radius:32px;display:grid;gap:16px}
+  @media (max-width:480px){.card{padding:24px 20px;border-radius:28px}}
+  .scene .m1{fill:light-dark(#ffd98a,#7a4a05)}.scene .m2{fill:light-dark(#ffc7a0,#6e2a0a)}
+  .scene .r1{fill:none;stroke:light-dark(#f6d98d,#8a5a08);stroke-width:24}.scene .r2{fill:none;stroke:light-dark(#f8b585,#8a3a10);stroke-width:24}
+  .scene .rd{fill:light-dark(#ffe9a8,#5e3d06)}.scene .sp{fill:light-dark(#ffffff,#977d3d)}
+  main{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+  .card{width:min(440px,100%);gap:20px}
+  .badge{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .badge svg{width:28px;height:28px}
+  h1{font-size:30px;letter-spacing:-.025em;line-height:1.12}
+  .head{display:grid;gap:8px}
+  .addr{font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+  .steps{list-style:none;counter-reset:n;margin:0;padding:0;display:grid;gap:12px}
+  .steps li{counter-increment:n;display:flex;gap:12px;align-items:center;font-weight:500}
+  .steps li::before{content:counter(n);flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .resend{display:grid;gap:10px;padding-top:18px;border-top:1px solid var(--line)}
+  .bar{height:4px;border-radius:2px;background:light-dark(rgb(11 16 32/.14),rgb(255 255 255/.18));overflow:hidden}
+  .bar i{display:block;height:100%;width:100%;border-radius:2px;background:var(--accent)}
+  .btn{width:100%;font-variant-numeric:tabular-nums}
+  .small{font-size:14px;text-align:center}
+  .text{appearance:none;border:0;background:none;padding:0;font:inherit;font-weight:600;font-size:14px;color:var(--accent);cursor:pointer;border-radius:6px;text-decoration:underline;text-underline-offset:3px}
+  #change{display:grid;gap:12px}
+  [hidden]{display:none!important}
+  /* motion */
+  html{scroll-behavior:smooth}
+  .text{transition:opacity .2s}.text:hover{opacity:.72}
+  .bar i{transition:width 1s linear}
+  .addr{transition:color .3s}
+  .error{transition:opacity .25s}
+  #change{transition:translate .35s cubic-bezier(.2,.7,.2,1)}
+  @starting-style{#change{translate:0 -10px}.error{opacity:0}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.text,.bar i,.addr,.error,#change{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1240" cy="240" rx="440" ry="300"/><ellipse class="m2" cx="280" cy="820" rx="460" ry="280"/></g><circle class="r1" cx="120" cy="900" r="128"/><circle class="r2" cx="300" cy="790" r="128"/><circle class="r1" cx="480" cy="680" r="128"/><circle class="r2" cx="660" cy="570" r="128"/><circle class="r1" cx="840" cy="460" r="128"/><circle class="r2" cx="1020" cy="350" r="128"/><circle class="r1" cx="1200" cy="240" r="128"/><circle class="r2" cx="1380" cy="130" r="128"/><circle class="r1" cx="1560" cy="20" r="128"/><path class="r1" d="M-8 900A128 128 0 0 1 120 772"/><path class="r2" d="M172 790A128 128 0 0 1 300 662"/><path class="r1" d="M352 680A128 128 0 0 1 480 552"/><path class="r2" d="M532 570A128 128 0 0 1 660 442"/><path class="r1" d="M712 460A128 128 0 0 1 840 332"/><path class="r2" d="M892 350A128 128 0 0 1 1020 222"/><path class="r1" d="M1072 240A128 128 0 0 1 1200 112"/><path class="r2" d="M1252 130A128 128 0 0 1 1380 2"/><circle class="ln" cx="1300" cy="800" r="190"/><circle class="ln" cx="1300" cy="800" r="270"/><circle class="rd" cx="1300" cy="800" r="110"/><circle class="ln" cx="260" cy="200" r="150"/><circle class="rd" cx="260" cy="200" r="64"/><path class="sp" d="M450 94Q450 140 496 140Q450 140 450 186Q450 140 404 140Q450 140 450 94Z"/><path class="sp" d="M1150 840Q1150 890 1200 890Q1150 890 1150 940Q1150 890 1100 890Q1150 890 1150 840Z"/><path class="sp" d="M1480 382Q1480 420 1518 420Q1480 420 1480 458Q1480 420 1442 420Q1480 420 1480 382Z"/><path class="sp" d="M150 530Q150 560 180 560Q150 560 150 590Q150 560 120 560Q150 560 150 530Z"/><path class="sp" d="M880 874Q880 900 906 900Q880 900 880 926Q880 900 854 900Q880 900 880 874Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="card glass" data-glass data-reveal="scale">
+    <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m3.5 7.5 8.5 6 8.5-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="head"><h1>Check your email</h1><p class="muted">We sent a sign-in link to <span class="addr" id="addr">dana.reyes@example.com</span>. It works once and expires in 15 minutes.</p></div>
+    <ol class="steps" data-reveal-stagger="90" data-reveal-delay="250">
+      <li>Open the message from Lanternly</li>
+      <li>Choose “Sign in” on this device</li>
+      <li>This tab signs you in by itself</li>
+    </ol>
+    <div class="resend">
+      <div class="bar" aria-hidden="true"><i id="bar"></i></div>
+      <button class="btn" data-glass data-glass-press type="button" id="resend" disabled>Resend in 0:30</button>
+      <p class="vh" id="status" role="status"></p>
+      <p class="small muted" id="ask">Wrong address? <button class="text" type="button" id="open" aria-expanded="false" aria-controls="change">Use a different email</button></p>
+      <form id="change" novalidate hidden>
+        <div class="field"><label for="email" id="l-email">New email</label>
+          <input class="input" data-glass id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required aria-labelledby="l-email" aria-describedby="e-email">
+          <p class="error" id="e-email" role="alert"></p>
+        </div>
+        <button class="btn primary" data-glass data-glass-press type="submit">Send link to this address</button>
+      </form>
+    </div>
+  </div>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const WAIT = 30
+  const btn = document.getElementById('resend'), bar = document.getElementById('bar'), status = document.getElementById('status')
+  const change = document.getElementById('change'), open = document.getElementById('open'), email = change.elements.email, err = document.getElementById('e-email')
+  let left = 0, timer = 0
+  // 카운트다운은 글자다: 1초마다 버튼의 글을 바꾼다. 움직임을 줄여도 그대로 읽힌다
+  const paint = () => {
+    btn.disabled = left > 0
+    btn.textContent = left > 0 ? 'Resend in 0:' + String(left).padStart(2, '0') : 'Resend link'
+    bar.style.width = (left / WAIT) * 100 + '%'
+    if (left === 0) { clearInterval(timer); status.textContent = 'You can resend the link now.' }
+  }
+  const start = () => {
+    clearInterval(timer)
+    left = WAIT
+    status.textContent = ''
+    paint()
+    timer = setInterval(() => { left--; paint() }, 1000)
+  }
+  btn.addEventListener('click', () => {
+    start()
+    TobiGlass.toast.success('Link sent again', { description: 'Demo only: nothing was sent.' })
+  })
+  open.addEventListener('click', () => {
+    change.hidden = !change.hidden
+    open.setAttribute('aria-expanded', !change.hidden)
+    if (!change.hidden) email.focus()
+  })
+  email.addEventListener('input', () => { email.removeAttribute('aria-invalid'); err.textContent = '' })
+  change.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!/^\S+@\S+\.\S+$/.test(email.value.trim())) {
+      email.setAttribute('aria-invalid', 'true')
+      err.textContent = 'Enter an email address like name@example.com.'
+      return email.focus()
+    }
+    document.getElementById('addr').textContent = email.value.trim()
+    change.reset()
+    change.hidden = true
+    open.setAttribute('aria-expanded', 'false')
+    start()
+    TobiGlass.toast.success('Link sent', { description: 'Demo only: nothing was sent.' })
+    open.focus()
+  })
+  start()
+</script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multi-select combobox</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0c1c3a,#fff);--soft:light-dark(rgb(12 28 58/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.6),rgb(8 16 36/.56));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#1150bd,#9cc4ff);--solid:#1757c8;--danger:light-dark(#b02a1c,#ffab9c);--rule:light-dark(rgb(12 28 58/.13),rgb(255 255 255/.14));--hover:light-dark(rgb(17 80 189/.09),rgb(156 196 255/.13));--field:light-dark(rgb(255 255 255/.78),rgb(0 0 0/.32));--pop:light-dark(#fff,#111b33);--chip:light-dark(rgb(17 80 189/.11),rgb(156 196 255/.17));--bg:linear-gradient(170deg,light-dark(#e6f1ff,#06122a),light-dark(#fff6e4,#1a1022))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b9d8ff,#12357e)}.scene .m2{fill:light-dark(#ffe0b0,#5a2c12)}.scene .m3{fill:light-dark(#c9f0e6,#0d4a4a)}
+  .scene .str{fill:none;stroke:light-dark(rgb(12 28 58/.34),rgb(255 255 255/.3));stroke-width:2}
+  .scene .f1{fill:light-dark(rgb(204 125 113/.46),rgb(164 60 48/.74))}.scene .f2{fill:light-dark(rgb(236 202 128/.6),rgb(150 108 14/.74))}.scene .f3{fill:light-dark(rgb(77 110 168/.36),rgb(51 90 173/.76))}.scene .f4{fill:light-dark(rgb(255 255 255/.86),rgb(255 255 255/.1))}
+  .scene .fl{stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.22));stroke-width:1.5;stroke-linejoin:round}
+  .scene .wave{fill:none;stroke:light-dark(rgb(56 88 145/.26),rgb(156 196 255/.22));stroke-width:2;stroke-linecap:round}
+  .scene .sail{fill:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14));stroke:light-dark(rgb(12 28 58/.22),rgb(255 255 255/.3));stroke-width:1.5;stroke-linejoin:round}
+  .scene .hull{fill:light-dark(rgb(12 28 58/.42),rgb(255 255 255/.34))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  kbd{font:600 12.5px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:4px 7px;border-radius:7px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);white-space:nowrap}
+
+  main{width:min(1020px,calc(100% - 32px));margin:0 auto;padding:44px 0 90px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:14px 20px;align-items:start}
+  .intro{grid-column:1/-1;margin-bottom:14px}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(34px,6.2vw,60px);line-height:1;letter-spacing:-.04em;margin-top:10px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,18px);max-width:54ch;margin-top:14px}
+  .card{position:relative;z-index:2;border-radius:30px;padding:26px 28px 28px}
+  .lab{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  .lab label{font-weight:650;font-size:16px}
+  .count{font-size:13.5px;font-weight:650;font-variant-numeric:tabular-nums;padding:3px 10px;border-radius:999px;background:var(--chip);color:var(--accent);transition:background-color .2s,color .2s}
+  .count.full{background:color-mix(in srgb,var(--danger) 16%,transparent);color:var(--danger)}
+  .field{position:relative}
+  .box{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:54px;padding:8px 46px 8px 8px;border-radius:17px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);cursor:text;transition:box-shadow .2s,background-color .2s}
+  .box:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .box:focus-within{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--field))}
+  .box.bad{box-shadow:inset 0 0 0 2px var(--danger)}
+  .chips{display:contents;list-style:none;margin:0;padding:0}
+  .chips li{display:inline-flex;align-items:center;gap:2px;max-width:100%;height:34px;padding:0 4px 0 12px;border-radius:999px;background:var(--chip);font-weight:600;font-size:14px}
+  .chips li.new{animation:chip .2s ease-out}
+  .chips li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chips button{appearance:none;border:0;background:none;color:inherit;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;cursor:pointer;opacity:.7;transition:opacity .2s,background-color .2s}
+  .chips button:hover{opacity:1;background-color:var(--hover)}
+  .chips .ic{width:14px;height:14px;stroke-width:2.4}
+  @keyframes chip{from{opacity:0;scale:.86}}
+  #cb{flex:1 1 120px;min-width:0;width:0;height:36px;border:0;background:none;color:var(--ink);padding:0 6px;outline:none}
+  #cb::placeholder{color:var(--soft)}
+  .tog{position:absolute;right:8px;top:9px;appearance:none;border:0;background:none;color:var(--soft);width:36px;height:36px;border-radius:12px;display:grid;place-items:center;cursor:pointer;transition:background-color .2s,color .2s}
+  .tog:hover{background-color:var(--hover);color:var(--ink)}
+  .tog .ic{transition:rotate .2s}
+  .tog[aria-expanded=true] .ic{rotate:180deg}
+  .pop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:5;max-height:318px;overflow:auto;overscroll-behavior:contain;border-radius:18px;padding:6px;background:var(--pop);box-shadow:0 0 0 1px var(--rule),0 24px 50px -16px rgb(0 0 0/.45);animation:pop .16s ease-out}
+  @keyframes pop{from{opacity:0;translate:0 -6px}}
+  .gh{display:flex;justify-content:space-between;gap:10px;padding:10px 12px 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .gh span{letter-spacing:0;text-transform:none;font-weight:600}
+  .opt{display:grid;grid-template-columns:20px minmax(0,1fr);gap:0 12px;align-items:center;padding:8px 12px;border-radius:12px;cursor:pointer;transition:background-color .15s}
+  .opt:hover{background-color:var(--hover)}
+  .opt.act{background-color:var(--hover);box-shadow:inset 0 0 0 2px var(--accent)}
+  .opt .bx{grid-row:1/3;width:20px;height:20px;border-radius:6px;box-shadow:inset 0 0 0 1.5px var(--soft);display:grid;place-items:center;color:transparent;transition:background-color .15s,color .15s}
+  .opt .bx .ic{width:14px;height:14px;stroke-width:3}
+  .opt[aria-selected=true] .bx{background:var(--solid);box-shadow:none;color:#fff}
+  .opt .nm{font-weight:600}
+  .opt .mt{grid-column:2;font-size:13px;color:var(--soft)}
+  .opt.all .nm{color:var(--accent)}
+  .opt[aria-disabled=true]{opacity:.48;cursor:not-allowed}
+  .opt mark{background:color-mix(in srgb,var(--accent) 24%,transparent);color:inherit;border-radius:4px;padding:0 1px}
+  .empty{padding:18px 12px;color:var(--soft);text-align:center}
+  .hint{margin-top:10px;font-size:13.5px;color:var(--soft)}
+  .msg{margin-top:8px;min-height:22px;font-size:14px;font-weight:600;color:var(--accent)}
+  .msg.bad{color:var(--danger)}
+  .msg.bump{animation:bump .3s ease-out}
+  @keyframes bump{30%{translate:5px 0}60%{translate:-4px 0}}
+  .foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px;padding-top:18px;border-top:1px solid var(--rule)}
+  .link{appearance:none;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--accent);font-weight:600;font-size:14.5px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  .done{animation:pop .3s ease-out}
+  .done .tick{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;background:#0a8142}
+  .done .tick .ic{width:27px;height:27px;stroke-width:2.4}
+  .done h2{font-size:clamp(24px,4vw,32px);letter-spacing:-.03em;margin-top:16px;border-radius:6px}
+  .done ul{list-style:none;margin:18px 0 0;padding:0}
+  .done li{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--rule);font-weight:600}
+  .done li span{font-weight:400;color:var(--soft)}
+  .side{position:sticky;top:16px;display:grid;gap:14px}
+  .brief{position:relative;border-radius:28px;padding:22px 24px}
+  .brief::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .brief small{font-size:13px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--accent)}
+  .brief h2{font-size:21px;letter-spacing:-.02em;margin-top:4px}
+  .brief dl{margin:16px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .brief dl div{padding-top:12px;border-top:1px solid var(--rule)}
+  .brief dt{font-size:13px;color:var(--soft)}
+  .brief dd{margin:0;font-size:30px;font-weight:700;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .keys{border-radius:24px;padding:18px 22px;font-size:14.5px}
+  .keys h2{font-size:16px}
+  .keys ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:9px;color:var(--soft)}
+  .keys li{display:flex;gap:8px;align-items:baseline}.keys li span{flex:1;min-width:0}
+  @media (prefers-reduced-motion:reduce){.chips li.new,.pop,.done,.msg.bump{animation:none}.box,.count,.chips button,.tog,.tog .ic,.opt,.opt .bx,.link{transition:none}}
+  @media (max-width:860px){main{grid-template-columns:1fr}.side{position:static}}
+  @media (max-width:560px){.card{padding:22px 18px 24px}main{padding-top:30px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="380" rx="420" ry="320"/><ellipse class="m3" cx="760" cy="960" rx="600" ry="190"/></g><path class="str" d="M820 -30Q1200 250 1660 40"/><path class="fl f1" d="M828.3 -23.9L881.3 11.7L811.3 58.6z"/><path class="fl f3" d="M969.4 59.7L1024.5 83L966.5 143.2z"/><path class="fl f1" d="M1115.9 111L1172.9 122L1129.6 193.1z"/><path class="fl f3" d="M1267.6 129.9L1326.6 128.6L1298.9 207.2z"/><path class="fl f1" d="M1424.6 116.4L1485.7 102.7L1472.1 185.7z"/><path class="fl f3" d="M1586.9 70.5L1650 44.5L1648.1 129.6z"/><path class="str" d="M-40 560Q330 760 760 600"/><path class="fl f3" d="M-31.9 564.3L19.6 589.7L-40.6 647z"/><path class="fl f1" d="M104.8 623.7L157.9 640L108.4 706.4z"/><path class="fl f3" d="M245.6 659.3L300.1 666.6L262.5 740.3z"/><path class="fl f1" d="M390.3 671.1L446.3 669.4L420.7 748.2z"/><path class="fl f3" d="M538.9 659.1L596.5 648.3L582.1 730.4z"/><path class="fl f1" d="M691.6 623.3L750.6 603.4L746 687.3z"/><path class="str" d="M980 560Q1320 740 1660 520"/><path class="fl f4" d="M989.1 564.7L1046.5 591.4L984.9 648.8z"/><path class="fl f2" d="M1140.2 622.6L1197.6 634.2L1153.4 704.9z"/><path class="fl f4" d="M1291.3 641L1348.7 637.6L1324.6 717.2z"/><path class="fl f2" d="M1442.4 619.8L1499.8 601.4L1494.9 684.9z"/><path class="fl f4" d="M1593.5 559.2L1650.9 525.8L1661.4 609.9z"/><path class="wave" d="M-60 820q37 -20 75 0t75 0M90 820q37 -20 75 0t75 0M240 820q37 -20 75 0t75 0M390 820q37 -20 75 0t75 0M540 820q37 -20 75 0t75 0M690 820q37 -20 75 0t75 0M840 820q37 -20 75 0t75 0M990 820q37 -20 75 0t75 0M1140 820q37 -20 75 0t75 0M1290 820q37 -20 75 0t75 0M1440 820q37 -20 75 0t75 0M1590 820q37 -20 75 0t75 0M-23 864q37 -20 75 0t75 0M127 864q37 -20 75 0t75 0M277 864q37 -20 75 0t75 0M427 864q37 -20 75 0t75 0M577 864q37 -20 75 0t75 0M727 864q37 -20 75 0t75 0M877 864q37 -20 75 0t75 0M1027 864q37 -20 75 0t75 0M1177 864q37 -20 75 0t75 0M1327 864q37 -20 75 0t75 0M1477 864q37 -20 75 0t75 0M1627 864q37 -20 75 0t75 0M14 908q37 -20 75 0t75 0M164 908q37 -20 75 0t75 0M314 908q37 -20 75 0t75 0M464 908q37 -20 75 0t75 0M614 908q37 -20 75 0t75 0M764 908q37 -20 75 0t75 0M914 908q37 -20 75 0t75 0M1064 908q37 -20 75 0t75 0M1214 908q37 -20 75 0t75 0M1364 908q37 -20 75 0t75 0M1514 908q37 -20 75 0t75 0M51 952q37 -20 75 0t75 0M201 952q37 -20 75 0t75 0M351 952q37 -20 75 0t75 0M501 952q37 -20 75 0t75 0M651 952q37 -20 75 0t75 0M801 952q37 -20 75 0t75 0M951 952q37 -20 75 0t75 0M1101 952q37 -20 75 0t75 0M1251 952q37 -20 75 0t75 0M1401 952q37 -20 75 0t75 0M1551 952q37 -20 75 0t75 0"/><path class="sail" d="M210 800v-150l74 138zM202 800v-112l-52 104z"/><path class="hull" d="M140 808h150l-22 24h-106z"/><path class="sail" d="M1130 812v-127.5l62.9 117.3zM1123.2 812v-95.2l-44.2 88.4z"/><path class="hull" d="M1070.5 818.8h127.5l-18.7 20.4h-90.1z"/><path class="sail" d="M1440 870v-172.5l85.1 158.7zM1430.8 870v-128.8l-59.8 119.6z"/><path class="hull" d="M1359.5 879.2h172.5l-25.3 27.6h-121.9z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <div class="intro">
+    <p class="eyebrow" data-reveal>Saltmere Sailing Club · autumn regatta</p>
+    <h1 data-reveal data-reveal-delay="60">Who gets the race briefing?</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">The harbour office seats six crews at a time. Choose who comes to the 09:30 session; the rest are offered the next one.</p>
+  </div>
+
+  <section class="card glass" data-glass id="form-card" data-reveal data-reveal-delay="160" aria-label="Briefing invitation">
+    <form id="form" novalidate>
+      <div class="lab"><label for="cb" id="cb-l">Crews to brief</label><span class="count" id="count">2 of 6</span></div>
+      <div class="field" id="field">
+        <!-- chips, then the text input: one visual field, the input owns the listbox -->
+        <div class="box" id="box">
+          <ul class="chips" id="chips" aria-label="Selected crews"></ul>
+          <input id="cb" role="combobox" aria-labelledby="cb-l" aria-expanded="false" aria-controls="lb" aria-haspopup="listbox" aria-autocomplete="list" aria-describedby="cb-hint cb-msg" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search crews or helms">
+          <button class="tog" type="button" id="tog" tabindex="-1" aria-label="Show crews" aria-expanded="false" aria-controls="lb"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+        </div>
+        <div class="pop" id="pop" hidden>
+          <div role="listbox" id="lb" aria-labelledby="cb-l" aria-multiselectable="true"></div>
+          <p class="empty" id="empty" hidden></p>
+        </div>
+      </div>
+      <p class="hint" id="cb-hint">Up to six crews. Type to filter, arrow keys to move, Enter to pick; the list stays open while you choose.</p>
+      <p class="msg" id="cb-msg" aria-live="polite"></p>
+      <p class="vh" id="live" aria-live="polite"></p>
+      <div class="foot"><button class="btn primary" data-glass data-glass-press type="submit">Send invitations</button><button class="link" type="button" id="clear">Clear all</button></div>
+    </form>
+    <div class="done" id="done" hidden>
+      <span class="tick" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <h2 id="done-h" tabindex="-1"></h2>
+      <p class="muted" id="done-p">Nothing has been sent: this template has no server.</p>
+      <ul id="done-list"></ul>
+      <div class="foot"><button class="btn" data-glass data-glass-press type="button" id="edit">Change the selection</button><button class="link" type="button" data-toast="Downloads the briefing sheet" data-toast-description="A one-page PDF with the course and the tide times.">Briefing sheet</button></div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <div class="brief glass" data-glass data-tilt="5" data-reveal data-reveal-delay="220">
+      <small>Saturday 09:30</small>
+      <h2>Harbour office, upper room</h2>
+      <dl>
+        <div><dd data-count>15</dd><dt>entries</dt></div>
+        <div><dd data-count>6</dd><dt>seats</dt></div>
+        <div><dd data-count>3</dd><dt>races</dt></div>
+      </dl>
+    </div>
+    <div class="keys glass" data-glass data-reveal data-reveal-delay="280">
+      <h2>Keyboard</h2>
+      <ul>
+        <li><kbd>↓</kbd><kbd>↑</kbd><span>open the list and move</span></li>
+        <li><kbd>Enter</kbd><span>pick or unpick the option</span></li>
+        <li><kbd>Backspace</kbd><span>in an empty field removes the last crew</span></li>
+        <li><kbd>Esc</kbd><span>closes the list, then clears the search</span></li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const MAX = 6
+  const GROUPS = [
+    ['dinghy', 'Dinghies', [['kestrel', 'Kestrel', 'Helm Ines Varga · sail 4182'], ['sandpiper', 'Sandpiper', 'Helm Tomasz Brandt · sail 3907'], ['marlin', 'Marlin Blue', 'Helm Ayo Ferreira · sail 5120'], ['auk', 'Little Auk', 'Helm Priya Lindqvist · sail 2264'], ['tern', 'Tern and Tide', 'Helm Callum Odei · sail 4455']]],
+    ['keel', 'Keelboats', [['gannet', 'Northern Gannet', 'Skipper Maren Solberg · crew of 5'], ['saltmarsh', 'Saltmarsh', 'Skipper Dev Castellan · crew of 4'], ['halcyon', 'Halcyon', 'Skipper Noor Whitlock · crew of 6'], ['seal', 'Grey Seal', 'Skipper Emeka Rhodes · crew of 4']]],
+    ['safety', 'Safety boats', [['rib1', 'Rib One', 'Cox Hana Mercer · channel 37'], ['rib2', 'Rib Two', 'Cox Luis Aldana · channel 37'], ['lapwing', 'Lapwing', 'Committee boat · race officer Jo Bexley']]],
+    ['shore', 'Shore team', [['office', 'Race office', 'Results and protests'], ['slip', 'Slipway marshals', 'Launch and recovery'], ['aid', 'First aid', 'Clubhouse, ground floor']]],
+  ]
+  const $ = (id) => document.getElementById(id)
+  const input = $('cb'), lb = $('lb'), pop = $('pop'), chips = $('chips'), msg = $('cb-msg'), live = $('live'), tog = $('tog'), box = $('box')
+  const NAME = Object.fromEntries(GROUPS.flatMap((g) => g[2].map(([id, name, meta]) => [id, { name, meta }])))
+  const X = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>'
+  const BOX = '<span class="bx" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>'
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const mark = (name, q) => { const i = q ? name.toLowerCase().indexOf(q) : -1; return i < 0 ? esc(name) : esc(name.slice(0, i)) + '<mark>' + esc(name.slice(i, i + q.length)) + '</mark>' + esc(name.slice(i + q.length)) }
+  let picked = ['kestrel', 'lapwing'], active = null
+
+  // the message under the field: the limit, an error, or nothing
+  function tell(text, bad) {
+    msg.textContent = text
+    msg.classList.toggle('bad', Boolean(bad))
+    box.classList.toggle('bad', Boolean(bad))
+    bad ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid')
+  }
+  function limit() {
+    tell(`Six crews is the limit for this session. Remove one to add another.`)
+    msg.classList.remove('bump'); void msg.offsetWidth; msg.classList.add('bump')
+  }
+
+  let shown = new Set(picked)
+  function renderChips() {
+    chips.replaceChildren(...picked.map((id) => {
+      const li = document.createElement('li'), name = document.createElement('span'), remove = document.createElement('button')
+      if (!shown.has(id)) li.className = 'new' // only a newly added chip animates in
+      name.textContent = NAME[id].name
+      remove.type = 'button'; remove.dataset.id = id; remove.innerHTML = X
+      remove.setAttribute('aria-label', 'Remove ' + NAME[id].name)
+      li.append(name, remove)
+      return li
+    }))
+    shown = new Set(picked)
+    $('count').textContent = picked.length + ' of ' + MAX
+    $('count').classList.toggle('full', picked.length >= MAX)
+    input.placeholder = picked.length ? 'Add another' : 'Search crews or helms'
+  }
+
+  function renderList() {
+    const q = input.value.trim().toLowerCase(), full = picked.length >= MAX
+    let html = '', n = 0
+    for (const [gid, label, items] of GROUPS) {
+      const hits = items.filter(([, name, meta]) => !q || (name + ' ' + meta).toLowerCase().includes(q))
+      if (!hits.length) continue
+      n += hits.length
+      const on = hits.filter(([id]) => picked.includes(id)).length, allOn = on === hits.length
+      html += `<div role="group" aria-labelledby="g-${gid}"><div class="gh" id="g-${gid}">${label}<span>${on} of ${hits.length} picked</span></div>`
+      // one option per group picks or clears everything shown in that group
+      if (hits.length > 1) html += `<div class="opt all" role="option" id="o-all-${gid}" data-all aria-selected="${allOn}"${!allOn && full ? ' aria-disabled="true"' : ''}>${BOX}<span class="nm">${allOn ? 'Clear' : 'Select'} all ${hits.length} ${q ? 'matching ' : ''}${label.toLowerCase()}</span></div>`
+      for (const [id, name, meta] of hits) {
+        const sel = picked.includes(id)
+        html += `<div class="opt" role="option" id="o-${id}" data-id="${id}" aria-selected="${sel}"${!sel && full ? ' aria-disabled="true"' : ''}>${BOX}<span class="nm">${mark(name, q)}</span><span class="mt">${esc(meta)}</span></div>`
+      }
+      html += '</div>'
+    }
+    lb.innerHTML = html
+    lb.hidden = !n
+    $('empty').hidden = n > 0
+    $('empty').textContent = n ? '' : `No crew or helm matches “${input.value.trim()}”.`
+    setActive(active && $(active) ? active : (lb.querySelector('.opt[data-id]:not([aria-disabled])') ?? lb.querySelector('.opt'))?.id)
+  }
+
+  const isOpen = () => !pop.hidden
+  function setActive(id) {
+    lb.querySelector('.act')?.classList.remove('act')
+    active = id ?? null
+    const node = active && $(active)
+    if (node && isOpen()) {
+      node.classList.add('act')
+      input.setAttribute('aria-activedescendant', active)
+      node.scrollIntoView({ block: 'nearest' })
+    } else input.removeAttribute('aria-activedescendant')
+  }
+  function setOpen(open) {
+    if (open === isOpen()) return
+    pop.hidden = !open
+    input.setAttribute('aria-expanded', String(open))
+    tog.setAttribute('aria-expanded', String(open))
+    tog.setAttribute('aria-label', open ? 'Hide crews' : 'Show crews')
+    open ? renderList() : setActive(null)
+  }
+  function move(step, edge) {
+    const opts = [...lb.querySelectorAll('.opt')]
+    if (!opts.length) return
+    const at = opts.findIndex((o) => o.id === active)
+    setActive(opts[edge === 'first' ? 0 : edge === 'last' ? opts.length - 1 : (at + step + opts.length) % opts.length].id)
+  }
+
+  function toggle(opt) {
+    if (opt.getAttribute('aria-disabled') === 'true') return limit()
+    let said
+    if (opt.hasAttribute('data-all')) {
+      const ids = [...opt.parentElement.querySelectorAll('[data-id]')].map((o) => o.dataset.id), group = opt.parentElement.querySelector('.gh').firstChild.textContent.toLowerCase()
+      if (ids.every((id) => picked.includes(id))) { picked = picked.filter((id) => !ids.includes(id)); said = `All ${group} removed.` }
+      else {
+        const add = ids.filter((id) => !picked.includes(id)), room = MAX - picked.length
+        picked.push(...add.slice(0, room))
+        said = add.length > room ? `Added ${room} of ${add.length} ${group}: the limit is ${MAX}.` : `All ${group} added.`
+      }
+    } else {
+      const id = opt.dataset.id, had = picked.includes(id)
+      picked = had ? picked.filter((p) => p !== id) : [...picked, id]
+      said = NAME[id].name + (had ? ' removed.' : ' added.')
+    }
+    changed(said)
+  }
+  function changed(said) {
+    renderChips()
+    if (isOpen()) renderList()
+    tell(picked.length >= MAX ? 'That is all six seats. Remove a crew to add another.' : '')
+    live.textContent = `${said} ${picked.length} of ${MAX} picked.`
+  }
+
+  input.addEventListener('input', () => { active = null; isOpen() ? renderList() : setOpen(true) })
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!isOpen()) { setOpen(true); if (e.key === 'ArrowUp') move(0, 'last') }
+      else if (!e.altKey) move(e.key === 'ArrowDown' ? 1 : -1)
+      else if (e.key === 'ArrowUp') setOpen(false)
+    } else if ((e.key === 'Home' || e.key === 'End') && isOpen() && !input.value) { e.preventDefault(); move(0, e.key === 'Home' ? 'first' : 'last') }
+    else if (e.key === 'Enter') {
+      e.preventDefault() // Enter never submits from here: it picks, or opens the list
+      if (isOpen() && active && $(active)) toggle($(active)); else setOpen(true)
+    } else if (e.key === 'Escape') {
+      if (isOpen()) { e.preventDefault(); setOpen(false) } else if (input.value) { input.value = ''; live.textContent = 'Search cleared.' }
+    } else if (e.key === 'Backspace' && !input.value && picked.length) {
+      const id = picked.pop()
+      changed(NAME[id].name + ' removed.')
+    } else if (e.key === 'Tab') setOpen(false)
+  })
+  // pressing an option must not take focus out of the input
+  pop.addEventListener('mousedown', (e) => e.preventDefault())
+  lb.addEventListener('click', (e) => { const opt = e.target.closest('.opt'); if (opt) { setActive(opt.id); toggle(opt) } })
+  box.addEventListener('mousedown', (e) => { if (e.target === box || e.target === chips) { e.preventDefault(); input.focus() } })
+  input.addEventListener('click', () => setOpen(true))
+  tog.addEventListener('click', () => { setOpen(!isOpen()); input.focus() })
+  chips.addEventListener('click', (e) => {
+    const b = e.target.closest('button')
+    if (!b) return
+    picked = picked.filter((id) => id !== b.dataset.id)
+    changed(NAME[b.dataset.id].name + ' removed.')
+    input.focus()
+  })
+  document.addEventListener('pointerdown', (e) => { if (!$('field').contains(e.target)) setOpen(false) })
+
+  $('clear').addEventListener('click', () => {
+    picked = []; input.value = ''
+    changed('Selection cleared.')
+    tell('Selection cleared.')
+    input.focus()
+  })
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    setOpen(false)
+    if (!picked.length) { tell('Pick at least one crew to invite.', true); input.focus(); return }
+    $('done-h').textContent = picked.length === 1 ? '1 crew invited to the 09:30 briefing' : picked.length + ' crews invited to the 09:30 briefing'
+    $('done-list').replaceChildren(...picked.map((id) => { const li = document.createElement('li'), meta = document.createElement('span'); meta.textContent = NAME[id].meta; li.append(NAME[id].name, meta); return li }))
+    $('form').hidden = true; $('done').hidden = false
+    $('done-h').focus()
+  })
+  $('edit').addEventListener('click', () => { $('done').hidden = true; $('form').hidden = false; input.focus() })
+  renderChips()
+</script>
+</body>
+</html>

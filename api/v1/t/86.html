@@ -1,0 +1,253 @@
+<!-- tobiglass template 86 "Appointment booking" · MIT · https://tobilife.github.io/tobiglass/templates/#86 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book a workshop slot</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#126770,#7fe3dc);--on-accent:light-dark(#fff,#02292d);--bg:linear-gradient(160deg,light-dark(#e2f8f5,#04191c),light-dark(#fbf6d5,#191603))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-size:12px;font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  [hidden]{display:none!important}
+  .opt,.input{transition:background-color .15s,box-shadow .15s,color .15s}
+  @media (prefers-reduced-motion:reduce){.opt,.input{transition:none}}
+  .opt:not([disabled]):not([checked]):hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .scene .m1{fill:light-dark(#a9ecea,#0a525c)}.scene .m2{fill:light-dark(#f6ec9c,#5c5208)}.scene .m3{fill:light-dark(#cfe9ff,#123a5c)}
+  .scene .tyre{fill:none;stroke:light-dark(rgb(4 108 118/.3),rgb(127 227 220/.24))}
+  .scene .rim{fill:none;stroke:light-dark(rgb(4 108 118/.5),rgb(127 227 220/.4));stroke-width:2.5}
+  .scene .spoke{fill:none;stroke:light-dark(rgb(2 41 45/.22),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .hub{fill:light-dark(#74c7d1,#24928c)}
+  .scene .cog{fill:light-dark(#ebdf90,#7a6c0c)}.scene .cogh{fill:light-dark(#fbf6d5,#191603)}
+  .scene .chain{stroke:light-dark(rgb(2 41 45/.4),rgb(255 255 255/.36));stroke-width:9;stroke-dasharray:14 7;fill:none}
+  .scene .ball{fill:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.24));stroke:light-dark(rgb(4 108 118/.4),transparent);stroke-width:2}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  legend,.legend{padding:0;font-weight:700;font-size:16px;letter-spacing:-.01em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  legend i,.legend i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:var(--on-accent);background:var(--accent)}
+  form{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:56px 0 72px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
+  .top{grid-column:1/-1;display:grid;gap:12px;margin-bottom:8px}
+  .top h1{font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:54ch}
+  .card{padding:24px;border-radius:32px;display:grid;gap:26px}
+  /* 묶음 요소의 기본 배치(세로, 왼쪽 정렬)를 칸 격자로 덮어쓴다 */
+  .opts{display:grid;gap:10px;justify-items:stretch}
+  .services{grid-template-columns:1fr 1fr}
+  .days{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .slots{grid-template-columns:repeat(5,minmax(0,1fr))}
+  /* 칸 하나가 tobi-radio 하나 */
+  .opt{position:relative;display:grid;gap:2px;padding:12px 14px;border-radius:16px;color:var(--ink);font-size:15px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;min-width:0;--radio-on:var(--accent);--tobi-on-accent:var(--on-accent)}
+  .opt[checked]{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
+  /* 요소의 초점 고리는 작은 점에만 있어 칸 전체에 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  /* 지난 칸은 opacity 대신 흐린 글자색으로: 읽을 수 있는 대비를 지킨다 */
+  .opt[disabled]{opacity:1;color:var(--soft);cursor:default;background:none;box-shadow:inset 0 0 0 1px light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12))}
+  .opt[disabled] b{text-decoration:line-through}
+  .opt b{font-size:15px}
+  .opt small{font-size:13px;color:var(--soft)}
+  /* 작업 카드: 유리 점은 앞 칸, 값은 뒤 칸 */
+  .services .opt{grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;text-align:start}
+  .services .opt::part(box){grid-column:1;grid-row:1/3;align-self:center}
+  .services .opt b,.services .opt small{grid-column:2}
+  .services .opt em{grid-column:3;grid-row:1/3;align-self:center;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+  /* 날짜와 시각 칸은 칸 전체의 채움과 테두리가 선택을 보여 주므로 점을 숨긴다 */
+  .days .opt,.slots .opt{text-align:center;padding:10px 4px;justify-items:center;align-content:center}
+  .days .opt::part(box),.slots .opt::part(box){display:none}
+  @media (forced-colors:active){.days .opt[checked],.slots .opt[checked]{outline:3px solid Highlight;outline-offset:-3px}}
+  .slots .opt b{font-variant-numeric:tabular-nums}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .sum{padding:24px;border-radius:28px;display:grid;gap:16px;position:sticky;top:20px}
+  .sum h2{font-size:19px;letter-spacing:-.01em}
+  .sum h2:focus{outline:0}
+  .sum dl{margin:0;display:grid;gap:10px}
+  .sum dl div{display:flex;justify-content:space-between;gap:12px}
+  .sum dt{color:var(--soft)}
+  .sum dd{margin:0;font-weight:600;text-align:right}
+  .sum .tot{padding-top:12px;border-top:1px solid var(--edge);font-size:18px}
+  .sum .tot dt{color:var(--ink);font-weight:600}
+  .sum .btn{width:100%}
+  .sum .note{font-size:13px}
+  .ref{font-size:26px;font-weight:700;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+  @media (max-width:900px){form{grid-template-columns:minmax(0,1fr);padding:32px 0 56px;gap:20px}.sum{position:static}}
+  @media (max-width:560px){.card{padding:18px;border-radius:26px}.services,.two{grid-template-columns:1fr}.days{grid-template-columns:repeat(3,minmax(0,1fr))}.slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="260" cy="760" rx="460" ry="300"/><ellipse class="m3" cx="420" cy="120" rx="320" ry="180"/></g><circle class="tyre" cx="1330" cy="330" r="330" style="stroke-width:25"/><circle class="rim" cx="1330" cy="330" r="297"/><path class="spoke" d="M1357 318L1626 360M1350 352L1612 425M1360 331L1583 485M1339 358L1543 537M1356 344L1491 580M1326 359L1432 609M1347 354L1367 625M1313 355L1300 626M1335 359L1235 612M1304 345L1175 583M1322 359L1123 543M1300 332L1080 491M1310 352L1051 432M1302 319L1035 367M1303 342L1034 300M1310 308L1048 235M1300 329L1077 175M1321 302L1117 123M1304 316L1169 80M1334 301L1228 51M1313 306L1293 35M1347 305L1360 34M1325 301L1425 48M1356 315L1485 77M1338 301L1537 117M1360 328L1580 169M1350 308L1609 228M1358 341L1625 293"/><circle class="hub" cx="1330" cy="330" r="30"/><circle class="tyre" cx="200" cy="820" r="290" style="stroke-width:22"/><circle class="rim" cx="200" cy="820" r="261"/><path class="spoke" d="M226 815L449 897M213 843L421 959M225 828L377 1011M200 846L322 1051M217 840L258 1075M187 842L190 1081M205 846L123 1069M177 833L61 1041M192 845L9 997M174 820L-31 942M180 837L-55 878M178 807L-61 810M174 825L-49 743M187 797L-21 681M175 812L23 629M200 794L78 589M183 800L142 565M213 798L210 559M195 794L277 571M223 807L339 599M208 795L391 643M226 820L431 698M220 803L455 762M222 833L461 830"/><circle class="hub" cx="200" cy="820" r="26"/><circle class="tyre" cx="760" cy="1080" r="220" style="stroke-width:17"/><circle class="rim" cx="760" cy="1080" r="198"/><path class="spoke" d="M777 1071L958 1080M774 1094L948 1141M780 1083L920 1196M763 1100L876 1240M774 1094L821 1268M751 1097L760 1278M764 1099L699 1268M742 1088L644 1240M752 1098L600 1196M741 1076L572 1141M743 1089L562 1080M746 1066L572 1019M740 1077L600 964M757 1060L644 920M746 1066L699 892M769 1063L760 882M756 1061L821 892M778 1072L876 920M768 1062L920 964M779 1084L948 1019"/><circle class="hub" cx="760" cy="1080" r="20"/><path class="chain" d="M560 470L930 300"/><path class="chain" d="M590 590L960 410"/><path class="cog" d="M625.5 530.0L625.2 536.8L636.8 543.5L635.0 551.5L621.6 552.4L618.9 558.7L627.5 569.0L623.1 575.8L610.2 572.1L605.5 577.1L610.1 589.8L603.6 594.7L592.8 586.7L586.6 589.9L586.7 603.3L578.9 605.7L571.4 594.5L564.6 595.4L560.0 608.0L551.8 607.6L548.6 594.5L541.9 593.0L533.3 603.3L525.8 600.1L527.2 586.7L521.5 583.0L509.9 589.8L503.9 584.2L509.8 572.1L505.7 566.6L492.5 569.0L488.7 561.7L498.4 552.4L496.4 545.9L483.2 543.5L482.2 535.4L494.5 530.0L494.8 523.2L483.2 516.5L485.0 508.5L498.4 507.6L501.1 501.3L492.5 491.0L496.9 484.2L509.8 487.9L514.5 482.9L509.9 470.2L516.4 465.3L527.2 473.3L533.4 470.1L533.3 456.7L541.1 454.3L548.6 465.5L555.4 464.6L560.0 452.0L568.2 452.4L571.4 465.5L578.1 467.0L586.7 456.7L594.2 459.9L592.8 473.3L598.5 477.0L610.1 470.2L616.1 475.8L610.2 487.9L614.3 493.4L627.5 491.0L631.3 498.3L621.6 507.6L623.6 514.1L636.8 516.5L637.8 524.6Z"/><circle class="cogh" cx="560" cy="530" r="39"/><path class="cog" d="M998.6 352.0L998.1 358.6L1004.1 365.0L1001.3 372.3L992.5 372.9L988.5 378.1L990.1 386.8L983.8 391.4L976.1 387.1L969.8 389.4L966.5 397.5L958.7 398.0L954.5 390.2L948.1 388.7L940.9 393.8L934.0 390.0L934.7 381.2L930.1 376.5L921.3 376.9L917.6 369.9L922.9 362.9L921.6 356.4L914.0 352.0L914.7 344.2L922.9 341.1L925.3 335.0L921.3 327.1L926.1 320.9L934.7 322.8L940.0 318.9L940.9 310.2L948.3 307.5L954.5 313.8L961.1 313.4L966.5 306.5L974.2 308.3L976.1 316.9L981.8 320.1L990.1 317.2L995.6 322.9L992.5 331.1L995.6 337.0L1004.1 339.0L1005.7 346.8Z"/><circle class="cogh" cx="960" cy="352" r="23"/><path class="cog" d="M106.4 420.0L105.9 426.8L114.5 433.4L112.2 441.1L101.4 441.9L98.1 447.8L102.9 457.4L97.5 463.4L87.4 459.4L81.9 463.3L82.0 474.1L74.5 477.1L67.2 469.1L60.5 470.2L56.0 480.0L47.9 479.5L44.8 469.1L38.3 467.2L30.0 474.1L22.9 470.1L24.6 459.4L19.6 454.8L9.1 457.4L4.5 450.8L10.6 441.9L8.1 435.6L-2.5 433.4L-3.8 425.4L5.6 420.0L6.1 413.2L-2.5 406.6L-0.2 398.9L10.6 398.1L13.9 392.2L9.1 382.6L14.5 376.6L24.6 380.6L30.1 376.7L30.0 365.9L37.5 362.9L44.8 370.9L51.5 369.8L56.0 360.0L64.1 360.5L67.2 370.9L73.7 372.8L82.0 365.9L89.1 369.9L87.4 380.6L92.4 385.2L102.9 382.6L107.5 389.2L101.4 398.1L103.9 404.4L114.5 406.6L115.8 414.6Z"/><circle class="cogh" cx="56" cy="420" r="30"/><circle class="ball" cx="1440" cy="900" r="14"/><circle class="ball" cx="1484" cy="920" r="14"/><circle class="ball" cx="1520" cy="952" r="14"/><circle class="ball" cx="1080" cy="800" r="18"/><circle class="ball" cx="1134" cy="820" r="18"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<form id="form" novalidate>
+  <header class="top" data-reveal-stagger>
+    <p class="eyebrow">Halden Cycle Works · 9 Tannery Row</p>
+    <h1>Book a workshop slot.</h1>
+    <p class="lead muted">Choose the job, a day and a time to bring the bike in. You pay in the shop when you collect it.</p>
+  </header>
+  <div class="card glass" data-glass data-reveal data-reveal-delay="120">
+    <div><h2 class="legend" id="l-service"><i aria-hidden="true">1</i>What does the bike need?</h2>
+      <tobi-radio-group class="opts services" id="services" name="service" value="standard" aria-labelledby="l-service" data-reveal-stagger="60" data-reveal-delay="300">
+        <tobi-radio class="opt" value="check" data-name="Safety check" data-time="30 minutes" data-price="25"><b>Safety check</b><small>Brakes, tyres, bolts · 30 minutes</small><em>£25</em></tobi-radio>
+        <tobi-radio class="opt" value="standard" data-name="Standard service" data-time="1 hour 30" data-price="65"><b>Standard service</b><small>Gears, brakes, wheels trued · 1 h 30</small><em>£65</em></tobi-radio>
+        <tobi-radio class="opt" value="overhaul" data-name="Full overhaul" data-time="Ready next day" data-price="140"><b>Full overhaul</b><small>Stripped, cleaned, rebuilt · next day</small><em>£140</em></tobi-radio>
+        <tobi-radio class="opt" value="puncture" data-name="Puncture repair" data-time="20 minutes" data-price="14"><b>Puncture repair</b><small>New tube fitted · 20 minutes</small><em>£14</em></tobi-radio>
+      </tobi-radio-group>
+    </div>
+    <div><h2 class="legend" id="l-day"><i aria-hidden="true">2</i>Which day?</h2>
+      <tobi-radio-group class="opts days" id="days" name="day" required aria-labelledby="l-day" aria-describedby="e-day"></tobi-radio-group>
+      <p class="error" id="e-day"></p>
+    </div>
+    <div><h2 class="legend" id="l-time"><i aria-hidden="true">3</i>What time will you drop it off?</h2>
+      <tobi-radio-group class="opts slots" id="slots" name="time" required aria-labelledby="l-time" aria-describedby="e-time slots-note"></tobi-radio-group>
+      <p class="muted" id="slots-note" style="font-size:13px;margin-top:10px">Crossed-out times are already taken.</p>
+      <p class="error" id="e-time"></p>
+    </div>
+    <fieldset><legend><i aria-hidden="true">4</i>Who is it for?</legend>
+      <div class="two">
+        <div class="field"><label for="name" id="l-name">Name</label><input class="input" id="name" name="name" autocomplete="name" required aria-labelledby="l-name" aria-describedby="e-name"><p class="error" id="e-name"></p></div>
+        <div class="field"><label for="phone" id="l-phone">Mobile number <small>for the ready-to-collect text</small></label><input class="input" id="phone" name="phone" type="tel" autocomplete="tel" required aria-labelledby="l-phone" aria-describedby="e-phone"><p class="error" id="e-phone"></p></div>
+      </div>
+    </fieldset>
+  </div>
+  <aside class="sum glass" data-glass data-reveal data-reveal-delay="220" aria-labelledby="sum-title">
+    <div id="pending" style="display:grid;gap:16px">
+      <h2 id="sum-title">Your booking</h2>
+      <dl>
+        <div><dt>Job</dt><dd id="s-service"></dd></div>
+        <div><dt>Workshop time</dt><dd id="s-length"></dd></div>
+        <div><dt>Day</dt><dd id="s-day"></dd></div>
+        <div><dt>Drop-off</dt><dd id="s-time"></dd></div>
+        <div class="tot"><dt>Pay on collection</dt><dd id="s-price"></dd></div>
+      </dl>
+      <button class="btn primary" data-glass data-glass-press type="submit">Confirm booking</button>
+      <p class="note muted">No card needed. Cancel or move the slot any time up to the evening before.</p>
+    </div>
+    <div id="done" style="display:grid;gap:14px" hidden>
+      <p class="eyebrow">Booked</p>
+      <h2 id="done-title" tabindex="-1"></h2>
+      <p class="ref" id="done-ref"></p>
+      <p class="muted" id="done-line"></p>
+      <button class="btn" data-glass data-glass-press type="button" id="change">Change this booking</button>
+    </div>
+  </aside>
+  <p class="vh" id="live" role="status"></p>
+</form>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const TIMES = ['09:00', '09:45', '10:30', '11:15', '12:00', '13:30', '14:15', '15:00', '15:45', '16:30']
+  const form = document.getElementById('form'), f = form.elements, live = document.getElementById('live')
+  const services = document.getElementById('services'), days = document.getElementById('days'), slots = document.getElementById('slots')
+  const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
+  const dayName = (s, long) => parse(s).toLocaleDateString('en-GB', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short' })
+  // sample availability: a fixed pattern per day, so the same slots are taken every time
+  const taken = (day, slot) => (parse(day).getDate() * 31 + slot * 17) % 7 < 3
+  // 칸 하나 = tobi-radio 하나 (값과 상태는 묶음이 정한다)
+  const option = (value, title, sub, hiddenText) => {
+    const radio = document.createElement('tobi-radio'), b = document.createElement('b')
+    radio.className = 'opt'
+    radio.setAttribute('value', value)
+    b.textContent = title
+    radio.append(b)
+    if (sub) { const small = document.createElement('small'); small.textContent = sub; radio.append(small) }
+    if (hiddenText) { const span = document.createElement('span'); span.className = 'vh'; span.textContent = hiddenText; radio.append(span) }
+    return radio
+  }
+  // the next six days the workshop is open (closed on Sundays), starting tomorrow
+  const open = []
+  for (const d = new Date(); open.length < 6; ) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) open.push(iso(d)) }
+  days.append(...open.map((day) => option(day, dayName(day), parse(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))))
+
+  function drawSlots() {
+    const day = days.value, kept = slots.value
+    slots.replaceChildren(...TIMES.map((time, i) => {
+      const gone = taken(day, i), radio = option(time, time, '', gone ? 'taken' : '')
+      radio.toggleAttribute('disabled', gone)
+      return radio
+    }))
+    // 고른 시각이 새 날짜에서 이미 찼으면 선택을 비운다
+    const still = kept && !taken(day, TIMES.indexOf(kept))
+    slots.value = still ? kept : ''
+    if (kept && !still) live.textContent = kept + ' is taken on ' + dayName(day, true) + '. Pick another time.'
+  }
+  const chosenService = () => services.querySelector('tobi-radio[value="' + services.value + '"]').dataset
+  function summary() {
+    const service = chosenService()
+    document.getElementById('s-service').textContent = service.name
+    document.getElementById('s-length').textContent = service.time
+    document.getElementById('s-price').textContent = '£' + service.price
+    document.getElementById('s-day').textContent = days.value ? dayName(days.value, true) : 'Not chosen'
+    document.getElementById('s-time').textContent = slots.value || 'Not chosen'
+  }
+  const rules = {
+    day: () => (days.value ? '' : 'Choose a day.'),
+    time: () => (slots.value ? '' : 'Choose a drop-off time.'),
+    name: () => (f.name.value.trim() ? '' : 'Enter the name for the booking.'),
+    phone: () => (f.phone.value.replace(/\D/g, '').length >= 9 ? '' : 'Enter a mobile number with at least 9 digits.'),
+  }
+  const fields = { day: days, time: slots, name: f.name, phone: f.phone }
+  function check(key) {
+    const message = rules[key](), field = fields[key]
+    document.getElementById('e-' + key).textContent = message
+    message ? field.setAttribute('aria-invalid', 'true') : field.removeAttribute('aria-invalid')
+    // 라디오 묶음이면 초점은 고를 수 있는 첫 칸으로 간다
+    return message ? (field instanceof HTMLInputElement ? field : field.querySelector('tobi-radio:not([disabled])')) : null
+  }
+  // 묶음의 change도 거품으로 올라온다: 이름은 속성에서 읽는다
+  form.addEventListener('change', (e) => {
+    const name = e.target.getAttribute('name')
+    if (name === 'day') drawSlots()
+    if (rules[name]) check(name)
+    summary()
+  })
+  form.addEventListener('input', (e) => { if (e.target.hasAttribute('aria-invalid')) check(e.target.getAttribute('name')) })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = Object.keys(rules).map(check).filter(Boolean)
+    if (bad.length) return bad[0].focus()
+    // nothing is sent or charged: the confirmation is made up in the page
+    document.getElementById('done-title').textContent = dayName(days.value, true) + ' at ' + slots.value
+    document.getElementById('done-ref').textContent = 'HC-' + days.value.slice(5).replace('-', '') + slots.value.replace(':', '')
+    document.getElementById('done-line').textContent = chosenService().name + ' for ' + f.name.value.trim() + '. We will text ' + f.phone.value.trim() + ' when the bike is ready.'
+    document.getElementById('pending').hidden = true
+    document.getElementById('done').hidden = false
+    document.getElementById('done-title').focus()
+    TobiGlass.toast.success('Booking confirmed', { description: 'Demo only: nothing was sent.' })
+  })
+  document.getElementById('change').addEventListener('click', () => {
+    document.getElementById('done').hidden = true
+    document.getElementById('pending').hidden = false
+    services.querySelector('tobi-radio[checked]').focus()
+  })
+  // 첫 영업일을 고른 채로 시작한다: 값을 읽기 전에 묶음 요소가 정의되기를 기다린다
+  ;(async () => {
+    await TobiGlass.loadControls()
+    days.value = open[0]
+    drawSlots()
+    summary()
+  })()
+</script>
+</body>
+</html>

@@ -1,0 +1,295 @@
+Port this tobiglass template into my project.
+
+Template: A–Z glossary (#157, Content)
+What it is: An A–Z glossary with a letter jump bar that tracks the scroll, a live search that highlights matches, and an empty state.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 157 "A–Z glossary" · MIT · https://tobilife.github.io/tobiglass/templates/#157 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A–Z glossary</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#14261a,#edf7ee);--soft:light-dark(rgb(20 38 26/.72),rgb(237 247 238/.76));--tint:light-dark(rgb(252 253 246/.6),rgb(12 34 20/.52));--line:light-dark(rgb(255 255 255/.75),rgb(180 240 195/.16));--accent:light-dark(#1b6335,#8fe0a4);--fill:light-dark(#1f6b3a,#1f7240);--hot:light-dark(#aa3504,#ffab7a);--hair:light-dark(rgb(20 38 26/.14),rgb(237 247 238/.15));--bg:linear-gradient(165deg,light-dark(#edf3e2,#0a160f),light-dark(#f8f1da,#0d120a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b9e3b4,#145228)}.scene .m2{fill:light-dark(#f9dc9a,#5a400a)}.scene .m3{fill:light-dark(#f7c1a4,#6a2a10)}
+  .sc-card{fill:light-dark(#fffdf4,#15301f);stroke:light-dark(rgb(20 38 26/.3),rgb(180 240 195/.26));stroke-width:2}
+  .scene .tab1{fill:light-dark(#86ca97,#2a7a45)}.scene .tab2{fill:light-dark(#eea285,#a7441d)}.scene .tab3{fill:light-dark(#dcbc72,#9a7410)}
+  .sc-rule{stroke:light-dark(rgb(20 38 26/.16),rgb(237 247 238/.13));stroke-width:2}
+  .scene .tick{stroke:light-dark(rgb(20 38 26/.5),rgb(237 247 238/.45));stroke-width:16;stroke-dasharray:2 18}
+  .scene .tick5{stroke:light-dark(rgb(168 190 174/.6),rgb(237 247 238/.55));stroke-width:30;stroke-dasharray:3 97}
+  .scene .ring{fill:none;stroke:light-dark(rgb(30 99 54/.5),rgb(143 224 164/.4));stroke-width:10}
+  .sc-hole{fill:light-dark(rgb(20 38 26/.2),rgb(0 0 0/.5))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button,input{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [hidden]{display:none!important}
+  .wrap{width:min(900px,calc(100% - 24px));margin:0 auto;padding-bottom:90px}
+  .hero{padding:44px 0 22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:24px;align-items:center}
+  .brand{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);text-decoration:none;border-radius:8px}
+  h1{font:700 clamp(40px,7vw,76px)/.98 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.035em;margin:14px 0 14px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:44ch;text-wrap:pretty}
+  .facts{display:flex;gap:8px 28px;flex-wrap:wrap;margin-top:20px;font-size:14px}
+  .facts strong{font:700 26px/1 ui-serif,Georgia,serif;margin-right:6px}
+  .day{position:relative;border-radius:28px;padding:18px;display:grid;gap:8px}
+  .day::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .day svg{width:100%;height:auto;display:block;border-radius:16px;background:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.25))}
+  .day .g{fill:var(--ink)}.day .gl{stroke:var(--hot);stroke-width:1.5;stroke-dasharray:5 4}.day .lab{fill:var(--hot);font:700 11px ui-sans-serif,system-ui,sans-serif}
+  .day small{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--hot)}
+  .day b{font:700 20px/1.2 ui-serif,Georgia,serif}
+  .day a{color:var(--accent);font-weight:600;font-size:14px;text-underline-offset:3px;border-radius:6px;position:relative;z-index:1}
+  .bar{position:sticky;top:10px;z-index:5;border-radius:26px;padding:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;--glass-blur:12;--glass-tint:light-dark(rgb(252 253 246/.74),rgb(12 34 20/.66))}
+  .find{display:flex;align-items:center;gap:8px;height:46px;border-radius:999px;padding:0 6px 0 16px;background:light-dark(rgb(255 255 255/.75),rgb(0 0 0/.3));box-shadow:inset 0 0 0 1px var(--hair);transition:box-shadow .2s}
+  .find:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+  .find svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none;opacity:.7}
+  .find input{flex:1;width:0;min-width:0;height:100%;border:0;background:none;color:var(--ink);font-size:16px;outline:0}
+  .find input::-webkit-search-cancel-button{display:none}
+  .find kbd{font:600 12px/1 ui-monospace,Menlo,Consolas,monospace;padding:5px 8px;border-radius:7px;background:light-dark(rgb(20 38 26/.08),rgb(237 247 238/.12));color:var(--soft);margin-right:6px}
+  .clear{appearance:none;border:0;cursor:pointer;height:34px;padding:0 12px;border-radius:999px;background:light-dark(rgb(20 38 26/.08),rgb(237 247 238/.12));color:var(--ink);font-size:13px;font-weight:600;transition:background-color .2s}
+  .clear:hover{background:light-dark(rgb(20 38 26/.16),rgb(237 247 238/.22))}
+  .letters{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(26,1fr);gap:2px}
+  .letters a{display:grid;place-items:center;height:32px;border-radius:9px;font:700 14px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;transition:background-color .2s,color .2s,opacity .2s}
+  .letters a:hover{background:light-dark(rgb(20 38 26/.09),rgb(237 247 238/.12))}
+  .letters a[aria-current]{background:var(--fill);color:#fff}
+  .letters a[aria-disabled=true]{opacity:.3;pointer-events:none}
+  .status{font-size:13.5px;font-weight:600;margin:16px 4px 10px;min-height:20px}
+  .groups{display:grid;gap:14px}
+  .group{border-radius:26px;padding:8px 10px 8px 0;display:grid;grid-template-columns:86px minmax(0,1fr);scroll-margin-top:136px}
+  .group>h2{font:700 54px/1 ui-serif,Georgia,serif;color:var(--accent);text-align:center;padding-top:14px;letter-spacing:-.03em}
+  dl{margin:0;display:grid}
+  .term{padding:14px 14px 14px 0;border-top:1px solid var(--hair);scroll-margin-top:140px;border-radius:0;transition:background-color .5s}
+  .term:first-child{border-top:0}
+  .term.hit{background:light-dark(rgb(233 185 58/.25),rgb(233 185 58/.16));box-shadow:-12px 0 0 light-dark(rgb(233 185 58/.25),rgb(233 185 58/.16)),12px 0 0 light-dark(rgb(233 185 58/.25),rgb(233 185 58/.16))}
+  dt{font:700 19px/1.25 ui-serif,Georgia,serif;letter-spacing:-.01em}
+  dd{margin:4px 0 0;font-size:15px;line-height:1.6;color:var(--soft);max-width:64ch;text-wrap:pretty}
+  .see{font-size:13.5px;margin-top:6px}
+  .see a{color:var(--accent);font-weight:600;text-underline-offset:3px;border-radius:6px;transition:color .2s}
+  .see a:hover{color:var(--ink)}
+  mark{background:light-dark(#ffe08a,#8a6a0c);color:light-dark(#14261a,#fff);border-radius:4px;padding:0 1px}
+  .empty{border-radius:28px;padding:40px 24px;text-align:center;display:grid;gap:10px;justify-items:center}
+  .empty svg{width:64px;height:64px;fill:none;stroke:var(--accent);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .empty h2{font:700 24px/1.2 ui-serif,Georgia,serif}
+  .empty .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  .fade{animation:fade .3s ease}
+  @keyframes fade{from{translate:0 6px}}
+  @media (max-width:720px){.hero{grid-template-columns:minmax(0,1fr);padding-top:28px}.day{grid-template-columns:120px minmax(0,1fr);align-items:center;column-gap:14px}.day svg{grid-row:1/4}.letters{grid-template-columns:repeat(13,1fr)}.find kbd{display:none}.group{grid-template-columns:54px minmax(0,1fr);scroll-margin-top:176px}.group>h2{font-size:36px;padding-top:16px}.term{scroll-margin-top:180px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fade{animation:none}.find,.clear,.letters a,.term,.see a{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-card"><rect class="sc-card" width="420" height="270" rx="14"/><path class="sc-rule" d="M30 80h360M30 122h360M30 164h360M30 206h360"/><circle class="sc-hole" cx="210" cy="244" r="9"/></g></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="260" rx="420" ry="320"/><ellipse class="m2" cx="1380" cy="320" rx="400" ry="320"/><ellipse class="m3" cx="840" cy="1000" rx="540" ry="180"/></g><g transform="translate(40 470) rotate(-8)"><rect class="tab3" x="250" y="-34" width="110" height="60" rx="12"/><use href="#scene-card"/><g transform="translate(36 46)"><rect class="tab2" x="130" y="-34" width="110" height="60" rx="12"/><use href="#scene-card"/></g><g transform="translate(72 92)"><rect class="tab1" x="20" y="-34" width="110" height="60" rx="12"/><use href="#scene-card"/></g></g><g transform="translate(1130 90) rotate(6)"><rect class="tab1" x="280" y="-34" width="110" height="60" rx="12"/><use href="#scene-card"/><g transform="translate(-34 50)"><rect class="tab3" x="150" y="-34" width="110" height="60" rx="12"/><use href="#scene-card"/></g><g transform="translate(-68 100)"><rect class="tab2" x="24" y="-34" width="110" height="60" rx="12"/><use href="#scene-card"/></g></g><path class="tick" d="M560 962h1040"/><path class="tick5" d="M560 955h1040"/><circle class="ring" cx="560" cy="870" r="54"/><circle class="ring" cx="690" cy="870" r="54"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+<header class="hero">
+  <div>
+    <a class="brand" href="#top" data-reveal>Quoin &amp; Forme · Reference</a>
+    <h1 data-reveal data-reveal-delay="60">The type glossary</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">Plain definitions for the words printers and type designers use, from aperture to x-height. Search it or jump by letter.</p>
+    <p class="facts" data-reveal data-reveal-delay="180"><span><strong data-count>31</strong><span class="muted">terms</span></span><span><strong data-count>19</strong><span class="muted">letters covered</span></span><span><strong data-count>4</strong><span class="muted">added this month</span></span></p>
+  </div>
+  <aside class="day glass" data-glass data-tilt="5" data-reveal="scale" aria-label="Term of the day">
+    <svg viewBox="0 0 264 150" role="img" aria-label="Diagram: the letters x and h between dashed lines marking the baseline and the x-height."><path class="gl" d="M10 112h244M10 62h244M10 26h244"/><text class="g" x="46" y="112" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="118">xh</text><text class="lab" x="254" y="56" text-anchor="end">x-height</text><text class="lab" x="254" y="126" text-anchor="end">baseline</text><text class="lab" x="254" y="20" text-anchor="end">ascender</text></svg>
+    <small>Term of the day</small><b>X-height</b><a href="#t-x-height" data-go>Read the definition</a>
+  </aside>
+</header>
+<div class="bar glass" data-glass role="search">
+  <div class="find">
+    <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="m12.2 12.2 4 4"/></svg>
+    <input id="q" type="search" placeholder="Search 31 terms" aria-label="Search the glossary" autocomplete="off" spellcheck="false" aria-controls="groups" aria-describedby="status">
+    <kbd aria-hidden="true">/</kbd>
+    <button class="clear" id="clear" type="button" hidden>Clear</button>
+  </div>
+  <nav aria-label="Jump to a letter"><ol class="letters" id="letters"></ol></nav>
+</div>
+<main>
+  <p class="status muted" id="status" role="status">31 terms, A to X</p>
+  <div class="groups" id="groups">
+    <section class="group glass" data-glass id="l-a" aria-labelledby="h-a"><h2 id="h-a">A</h2><dl>
+      <div class="term" id="t-aperture"><dt>Aperture</dt><dd>The opening of a partly enclosed shape, as in c, e or a. Wide apertures keep letters apart at small sizes.</dd></div>
+      <div class="term" id="t-ascender"><dt>Ascender</dt><dd>The part of a lowercase letter that rises above the x-height, as in b, d and k.</dd><p class="see">See also <a href="#t-descender" data-go>Descender</a></p></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-b" aria-labelledby="h-b"><h2 id="h-b">B</h2><dl>
+      <div class="term" id="t-baseline"><dt>Baseline</dt><dd>The invisible line most letters sit on. Round letters dip a little below it so that they look level.</dd><p class="see">See also <a href="#t-overshoot" data-go>Overshoot</a></p></div>
+      <div class="term" id="t-bowl"><dt>Bowl</dt><dd>The curved stroke that encloses a counter, as in b, o and p.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-c" aria-labelledby="h-c"><h2 id="h-c">C</h2><dl>
+      <div class="term" id="t-cap-height"><dt>Cap height</dt><dd>The height of a flat capital such as H, measured from the baseline.</dd></div>
+      <div class="term" id="t-counter"><dt>Counter</dt><dd>The space inside a letter, fully enclosed in o and partly open in n. Counters decide how light or dark a paragraph looks.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-d" aria-labelledby="h-d"><h2 id="h-d">D</h2><dl>
+      <div class="term" id="t-descender"><dt>Descender</dt><dd>The part of a letter that drops below the baseline, as in g, p and y.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-e" aria-labelledby="h-e"><h2 id="h-e">E</h2><dl>
+      <div class="term" id="t-em"><dt>Em</dt><dd>A unit equal to the current type size. In 16-point type one em is 16 points, whatever the typeface.</dd></div>
+      <div class="term" id="t-en"><dt>En</dt><dd>Half an em. The en dash, used for ranges such as 9–5, is about this wide.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-f" aria-labelledby="h-f"><h2 id="h-f">F</h2><dl>
+      <div class="term" id="t-foundry"><dt>Foundry</dt><dd>A company that designs and sells typefaces. The name comes from the workshops that cast metal type.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-g" aria-labelledby="h-g"><h2 id="h-g">G</h2><dl>
+      <div class="term" id="t-glyph"><dt>Glyph</dt><dd>One drawn shape in a font. A single character can have several glyphs, such as a plain a and a swash a.</dd></div>
+      <div class="term" id="t-gutter"><dt>Gutter</dt><dd>The space between two columns, or the inner margins where facing pages meet.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-h" aria-labelledby="h-h"><h2 id="h-h">H</h2><dl>
+      <div class="term" id="t-hinting"><dt>Hinting</dt><dd>Instructions in a font that nudge outlines onto the pixel grid, so small text stays crisp on low-resolution screens.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-i" aria-labelledby="h-i"><h2 id="h-i">I</h2><dl>
+      <div class="term" id="t-italic"><dt>Italic</dt><dd>A slanted companion style with its own letter shapes, drawn from handwriting. A merely tilted roman is an oblique.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-k" aria-labelledby="h-k"><h2 id="h-k">K</h2><dl>
+      <div class="term" id="t-kerning"><dt>Kerning</dt><dd>Adjusting the space between one particular pair of letters, such as A and V, so the gap looks even.</dd><p class="see">See also <a href="#t-tracking" data-go>Tracking</a></p></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-l" aria-labelledby="h-l"><h2 id="h-l">L</h2><dl>
+      <div class="term" id="t-leading"><dt>Leading</dt><dd>The distance from one baseline to the next. Named after the strips of lead once placed between lines of metal type.</dd></div>
+      <div class="term" id="t-ligature"><dt>Ligature</dt><dd>Two or more letters drawn as one glyph, most often fi and fl, to avoid a collision.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-m" aria-labelledby="h-m"><h2 id="h-m">M</h2><dl>
+      <div class="term" id="t-measure"><dt>Measure</dt><dd>The length of a line of text. Between 45 and 75 characters reads comfortably in a single column.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-o" aria-labelledby="h-o"><h2 id="h-o">O</h2><dl>
+      <div class="term" id="t-orphan"><dt>Orphan</dt><dd>The first line of a paragraph left alone at the foot of a page or column.</dd><p class="see">See also <a href="#t-widow" data-go>Widow</a></p></div>
+      <div class="term" id="t-overshoot"><dt>Overshoot</dt><dd>The small amount by which round or pointed letters extend past the baseline or x-height to appear the same size as flat ones.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-p" aria-labelledby="h-p"><h2 id="h-p">P</h2><dl>
+      <div class="term" id="t-pica"><dt>Pica</dt><dd>A printer's unit of twelve points, a sixth of an inch. Column widths are traditionally given in picas.</dd></div>
+      <div class="term" id="t-point"><dt>Point</dt><dd>The basic unit of type size: one seventy-second of an inch.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-r" aria-labelledby="h-r"><h2 id="h-r">R</h2><dl>
+      <div class="term" id="t-rag"><dt>Rag</dt><dd>The uneven edge of text that is aligned on one side only. A good rag has a gentle, irregular rhythm.</dd></div>
+      <div class="term" id="t-river"><dt>River</dt><dd>A distracting vertical channel of white that forms when word spaces line up down a justified paragraph.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-s" aria-labelledby="h-s"><h2 id="h-s">S</h2><dl>
+      <div class="term" id="t-serif"><dt>Serif</dt><dd>A small stroke finishing the end of a main stroke. Typefaces without them are called sans serif.</dd></div>
+      <div class="term" id="t-small-caps"><dt>Small caps</dt><dd>Capital shapes drawn at about the x-height, with weight matched to the lowercase. Shrunken capitals are not the same thing.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-t" aria-labelledby="h-t"><h2 id="h-t">T</h2><dl>
+      <div class="term" id="t-terminal"><dt>Terminal</dt><dd>The end of a stroke that has no serif, such as the top of an f or the tail of a y.</dd></div>
+      <div class="term" id="t-tracking"><dt>Tracking</dt><dd>Uniform spacing added or removed across a whole run of letters. Capitals and small sizes usually want a little more.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-w" aria-labelledby="h-w"><h2 id="h-w">W</h2><dl>
+      <div class="term" id="t-weight"><dt>Weight</dt><dd>How thick the strokes of a typeface are, from thin through regular to black.</dd></div>
+      <div class="term" id="t-widow"><dt>Widow</dt><dd>The last line of a paragraph stranded at the top of a new page or column.</dd></div>
+    </dl></section>
+    <section class="group glass" data-glass id="l-x" aria-labelledby="h-x"><h2 id="h-x">X</h2><dl>
+      <div class="term" id="t-x-height"><dt>X-height</dt><dd>The height of the lowercase x. A large x-height makes a typeface look bigger and read better at small sizes.</dd><p class="see">See also <a href="#t-ascender" data-go>Ascender</a>, <a href="#t-cap-height" data-go>Cap height</a></p></div>
+    </dl></section>
+  </div>
+  <div class="empty glass" data-glass id="empty" hidden>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="10" y="14" width="44" height="40" rx="6"/><path d="M10 26h44M22 14v-5h20v5M26 38l12 8M38 38l-12 8"/></svg>
+    <h2 id="empty-h">No term matches</h2>
+    <p class="muted" id="empty-p"></p>
+    <div class="row"><button class="btn primary" id="empty-clear" data-glass data-glass-press type="button">Clear the search</button><button class="btn" id="suggest" data-glass data-glass-press type="button">Suggest this term</button></div>
+  </div>
+</main>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const q = document.getElementById('q'), clear = document.getElementById('clear'), status = document.getElementById('status')
+  const groups = [...document.querySelectorAll('.group')], empty = document.getElementById('empty'), list = document.getElementById('groups')
+  // 글자 띠: 항목이 없는 글자는 누를 수 없다
+  const letters = document.getElementById('letters'), links = {}
+  for (const ch of 'abcdefghijklmnopqrstuvwxyz') {
+    const a = document.createElement('a'), has = document.getElementById('l-' + ch)
+    a.textContent = ch.toUpperCase()
+    if (has) a.href = '#l-' + ch
+    else { a.setAttribute('role', 'link'); a.setAttribute('aria-disabled', 'true'); a.setAttribute('aria-label', ch.toUpperCase() + ', no terms') }
+    links[ch] = a
+    letters.append(Object.assign(document.createElement('li'), {}))
+    letters.lastChild.append(a)
+  }
+  // 원문을 기억해 두고, 찾은 곳만 <mark>로 감싼다 (글은 언제나 텍스트로 넣는다)
+  const terms = [...document.querySelectorAll('.term')].map((el) => {
+    const dt = el.querySelector('dt'), dd = el.querySelector('dd')
+    return { el, dt, dd, name: dt.textContent, text: dd.textContent }
+  })
+  function paint(node, raw, needle) {
+    node.textContent = ''
+    const low = raw.toLowerCase()
+    let from = 0, at
+    while (needle && (at = low.indexOf(needle, from)) >= 0) {
+      node.append(raw.slice(from, at), Object.assign(document.createElement('mark'), { textContent: raw.slice(at, at + needle.length) }))
+      from = at + needle.length
+    }
+    node.append(raw.slice(from))
+  }
+  function search() {
+    const needle = q.value.trim().toLowerCase()
+    let shown = 0
+    for (const t of terms) {
+      const match = !needle || t.name.toLowerCase().includes(needle) || t.text.toLowerCase().includes(needle)
+      t.el.hidden = !match
+      if (match) { shown++; paint(t.dt, t.name, needle); paint(t.dd, t.text, needle) }
+    }
+    for (const g of groups) {
+      g.hidden = !g.querySelector('.term:not([hidden])')
+      const a = links[g.id.slice(2)]
+      if (g.hidden) a.setAttribute('aria-disabled', 'true'); else a.removeAttribute('aria-disabled')
+    }
+    clear.hidden = !q.value
+    empty.hidden = shown > 0
+    list.hidden = shown === 0
+    if (!shown) document.getElementById('empty-p').textContent = 'Nothing in the glossary contains “' + q.value.trim() + '”. Check the spelling or try a shorter word.'
+    status.textContent = !needle ? '31 terms, A to X' : shown ? shown + (shown === 1 ? ' term matches “' : ' terms match “') + q.value.trim() + '”' : 'No matches'
+    list.classList.remove('fade'); void list.offsetWidth; list.classList.add('fade')
+    mark()
+  }
+  function reset(focus) { q.value = ''; search(); if (focus) q.focus() }
+  q.addEventListener('input', search)
+  q.addEventListener('keydown', (event) => { if (event.key === 'Escape' && q.value) { event.preventDefault(); reset(true) } })
+  clear.addEventListener('click', () => reset(true))
+  document.getElementById('empty-clear').addEventListener('click', () => reset(true))
+  document.getElementById('suggest').addEventListener('click', () => TobiGlass.toast('Suggestion noted', { type: 'success', description: '“' + q.value.trim() + '” goes to the editors for the next revision.' }))
+  addEventListener('keydown', (event) => { if (event.key === '/' && document.activeElement !== q) { event.preventDefault(); q.focus() } })
+  // "함께 보기": 검색을 지우고 그 낱말로 가서 잠깐 밝힌다
+  document.addEventListener('click', (event) => {
+    const link = event.target.closest('[data-go]')
+    if (!link) return
+    const target = document.getElementById(link.hash.slice(1))
+    if (q.value) reset(false)
+    target.classList.add('hit')
+    setTimeout(() => target.classList.remove('hit'), 1800)
+  })
+  // 지금 보는 글자
+  let queued = false
+  function mark() {
+    queued = false
+    const edge = matchMedia('(max-width:720px)').matches ? 190 : 150
+    let now = null
+    for (const g of groups) if (!g.hidden && (now === null || g.getBoundingClientRect().top <= edge)) now = now === null || g.getBoundingClientRect().top <= edge ? g : now
+    for (const ch in links) if (now && ch === now.id.slice(2)) links[ch].setAttribute('aria-current', 'location'); else links[ch].removeAttribute('aria-current')
+  }
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark) } }
+  addEventListener('scroll', queue, { passive: true })
+  addEventListener('resize', queue)
+  mark()
+</script>
+</body>
+</html>

@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings window</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.58),rgb(10 14 32/.5));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12));--well:light-dark(rgb(11 16 32/.06),rgb(255 255 255/.08));--accent:light-dark(#0a5bd6,#7cb4ff);--fill:light-dark(#085be5,#1271c8);--danger:light-dark(#b42318,#ff8a80);--ok:light-dark(#11734a,#6ee7a8);--bg:linear-gradient(170deg,light-dark(#e9f3fb,#06121f),light-dark(#d6e8f5,#030914))}
+  /* data-theme 이 시스템 설정보다 앞선다 */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* 잔잔한 바탕: 바다 물결 띠 몇 줄 */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.14),rgb(3 6 14/.38));pointer-events:none}
+  .scene .grain{opacity:.14;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe0f7,#0f3a5c)}.scene .m2{fill:light-dark(#cde9e4,#0c4a4a)}.scene .m3{fill:light-dark(#dcd7f7,#2a2a66)}
+  .scene .w1{fill:light-dark(rgb(255 255 255/.5),rgb(120 190 255/.07))}.scene .w2{fill:light-dark(rgb(118 170 214/.2),rgb(70 150 220/.12))}.scene .w3{fill:light-dark(rgb(90 150 200/.18),rgb(40 110 180/.14))}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.1));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);min-height:44px;padding:0 20px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35);transition:box-shadow .2s,background-color .2s}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .win{position:relative;border-radius:20px;display:flex;flex-direction:column;min-width:0}
+  .win.lifted{--glass-shadow:inset 0 0 0 1px var(--line),0 30px 70px -24px rgb(0 0 0/.5)}
+  .bar{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border-bottom:1px solid var(--rule);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:20px 20px 0 0}
+  .bar:focus-visible{outline-offset:-3px}
+  .win.lifted .bar{cursor:grabbing}
+  .bar h2,.bar h3{flex:1;min-width:0;font-size:14px;font-weight:650;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lights{display:flex;flex:none}
+  .lights button{width:24px;height:24px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:50%}
+  .lights button::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 .5px rgb(0 0 0/.3)}
+  .lights .close{--c:#ff5f57}.lights .min{--c:#febc2e}.lights .zoom{--c:#28c840}
+  .lights button:focus-visible{outline-offset:0}
+  .lights+*{margin-inline-end:72px}
+
+  .desk{position:relative;width:min(980px,calc(100% - 32px));margin:0 auto;padding:6vh 0 56px;min-height:100vh}
+  .win{width:min(820px,100%);margin:0 auto}
+  .body{display:grid;grid-template-columns:210px minmax(0,1fr);min-height:440px}
+  @media (max-width:640px){.body{grid-template-columns:minmax(0,1fr)}.side{border-inline-end:0!important;border-bottom:1px solid var(--rule)}.side ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .side{padding:12px;border-inline-end:1px solid var(--rule)}
+  .side ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .side button{width:100%;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer;font-weight:500;white-space:nowrap;text-align:start;transition:background-color .2s}
+  .side button:hover{background:var(--well)}
+  .side button[aria-current=true]{background:var(--fill);color:#fff;font-weight:650}
+  .side .sq{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;color:#fff;background:var(--c)}
+  .side .sq .ico{width:16px;height:16px;stroke-width:2.2}
+  .panes{padding:20px clamp(16px,3vw,28px) 24px;min-width:0}
+  .panes h2{font-size:22px;letter-spacing:-.01em}
+  .panes h2+p{margin-top:4px;color:var(--soft)}
+  .list{margin-top:16px;border-radius:16px;background:var(--well);padding:4px 14px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:56px;padding:6px 0;border-bottom:1px solid var(--rule)}
+  .row:last-child{border-bottom:0}
+  .row small{display:block;font-size:13px;color:var(--soft)}
+  .row input{width:min(220px,100%);height:40px;border:0;border-radius:10px;padding:0 12px;background:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.1));color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule)}
+  @media (max-width:520px){.row.stack{flex-direction:column;align-items:stretch}.row input{width:100%}}
+  tobi-segmented{--segmented-bg:light-dark(rgb(120 120 128/.18),rgb(0 0 0/.28))}
+  tobi-slider{--slider-width:220px}
+  @media (max-width:520px){tobi-slider{--slider-width:100%}}
+  .swatches{display:flex;gap:6px}
+  .swatches label{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+  .swatches input{appearance:none;margin:0;width:24px;height:24px;border-radius:50%;background:var(--c);cursor:pointer;box-shadow:inset 0 0 0 1px rgb(0 0 0/.15)}
+  .swatches input:checked{box-shadow:0 0 0 2px light-dark(#fff,#0b1020),0 0 0 4px var(--c)}
+  .swatches input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+  .foot{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;flex-wrap:wrap}
+  .about{display:flex;align-items:center;gap:16px;margin-top:16px}
+  .about .logo{width:64px;height:64px;border-radius:18px;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,#0a6fa8,#0a8f86)}
+  .about .logo .ico{width:34px;height:34px;stroke-width:2}
+  @media (prefers-reduced-motion:reduce){.side button{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+  <defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-noise"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0"/></filter></defs>
+  <g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="760" rx="420" ry="280"/><ellipse class="m2" cx="240" cy="180" rx="420" ry="240"/><ellipse class="m3" cx="820" cy="520" rx="300" ry="240"/></g>
+  <path class="w2" d="M0 1000L0 640C380 600 760 520 1100 360S1500 120 1600 80V1000Z"/><path class="w1" d="M0 1000L0 760C420 720 840 640 1180 500S1520 300 1600 260V1000Z"/><path class="ln" d="M0 700C380 660 760 580 1120 420S1490 180 1600 140"/>
+  <rect class="grain" width="1600" height="1000" filter="url(#scene-noise)"/>
+</svg></div>
+<main class="desk" id="desk">
+  <section class="win glass" data-glass id="win" aria-labelledby="win-h">
+    <div class="bar" tabindex="0" role="group" aria-roledescription="movable title bar" aria-label="Move the Settings window" aria-describedby="hint">
+      <div class="lights" role="group" aria-label="Settings window"><button class="close" type="button" aria-label="Close Settings" data-toast="Closes Settings" data-toast-description="Your changes are already saved."></button><button class="min" type="button" aria-label="Minimize Settings" data-toast="Tucks Settings into the dock"></button><button class="zoom" type="button" aria-label="Zoom Settings" id="zoom"></button></div>
+      <h1 id="win-h" style="flex:1;min-width:0;font-size:14px;font-weight:650;text-align:center">Settings</h1>
+      <span id="hint" hidden>Arrow keys move the window. Hold Shift to move it further.</span>
+    </div>
+    <div class="body" data-reveal>
+      <nav class="side" aria-label="Settings sections"><ul>
+        <li><button type="button" data-pane="general" aria-current="true"><span class="sq" style="--c:#6b7280" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4.1V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1"/></svg></span>General</button></li>
+        <li><button type="button" data-pane="appearance"><span class="sq" style="--c:#7c3aed" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18V3z M12 3a9 9 0 0 1 0 18"/></svg></span>Appearance</button></li>
+        <li><button type="button" data-pane="water"><span class="sq" style="--c:#0a6fa8" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg></span>Water</button></li>
+        <li><button type="button" data-pane="about"><span class="sq" style="--c:#0f766e" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01"/></svg></span>About</button></li>
+      </ul></nav>
+      <div class="panes">
+        <form id="form">
+          <section data-pane="general" aria-labelledby="general-h">
+            <h2 id="general-h">General</h2>
+            <p>How Driftwood starts and where it shows.</p>
+            <div class="list">
+              <label class="row stack"><span>Device name<small>Shown to nearby devices</small></span><input name="device" value="Wheelhouse" autocomplete="off"></label>
+              <label class="row"><span>Open at login<small>Starts with your computer</small></span><tobi-switch name="login" checked></tobi-switch></label>
+              <label class="row"><span>Show in menu bar<small>Tide and wind at a glance</small></span><tobi-switch name="menubar" checked></tobi-switch></label>
+              <label class="row"><span>Sound effects<small>A soft splash on saves</small></span><tobi-switch name="sounds"></tobi-switch></label>
+            </div>
+          </section>
+          <section data-pane="appearance" aria-labelledby="appearance-h" hidden>
+            <h2 id="appearance-h">Appearance</h2>
+            <p>Changes this page as you choose.</p>
+            <div class="list">
+              <div class="row stack"><span><span id="mode-l">Mode</span><small>Auto follows your system</small></span><tobi-segmented id="mode" value="auto" aria-labelledby="mode-l"><button value="light">Light</button><button value="dark">Dark</button><button value="auto">Auto</button></tobi-segmented></div>
+              <div class="row" role="radiogroup" aria-labelledby="accent-l"><span><span id="accent-l">Accent colour</span><small id="accent-name">Harbour blue</small></span>
+                <span class="swatches">
+                  <label style="--c:#0a5bd6"><input type="radio" name="accent" value="Harbour blue" checked aria-label="Harbour blue"></label>
+                  <label style="--c:#0f766e"><input type="radio" name="accent" value="Kelp green" aria-label="Kelp green"></label>
+                  <label style="--c:#b45309"><input type="radio" name="accent" value="Buoy orange" aria-label="Buoy orange"></label>
+                  <label style="--c:#be185d"><input type="radio" name="accent" value="Coral pink" aria-label="Coral pink"></label>
+                </span>
+              </div>
+            </div>
+          </section>
+          <section data-pane="water" aria-labelledby="water-h" hidden>
+            <h2 id="water-h">Water</h2>
+            <p>A daily goal and gentle reminders.</p>
+            <div class="list">
+              <div class="row stack"><span><span id="goal-l">Daily goal</span><small id="goal-o">2.0 litres</small></span><tobi-slider name="goal" id="goal" min="1" max="4" step=".5" value="2" aria-labelledby="goal-l"></tobi-slider></div>
+              <label class="row"><span>Reminders<small>Every 90 minutes, 9 to 6</small></span><tobi-switch name="remind" checked></tobi-switch></label>
+            </div>
+          </section>
+          <section data-pane="about" aria-labelledby="about-h" hidden>
+            <h2 id="about-h">About</h2>
+            <div class="about"><span class="logo" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24"><path d="M3 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M3 19c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M7 11l5-7 5 7"/></svg></span><p><b>Driftwood 4.2</b><br><span class="muted">Build 4210 · up to date as of this morning</span></p></div>
+            <div class="foot" style="justify-content:flex-start"><button class="btn" type="button" data-glass data-glass-press data-toast="Driftwood is up to date" data-toast-type="success">Check for updates</button></div>
+          </section>
+          <div class="foot"><button class="btn" type="reset" data-glass data-glass-press>Revert</button><button class="btn primary" type="submit" data-glass data-glass-press>Save</button></div>
+        </form>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  function movable(win, onMove) {
+    const bar = win.querySelector('.bar'), at = { x: 0, y: 0 }
+    const moveTo = (x, y) => {
+      const d = win.parentElement.getBoundingClientRect(), w = win.getBoundingClientRect()
+      const left = d.left - (w.left - at.x), top = d.top - (w.top - at.y)
+      const nx = Math.round(Math.min(Math.max(x, left), left + Math.max(0, d.width - w.width)))
+      const ny = Math.round(Math.min(Math.max(y, top), top + Math.max(0, d.height - w.height)))
+      onMove?.(nx - at.x, ny - at.y)
+      at.x = nx
+      at.y = ny
+      win.style.translate = nx + 'px ' + ny + 'px'
+    }
+    let grab = null
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button,a,input')) return
+      grab = { id: e.pointerId, x: e.clientX - at.x, y: e.clientY - at.y }
+      bar.setPointerCapture(e.pointerId)
+      win.classList.add('lifted')
+    })
+    bar.addEventListener('pointermove', (e) => { if (grab && grab.id === e.pointerId) moveTo(e.clientX - grab.x, e.clientY - grab.y) })
+    const drop = (e) => { if (grab && grab.id === e.pointerId) { grab = null; win.classList.remove('lifted') } }
+    bar.addEventListener('pointerup', drop)
+    bar.addEventListener('pointercancel', drop)
+    bar.addEventListener('keydown', (e) => {
+      if (e.target !== bar) return
+      const step = e.shiftKey ? 64 : 16
+      const by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key]
+      if (!by) return
+      e.preventDefault()
+      moveTo(at.x + by[0], at.y + by[1])
+    })
+    return { reset: () => { at.x = at.y = 0; win.style.translate = '' } }
+  }
+
+  const win = document.getElementById('win'), place = movable(win)
+  document.getElementById('zoom').addEventListener('click', () => {
+    place.reset()
+    TobiGlass.toast('Settings back in place', { description: 'Zoom fills the screen in the real app.' })
+  })
+
+  // 옆 목록: 누른 칸의 화면만 보인다
+  const navButtons = [...document.querySelectorAll('.side button')], panes = [...document.querySelectorAll('.panes section')]
+  for (const button of navButtons)
+    button.addEventListener('click', () => {
+      for (const b of navButtons) b.removeAttribute('aria-current')
+      button.setAttribute('aria-current', 'true')
+      for (const p of panes) p.hidden = p.dataset.pane !== button.dataset.pane
+    })
+
+  // 모양: 고르면 이 페이지가 바로 바뀐다 (Auto 는 시스템을 따른다)
+  const mode = document.getElementById('mode')
+  mode.addEventListener('change', () => {
+    if (mode.value === 'auto') delete document.documentElement.dataset.theme
+    else document.documentElement.dataset.theme = mode.value
+  })
+  const form = document.getElementById('form')
+  form.addEventListener('change', (e) => {
+    if (e.target.name === 'accent') {
+      document.getElementById('accent-name').textContent = e.target.value
+      document.documentElement.style.setProperty('--fill', getComputedStyle(e.target.parentElement).getPropertyValue('--c'))
+    }
+  })
+  const goal = document.getElementById('goal')
+  const showGoal = () => (document.getElementById('goal-o').textContent = Number(goal.value).toFixed(1) + ' litres')
+  goal.addEventListener('input', showGoal)
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    TobiGlass.toast.success('Settings saved', { description: 'Device name: ' + (form.elements.device.value.trim() || 'Wheelhouse') + '.' })
+  })
+  form.addEventListener('reset', () =>
+    setTimeout(() => {
+      showGoal()
+      document.getElementById('accent-name').textContent = 'Harbour blue'
+      document.documentElement.style.removeProperty('--fill')
+      // 모양 고르개는 첫 칸으로 되돌아가므로, 처음 값(Auto)으로 맞추고 페이지 테마도 되돌린다
+      mode.value = 'auto'
+      delete document.documentElement.dataset.theme
+      TobiGlass.toast('Changes reverted')
+    }),
+  )
+</script>
+</body>
+</html>

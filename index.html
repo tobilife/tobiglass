@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tobiGlass — liquid glass for any framework</title>
+<meta name="description" content="Liquid glass for any framework. The browser compositor bends the live backdrop. Zero runtime dependencies.">
+<script>
+  // 첫 화면이 그려지기 전에 고른 테마를 건다
+  try { const t = localStorage.getItem('tobiglass-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t } catch {}
+</script>
+<style>
+  *{box-sizing:border-box}
+  /* Chrome is quiet on purpose: colour and glass appear only on the stage, where there is something to bend. */
+  :root{color-scheme:light dark;--bg:light-dark(#fafafa,#09090b);--fg:light-dark(#0b0b0f,#f5f5f7);--muted:light-dark(#5d5d67,#a1a1aa);--faint:light-dark(#e7e7ec,#232328);--surface:light-dark(#fff,#131316);--raise:light-dark(#f2f2f5,#1a1a1e);--brand:light-dark(#0a66ff,#4da3ff);--code:light-dark(#f4f4f6,#141417);--dot:light-dark(rgb(11 11 15/.13),rgb(255 255 255/.1));--shadow:0 1px 2px rgb(0 0 0/.04),0 10px 30px -14px rgb(0 0 0/.18);--dur-1:.12s;--dur-2:.2s;--dur-3:.32s;--ease:cubic-bezier(.22,1,.36,1);--sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  @media (prefers-reduced-motion:reduce){:root{--dur-1:0s;--dur-2:0s;--dur-3:0s}}
+  html{scroll-behavior:smooth}
+  body{margin:0;font:15px/1.6 var(--sans);color:var(--fg);background:var(--bg);-webkit-font-smoothing:antialiased;overflow-x:clip}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  .col{width:min(1120px,calc(100% - 40px));margin:0 auto}
+  a{color:inherit}
+  :focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:8px}
+  .dim{color:var(--muted)}
+  .micro{font:600 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+
+  /* ── Header: one pill holds the links ── */
+  header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);border-bottom:1px solid color-mix(in srgb,var(--faint) 70%,transparent)}
+  header.top .col{height:60px;display:flex;align-items:center;gap:14px}
+  .mark{font-size:16px;letter-spacing:-.02em;text-decoration:none;margin-right:auto;display:inline-flex;align-items:center;gap:9px}
+  .mark i{width:22px;height:22px;border-radius:8px;background:conic-gradient(from 210deg,#ff7a59,#ffc857,#5ad1ff,#7b6cff,#ff7a59);box-shadow:inset 0 0 0 1px rgb(255 255 255/.5),inset 0 6px 8px rgb(255 255 255/.45)}
+  .mark b{font-weight:650}.mark span{font-weight:350}
+  header.top nav{display:flex;gap:2px;padding:4px;border:1px solid var(--faint);background:var(--surface);border-radius:999px}
+  header.top nav a{text-decoration:none;color:var(--muted);font-weight:550;font-size:13.5px;padding:6px 12px;border-radius:999px;transition:color var(--dur-1),background-color var(--dur-1)}
+  header.top nav a:hover{color:var(--fg);background:var(--raise)}
+  header.top nav a:focus-visible{outline-offset:-2px;border-radius:999px}
+  /* 좁은 화면: 링크를 둘째 줄에 고르게 펴서 모두 보이게 한다 (막대는 따라 내려오지 않는다). 그래도 넘치면 내비 안에서만 가로로 민다 */
+  @media (max-width:640px){header.top{position:static}header.top .col{height:auto;flex-wrap:wrap;gap:8px 10px;padding:10px 0}header.top nav{order:3;flex:1 0 100%;min-width:0;overflow-x:auto;scrollbar-width:none}header.top nav::-webkit-scrollbar{display:none}header.top nav a{flex:1 0 auto;text-align:center;padding:7px 6px;font-size:13px}header.top nav a[href^="https"],header.top nav a[href^="#"]{display:none}}
+  .icon-btn{appearance:none;border:1px solid var(--faint);background:var(--surface);color:var(--fg);width:38px;height:38px;border-radius:999px;cursor:pointer;display:grid;place-items:center;padding:0;flex:none;transition:background-color var(--dur-1)}
+  .icon-btn:hover{background:var(--raise)}
+  .icon-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  /* 지금 다크면 해를, 라이트면 달을 보여 준다: 누르면 바뀔 쪽 */
+  .icon-btn .sun{display:none}
+  @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .icon-btn .sun{display:block}:root:not([data-theme=light]) .icon-btn .moon{display:none}}
+  :root[data-theme=dark] .icon-btn .sun{display:block}:root[data-theme=dark] .icon-btn .moon{display:none}
+
+  /* ── Hero: a dot grid fades out around the headline ── */
+  .hero{position:relative;isolation:isolate;padding:88px 0 48px;text-align:center;display:grid;justify-items:center}
+  .hero::before{content:"";position:absolute;inset:-40px 0 0;z-index:-1;background:radial-gradient(var(--dot) 1px,transparent 1.4px) 0 0/22px 22px;mask-image:radial-gradient(60% 70% at 50% 40%,#000 20%,transparent 75%);-webkit-mask-image:radial-gradient(60% 70% at 50% 40%,#000 20%,transparent 75%)}
+  .chip{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;max-width:100%;padding:5px 14px 5px 6px;border:1px solid var(--faint);background:var(--surface);border-radius:999px;font-size:13px;font-weight:550;text-decoration:none;color:var(--muted);box-shadow:var(--shadow);margin-bottom:26px;transition:color var(--dur-1),border-color var(--dur-1)}
+  .chip:hover{color:var(--fg);border-color:color-mix(in srgb,var(--fg) 25%,var(--faint))}
+  .chip b{font-weight:650;color:var(--fg);background:var(--raise);border-radius:999px;padding:3px 9px;font-variant-numeric:tabular-nums}
+  .chip .arrow{transition:translate var(--dur-2) var(--ease)}.chip:hover .arrow{translate:3px 0}
+  h1{font-size:clamp(40px,7.4vw,80px);line-height:.98;letter-spacing:-.045em;margin:0 0 22px;font-weight:650;text-wrap:balance;max-width:14ch}
+  .lead{font-size:clamp(16px,2vw,19px);color:var(--muted);max-width:56ch;margin:0 0 30px;text-wrap:pretty}
+  .cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+  .plain{appearance:none;font:600 14px/1 var(--sans);height:44px;padding:0 20px;border-radius:999px;border:1px solid var(--faint);background:var(--surface);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;transition:background-color var(--dur-1),scale var(--dur-1) var(--ease)}
+  .plain:hover{background:var(--raise)}
+  .plain.solid{background:var(--fg);color:var(--bg);border-color:var(--fg);box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 6px 18px -8px rgb(0 0 0/.45)}
+  .plain.solid:hover{background:color-mix(in srgb,var(--fg) 86%,var(--bg))}
+  .plain:active{scale:.97}
+  .install{margin-top:26px;display:inline-flex;align-items:center;gap:4px;padding:5px 5px 5px 16px;border:1px solid var(--faint);background:var(--code);border-radius:999px;font:13.5px var(--mono);max-width:100%}
+  .install span{color:var(--muted);user-select:none}
+  .install code{min-width:0;background:none;padding:0 8px 0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  /* 폰: 배지와 설치 줄이 한 줄에 들어가게 줄인다. 320px에서도 접히거나 잘리지 않는다 */
+  @media (max-width:420px){.hero{padding:44px 0 36px}.chip{font-size:12px;gap:7px;padding:4px 11px 4px 5px;margin-bottom:20px}.chip b{padding:3px 8px}.install{margin-top:22px;padding-left:13px;font-size:12.5px}.install code{font-size:12.5px;padding:0 6px 0 3px}}
+
+  /* Copy buttons: the label says what happened, for eyes and screen readers. */
+  .copy-btn{appearance:none;border:1px solid var(--faint);background:var(--surface);color:var(--muted);font:600 12px/1 var(--sans);height:30px;padding:0 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;flex:none;transition:color var(--dur-1),background-color var(--dur-1)}
+  .copy-btn:hover{color:var(--fg);background:var(--raise)}
+  .copy-btn svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .copy-btn[data-state=done]{color:light-dark(#1a7f37,#3fd17a)}
+
+  pre{margin:0;font:13px/1.65 var(--mono);background:var(--code);border:1px solid var(--faint);border-radius:18px;padding:18px 20px;overflow-x:auto}
+  code{font:13px var(--mono)}
+  p code,td code,li code{background:var(--raise);padding:2px 6px;border-radius:6px}
+  section{padding:56px 0}
+  h2{font-size:clamp(26px,3.6vw,38px);line-height:1.08;letter-spacing:-.03em;margin:0 0 26px;font-weight:650;max-width:26ch;text-wrap:balance}
+  h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;margin:0 0 14px;opacity:.85}
+  .sub{color:var(--muted);margin:-12px 0 26px;max-width:62ch}
+  .scroll{overflow-x:auto;border:1px solid var(--faint);border-radius:20px;background:var(--surface)}
+  table{border-collapse:collapse;width:100%}
+  th,td{text-align:left;padding:14px 18px;border-top:1px solid var(--faint);vertical-align:top}
+  thead th{border-top:0;font:600 11px/1.4 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  /* 폰에서는 표가 화면 밖으로 밀리지 않게: 고정 최소 폭 없이 칸 안에서 줄을 바꾼다 */
+  @media (max-width:560px){th,td{padding:12px 14px;font-size:14.5px;overflow-wrap:anywhere}td:first-child{width:42%}}
+  footer{border-top:1px solid var(--faint);padding:28px 0 48px;color:var(--muted);font-size:14px}
+  footer .col{display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between}
+  footer a{text-decoration:none}footer a:hover{color:var(--fg)}
+
+  /* ── Stats: a big number, a small unit ── */
+  .stats{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr))}
+  .stat{border:1px solid var(--faint);background:var(--surface);border-radius:24px;padding:22px 22px 20px;box-shadow:var(--shadow);display:grid;gap:10px;transition:border-color var(--dur-2)}
+  .stat:hover{border-color:color-mix(in srgb,var(--brand) 45%,var(--faint))}
+  .stat .num{font:650 clamp(40px,5vw,54px)/1 var(--sans);letter-spacing:-.045em;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:6px}
+  .stat .num small{font-size:15px;letter-spacing:0;font-weight:550;color:var(--muted)}
+  .stat p{margin:0;color:var(--muted);font-size:14px}
+
+  /* ── Component tiles: a small drawing on top, the name below ── */
+  .tiles{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr))}
+  .tile{display:grid;grid-template-rows:auto auto;gap:14px;padding:10px 10px 16px;border:1px solid var(--faint);background:var(--surface);border-radius:24px;text-decoration:none;box-shadow:var(--shadow);transition:translate var(--dur-2) var(--ease),border-color var(--dur-2)}
+  .tile:hover{translate:0 -3px;border-color:color-mix(in srgb,var(--fg) 22%,var(--faint))}
+  .tile .pv{position:relative;height:150px;border-radius:16px;overflow:hidden;display:grid;place-items:center;background:radial-gradient(70% 90% at 10% 10%,light-dark(#ffd2c2,#4b1f33) 0,transparent 60%),radial-gradient(60% 80% at 95% 20%,light-dark(#c8dcff,#182c5e) 0,transparent 60%),radial-gradient(70% 80% at 50% 110%,light-dark(#e2d6ff,#2c1a52) 0,transparent 65%),light-dark(#f6f1ec,#0f1018)}
+  .tile .meta{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:0 8px}
+  .tile strong{font-size:16px;letter-spacing:-.01em}
+  .tile .meta span{font-size:13px;color:var(--muted)}
+  .more{display:flex;justify-content:center;margin-top:22px}
+  /* 그림은 유리가 아니라 평평한 모양이다: 목록에서 필터를 수십 개 켜지 않는다. 두 테마에서 또렷하게 불투명한 면과 가는 테두리로 그린다 */
+  .pv{--pv-face:light-dark(#fff,#262733);--pv-edge:light-dark(rgb(11 11 15/.1),rgb(255 255 255/.14));--pv-rail:light-dark(rgb(11 11 15/.14),rgb(255 255 255/.18));--pv-drop:0 8px 18px -10px light-dark(rgb(40 30 80/.45),rgb(0 0 0/.7));color:var(--fg);font:600 12.5px/1 var(--sans)}
+  .pv .row-pv{display:flex;gap:8px;align-items:center}
+  .pv .pill{height:36px;padding:0 16px;display:grid;place-items:center;border-radius:999px;background:var(--pv-face);box-shadow:inset 0 0 0 1px var(--pv-edge),var(--pv-drop)}
+  .pv .pill.accent{color:#fff;background:light-dark(#0a66ff,#1f6feb);box-shadow:inset 0 1px 0 rgb(255 255 255/.3),0 8px 18px -10px #0a66ff}
+  .pv .sw{width:54px;height:30px;border-radius:999px;background:var(--pv-rail);position:relative}
+  .pv .sw::after{content:"";position:absolute;left:3px;top:3px;width:32px;height:24px;border-radius:999px;background:#fff;box-shadow:0 2px 6px rgb(0 0 0/.28)}
+  .pv .sw.on{background:#28a745}.pv .sw.on::after{left:auto;right:3px}
+  .pv .track{width:70%;height:8px;border-radius:9px;background:var(--pv-rail);position:relative}
+  .pv .track::before{content:"";position:absolute;inset:0 38% 0 0;border-radius:inherit;background:var(--brand)}
+  .pv .track::after{content:"";position:absolute;left:62%;top:50%;width:32px;height:24px;margin:-12px 0 0 -16px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px rgb(11 11 15/.06),0 2px 8px rgb(0 0 0/.3)}
+  .pv .seg{display:flex;padding:4px;border-radius:999px;background:light-dark(rgb(11 11 15/.08),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px var(--pv-edge)}
+  .pv .seg span{padding:8px 12px;border-radius:999px;color:var(--muted);transition:color .3s}.pv .seg span:nth-child(2){color:var(--fg);background:var(--pv-face);box-shadow:0 2px 6px rgb(0 0 0/.16)}
+  /* 대화상자: 어두워진 바탕 위의 카드, 제목과 글 두 줄, 버튼 둘 */
+  .pv .scrim{position:absolute;inset:0;background:light-dark(rgb(11 11 15/.16),rgb(0 0 0/.38))}
+  .pv .card-pv{position:relative;width:66%;border-radius:16px;padding:13px 13px 11px;display:grid;gap:7px;background:var(--pv-face);box-shadow:inset 0 0 0 1px var(--pv-edge),0 14px 28px -14px rgb(0 0 0/.55)}
+  .pv .card-pv i{display:block;height:6px;border-radius:4px;background:var(--pv-rail)}.pv .card-pv i:first-child{width:52%;height:8px;background:light-dark(rgb(11 11 15/.62),rgb(255 255 255/.8))}
+  .pv .card-pv .acts{display:flex;justify-content:flex-end;gap:5px;margin-top:4px}
+  .pv .card-pv .acts i{width:34px;height:14px;border-radius:999px}.pv .card-pv .acts i:first-child{width:34px;height:14px;background:var(--pv-rail)}.pv .card-pv .acts i:last-child{background:var(--brand)}
+  /* 토스트: 앞의 것 하나에만 내용이 있고, 뒤의 둘은 위로 조금씩 내민다 */
+  .pv .toasts{position:relative;width:72%;height:74px}
+  .pv .toast-pv{position:absolute;left:0;right:0;bottom:0;height:46px;border-radius:14px;background:var(--pv-face);box-shadow:inset 0 0 0 1px var(--pv-edge),var(--pv-drop);transform-origin:50% 0}
+  .pv .toast-pv:nth-child(1){translate:0 -18px;scale:.84;opacity:.6}.pv .toast-pv:nth-child(2){translate:0 -9px;scale:.92;opacity:.85}
+  .pv .toast-pv:nth-child(3){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;padding:0 13px}
+  .pv .toast-pv b{width:18px;height:18px;border-radius:50%;background:#28a745;display:grid;place-items:center}
+  .pv .toast-pv b::after{content:"";width:8px;height:4px;border:solid #fff;border-width:0 0 2px 2px;rotate:-45deg;translate:0 -1px}
+  .pv .toast-pv span{display:grid;gap:5px}.pv .toast-pv span i{display:block;height:6px;border-radius:4px;background:var(--pv-rail)}.pv .toast-pv span i:first-child{width:46%;background:light-dark(rgb(11 11 15/.62),rgb(255 255 255/.8))}.pv .toast-pv span i:last-child{width:78%}
+  .pv .prog{width:70%;display:grid;gap:9px}.pv .prog div{display:flex;justify-content:space-between}.pv .prog div span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+  .pv .bar{height:8px;border-radius:9px;overflow:hidden;background:var(--pv-rail)}.pv .bar::before{content:"";display:block;width:64%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7b6cff,var(--brand))}
+  .pv .keys{display:flex;gap:6px;align-items:center;font:600 13px var(--mono)}.pv .keys span{min-width:36px;height:36px;padding:0 9px;display:grid;place-items:center;border-radius:10px;background:var(--pv-face);box-shadow:inset 0 0 0 1px var(--pv-edge),inset 0 -2px 0 light-dark(rgb(11 11 15/.14),rgb(0 0 0/.5)),var(--pv-drop)}.pv .keys em{font-style:normal;color:var(--muted)}
+
+  /* ── How it works: numbered steps ── */
+  .steps{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));counter-reset:step}
+  .step{border:1px solid var(--faint);background:var(--surface);border-radius:24px;padding:22px;counter-increment:step}
+  .step::before{content:"0" counter(step);display:block;font:600 12px var(--mono);color:var(--brand);margin-bottom:28px}
+  .step b{display:block;font-size:17px;letter-spacing:-.01em;margin-bottom:6px}
+  .step p{margin:0;color:var(--muted)}
+  .codecard{border:1px solid var(--faint);border-radius:20px;background:var(--code);overflow:hidden}
+  .codecard .bar-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--faint)}
+  .codecard pre{border:0;border-radius:0;background:none}
+
+  /* ── Stage: its own backdrop, the same in both themes, because glass needs something to bend ── */
+  .stage{position:relative;isolation:isolate;border-radius:32px;overflow:hidden;color:#fff;padding:clamp(18px,4vw,40px);background:radial-gradient(55% 45% at 8% 12%,rgb(255 94 120/.66) 0,transparent 70%),radial-gradient(45% 45% at 92% 8%,rgb(64 120 255/.72) 0,transparent 70%),radial-gradient(40% 40% at 78% 70%,rgb(255 176 60/.4) 0,transparent 70%),radial-gradient(55% 50% at 18% 95%,rgb(138 92 246/.6) 0,transparent 70%),radial-gradient(40% 40% at 55% 45%,rgb(20 184 166/.3) 0,transparent 70%),#0a0b14;border:1px solid var(--faint);box-shadow:0 30px 80px -40px rgb(40 20 90/.55)}
+  .scene{position:absolute;inset:0;z-index:-1;overflow:hidden}
+  .scene::before{content:"";position:absolute;inset:0;background:radial-gradient(rgb(255 255 255/.22) 1px,transparent 1.4px) 0 0/26px 26px;mask-image:radial-gradient(120% 90% at 50% 30%,#000 30%,transparent 85%);-webkit-mask-image:radial-gradient(120% 90% at 50% 30%,#000 30%,transparent 85%)}
+  .scene i{position:absolute;border-radius:50%;border:1px solid rgb(255 255 255/.2)}
+  .scene i:nth-child(1){width:520px;height:520px;left:-170px;top:-200px}
+  .scene i:nth-child(2){width:150px;height:150px;right:7%;top:15%;border:0;background:radial-gradient(circle at 32% 28%,#fff3c9,#ffb347 40%,#ff5e78 75%,#7a1f45)}
+  .scene i:nth-child(3){width:360px;height:360px;left:26%;bottom:-150px}
+  .scene b{position:absolute;left:-1%;top:46%;font:900 clamp(90px,19vw,230px)/1 var(--sans);letter-spacing:-.05em;color:transparent;-webkit-text-stroke:1.5px rgb(255 255 255/.34);white-space:nowrap}
+  .stage .grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr))}
+  .stage .stack{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+  .stage .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  /* 패널과 버튼은 어두운 틴트: 밝은 색 덩이 위에서도 흰 글자가 읽힌다 */
+  .panel{padding:24px;border-radius:30px;--glass-tint:rgb(10 12 26/.46);--glass-bevel:22;--glass-depth:38;min-width:0}
+  .card{padding:clamp(22px,4vw,34px);border-radius:40px;--glass-tint:rgb(10 12 26/.22);--glass-bevel:30;--glass-depth:56;--glass-dispersion:.12;margin-bottom:18px}
+  .card h2{color:#fff;font-size:clamp(26px,4.4vw,44px);line-height:1.04;letter-spacing:-.035em;margin:0;max-width:none}
+  .card p{margin:10px 0 0;max-width:54ch}
+  .btn{appearance:none;border:0;font:600 15px/1 var(--sans);color:#fff;height:48px;padding:0 24px;border-radius:999px;cursor:pointer;--glass-tint:rgb(10 12 26/.3);--glass-bevel:14;--glass-depth:26;text-decoration:none;display:inline-flex;align-items:center;gap:8px}
+  .btn:focus-visible{outline:2px solid #fff;outline-offset:3px;border-radius:999px}
+  .btn.tinted{--glass-tint:rgb(0 98 232/.86)}
+  .btn.round{width:48px;padding:0;justify-content:center;font-size:20px}
+  .btn[disabled]{opacity:.5;cursor:not-allowed}
+  .lens{position:absolute;width:140px;height:140px;border-radius:50%;right:5%;top:120px;cursor:grab;touch-action:none;--glass-tint:transparent;--glass-bevel:56;--glass-depth:86;--glass-profile:circle;--glass-dispersion:.2;--glass-blur:0;z-index:5}
+  .lens:active{cursor:grabbing}
+  label.field{display:grid;grid-template-columns:92px 1fr 40px;align-items:center;gap:12px;font-size:13px}
+  label.field output{font-variant-numeric:tabular-nums;text-align:right}
+  label.toggle{display:flex;align-items:center;justify-content:space-between;gap:16px;cursor:pointer}
+  tobi-slider{--slider-width:100%}
+  tobi-segmented{justify-self:start;max-width:100%}
+  tobi-segmented button{padding:8px 13px}
+  .status{font-size:13px;overflow-wrap:anywhere}
+  /* 스테이지는 두 테마에서 같은 어두운 바탕이라 코드 칩도 테마를 따르지 않는다 */
+  .stage p code{background:rgb(255 255 255/.16);color:#fff}
+  .stage h3{opacity:1;color:rgb(255 255 255/.86)}
+  .stage tobi-segmented{--segmented-bg:rgb(8 10 22/.42)}
+  tobi-dialog{color:#fff}
+  tobi-dialog h2{color:#fff;font-size:21px;margin:0}
+  tobi-dialog p{margin:6px 0 0;color:rgb(255 255 255/.8)}
+  tobi-dialog .btn{--glass-tint:rgb(255 255 255/.14)}
+  tobi-dialog .btn.tinted{--glass-tint:rgb(10 132 255/.8)}
+  [id]{scroll-margin-top:88px}
+  #like{transition:color var(--dur-2)}#like[aria-pressed=true]{color:#ff5c8a}
+  /* ── Motion: buttons answer the pointer, tile pictures act out their component, the stage's backdrop drifts under the pointer so the glass keeps bending. Only with no reduced-motion preference. ── */
+  @media (prefers-reduced-motion:no-preference){
+    .plain{transition:background-color var(--dur-1),scale .3s cubic-bezier(.3,1.6,.4,1),translate .3s cubic-bezier(.3,1.6,.4,1),box-shadow var(--dur-2)}
+    .plain:hover{translate:0 -2px}.plain.solid:hover{box-shadow:inset 0 1px 0 rgb(255 255 255/.22),0 12px 26px -10px rgb(0 0 0/.5)}
+    .plain:active,.copy-btn:active{scale:.94;translate:none}
+    .copy-btn{transition:color var(--dur-1),background-color var(--dur-1),scale .3s cubic-bezier(.3,1.6,.4,1)}
+    .copy-btn[data-state=done] svg{animation:pop .42s cubic-bezier(.3,1.6,.4,1)}
+    @keyframes pop{from{scale:.4;rotate:-20deg}}
+    .tile{transition:translate .35s cubic-bezier(.3,1.5,.4,1),border-color var(--dur-2),box-shadow var(--dur-2)}
+    .tile:hover{translate:0 -5px;box-shadow:0 22px 40px -24px rgb(0 0 0/.45)}
+    .tile:active{translate:0 -2px;scale:.99}
+    .pv *,.pv ::before,.pv ::after{transition:translate .45s cubic-bezier(.3,1.5,.4,1),scale .45s cubic-bezier(.3,1.5,.4,1),inset .45s cubic-bezier(.3,1.3,.4,1),left .45s cubic-bezier(.3,1.3,.4,1),width .6s cubic-bezier(.2,.8,.2,1),background-color .3s,box-shadow .3s,opacity .3s}
+    .tile:hover .pv .pill{scale:1.08}.tile:hover .pv .pill:nth-child(2){transition-delay:50ms}.tile:hover .pv .pill:nth-child(3){transition-delay:100ms}
+    /* 스위치 둘이 서로 자리를 바꾼다 */
+    .tile:hover .pv .sw.on{background:var(--pv-rail)}.tile:hover .pv .sw.on::after{translate:-16px 0}.tile:hover .pv .sw:not(.on){background:#28a745}.tile:hover .pv .sw:not(.on)::after{translate:16px 0}
+    .tile:hover .pv .track::before{inset:0 72% 0 0}.tile:hover .pv .track::after{left:28%;scale:1.25}
+    .tile:hover .pv .seg span:nth-child(2){color:var(--muted);background:transparent;box-shadow:none}.tile:hover .pv .seg span:nth-child(3){color:var(--fg);background:var(--pv-face);box-shadow:0 2px 6px rgb(0 0 0/.16)}
+    .tile:hover .pv .card-pv{translate:0 -6px;scale:1.04}
+    .tile:hover .pv .toast-pv:nth-child(1){translate:0 -26px}.tile:hover .pv .toast-pv:nth-child(2){translate:0 -14px}.tile:hover .pv .toast-pv:nth-child(3){translate:0 2px}
+    .tile:hover .pv .bar::before{width:94%}
+    .tile:hover .pv .keys span{translate:0 2px;box-shadow:inset 0 0 0 1px var(--pv-edge),inset 0 -1px 0 light-dark(rgb(11 11 15/.14),rgb(0 0 0/.5))}.tile:hover .pv .keys span:nth-child(2){transition-delay:70ms}.tile:hover .pv .keys span:nth-child(3){transition-delay:140ms}
+    .scene i:nth-child(1){animation:drift 22s ease-in-out infinite alternate}
+    .scene i:nth-child(2){animation:float 14s ease-in-out infinite alternate}
+    .scene i:nth-child(3){animation:drift 26s ease-in-out -9s infinite alternate-reverse}
+    .scene b{animation:slide 30s ease-in-out infinite alternate}
+    .stage:not([data-live]) .scene *{animation-play-state:paused}
+    @keyframes drift{to{translate:60px 40px;scale:1.08}}
+    @keyframes float{50%{translate:-90px 70px}to{translate:-180px 20px;scale:.86}}
+    @keyframes slide{to{translate:-6% 0}}
+  }
+  @media (forced-colors:active){.mark i,.tile .pv{forced-color-adjust:auto}.plain.solid{border-color:ButtonText}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="col">
+    <a class="mark" href="./" aria-label="tobiGlass home"><i aria-hidden="true"></i><span>tobi</span><b>Glass</b></a>
+    <nav aria-label="Site">
+      <a href="#try">Try</a>
+      <a href="components/">Components</a>
+      <a href="templates/">Templates</a>
+      <a href="icons/">Icons</a>
+      <a href="themes/">Themes</a>
+      <a href="https://github.com/tobilife/tobiglass">GitHub</a>
+    </nav>
+    <button class="icon-btn" id="theme" type="button" aria-label="Switch theme">
+      <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="col hero" data-reveal-stagger="90">
+    <a class="chip" href="components/"><b data-component-count>83</b> React components, zero dependencies <span class="arrow" aria-hidden="true">→</span></a>
+    <h1>Liquid glass, <span class="dim">bent by the browser.</span></h1>
+    <p class="lead">Real refraction of whatever is behind an element: live, with no snapshot of the page in Chromium. One attribute on any element, in any framework.</p>
+    <div class="cta">
+      <a class="plain solid" href="#try">Try it live</a>
+      <a class="plain" href="components/">Browse components</a>
+    </div>
+    <div class="install"><span aria-hidden="true">$</span><code id="install-cmd">npm install tobiglass</code><button class="copy-btn" type="button" data-copy="#install-cmd"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div>
+  </div>
+
+  <section class="col" id="try" style="padding-top:8px">
+    <div class="stage" id="stage">
+      <div class="scene" aria-hidden="true"><i></i><i></i><i></i><b>tobiGlass</b></div>
+      <div class="lens" id="lens" data-glass title="Drag me"></div>
+      <div class="card" data-glass>
+        <h2>Everything behind this card is the real page.</h2>
+        <p>The dots, the outlined word, the sphere: nothing is re-drawn in script. Drag the lens.</p>
+        <p class="status" id="status"></p>
+      </div>
+      <!-- Siblings of the card, not children: glass inside glass only sees its parent's contents. -->
+      <div class="row" style="margin-bottom:18px">
+        <a class="btn tinted" data-glass data-glass-press id="primary" href="#start">Get started</a>
+        <a class="btn" data-glass data-glass-press href="#tune">Tune the glass</a>
+        <button class="btn round" data-glass data-glass-press id="like" aria-label="Like" aria-pressed="false">♥</button>
+        <button class="btn" data-glass data-glass-press disabled>Disabled</button>
+      </div>
+      <div class="grid">
+        <div class="panel" data-glass>
+          <h3>Controls</h3>
+          <form id="form" class="stack">
+            <label class="toggle">Wi-Fi <tobi-switch name="wifi" checked></tobi-switch></label>
+            <label class="toggle">Bluetooth <tobi-switch name="bt"></tobi-switch></label>
+            <label class="toggle">Accept terms <tobi-checkbox name="terms" checked></tobi-checkbox></label>
+            <tobi-slider name="volume" min="0" max="100" value="40" aria-label="Volume"></tobi-slider>
+            <tobi-segmented name="view" value="week" aria-label="View">
+              <button value="day">Day</button>
+              <button value="week">Week</button>
+              <button value="month">Month</button>
+              <button value="year" disabled>Year</button>
+            </tobi-segmented>
+            <output id="formdata" class="status"></output>
+          </form>
+        </div>
+
+        <div class="panel" data-glass id="tune">
+          <h3>Tune (live)</h3>
+          <div class="stack">
+            <label class="field">Bevel <tobi-slider data-var="bevel" min="0" max="60" value="22" aria-label="Bevel"></tobi-slider><output></output></label>
+            <label class="field">Depth <tobi-slider data-var="depth" min="0" max="120" value="38" aria-label="Depth"></tobi-slider><output></output></label>
+            <label class="field">Index <tobi-slider data-var="ior" min="1" max="2.5" step="0.01" value="1.5" aria-label="Index of refraction"></tobi-slider><output></output></label>
+            <label class="field">Dispersion <tobi-slider data-var="dispersion" min="0" max="0.5" step="0.01" value="0" aria-label="Dispersion"></tobi-slider><output></output></label>
+            <label class="field">Frost <tobi-slider data-var="blur" min="0" max="20" step="0.5" value="0.5" aria-label="Frost"></tobi-slider><output></output></label>
+            <tobi-segmented id="profile" value="convex" aria-label="Profile">
+              <button value="convex">Convex</button><button value="circle">Circle</button><button value="lip">Lip</button>
+            </tobi-segmented>
+          </div>
+        </div>
+
+        <div class="panel" data-glass="frost">
+          <h3>Fallback, dialog, toast</h3>
+          <div class="stack">
+            <p style="margin:0">This panel is forced to <code>data-glass="frost"</code>: what Safari and Firefox draw. Same rim light, a frosted body, no bend.</p>
+            <div class="row">
+              <button class="btn" data-glass data-glass-press id="open-dialog">Open dialog</button>
+              <button class="btn" data-glass data-glass-press id="show-toast">Show toast</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="col" id="start" data-reveal>
+    <h2>One attribute. <span class="dim">The element stays what it is: keyboard, focus, form and screen reader included.</span></h2>
+    <div class="codecard">
+      <div class="bar-top"><span class="micro">index.html</span><button class="copy-btn" type="button" data-copy="#snippet"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/></svg><span>Copy</span></button></div>
+<pre><code id="snippet">&lt;script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"&gt;&lt;/script&gt;
+
+&lt;button data-glass data-glass-press style="border-radius: 999px"&gt;Get started&lt;/button&gt;
+&lt;tobi-switch name="wifi" checked&gt;&lt;/tobi-switch&gt;</code></pre>
+    </div>
+    <p class="sub" style="margin:16px 0 0">The glass follows the element's size and <code>border-radius</code>. React, Vue, Svelte or plain HTML: it is an attribute.</p>
+  </section>
+
+  <section class="col" id="components" data-reveal>
+    <h2><span data-component-count>83</span> components. <span class="dim">Behaviour from UI SDK, the look from the glass.</span></h2>
+    <div class="tiles" data-reveal-stagger="60">
+      <a class="tile" href="components/button/"><div class="pv" aria-hidden="true"><div class="row-pv"><div class="pill">Cancel</div><div class="pill accent">Save</div></div></div><div class="meta"><strong>Button</strong><span>Actions</span></div></a>
+      <a class="tile" href="components/switch/"><div class="pv" aria-hidden="true"><div class="row-pv"><div class="sw on"></div><div class="sw"></div></div></div><div class="meta"><strong>Switch</strong><span>Selection</span></div></a>
+      <a class="tile" href="components/slider/"><div class="pv" aria-hidden="true"><div class="track"></div></div><div class="meta"><strong>Slider</strong><span>Inputs</span></div></a>
+      <a class="tile" href="components/segmented-control/"><div class="pv" aria-hidden="true"><div class="seg"><span>Day</span><span>Week</span><span>Month</span></div></div><div class="meta"><strong>Segmented control</strong><span>Selection</span></div></a>
+      <a class="tile" href="components/dialog/"><div class="pv" aria-hidden="true"><div class="scrim"></div><div class="card-pv"><i></i><i></i><i style="width:80%"></i><div class="acts"><i></i><i></i></div></div></div><div class="meta"><strong>Dialog</strong><span>Overlays</span></div></a>
+      <a class="tile" href="components/toast/"><div class="pv" aria-hidden="true"><div class="toasts"><div class="toast-pv"></div><div class="toast-pv"></div><div class="toast-pv"><b></b><span><i></i><i></i></span></div></div></div><div class="meta"><strong>Toast</strong><span>Feedback</span></div></a>
+      <a class="tile" href="components/progress/"><div class="pv" aria-hidden="true"><div class="prog"><div><span>Uploading</span><span>64%</span></div><div class="bar"></div></div></div><div class="meta"><strong>Progress</strong><span>Feedback</span></div></a>
+      <a class="tile" href="components/kbd/"><div class="pv" aria-hidden="true"><div class="keys"><span>⌘</span><em>+</em><span>K</span></div></div><div class="meta"><strong>Kbd</strong><span>Display</span></div></a>
+    </div>
+    <div class="more"><a class="plain" href="components/">All components <span aria-hidden="true">→</span></a></div>
+  </section>
+
+  <section class="col" data-reveal>
+    <h2>Motion, by attribute. <span class="dim">Entrances, tilt and count-up use the same springs as the controls.</span></h2>
+    <div class="stats" data-reveal-stagger="90">
+      <div class="stat" data-tilt="6"><div class="num"><span data-count id="template-count">302</span><small>templates</small></div><p><code>data-count</code> counts to the number already in the text.</p></div>
+      <div class="stat" data-tilt="6"><div class="num"><span data-count>0</span><small>dependencies</small></div><p><code>data-tilt</code> tips this card toward your pointer.</p></div>
+      <div class="stat" data-tilt="6"><div class="num">&lt;<span data-count>20</span><small>kB gzipped</small></div><p><code>data-reveal</code> brought these in, one after another.</p></div>
+    </div>
+    <p class="sub" style="margin:16px 0 0">With reduced motion nothing is hidden and nothing moves.</p>
+  </section>
+
+  <section class="col" data-reveal>
+    <h2>How it works. <span class="dim">A page cannot read its own pixels, so tobiGlass asks the compositor.</span></h2>
+    <div class="steps" data-reveal-stagger="90">
+      <div class="step"><b>Snell's law, once</b><p>The bevel's cross-section becomes a displacement map when the element is measured. Not per frame.</p></div>
+      <div class="step"><b>The compositor bends</b><p>The map is applied as an SVG filter in <code>backdrop-filter</code>, so video, canvas, transforms and animation all bend.</p></div>
+      <div class="step"><b>Honest fallback</b><p>Where neither path can run (no WebGL2, reduced transparency), you get a frosted surface with the same rim light, not a broken one.</p></div>
+    </div>
+  </section>
+
+  <section class="col" data-reveal>
+    <h2>Browser support. <span class="dim">Chromium bends the live page. Safari and Firefox bend a redrawn picture of it in WebGL2.</span></h2>
+    <div class="scroll" tabindex="0" role="region" aria-label="Browser support table">
+      <table>
+        <thead><tr><th scope="col">Engine</th><th scope="col">What you get</th></tr></thead>
+        <tbody>
+          <tr><td>Chromium (Chrome, Edge, Android)</td><td>Live refraction, optional chromatic dispersion</td></tr>
+          <tr><td>Safari 17+, Firefox 105+, every iOS browser</td><td>Refraction in WebGL2 over a redrawn picture of the page, with the same blur, tint and rim light</td></tr>
+          <tr><td>WebGL2 missing, context lost, reduced transparency or forced colours</td><td>Frosted fallback: blur, saturation and the same rim light. No bend.</td></tr>
+          <tr><td>No <code>backdrop-filter</code> at all</td><td>Tint and rim light only</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer><div class="col"><span>MIT licensed.</span><span><a href="components/">Components</a> · <a href="templates/">Templates</a> · <a href="icons/">Icons</a> · <a href="themes/">Themes</a> · <a href="llms.txt">llms.txt</a> · <a href="https://github.com/tobilife/tobiglass">GitHub</a></span></div></footer>
+
+<p id="copy-status" class="micro" role="status" aria-live="polite" style="position:fixed;left:-9999px"></p>
+
+<tobi-dialog id="dialog" label="About this dialog">
+  <h2>A native dialog, in glass</h2>
+  <p>Focus is trapped, Escape closes it and the page behind is inert, because it is a real <code>&lt;dialog&gt;</code>.</p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:22px">
+    <button class="btn" data-glass data-close="cancel">Close</button>
+    <button class="btn tinted" data-glass data-close="ok">Sounds good</button>
+  </div>
+</tobi-dialog>
+
+<script src="tobiglass.global.js"></script>
+<script>
+  // 테마: 시스템 설정에서 시작하고, 고르면 기억한다
+  const root = document.documentElement, themeBtn = document.getElementById('theme')
+  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches)
+  const label = () => themeBtn.setAttribute('aria-label', isDark() ? 'Switch to light theme' : 'Switch to dark theme')
+  themeBtn.addEventListener('click', () => {
+    root.dataset.theme = isDark() ? 'light' : 'dark'
+    try { localStorage.setItem('tobiglass-theme', root.dataset.theme) } catch {}
+    label()
+  })
+  label()
+
+  // 무대 뒤 배경은 마우스가 무대 위에 있는 동안만, 스크롤하지 않을 때만 움직인다. 움직이는 배경 위에서는
+  // 유리 필터가 프레임마다 모두 다시 계산되어, 늘 움직이면 첫 화면과 스크롤이 끊긴다
+  const liveStage = document.getElementById('stage')
+  let hovering = false, scrolling = 0
+  const live = () => liveStage.toggleAttribute('data-live', hovering && !scrolling)
+  liveStage.addEventListener('pointerenter', (e) => { hovering = e.pointerType !== 'touch'; live() })
+  liveStage.addEventListener('pointerleave', () => { hovering = false; live() })
+  addEventListener('scroll', () => {
+    clearTimeout(scrolling)
+    scrolling = setTimeout(() => { scrolling = 0; live() }, 250)
+    live()
+  }, { passive: true })
+
+  // 좋아요: 누른 상태를 알리고 색을 바꾼다
+  const like = document.getElementById('like')
+  like.addEventListener('click', () => {
+    const on = like.getAttribute('aria-pressed') !== 'true'
+    like.setAttribute('aria-pressed', String(on))
+    TobiGlass.toast(on ? 'Liked' : 'Like removed')
+  })
+
+  document.getElementById('status').textContent = TobiGlass.supportsRefraction()
+    ? 'This browser bends the live backdrop (SVG backdrop filter).'
+    : 'This browser does not bend a backdrop yet: you are seeing the frosted fallback.'
+
+  // 튜너: 슬라이더 값을 패널의 --glass-* 로 쓰고 refresh()
+  const target = document.getElementById('tune')
+  const apply = () => {
+    for (const slider of document.querySelectorAll('tobi-slider[data-var]')) {
+      target.style.setProperty('--glass-' + slider.dataset.var, slider.value)
+      slider.nextElementSibling.textContent = slider.value
+    }
+    target.style.setProperty('--glass-profile', document.getElementById('profile').value)
+    TobiGlass.glassOf(target)?.refresh()
+  }
+  target.addEventListener('input', apply)
+  target.addEventListener('change', apply)
+  customElements.whenDefined('tobi-slider').then(apply)
+
+  // 폼 값 표시: 커스텀 엘리먼트가 FormData에 그대로 들어온다
+  const form = document.getElementById('form')
+  const show = () => (document.getElementById('formdata').textContent = new URLSearchParams(new FormData(form)).toString())
+  form.addEventListener('input', show)
+  form.addEventListener('change', show)
+  show()
+
+  const dialog = document.getElementById('dialog')
+  document.getElementById('open-dialog').addEventListener('click', () => dialog.show())
+  dialog.addEventListener('close', () => document.getElementById('open-dialog').focus())
+  let n = 0
+  document.getElementById('show-toast').addEventListener('click', () =>
+    TobiGlass.toast.success('Saved', { description: 'Toast number ' + ++n, action: { label: 'Undo', onClick() {} } }))
+
+  // 스테이지 안에서 끌 수 있는 렌즈
+  const lens = document.getElementById('lens'), stage = document.getElementById('stage')
+  let grab = null
+  lens.addEventListener('pointerdown', (e) => {
+    const r = lens.getBoundingClientRect()
+    grab = { x: e.clientX - r.left, y: e.clientY - r.top }
+    lens.setPointerCapture(e.pointerId)
+  })
+  lens.addEventListener('pointermove', (e) => {
+    if (!grab) return
+    const s = stage.getBoundingClientRect()
+    lens.style.right = 'auto'
+    lens.style.left = Math.max(0, Math.min(s.width - lens.offsetWidth, e.clientX - s.left - grab.x)) + 'px'
+    lens.style.top = Math.max(0, Math.min(s.height - lens.offsetHeight, e.clientY - s.top - grab.y)) + 'px'
+  })
+  lens.addEventListener('pointerup', () => (grab = null))
+  lens.addEventListener('pointercancel', () => (grab = null))
+  // 복사 버튼: data-copy가 가리키는 글을 클립보드에 넣고, 결과를 버튼과 읽기 도구에 알린다
+  const copyStatus = document.getElementById('copy-status')
+  for (const button of document.querySelectorAll('[data-copy]')) {
+    const label = button.querySelector('span')
+    let timer = 0
+    const say = (state, text) => {
+      button.dataset.state = state
+      label.textContent = text
+      copyStatus.textContent = state === 'done' ? 'Copied to the clipboard' : 'Could not copy: select the text and copy it'
+      clearTimeout(timer)
+      timer = setTimeout(() => { delete button.dataset.state; label.textContent = 'Copy' }, 1600)
+    }
+    button.addEventListener('click', () => {
+      const text = document.querySelector(button.dataset.copy).textContent
+      label.textContent = 'Copying'
+      navigator.clipboard?.writeText(text).then(() => say('done', 'Copied'), () => say('failed', 'Select it')) ?? say('failed', 'Select it')
+    })
+  }
+</script>
+</body>
+</html>

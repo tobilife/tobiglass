@@ -1,0 +1,332 @@
+Port this tobiglass template into my project.
+
+Template: Recovery contacts (#208, Auth)
+What it is: Trusted people who can vouch for you: add by email, pending and accepted states, remove with undo, an approvals threshold and a test recovery run.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 208 "Recovery contacts" · MIT · https://tobilife.github.io/tobiglass/templates/#208 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recovery contacts</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1c1428,#f7f2ff);--soft:light-dark(rgb(28 20 40/.7),rgb(247 242 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.15));--edge:light-dark(rgb(28 20 40/.16),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.58),rgb(0 0 0/.25));--accent:light-dark(#6a2ea6,#d6b2ff);--on-accent:light-dark(#fff,#2a0b4a);--warm:light-dark(#934a10,#ffc27a);--bad:light-dark(#b3261e,#ff9a8f);--ok:light-dark(#1d6b48,#86e2b5);--bg:linear-gradient(150deg,light-dark(#f3edff,#120b22),light-dark(#fff1e6,#1c0f07))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);--nf:light-dark(rgb(255 255 255/.82),rgb(255 255 255/.06));--ns:light-dark(rgb(106 46 166/.32),rgb(214 178 255/.26));--np:light-dark(rgb(106 46 166/.38),rgb(214 178 255/.3))}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ddd0ff,#2c1b66)}.scene .m2{fill:light-dark(#ffd7bb,#5a2c0e)}.scene .m3{fill:light-dark(#f7d3ef,#43163f)}
+  .scene .link{stroke:light-dark(rgb(96 70 130/.3),rgb(214 178 255/.22));stroke-width:6;stroke-linecap:round;stroke-dasharray:1 16}
+  .scene .hub{fill:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.07));stroke:light-dark(rgb(143 81 39/.45),rgb(255 194 122/.35));stroke-width:4}
+  .scene .key{fill:light-dark(rgb(143 81 39/.5),rgb(255 194 122/.4))}
+  .scene .warm{--nf:light-dark(rgb(255 236 220/.9),rgb(110 50 10/.35));--ns:light-dark(rgb(143 81 39/.35),rgb(255 194 122/.28));--np:light-dark(rgb(143 81 39/.4),rgb(255 194 122/.3))}
+  .scene .chain{fill:none;stroke:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.08));stroke-width:26}
+  .scene .chain-e{fill:none;stroke:light-dark(rgb(96 70 130/.22),rgb(214 178 255/.18));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn.sm{height:38px;padding:0 15px;font-size:14px}
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .wrap{width:min(1100px,calc(100% - 28px));margin:0 auto;padding:24px 0 90px}
+  .head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 16px}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s}
+  .brand:hover,.nav a:hover{opacity:.72}
+  .brand svg{width:30px;height:30px;flex:none;color:var(--accent)}
+  .nav{display:flex;gap:18px;flex-wrap:wrap}
+  .nav a{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;border-radius:6px;transition:opacity .2s}
+  .top{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px;align-items:end;margin:50px 0 30px}
+  .top .copy{display:grid;gap:12px}
+  h1{font-size:clamp(36px,5.4vw,62px);line-height:.98;letter-spacing:-.045em;text-wrap:balance}
+  .lead{font-size:17px;max-width:52ch}
+  .rule{position:relative;border-radius:28px;padding:22px;display:grid;gap:14px}
+  .rule::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%);opacity:0;transition:opacity .3s}
+  .rule:hover::after{opacity:1}
+  .rule h2{font-size:17px}
+  .need{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .pips{display:flex;gap:6px}
+  .pips i{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--edge);transition:background-color .3s,box-shadow .3s}
+  .pips i.on{background:var(--accent);box-shadow:none}
+  tobi-segmented{--segmented-bg:var(--field);max-width:100%;flex-wrap:wrap}
+  .wait{font-size:14px}
+  .wait b{font-size:22px;letter-spacing:-.02em;color:var(--warm)}
+  .sh{display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:0 0 14px}
+  .sh h2{font-size:24px;letter-spacing:-.02em}
+  .grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .person{border-radius:26px;padding:20px;display:grid;gap:12px;align-content:start;min-width:0;transition:opacity .3s}
+  .person.leaving{opacity:0}
+  .person.new{animation:pop .45s cubic-bezier(.2,.7,.2,1)}
+  @keyframes pop{from{opacity:0;translate:0 10px}}
+  .who{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 12px;align-items:center}
+  .av{grid-row:span 2;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff}
+  .who b{font-size:16px;overflow-wrap:anywhere}
+  .who span{font-size:13px;color:var(--soft);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .st{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700;transition:color .3s,background-color .3s}
+  .st::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+  .st.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+  .st.wait{color:var(--warm);background:color-mix(in srgb,var(--warm) 12%,transparent)}
+  .meta{font-size:13px;color:var(--soft)}
+  .acts{display:flex;flex-wrap:wrap;gap:4px 12px}
+  .text{appearance:none;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer;padding:4px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.7}
+  .text.rm{color:var(--bad)}
+  .add{border-radius:26px;padding:20px;display:grid;gap:10px;align-content:start;min-width:0}
+  .add h3{font-size:16px}
+  .input{appearance:none;border:0;margin:0;font:inherit;color:var(--ink);height:44px;padding:0 13px;border-radius:13px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .lbl{font-size:12.5px;font-weight:600}
+  .err{color:var(--bad);font-size:13px;font-weight:600}
+  .err:empty{display:none}
+  .test{margin-top:34px;border-radius:30px;padding:26px;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:28px;align-items:start}
+  .test h2{font-size:24px;letter-spacing:-.02em}
+  .test .intro{display:grid;gap:12px}
+  .steps{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:2px 12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .3s,opacity .3s}
+  .steps li.idle :is(i,b){opacity:.7}
+  .steps li.done{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 50%,transparent)}
+  .steps li.bad{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad) 50%,transparent)}
+  .steps i{grid-row:span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;box-shadow:inset 0 0 0 2px var(--edge);transition:background-color .3s}
+  .steps li.done i{background:var(--ok);color:light-dark(#fff,#0c2a1c);box-shadow:none}
+  .steps li.bad i{background:light-dark(#b3261e,#b1544c);color:#fff;box-shadow:none}
+  /* 진행 중인 단계: 고리가 네 번 숨 쉬고 멈춘다. box-shadow 를 움직이지 않고 ::after 의 opacity 만 바꾼다 */
+  .steps li.run i{position:relative;box-shadow:inset 0 0 0 2px var(--accent)}
+  .steps li.run i::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 6px color-mix(in srgb,var(--accent) 40%,transparent);opacity:0;animation:pulse 1s ease-in-out 4}
+  @keyframes pulse{50%{opacity:1}}
+  .steps small{color:var(--soft);font-size:13px}
+  .result{font-weight:600;padding:12px 14px;border-radius:14px}
+  .result.pass{color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+  .result.fail{color:var(--bad);background:color-mix(in srgb,var(--bad) 9%,transparent)}
+  .result:empty{display:none}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  @media (max-width:860px){.top{grid-template-columns:minmax(0,1fr);margin:34px 0 24px}.test{grid-template-columns:minmax(0,1fr);padding:22px 16px}}
+  @media (max-width:520px){.nav{display:none}.grid{grid-template-columns:minmax(0,1fr)}}
+  @media (prefers-reduced-motion:reduce){.person,.pips i,.st,.text,.input,.steps li,.steps i,.brand,.nav a,.rule::after{transition:none}.person.new,.steps li.run i::after{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-node"><circle r="62" style="fill:var(--nf);stroke:var(--ns);stroke-width:3"/><circle cy="-14" r="17" style="fill:var(--np)"/><path d="M-30 32a30 26 0 0 1 60 0Z" style="fill:var(--np)"/></g></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1240" cy="260" rx="460" ry="320"/><ellipse class="m2" cx="240" cy="840" rx="460" ry="280"/><ellipse class="m3" cx="820" cy="560" rx="300" ry="220"/></g><path class="link" d="M1240 330 1020 150M1240 330 1460 160M1240 330 1500 520M1240 330 1060 560M1240 330 1300 640"/><circle class="hub" cx="1240" cy="330" r="96"/><path class="key" d="M1240 282a26 26 0 0 1 12 49l8 47h-40l8-47a26 26 0 0 1 12-49Z"/><use href="#scene-node" x="1020" y="150"/><use href="#scene-node" x="1460" y="160" class="warm"/><use href="#scene-node" x="1500" y="520"/><use href="#scene-node" x="1060" y="560" class="warm"/><use href="#scene-node" x="1300" y="640"/><g transform="translate(250 800) rotate(-24)"><ellipse class="chain" cx="-150" rx="120" ry="66"/><ellipse class="chain" cx="0" rx="120" ry="66"/><ellipse class="chain" cx="150" rx="120" ry="66"/><ellipse class="chain-e" cx="-150" rx="133" ry="79"/><ellipse class="chain-e" cx="0" rx="133" ry="79"/><ellipse class="chain-e" cx="150" rx="133" ry="79"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="wrap">
+  <header class="head" data-reveal>
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M11 12h10v11H11zM13 12V9h6v3" fill="none" stroke="var(--on-accent)" stroke-width="2" stroke-linejoin="round"/></svg>Lanternbox</a>
+    <nav class="nav" aria-label="Security"><a href="#people">Your contacts</a><a href="#test">Test recovery</a><a href="#security" data-toast="Opens security settings">All security settings</a></nav>
+  </header>
+
+  <section class="top" aria-labelledby="h1">
+    <div class="copy" data-reveal-stagger="80">
+      <h1 id="h1">People who can vouch for you.</h1>
+      <p class="lead muted">If you lose every device and your password, the people you choose here can each approve a recovery request. None of them can see your notes or get in on their own.</p>
+    </div>
+    <section class="rule glass" data-glass data-tilt="4" data-reveal data-reveal-delay="120" aria-labelledby="rule-h">
+      <h2 id="rule-h">Approvals needed to recover</h2>
+      <div class="need"><div class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i></div>
+        <tobi-segmented id="need" value="2" aria-labelledby="rule-h"><button value="1">1</button><button value="2">2</button><button value="3">3</button></tobi-segmented></div>
+      <p class="wait muted">Then a <b data-count>48 h</b> safety wait, with an email to you, before anything unlocks.</p>
+    </section>
+  </section>
+
+  <section id="people" aria-labelledby="people-h" style="scroll-margin-top:20px">
+    <div class="sh" data-reveal><h2 id="people-h">Your recovery contacts</h2><p class="muted" id="summary" aria-live="polite"></p></div>
+    <ul class="grid" id="grid" data-reveal-stagger="70">
+      <li class="add glass" data-glass id="add-card">
+        <h3>Add someone you trust</h3>
+        <form id="add" novalidate style="display:grid;gap:8px">
+          <label class="lbl" for="n" id="n-l">Their name</label>
+          <input class="input" id="n" autocomplete="off" placeholder="e.g. Priya Raman" aria-labelledby="n-l" aria-describedby="add-e">
+          <label class="lbl" for="e" id="e-l">Their email</label>
+          <input class="input" id="e" type="email" autocomplete="off" placeholder="name@example.com" aria-labelledby="e-l" aria-describedby="add-e">
+          <p class="err" id="add-e" role="alert"></p>
+          <button class="btn primary sm" data-glass data-glass-press type="submit" style="margin-top:4px">Send invite</button>
+        </form>
+      </li>
+    </ul>
+  </section>
+
+  <section class="test glass" data-glass data-reveal id="test" aria-labelledby="test-h" style="scroll-margin-top:20px">
+    <div class="intro">
+      <h2 id="test-h">Test recovery</h2>
+      <p class="muted">A dry run asks your accepted contacts to approve a pretend request. Nothing unlocks and they see the word TEST on it.</p>
+      <div class="row"><button class="btn primary" data-glass data-glass-press type="button" id="run">Run a test</button><button class="btn" data-glass data-glass-press type="button" id="stop" hidden>Stop the test</button></div>
+    </div>
+    <div style="display:grid;gap:10px;min-width:0">
+      <ol class="steps" id="steps" aria-live="polite"><li class="idle"><i>1</i><b>Waiting to start</b><small>Steps appear here when you run a test.</small></li></ol>
+      <p class="result" id="result" role="status"></p>
+    </div>
+  </section>
+</div>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const grid = $('grid'), addCard = $('add-card'), still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+  const hues = ['#7b4bd1', '#c0622a', '#2c7f8f', '#b23a6e', '#4c7a2a']
+  let people = [
+    { id: 1, name: 'Amara Nwosu', email: 'amara@fernpost.example', rel: 'Sister', ok: true, note: 'Accepted 14 March' },
+    { id: 2, name: 'Jun Takeda', email: 'jun@takeda.example', rel: 'Friend', ok: true, note: 'Accepted 2 April' },
+    { id: 3, name: 'Wren Halvorsen', email: 'wren.h@mailbox.example', rel: 'Colleague', ok: false, note: 'Invited 2 days ago' },
+  ]
+  let nextId = 4, timers = []
+  const initials = (n) => n.split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase()
+  // 카드 하나를 만든다
+  function card(p) {
+    const li = document.createElement('li')
+    li.className = 'person glass'
+    li.dataset.id = p.id
+    li.setAttribute('data-glass', '')
+    li.innerHTML = '<div class="who"><span class="av" aria-hidden="true"></span><b></b><span></span></div><span class="st"></span><p class="meta"></p><div class="acts"></div>'
+    const av = li.querySelector('.av')
+    av.textContent = initials(p.name)
+    av.style.background = hues[p.id % hues.length]
+    li.querySelector('b').textContent = p.name
+    const em = li.querySelector('.who > span:last-child')
+    em.textContent = em.title = p.email
+    paint(li, p)
+    return li
+  }
+  function paint(li, p) {
+    const st = li.querySelector('.st')
+    st.className = 'st ' + (p.ok ? 'ok' : 'wait')
+    st.textContent = p.ok ? 'Accepted' : 'Invite pending'
+    li.querySelector('.meta').textContent = (p.rel ? p.rel + ' · ' : '') + p.note
+    const acts = li.querySelector('.acts')
+    acts.replaceChildren()
+    const btn = (text, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'text ' + cls; b.textContent = text; b.setAttribute('aria-label', text + ': ' + p.name); b.addEventListener('click', fn); acts.append(b) }
+    if (!p.ok) {
+      btn('Resend invite', '', () => { p.note = 'Invite sent again just now'; paint(li, p); TobiGlass.toast('Invite sent again to ' + p.email, { description: 'Demo: no email left this page.' }) })
+      btn('Mark accepted (demo)', '', () => { p.ok = true; p.note = 'Accepted just now'; paint(li, p); sync(); li.querySelector('.rm').focus(); TobiGlass.toast.success(p.name + ' accepted') })
+    }
+    btn('Remove', 'rm', () => remove(p))
+  }
+  function sync() {
+    const ok = people.filter((p) => p.ok).length, need = +$('need').value
+    $('summary').textContent = people.length + (people.length === 1 ? ' contact' : ' contacts') + ', ' + ok + ' accepted. ' + (ok >= need ? 'Enough to recover.' : 'You need ' + (need - ok) + ' more accepted.')
+    ;[...$('pips').children].forEach((pip, i) => pip.classList.toggle('on', i < need))
+    addCard.hidden = people.length >= 5
+  }
+  function remove(p) {
+    const at = people.indexOf(p), li = grid.querySelector('[data-id="' + p.id + '"]')
+    people.splice(at, 1)
+    li.classList.add('leaving')
+    setTimeout(() => { li.remove(); sync(); ($('n').offsetParent ? $('n') : $('run')).focus() }, still() ? 0 : 300)
+    TobiGlass.toast(p.name + ' removed', {
+      description: 'They are no longer a recovery contact.', duration: 8000,
+      action: { label: 'Undo', onClick: () => {
+        people.splice(Math.min(at, people.length), 0, p)
+        const back = card(p)
+        back.classList.add('new')
+        grid.insertBefore(back, grid.children[at] || addCard)
+        sync()
+        back.querySelector('.rm').focus()
+      } },
+    })
+  }
+  for (const p of people) grid.insertBefore(card(p), addCard)
+  $('need').addEventListener('change', sync)
+  // 사람 추가
+  const n = $('n'), e = $('e')
+  const err = (el, m) => { $('add-e').textContent = m; [n, e].forEach((x) => x.removeAttribute('aria-invalid')); if (el) { el.setAttribute('aria-invalid', 'true'); el.focus() } }
+  $('add').addEventListener('submit', (ev) => {
+    ev.preventDefault()
+    const name = n.value.trim(), mail = e.value.trim().toLowerCase()
+    if (name.length < 2) return err(n, 'Enter their name so you recognise them later.')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return err(e, 'Enter an email address like name@example.com.')
+    if (people.some((p) => p.email === mail)) return err(e, name + ' is already on your list.')
+    err(null, '')
+    const p = { id: nextId++, name, email: mail, rel: '', ok: false, note: 'Invited just now' }
+    people.push(p)
+    const li = card(p)
+    li.classList.add('new')
+    grid.insertBefore(li, addCard)
+    sync()
+    $('add').reset()
+    ;(addCard.hidden ? li.querySelector('.text') : n).focus()
+    TobiGlass.toast.success('Invite sent to ' + name, { description: 'They need to accept before they count. Demo: nothing was sent.' })
+  })
+  // 시험 복구: 수락한 사람들이 차례로 승인한다
+  const steps = $('steps'), result = $('result')
+  function step(title, sub, cls) {
+    const li = document.createElement('li')
+    li.className = cls
+    li.innerHTML = '<i></i><b></b><small></small>'
+    li.children[0].textContent = steps.children.length + 1
+    li.children[1].textContent = title
+    li.children[2].textContent = sub
+    steps.append(li)
+    return li
+  }
+  function finish(li, ok, sub) { li.className = ok ? 'done' : 'bad'; li.children[0].textContent = ok ? '✓' : '!'; if (sub) li.children[2].textContent = sub }
+  function stopTest(msg) {
+    timers.forEach(clearTimeout)
+    timers = []
+    $('run').hidden = false
+    $('stop').hidden = true
+    if (msg) { result.className = 'result fail'; result.textContent = msg }
+  }
+  $('run').addEventListener('click', () => {
+    stopTest()
+    steps.replaceChildren()
+    result.textContent = ''
+    const need = +$('need').value, ok = people.filter((p) => p.ok), gap = still() ? 120 : 900
+    $('run').hidden = true
+    $('stop').hidden = false
+    $('stop').focus()
+    const first = step('Send a test request', 'To ' + (ok.length ? ok.map((p) => p.name.split(' ')[0]).join(', ') : 'nobody yet'), 'run')
+    timers.push(setTimeout(() => {
+      finish(first, true, 'Sent to ' + ok.length + (ok.length === 1 ? ' accepted contact' : ' accepted contacts'))
+      if (ok.length < need) {
+        const li = step('Not enough contacts', '', 'bad')
+        finish(li, false, 'You need ' + need + ' approvals but only ' + ok.length + (ok.length === 1 ? ' contact has' : ' contacts have') + ' accepted.')
+        return stopTest('Test failed: invite more people or lower the number of approvals.')
+      }
+      ok.slice(0, need).forEach((p, i) => {
+        const li = step(p.name + ' approves', 'Waiting for their reply…', 'run')
+        timers.push(setTimeout(() => finish(li, true, 'Approved from their phone'), gap * (i + 1)))
+      })
+      timers.push(setTimeout(() => {
+        const li = step('48-hour safety wait', 'Skipped for the test', 'run')
+        timers.push(setTimeout(() => {
+          finish(li, true)
+          stopTest()
+          result.className = 'result pass'
+          result.textContent = 'Test passed: ' + need + ' of ' + need + ' approvals arrived. Real recovery would work today.'
+          $('run').textContent = 'Run it again'
+          $('run').focus()
+          TobiGlass.toast.success('Recovery test passed')
+        }, gap))
+      }, gap * (need + 1)))
+    }, gap))
+  })
+  $('stop').addEventListener('click', () => { stopTest('Test stopped. Nothing was sent to your contacts.'); $('run').focus() })
+  sync()
+</script>
+</body>
+</html>

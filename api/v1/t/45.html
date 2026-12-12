@@ -1,0 +1,123 @@
+<!-- tobiglass template 45 "Order confirmed" · MIT · https://tobilife.github.io/tobiglass/templates/#45 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order confirmed</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0d1f15,#fff);--soft:light-dark(rgb(13 31 21/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#006c37,#7fe6ac);--fill:light-dark(#17804a,#17804a);--bg:linear-gradient(160deg,light-dark(#e9f7ee,#05140c),light-dark(#fcf6df,#151104))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#007540,#17804a) 92%,transparent);--glass-solid:light-dark(#007540,#17804a);--glass-solid-text:#fff}
+  button{font-family:inherit}.btn{font-family:inherit;font-size:15px;font-weight:600;line-height:1}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .scene .m1{fill:light-dark(#fff0b0,#6a5208)}.scene .m2{fill:light-dark(#bfecd0,#0e4a2c)}.scene .m3{fill:light-dark(#d3f0c0,#274d12)}
+  .scene .r1{fill:light-dark(rgb(130 208 163/.34),rgb(20 120 70/.42))}.scene .r2{fill:light-dark(rgb(249 221 145/.4),rgb(150 110 10/.4))}.scene .r3{fill:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.05))}
+  .scene .ln{fill:none;stroke:light-dark(rgb(13 60 35/.18),rgb(255 255 255/.16));stroke-width:1.5}
+  .scene .c1{fill:light-dark(#7fcb9e,#219762)}.scene .c2{fill:light-dark(#dfb972,#a07a11)}.scene .c3{fill:light-dark(#efa189,#be6343)}.scene .c4{fill:light-dark(#95b8f8,#5c7ec7)}
+  .art{border-radius:18px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--a) 24%,light-dark(#fff,#23252f)),color-mix(in srgb,var(--b) 30%,light-dark(#f6f1ea,#13141b)))}
+  .art svg{width:76%;height:76%}
+  .art .sh{fill:rgb(0 0 0/.16)}.art .hl{fill:rgb(255 255 255/.5)}
+  main{width:min(820px,calc(100% - 28px));margin:0 auto;padding:56px 0 80px;display:grid;gap:18px}
+  .hello{text-align:center;display:grid;gap:14px;justify-items:center;margin-bottom:14px}
+  .seal{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;color:#fff;--glass-tint:color-mix(in srgb,light-dark(#007540,#17804a) 92%,transparent);--glass-solid:light-dark(#007540,#17804a);--glass-solid-text:#fff}
+  .seal svg.i{width:34px;height:34px;stroke-width:2.4}
+  h1{font:600 clamp(40px,7vw,72px)/1 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.03em;text-wrap:balance}
+  .lead{font-size:17px;max-width:46ch;text-wrap:balance}
+  .facts{border-radius:28px;padding:8px;display:grid;grid-template-columns:repeat(4,1fr)}
+  .facts div{padding:14px 18px;display:grid;gap:2px}
+  .facts div+div{border-left:1px solid light-dark(rgb(13 31 21/.14),rgb(255 255 255/.16))}
+  .facts span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .facts strong{font-size:17px;letter-spacing:-.01em}
+  .panel{padding:26px;border-radius:30px;display:grid;gap:20px}
+  .panel h2{font-size:19px;letter-spacing:-.02em}
+  .track{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr)}
+  .track li{position:relative;padding:38px 12px 0 0;display:grid;gap:1px;align-content:start}
+  .track li::after{content:"";position:absolute;top:12px;left:30px;right:4px;height:2px;border-radius:2px;background:light-dark(rgb(13 31 21/.2),rgb(255 255 255/.24))}
+  .track li:last-child::after{display:none}
+  .track li.done::after{background:var(--accent)}
+  .dot{position:absolute;top:0;left:0;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 2px light-dark(rgb(13 31 21/.3),rgb(255 255 255/.36))}
+  .dot svg.i{width:15px;height:15px;stroke-width:2.6}
+  .done .dot{background:var(--fill);color:#fff;box-shadow:none}
+  .now .dot{box-shadow:inset 0 0 0 2px var(--accent);background:radial-gradient(circle,var(--accent) 0 5px,transparent 5.5px)}
+  .track strong{letter-spacing:-.01em}
+  .track span{font-size:13px;color:var(--soft)}
+  .track li:not(.done):not(.now) strong{color:var(--soft)}
+  .items{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+  .items li{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center}
+  .items .art{aspect-ratio:1;border-radius:14px}
+  .items strong{display:block;letter-spacing:-.01em}
+  .items .muted{font-size:13px}
+  .amt{display:grid;justify-items:end;line-height:1.35}
+  .sum{display:flex;justify-content:space-between;align-items:baseline;padding-top:16px;border-top:1px solid light-dark(rgb(13 31 21/.14),rgb(255 255 255/.16))}
+  .sum b{font-size:24px;letter-spacing:-.02em}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:8px}
+  @media (max-width:640px){main{padding-top:34px}.facts{grid-template-columns:1fr 1fr}.facts div:nth-child(3){border-left:0}.facts div:nth-child(n+3){border-top:1px solid light-dark(rgb(13 31 21/.14),rgb(255 255 255/.16))}.facts div{padding:12px 14px}.panel{padding:20px;border-radius:26px}
+    .track{grid-template-columns:1fr}.track li{padding:0 0 22px 42px;min-height:26px}.track li:last-child{padding-bottom:0}.track li::after{top:30px;bottom:4px;left:12px;right:auto;width:2px;height:auto}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="800" cy="980" rx="620" ry="260"/><ellipse class="m2" cx="260" cy="200" rx="380" ry="260"/><ellipse class="m3" cx="1380" cy="240" rx="360" ry="260"/></g><path class="ray r1" d="M800 1120L-862.9 766.6L-787.1 510.8z"/><path class="ray r2" d="M800 1120L-672.2 270L-521.1 50.2z"/><path class="ray r3" d="M800 1120L-337.5 -143.3L-125.9 -305.7z"/><path class="ray r1" d="M800 1120L108.5 -433L360 -522.1z"/><path class="ray r2" d="M800 1120L622.3 -570.7L889 -577.7z"/><path class="ray r3" d="M800 1120L1153.4 -542.9L1409.2 -467.1z"/><path class="ray r1" d="M800 1120L1650 -352.2L1869.8 -201.1z"/><path class="ray r2" d="M800 1120L2063.3 -17.5L2225.7 194.1z"/><path class="ray r3" d="M800 1120L2353 428.5L2442.1 680z"/><circle class="ln" cx="800" cy="1120" r="420"/><circle class="ln" cx="800" cy="1120" r="640"/><circle class="ln" cx="800" cy="1120" r="880"/><rect class="c1" x="40.1" y="619.3" width="26" height="11" rx="2" transform="rotate(52 40.1 619.3)"/><circle class="c1" cx="1281.5" cy="184.9" r="10"/><circle class="c4" cx="226.7" cy="358.4" r="8"/><path class="c4" d="M271.9 220.5l20 6-14 14z" transform="rotate(77 271.9 220.5)"/><circle class="c2" cx="1148.5" cy="591.8" r="9"/><rect class="c4" x="333.3" y="611.7" width="26" height="11" rx="2" transform="rotate(10 333.3 611.7)"/><rect class="c1" x="1248" y="591.6" width="26" height="11" rx="2" transform="rotate(20 1248 591.6)"/><path class="c3" d="M273.4 79.8l20 6-14 14z" transform="rotate(179 273.4 79.8)"/><path class="c2" d="M1384.5 600l20 6-14 14z" transform="rotate(159 1384.5 600)"/><circle class="c4" cx="55.9" cy="188.9" r="7"/><rect class="c2" x="1166.5" y="585" width="26" height="11" rx="2" transform="rotate(43 1166.5 585)"/><path class="c4" d="M1399.3 105.8l20 6-14 14z" transform="rotate(88 1399.3 105.8)"/><circle class="c2" cx="1441.6" cy="43.4" r="8"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="hello" data-reveal-stagger="90">
+    <div class="seal glass" data-glass><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <p class="eyebrow">Order confirmed</p>
+    <h1>Thank you, Mina.</h1>
+    <p class="lead muted">Your order is in and the Juniper Row studio has started on it. We will write to you again when it ships.</p>
+  </header>
+  <section class="facts glass" data-glass data-reveal data-reveal-delay="200" aria-label="Order details">
+    <div><span>Order</span><strong class="num">JR-20418</strong></div>
+    <div><span>Placed</span><strong>10 Dec 2026</strong></div>
+    <div><span>Arrives</span><strong>Mon 14 Dec</strong></div>
+    <div><span>Total</span><strong class="num" data-count>$289.44</strong></div>
+  </section>
+  <section class="panel glass" data-glass data-reveal aria-labelledby="track-h">
+    <h2 id="track-h">Where it is now</h2>
+    <ol class="track" data-reveal-stagger="110">
+      <li class="done"><span class="dot"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><strong>Confirmed</strong><span>Today, 09:42</span></li>
+      <li class="now" aria-current="step"><span class="dot"></span><strong>Being packed</strong><span>In the studio now</span></li>
+      <li><span class="dot"></span><strong>Shipped</strong><span>Expected Fri 11 Dec</span></li>
+      <li><span class="dot"></span><strong>Delivered</strong><span>Expected Mon 14 Dec</span></li>
+    </ol>
+  </section>
+  <section class="panel glass" data-glass data-reveal aria-labelledby="items-h">
+    <h2 id="items-h">What you ordered</h2>
+    <ul class="items" data-reveal-stagger="80">
+      <li><div class="art" style="--a:#6f9a6a;--b:#2f5a35"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="34" ry="4"/><path fill="none" stroke="var(--b)" stroke-width="5" d="M44 50V36a16 16 0 0 1 32 0v14"/><path fill="var(--a)" d="M28 46h64l6 54H22z"/><rect class="hl" x="36" y="56" width="5" height="34" rx="2.5"/><rect fill="var(--b)" opacity=".55" x="48" y="64" width="24" height="16" rx="3"/></svg></div><div><strong>Harbour tote</strong><span class="muted">Waxed canvas · Fern</span></div><span class="amt num"><b>$64.00</b><small class="muted">Qty 1</small></span></li>
+      <li><div class="art" style="--a:#e9b441;--b:#9a6a10"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="100" rx="36" ry="4.5"/><circle fill="var(--b)" cx="60" cy="30" r="10"/><path fill="var(--a)" d="M26 80a34 40 0 0 1 68 0z"/><rect fill="var(--b)" x="22" y="74" width="76" height="20" rx="8"/><path class="hl" d="M38 60a22 26 0 0 1 12-18l3 4a18 22 0 0 0-10 15z"/></svg></div><div><strong>Ribbed beanie</strong><span class="muted">Merino · Marigold</span></div><span class="amt num"><b>$56.00</b><small class="muted">Qty 2</small></span></li>
+      <li><div class="art" style="--a:#9aa86a;--b:#4c5a2b"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="108" rx="20" ry="3.5"/><rect fill="var(--b)" x="47" y="12" width="26" height="94" rx="9"/><circle fill="var(--a)" cx="60" cy="59" r="28"/><circle fill="#fff" opacity=".92" cx="60" cy="59" r="20"/><path fill="none" stroke="#23242c" stroke-width="3" stroke-linecap="round" d="M60 59V46M60 59l9 6"/></svg></div><div><strong>Field watch</strong><span class="muted">36 mm · Olive strap</span></div><span class="amt num"><b>$148.00</b><small class="muted">Qty 1</small></span></li>
+    </ul>
+    <p class="sum"><span class="muted">Total with tax, shipping free</span><b class="num">$289.44</b></p>
+  </section>
+  <div class="row" data-reveal>
+    <button class="btn primary" data-glass data-glass-press type="button" id="track"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 6.5h11v9.5h-11zM13.5 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Track this order</button>
+    <a class="btn" data-glass data-glass-press href="#shop" data-toast="Goes back to the Juniper Row shop">Keep shopping</a>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  document.getElementById('track').addEventListener('click', () => TobiGlass.toast('Tracking opens once it ships', { description: 'Order JR-20418 is still being packed. This page is a demo.' }))
+</script>
+</body>
+</html>

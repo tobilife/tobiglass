@@ -1,0 +1,314 @@
+<!-- tobiglass template 258 "Fit finder quiz" · MIT · https://tobilife.github.io/tobiglass/templates/#258 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fit finder quiz</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#18200f,#f6f8ef);--soft:light-dark(rgb(24 32 15/.7),rgb(246 248 239/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#47671f,#bddc8e);--fill:light-dark(#4f7426,#4d7a25);--warm:light-dark(#9a5a14,#f2c07c);--rule:light-dark(rgb(24 32 15/.18),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.06));--bg:linear-gradient(165deg,light-dark(#eef2e2,#0d150b),light-dark(#f6eee0,#17110a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#cfe0b0,#24401a)}.scene .m2{fill:light-dark(#f0dcb8,#4a3214)}.scene .m3{fill:light-dark(#c5ddd2,#123b33)}
+  .scene .tape{fill:light-dark(#f4e3a6,#3d3313)}.scene .tk{stroke:light-dark(rgb(60 48 10/.45),rgb(255 240 190/.4));stroke-width:1.4}
+  .scene .tape-edge{fill:none;stroke:light-dark(rgb(60 48 10/.3),rgb(255 240 190/.28));stroke-width:1.5}
+  .scene .pc{fill:light-dark(rgb(255 255 255/.42),rgb(255 255 255/.04));stroke:light-dark(rgb(24 32 15/.3),rgb(255 255 255/.24));stroke-width:2;stroke-dasharray:10 8}
+  .scene .cut{fill:none;stroke:light-dark(rgb(24 32 15/.18),rgb(255 255 255/.14));stroke-width:1.5}
+  .scene .bt{fill:light-dark(#a5c47e,#557a32)}.scene .bh{fill:light-dark(#eef2e2,#0d150b)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#496e1f,#4d7a25) 92%,transparent);--glass-solid:light-dark(#496e1f,#4d7a25);--glass-solid-text:#fff}
+  .btn{white-space:nowrap;transition:opacity .2s ease}.btn[disabled]{opacity:.45;cursor:default}
+  button,input{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .top{width:min(1080px,calc(100% - 28px));margin:18px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:24px;height:24px;color:var(--accent)}
+  .top .btn{height:40px;padding:0 16px;font-size:14px}
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:40px 0 90px;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:22px;align-items:start}
+  .item{position:relative;padding:22px;border-radius:32px;display:grid;gap:14px;position:sticky;top:18px}
+  .item::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .shirt{border-radius:22px;aspect-ratio:1/.9;display:grid;place-items:center;background:linear-gradient(160deg,light-dark(#f3ead8,#2a2a1c),light-dark(#dfe7cc,#18200f))}
+  .shirt svg{width:74%;height:auto}
+  .item h1{font-size:28px;line-height:1.08;letter-spacing:-.03em}
+  .item .price{font-weight:700;font-size:18px}
+  .stat{display:flex;gap:12px;align-items:baseline;padding-top:12px;border-top:1px solid var(--rule)}
+  .stat b{font-size:34px;letter-spacing:-.04em;line-height:1;color:var(--accent)}
+  .stat span{font-size:14px}
+  .quiz{padding:30px;border-radius:34px;display:grid;gap:22px;align-content:start}
+  .quiz header{display:grid;gap:10px}
+  .quiz h2{font-size:clamp(26px,3.6vw,38px);line-height:1.05;letter-spacing:-.035em;text-wrap:balance}
+  .prog{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600}
+  .track{flex:1;height:6px;border-radius:99px;background:var(--rule);overflow:hidden}
+  .track i{display:block;height:100%;width:20%;border-radius:inherit;background:var(--accent);transition:width .4s cubic-bezier(.2,.8,.2,1)}
+  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:14px}
+  legend{padding:0;font-size:20px;font-weight:650;letter-spacing:-.02em;margin-bottom:4px}
+  .q{animation:in .35s ease}
+  @keyframes in{from{opacity:0}}
+  .hval{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .hval b{font-size:54px;letter-spacing:-.05em;line-height:1}
+  tobi-slider{width:100%;--slider-fill:var(--accent)}
+  .ticks{display:flex;justify-content:space-between;font-size:12px}
+  .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  .opt{position:relative;cursor:pointer}
+  .opt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .opt>span{display:grid;gap:6px;justify-items:center;text-align:center;padding:14px 10px;border-radius:20px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);font-weight:650;transition:background-color .2s ease,box-shadow .2s ease}
+  .opt small{font-weight:400;font-size:12.5px;color:var(--soft);line-height:1.35}
+  .opt svg{width:52px;height:60px}
+  .opt .fig{fill:light-dark(#b9c99c,#4e6a33);stroke:var(--ink);stroke-width:1.6;stroke-linejoin:round}
+  .opt:hover input:not(:checked)+span{background:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.12))}
+  .opt input:checked+span{box-shadow:inset 0 0 0 2.5px var(--accent);background:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.14))}
+  .opt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+  .sizes{display:flex;flex-wrap:wrap;gap:8px}
+  .sizes .opt>span{width:64px;padding:12px 0}
+  .sizes .opt.wide>span{width:auto;padding:12px 16px}
+  .sw-row{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);cursor:pointer}
+  .sw-row span{flex:1}
+  .help{font-size:13.5px;max-width:56ch}
+  .nav{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;margin-top:auto}
+  .nav .primary{min-width:150px}
+  .res{display:grid;gap:18px;animation:in .4s ease}
+  .verdict{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+  .big{width:112px;height:112px;border-radius:30px;display:grid;place-items:center;font-size:52px;font-weight:800;letter-spacing:-.04em;color:#fff;background:var(--fill);flex:none;transition:background-color .3s ease}
+  .verdict p{max-width:44ch}
+  .conf{display:grid;gap:6px;font-size:13.5px;font-weight:600;min-width:200px;flex:1}
+  tobi-segmented{--segmented-bg:light-dark(rgb(24 32 15/.08),rgb(255 255 255/.1));justify-self:start;max-width:100%}
+  .fits{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+  .fit{display:grid;grid-template-columns:110px minmax(0,1fr);gap:4px 16px;align-items:center}
+  .fit b{font-size:14px}
+  .scale{position:relative;height:12px;border-radius:99px;background:linear-gradient(90deg,light-dark(#e8c9a0,#6b4a1e),light-dark(#cfe0b0,#3d5f24) 35% 65%,light-dark(#e8c9a0,#6b4a1e))}
+  .scale i{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px light-dark(#fff,#18200f);transition:left .45s cubic-bezier(.2,.8,.2,1)}
+  .fit p{grid-column:2;font-size:13.5px}
+  .legend{display:flex;justify-content:space-between;font-size:12px;margin:-4px 0 0 126px}
+  .chart{grid-column:1/-1;padding:26px;border-radius:30px;display:grid;gap:14px;scroll-margin-top:20px}
+  .chart h2{font-size:22px;letter-spacing:-.02em}
+  .scroll{overflow-x:auto;position:relative}
+  table{width:100%;border-collapse:collapse;font-size:14px;min-width:460px}
+  th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--rule)}
+  thead th{font-size:13px;color:var(--soft);font-weight:600}
+  tbody tr{transition:background-color .3s ease}
+  tbody tr:hover{background:light-dark(rgb(255 255 255/.35),rgb(255 255 255/.05))}
+  tbody tr.on{background:color-mix(in srgb,var(--accent) 18%,transparent)}
+  tbody tr.on th::after{content:" · your size";color:var(--accent);font-weight:600}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}.item{position:relative;top:0;grid-template-columns:120px minmax(0,1fr);align-items:center}.shirt{grid-row:span 3}.stat{grid-column:1/-1}}
+  @media (max-width:560px){.quiz{padding:20px;border-radius:26px;min-height:0}.opts{grid-template-columns:minmax(0,1fr)}.opt>span{grid-template-columns:44px minmax(0,1fr);justify-items:start;text-align:left;align-items:center}.opt>span small{grid-column:2}.opt svg{grid-row:span 2;width:40px;height:46px}.sizes .opt>span{display:grid;place-items:center;width:58px;grid-template-columns:none}.sizes .opt.wide>span{width:auto}.fit{grid-template-columns:minmax(0,1fr)}.fit p{grid-column:1}.legend{margin-left:0}.item{padding:16px;grid-template-columns:96px minmax(0,1fr)}.item h1{font-size:21px}.chart{padding:18px}.big{width:92px;height:92px;font-size:42px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.brand,.track i,.opt>span,.big,.scale i,tbody tr{transition:none}.q,.res{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-ticks" width="20" height="60" patternUnits="userSpaceOnUse"><path class="tk" d="M1 0v14M11 0v8"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="220" rx="420" ry="280"/><ellipse class="m2" cx="1380" cy="760" rx="440" ry="300"/><ellipse class="m3" cx="1300" cy="120" rx="360" ry="220"/></g><path class="pc" d="M1180 70l120-40 40 30 60-10 120 60-30 120-60-20v300h-220V230l-60 20-30-120z"/><path class="pc" d="M90 640l140-30 80 40 40 260H60z"/><path class="cut" d="M1140 40l140-50M1500 520h120M40 600l40-30"/><g transform="rotate(-9 800 780)"><rect class="tape" x="-200" y="740" width="2000" height="64"/><rect x="-200" y="740" width="2000" height="64" style="fill:url(#scene-ticks)"/><path class="tape-edge" d="M-200 740h2000M-200 804h2000"/></g><circle class="bt" cx="1490" cy="330" r="22"/><circle class="bh" cx="1484" cy="324" r="3"/><circle class="bh" cx="1496" cy="324" r="3"/><circle class="bh" cx="1484" cy="336" r="3"/><circle class="bh" cx="1496" cy="336" r="3"/><circle class="bt" cx="420" cy="960" r="18"/><circle class="bh" cx="415" cy="955" r="2.6"/><circle class="bh" cx="425" cy="955" r="2.6"/><circle class="bh" cx="415" cy="965" r="2.6"/><circle class="bh" cx="425" cy="965" r="2.6"/><circle class="bt" cx="1050" cy="590" r="14"/><circle class="bh" cx="1046" cy="586" r="2.2"/><circle class="bh" cx="1054" cy="586" r="2.2"/><circle class="bh" cx="1046" cy="594" r="2.2"/><circle class="bh" cx="1054" cy="594" r="2.2"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="top" data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M8 3l4 3 4-3 5 3-2 5-2-1v11H7V10l-2 1-2-5z"/></svg>Northmere</a>
+  <a class="btn" data-glass data-glass-press href="#chart">Size chart</a>
+  <a class="btn" data-glass data-glass-press href="#help" data-toast="Opens a chat with our fit team" data-toast-description="Usually answers within ten minutes.">Fit help</a>
+</header>
+<main>
+  <aside class="item glass" data-glass data-tilt="4" data-reveal aria-label="Product">
+    <div class="shirt"><svg viewBox="0 0 200 190" aria-hidden="true" focusable="false"><path d="M70 14l30 12 30-12 46 22 16 58-26 8-8-26v104H42V70l-8 26-26-8 16-58z" style="fill:#7d8f5a;stroke:#3a4626;stroke-width:2.5;stroke-linejoin:round"/><path d="M70 14l30 22 30-22" style="fill:none;stroke:#3a4626;stroke-width:2.5"/><path d="M100 36v142" style="stroke:#3a4626;stroke-width:2"/><circle cx="106" cy="60" r="3" style="fill:#e8dcbc"/><circle cx="106" cy="92" r="3" style="fill:#e8dcbc"/><circle cx="106" cy="124" r="3" style="fill:#e8dcbc"/><circle cx="106" cy="156" r="3" style="fill:#e8dcbc"/><path d="M54 64h28v24H54z" style="fill:#6c7d4c;stroke:#3a4626;stroke-width:2"/><path d="M42 70l30 4M158 70l-30 4" style="stroke:#55653c;stroke-width:1.5;stroke-dasharray:4 4"/></svg></div>
+    <div><h1>Halden wool overshirt</h1><p class="muted">Moss twill, regular cut</p></div>
+    <p class="price num">$148</p>
+    <p class="stat"><b class="num" data-count>94%</b><span class="muted">of buyers kept the size this quiz suggested.</span></p>
+  </aside>
+  <section class="quiz glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="quiz-h">
+    <header>
+      <h2 id="quiz-h">Find your size in five questions</h2>
+      <div class="prog"><span id="step-l" class="num">Question 1 of 5</span><div class="track" aria-hidden="true"><i id="bar"></i></div></div>
+    </header>
+    <form id="quiz" novalidate>
+      <fieldset class="q" data-step="1">
+        <legend>How tall are you?</legend>
+        <div class="hval"><b class="num" id="h-cm">178 cm</b><span class="muted num" id="h-ft">5 ft 10 in</span></div>
+        <tobi-slider id="height" min="150" max="205" step="1" value="178" aria-label="Height in centimetres"></tobi-slider>
+        <div class="ticks muted num" aria-hidden="true"><span>150</span><span>165</span><span>180</span><span>195</span><span>205</span></div>
+        <p class="help muted">Barefoot, standing straight. Use the arrow keys for one centimetre at a time.</p>
+      </fieldset>
+      <fieldset class="q" data-step="2" hidden>
+        <legend>Which build is closest to yours?</legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="build" value="-0.5" data-label="slim"><span><svg viewBox="0 0 52 60" aria-hidden="true" focusable="false"><path class="fig" d="M20 4h12v8l8 4 2 40H10l2-40 8-4z"/></svg>Slim<small>Narrow chest and shoulders</small></span></label>
+          <label class="opt"><input type="radio" name="build" value="0" data-label="average" checked><span><svg viewBox="0 0 52 60" aria-hidden="true" focusable="false"><path class="fig" d="M20 4h12v8l11 4 3 40H6l3-40 11-4z"/></svg>Average<small>Chest and waist about even</small></span></label>
+          <label class="opt"><input type="radio" name="build" value="0.8" data-label="broad"><span><svg viewBox="0 0 52 60" aria-hidden="true" focusable="false"><path class="fig" d="M20 4h12v8l15 4 3 40H2l3-40 15-4z"/></svg>Broad<small>Wide chest or strong shoulders</small></span></label>
+        </div>
+        <p class="help muted">Build matters most around the chest and shoulders, where wool has the least give.</p>
+      </fieldset>
+      <fieldset class="q" data-step="3" hidden>
+        <legend>How do you like a shirt to sit?</legend>
+        <div class="opts">
+          <label class="opt"><input type="radio" name="pref" value="-0.4"><span><svg viewBox="0 0 52 60" aria-hidden="true" focusable="false"><path class="fig" d="M18 6l8 4 8-4 10 6-4 8-4-2v36H16V18l-4 2-4-8z"/></svg>Close<small>Follows the body, little spare cloth</small></span></label>
+          <label class="opt"><input type="radio" name="pref" value="0" checked><span><svg viewBox="0 0 52 60" aria-hidden="true" focusable="false"><path class="fig" d="M16 6l10 4 10-4 12 6-4 10-5-2v36H13V20l-5 2-4-10z"/></svg>Regular<small>Room to move, still neat</small></span></label>
+          <label class="opt"><input type="radio" name="pref" value="0.5"><span><svg viewBox="0 0 52 60" aria-hidden="true" focusable="false"><path class="fig" d="M14 6l12 4 12-4 13 6-4 12-6-2v34H11V22l-6 2-4-12z"/></svg>Roomy<small>Easy and boxy, drops at the shoulder</small></span></label>
+        </div>
+        <p class="help muted">The Halden is cut regular. Close moves you down a little, roomy up a little.</p>
+      </fieldset>
+      <fieldset class="q" data-step="4" hidden>
+        <legend>What size do you wear in other shirts?</legend>
+        <div class="sizes">
+          <label class="opt"><input type="radio" name="usual" value="0"><span>XS</span></label>
+          <label class="opt"><input type="radio" name="usual" value="1"><span>S</span></label>
+          <label class="opt"><input type="radio" name="usual" value="2"><span>M</span></label>
+          <label class="opt"><input type="radio" name="usual" value="3"><span>L</span></label>
+          <label class="opt"><input type="radio" name="usual" value="4"><span>XL</span></label>
+          <label class="opt"><input type="radio" name="usual" value="5"><span>XXL</span></label>
+          <label class="opt wide"><input type="radio" name="usual" value="" checked><span>Not sure</span></label>
+        </div>
+        <p class="help muted">Sizes vary between makers, so this counts for less than your height and build.</p>
+      </fieldset>
+      <fieldset class="q" data-step="5" hidden>
+        <legend>Anything underneath?</legend>
+        <label class="sw-row"><span>I will wear a jumper or a hoodie under it</span><tobi-switch id="layer" aria-label="Wear a jumper underneath"></tobi-switch></label>
+        <p class="muted">An overshirt is cut to go over a T-shirt. A thick knit needs about four more centimetres around the chest.</p>
+      </fieldset>
+      <div class="nav" style="margin-top:24px">
+        <button class="btn" data-glass data-glass-press type="button" id="back" disabled>Back</button>
+        <button class="btn primary" data-glass data-glass-press type="submit" id="next">Next</button>
+      </div>
+    </form>
+    <div class="res" id="result" hidden tabindex="-1" aria-labelledby="res-h">
+      <div class="verdict">
+        <div class="big" id="big" aria-hidden="true">M</div>
+        <div class="conf">
+          <h3 id="res-h" style="font-size:22px;letter-spacing:-.02em">We suggest <span id="res-size">M</span></h3>
+          <p class="muted" id="res-why">Your height puts you in M, and a regular fit keeps it there.</p>
+          <span class="num" id="conf-l">Confidence 86%</span>
+          <div class="track" aria-hidden="true"><i id="conf-bar" style="width:86%"></i></div>
+        </div>
+      </div>
+      <div style="display:grid;gap:10px">
+        <span id="cmp-l" style="font-size:14px;font-weight:650">See how each size would fit</span>
+        <tobi-segmented id="cmp" value="2" aria-labelledby="cmp-l"><button value="1">S</button><button value="2">M</button><button value="3">L</button></tobi-segmented>
+      </div>
+      <ul class="fits" id="fits" aria-live="polite"></ul>
+      <div class="legend muted" aria-hidden="true"><span>Tight</span><span>Just right</span><span>Loose</span></div>
+      <div class="nav">
+        <button class="btn" data-glass data-glass-press type="button" id="again">Start again</button>
+        <button class="btn primary" data-glass data-glass-press type="button" id="add">Add M to bag</button>
+      </div>
+    </div>
+  </section>
+  <section class="chart glass" data-glass data-reveal id="chart" aria-labelledby="chart-h">
+    <h2 id="chart-h">Halden size chart</h2>
+    <p class="muted">Garment measurements, laid flat and doubled, in centimetres.</p>
+    <div class="scroll"><table class="num">
+      <thead><tr><th scope="col">Size</th><th scope="col">Chest</th><th scope="col">Shoulder</th><th scope="col">Sleeve</th><th scope="col">Back length</th></tr></thead>
+      <tbody id="rows"><tr><th scope="row">XS</th><td>98</td><td>43</td><td>61</td><td>71</td></tr><tr><th scope="row">S</th><td>104</td><td>45</td><td>63</td><td>73</td></tr><tr><th scope="row">M</th><td>110</td><td>47</td><td>65</td><td>75</td></tr><tr><th scope="row">L</th><td>116</td><td>49</td><td>67</td><td>77</td></tr><tr><th scope="row">XL</th><td>122</td><td>51</td><td>68.5</td><td>79</td></tr><tr><th scope="row">XXL</th><td>128</td><td>53</td><td>70</td><td>81</td></tr></tbody>
+    </table></div>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'], CHEST = [98, 104, 110, 116, 122, 128], SLEEVE = [61, 63, 65, 67, 68.5, 70], BACK = [71, 73, 75, 77, 79, 81], SHOULDER = [43, 45, 47, 49, 51, 53]
+  const steps = [...document.querySelectorAll('.q')], form = $('quiz'), height = $('height')
+  let at = 0, rec = 2
+  const val = (name) => form.querySelector('input[name=' + name + ']:checked')?.value
+  const showStep = (n) => {
+    at = n
+    steps.forEach((s, i) => (s.hidden = i !== n))
+    $('step-l').textContent = 'Question ' + (n + 1) + ' of 5'
+    $('bar').style.width = ((n + 1) / 5) * 100 + '%'
+    $('back').disabled = n === 0
+    $('next').textContent = n === 4 ? 'See my size' : 'Next'
+    steps[n].querySelector('legend').setAttribute('tabindex', '-1')
+  }
+  const heightText = () => {
+    const cm = Number(height.value), inch = Math.round(cm / 2.54)
+    $('h-cm').textContent = cm + ' cm'
+    $('h-ft').textContent = Math.floor(inch / 12) + ' ft ' + (inch % 12) + ' in'
+  }
+  height.addEventListener('input', heightText)
+  // 키·체형·취향·평소 사이즈·겹쳐 입기를 점수 하나로 모은다
+  const body = () => {
+    const h = Number(height.value), build = Number(val('build'))
+    return { chest: 0.55 * h + (build < 0 ? -4 : build > 0 ? 5 : 0) + ($('layer').checked ? 3 : 0), arm: 0.36 * h, back: 0.42 * h, shoulder: 0.25 * h + build * 3 }
+  }
+  const score = () => {
+    const h = Number(height.value)
+    let s = (h - 162) / 8 + Number(val('build')) + Number(val('pref')) + ($('layer').checked ? 0.4 : 0)
+    const usual = val('usual')
+    if (usual !== '') s = s * 0.5 + Number(usual) * 0.5
+    return Math.max(0, Math.min(5, s))
+  }
+  const describe = (d, tight, loose) => (d < tight ? 'tight' : d > loose ? 'loose' : 'right')
+  const fitRows = (i) => {
+    const b = body(), pref = Number(val('pref'))
+    const ease = CHEST[i] - b.chest, sleeve = SLEEVE[i] - b.arm, back = BACK[i] - b.back, sh = SHOULDER[i] - b.shoulder
+    const low = 8 + pref * 8, high = 16 + pref * 10
+    const rows = [
+      ['Chest', (ease - low) / (high - low), Math.round(ease) + ' cm of room around you. ' + { tight: 'Snug over a jumper.', right: 'Room to move without billowing.', loose: 'Plenty of spare cloth.' }[describe(ease, low, high)]],
+      ['Shoulders', (sh + 3) / 6, { tight: 'Seam sits inside your shoulder; may pull when you reach.', right: 'Seam lands on the edge of your shoulder.', loose: 'Seam drops past your shoulder for a relaxed look.' }[describe(sh, -1.5, 1.5)]],
+      ['Sleeves', (sleeve + 2) / 6, { tight: Math.abs(Math.round(sleeve)) + ' cm short of your wrist bone.', right: 'Ends at your wrist bone, cuffs buttoned.', loose: Math.round(sleeve) + ' cm past your wrist; roll them once.' }[describe(sleeve, -1, 2)]],
+      ['Length', (back + 3) / 8, { tight: 'Ends at your belt; best untucked.', right: 'Covers your belt and sits mid-seat.', loose: 'Long enough to cover your seat.' }[describe(back, -1, 3)]],
+    ]
+    $('fits').replaceChildren(...rows.map(([name, x, text]) => {
+      const li = document.createElement('li'), b = document.createElement('b'), scale = document.createElement('div'), dot = document.createElement('i'), p = document.createElement('p')
+      li.className = 'fit'; scale.className = 'scale'; p.className = 'muted'
+      b.textContent = name; p.textContent = text
+      dot.style.left = Math.max(4, Math.min(96, x * 100)) + '%'
+      scale.append(dot); li.append(b, scale, p)
+      return li
+    }))
+  }
+  const finish = () => {
+    const s = score()
+    rec = Math.round(s)
+    const off = Math.abs(s - rec), conf = Math.round(96 - off * 60 - (val('usual') === '' ? 6 : 0))
+    const name = SIZES[rec]
+    $('big').textContent = name; $('res-size').textContent = name
+    $('conf-l').textContent = 'Confidence ' + conf + '%'
+    $('conf-bar').style.width = conf + '%'
+    const lean = s - rec > 0.25 ? ' You are near the top of ' + name + '; if you like it easy, ' + (SIZES[rec + 1] || name) + ' works too.' : s - rec < -0.25 ? ' You are near the bottom of ' + name + '; ' + (SIZES[rec - 1] || name) + ' would sit closer.' : ' You sit right in the middle of it.'
+    $('res-why').textContent = 'Based on ' + height.value + ' cm, a ' + form.querySelector('input[name=build]:checked').dataset.label + ' build and a ' + ['close', 'regular', 'roomy'][[-0.4, 0, 0.5].indexOf(Number(val('pref')))] + ' fit.' + lean
+    const cmp = $('cmp'), keys = [Math.max(0, Math.min(3, rec - 1)), Math.max(1, Math.min(4, rec)), Math.max(2, Math.min(5, rec + 1))]
+    ;[...cmp.querySelectorAll('button')].forEach((btn, i) => { btn.value = String(keys[i]); btn.textContent = SIZES[keys[i]] })
+    cmp.value = String(rec)
+    showCompare(rec)
+    form.hidden = true
+    $('result').hidden = false
+    $('step-l').textContent = 'Your result'
+    $('bar').style.width = '100%'
+    for (const tr of $('rows').children) tr.classList.toggle('on', tr.rowIndex - 1 === rec)
+    $('result').focus()
+  }
+  const showCompare = (i) => {
+    fitRows(i)
+    $('add').textContent = 'Add ' + SIZES[i] + ' to bag'
+    $('big').style.background = i === rec ? '' : 'var(--warm)'
+  }
+  $('cmp').addEventListener('change', () => showCompare(Number($('cmp').value)))
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (at < 4) { showStep(at + 1); steps[at].querySelector('legend').focus() } else finish()
+  })
+  $('back').addEventListener('click', () => { if (at > 0) { showStep(at - 1); steps[at].querySelector('legend').focus() } })
+  $('again').addEventListener('click', () => {
+    $('result').hidden = true
+    form.hidden = false
+    showStep(0)
+    height.focus()
+  })
+  $('add').addEventListener('click', () => {
+    const i = Number($('cmp').value)
+    TobiGlass.toast('Added to your bag', { description: 'Halden wool overshirt, Moss, size ' + SIZES[i] + '. Free exchange if it is not right.', type: 'success' })
+  })
+  heightText()
+  showStep(0)
+</script>
+</body>
+</html>

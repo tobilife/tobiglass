@@ -1,0 +1,324 @@
+Port this tobiglass template into my project.
+
+Template: Mobile app showcase (#275, Marketing)
+What it is: A running app's download page: a drawn phone whose four screens you switch with tabs or arrows, feature notes that follow, reviews and a send-a-link form.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 275 "Mobile app showcase" · MIT · https://tobilife.github.io/tobiglass/templates/#275 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mobile app showcase</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0f2416,#eefbe9);--soft:light-dark(rgb(15 36 22/.68),rgb(238 251 233/.72));--tint:light-dark(rgb(250 255 246/.5),rgb(8 26 16/.5));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(15 36 22/.13),rgb(255 255 255/.14));--accent:light-dark(#046c28,#9be36a);--abtn:light-dark(#1d7a35,#2e8c3f);--hot:light-dark(#a93700,#fb8f58);--card:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.06));--scr:#f6faf3;--scr-ink:#122417;--bg:linear-gradient(160deg,light-dark(#eef8e4,#07160d),light-dark(#e1f1f6,#04121a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d4f2a8,#1f5a12)}.scene .m2{fill:light-dark(#b6e2f2,#0b3f58)}.scene .m3{fill:light-dark(#ffe0b8,#4a2a0c)}
+  .scene .ct{fill:none;stroke:light-dark(rgb(58 118 68/.2),rgb(164 223 127/.15));stroke-width:1.6}
+  .scene .ct.b{stroke:light-dark(rgb(29 122 53/.34),rgb(155 227 106/.26));stroke-width:2.4}
+  .scene .rt{fill:none;stroke:light-dark(rgb(188 115 90/.5),rgb(246 144 93/.45));stroke-width:6;stroke-linecap:round;stroke-dasharray:2 16}
+  .scene .pin{fill:light-dark(#efa187,#c2612c)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0f6528,#1a6e2b) 92%,transparent);--glass-solid:light-dark(#0f6528,#1a6e2b);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,ul,ol{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1100px,calc(100% - 32px));margin:0 auto}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:20px 0}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:800;font-size:18px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand svg{width:34px;height:34px}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:40px;align-items:center;padding:30px 0 20px}
+  h1{font-size:clamp(42px,6.6vw,80px);line-height:.96;letter-spacing:-.05em;text-wrap:balance}
+  h1 em{font-style:normal;color:var(--accent)}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:46ch;margin:20px 0 26px;text-wrap:pretty}
+  .stores{display:flex;flex-wrap:wrap;gap:10px}
+  .store{height:56px;padding:0 20px 0 16px;border-radius:18px;justify-content:flex-start;text-align:left}
+  .store span{display:grid;line-height:1.15}
+  .store small{font-size:12px;font-weight:500}
+  .rate{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:24px;font-size:14px}
+  .rate strong{font-size:26px;letter-spacing:-.03em}
+  .stars{display:inline-flex;gap:2px;color:var(--hot)}
+  .stars svg{fill:currentColor;stroke:none}
+  .stage{display:grid;justify-items:center;gap:18px}
+  .phone{position:relative;width:min(290px,78vw);aspect-ratio:9/18.6;border-radius:46px;padding:12px;--glass-bevel:26;--glass-depth:44;--glass-blur:3}
+  .phone::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 55%)}
+  .phone:hover::after{opacity:1}
+  .screen{position:relative;height:100%;border-radius:36px;overflow:hidden;background:var(--scr);color:var(--scr-ink);box-shadow:0 0 0 2px rgb(15 36 22/.85)}
+  .notch{position:absolute;top:10px;left:50%;translate:-50% 0;width:84px;height:24px;border-radius:999px;background:#0b140e;z-index:3}
+  .sb{position:absolute;top:14px;left:24px;right:22px;display:flex;justify-content:space-between;font-size:12px;font-weight:700;z-index:2}
+  .sc{position:absolute;inset:0;padding:48px 16px 16px;display:flex;flex-direction:column;gap:10px;opacity:0;translate:24px 0;visibility:hidden;transition:opacity .35s,translate .35s,visibility 0s .35s}
+  .sc.on{opacity:1;translate:0 0;visibility:visible;transition:opacity .35s,translate .35s}
+  .sc.out{translate:-24px 0}
+  .sc h3{font-size:19px;letter-spacing:-.02em}
+  .sc .k{font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:#5d7363}
+  .pill{display:flex;align-items:center;justify-content:center;height:44px;border-radius:999px;background:#1d7a35;color:#fff;font-weight:700;font-size:14px;margin-top:auto}
+  .mapbox{flex:1;border-radius:20px;overflow:hidden;background:#e5efe0;min-height:0}
+  .mapbox svg{width:100%;height:100%;display:block}
+  .mini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px;color:#5d7363}
+  .mini b{display:block;font-size:16px;color:var(--scr-ink)}
+  .big{font-size:58px;font-weight:800;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .tiles div{background:#e8f1e3;border-radius:16px;padding:10px 12px;font-size:12px;color:#5d7363}
+  .tiles b{display:block;font-size:19px;color:var(--scr-ink);letter-spacing:-.02em}
+  .ctl{display:flex;justify-content:center;gap:14px;margin-top:auto}
+  .ctl i{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#e8f1e3}
+  .ctl i.go{background:#c54610;color:#fff}
+  .bars{display:flex;gap:7px;height:130px;padding:0 4px}
+  .bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;height:100%;font-size:12px;color:#5d7363}
+  .bars i{width:100%;border-radius:7px;background:#9fd08a;height:var(--h)}
+  .bars .t i{background:#1d7a35}
+  .ppl{list-style:none;padding:0;display:grid;gap:6px}
+  .ppl li{display:grid;grid-template-columns:34px 1fr auto;gap:10px;align-items:center;background:#e8f1e3;border-radius:14px;padding:8px 10px;font-size:12px}
+  .ppl li i{width:34px;height:34px;border-radius:50%;background:var(--c)}
+  .ppl li b{display:block;font-size:13px}
+  .ppl li span:last-child{font-weight:800;font-size:13px}
+  .evt{background:#1d7a35;color:#fff;border-radius:16px;padding:12px;font-size:12px}
+  .evt b{display:block;font-size:15px}
+  .dots{position:absolute;bottom:8px;left:50%;translate:-50% 0;display:flex;gap:5px;z-index:2}
+  .dots i{width:6px;height:6px;border-radius:50%;background:rgb(18 36 23/.25);transition:background-color .3s,width .3s}
+  .dots i.on{background:#122417;width:16px;border-radius:999px}
+  .switch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}
+  .tabs{display:flex;gap:4px;padding:5px;border-radius:999px;flex-wrap:wrap;justify-content:center}
+  .tabs button{appearance:none;border:0;background:none;font:inherit;font-size:14px;font-weight:600;color:var(--soft);padding:8px 14px;border-radius:999px;cursor:pointer}
+  .tabs button:hover{color:var(--ink)}
+  .tabs button[aria-selected=true]{background:var(--ink);color:light-dark(#f6faf3,#07160d)}
+  .arrow{width:46px;padding:0}
+  .note{max-width:380px;text-align:center;font-size:14.5px;min-height:3em;transition:opacity .25s}
+  .sec{padding:70px 0 0;scroll-margin-top:12px}
+  .sec>h2{font-size:clamp(30px,4.2vw,46px);letter-spacing:-.04em;line-height:1.02;max-width:20ch;text-wrap:balance}
+  .feat{margin-top:26px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-radius:28px;overflow:hidden}
+  .feat article{padding:24px 22px;display:grid;gap:8px;align-content:start}
+  .feat article+article{border-left:1px solid var(--rule)}
+  .feat .n{font-size:13px;font-weight:700;color:var(--accent)}
+  .feat h3{font-size:17px;letter-spacing:-.01em}
+  .feat p{font-size:14px;color:var(--soft)}
+  .feat a{color:var(--accent);font-weight:600;font-size:14px;border-radius:4px;justify-self:start}
+  .revs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+  .revs figure{position:relative;margin:0;border-radius:24px;padding:22px;display:grid;gap:12px;align-content:start}
+  .revs figure::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .revs figure:hover::after{opacity:1}
+  .revs blockquote{margin:0;font-size:16px;line-height:1.45;text-wrap:pretty}
+  .revs figcaption{font-size:13px;color:var(--soft)}
+  .get{margin-top:26px;border-radius:32px;padding:30px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:30px;align-items:center}
+  .qr{width:150px;height:150px;border-radius:18px;background:#fff;padding:10px}
+  .qr svg{width:100%;height:100%;display:block}
+  .get h3{font-size:24px;letter-spacing:-.025em}
+  .get form{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .get label{flex:1 1 220px;display:grid;gap:5px;font-size:13px;font-weight:600}
+  .get input{font:inherit;font-size:15px;font-weight:400;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .18s}
+  .get input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .get form .btn{align-self:end}
+  .sent{margin-top:12px;font-size:14px;font-weight:500;color:var(--accent);animation:pop .35s ease-out both}
+  @keyframes pop{from{opacity:0;translate:0 6px}}
+  footer{padding:56px 0 44px;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:13px}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.feat{grid-template-columns:repeat(2,minmax(0,1fr))}.feat article:nth-child(3){border-left:0}.feat article:nth-child(n+3){border-top:1px solid var(--rule)}.revs{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:600px){.tabs button{padding:8px 10px;font-size:13.5px}.arrow{width:40px;height:40px}.switch{gap:6px}.feat{grid-template-columns:minmax(0,1fr)}.feat article+article{border-left:0;border-top:1px solid var(--rule)}.get{grid-template-columns:minmax(0,1fr);padding:22px}.qr{width:120px;height:120px}.hero{padding-top:10px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.phone::after,.revs figure::after,.note,.get input,.dots i{transition:none}.sc,.sc.on{transition:none;translate:0 0}.sent{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1240" cy="300" rx="480" ry="320"/><ellipse class="m2" cx="240" cy="860" rx="520" ry="260"/><ellipse class="m3" cx="180" cy="120" rx="300" ry="160"/></g><g id="scene-topo"></g><path class="rt" d="M-20 760C200 700 300 820 480 780S720 620 900 660 1140 860 1320 800 1560 640 1640 660"/><circle class="pin" cx="480" cy="780" r="9"/><circle class="pin" cx="1320" cy="800" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="10" style="fill:var(--accent)"/><path d="M8 22c4-10 8-10 9-4s6 6 9-4" fill="none" style="stroke:light-dark(#fff,#07160d)" stroke-width="3" stroke-linecap="round"/></svg>Loopline</a>
+    <a class="btn sm" data-glass data-glass-press href="#get">Get the app</a>
+  </header>
+
+  <section class="hero" aria-labelledby="h1">
+    <div>
+      <h1 id="h1" data-reveal>Every run, <em>a loop home.</em></h1>
+      <p class="lead muted" data-reveal data-reveal-delay="80">Tell Loopline how far you want to go. It draws a route from your front door that comes back to it, on paths people actually run.</p>
+      <div class="stores" data-reveal data-reveal-delay="140">
+        <a class="btn primary store" data-glass data-glass-press href="#ios" data-toast="Opens the app store listing for iPhone" data-toast-description="Free, with an optional Pro plan."><svg class="ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><path d="M10.5 18.5h3"/></svg><span><small>Download for</small>iPhone</span></a>
+        <a class="btn store" data-glass data-glass-press href="#android" data-toast="Opens the store listing for Android" data-toast-description="Needs Android 10 or later."><svg class="ic" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M5 17h14M10 6h4"/></svg><span><small>Get it for</small>Android</span></a>
+      </div>
+      <p class="rate" data-reveal data-reveal-delay="200"><strong data-count>4.8</strong><span class="stars" aria-hidden="true" id="stars"></span><span class="muted">from 21,400 ratings</span></p>
+    </div>
+
+    <div class="stage" data-reveal="scale" data-reveal-delay="120">
+      <div class="phone glass" data-glass data-tilt="5">
+        <div class="screen" id="screen">
+          <i class="notch" aria-hidden="true"></i>
+          <div class="sb" aria-hidden="true"><span>7:42</span><span>87%</span></div>
+
+          <section class="sc on" id="sc-route" role="tabpanel" aria-labelledby="t-route">
+            <span class="k">Plan · 8 km loop</span><h3>Harbour and back</h3>
+            <div class="mapbox"><svg viewBox="0 0 240 260" role="img" aria-label="Map with an 8.2 km loop that starts and ends at home, through the park and along the river"><rect width="240" height="260" fill="#e5efe0"/><path d="M0 190C60 170 120 210 240 180V260H0z" fill="#b8dcef"/><path d="M30 30h90v70H30z" fill="#c4e3a9" rx="8"/><g stroke="#fff" stroke-width="7"><path d="M0 120H240M140 0V260M60 0V170M0 60H240"/></g><path d="M140 140C120 120 80 130 64 100S50 40 90 40 130 60 140 60 200 70 206 110 180 170 140 140z" fill="none" stroke="#e2541b" stroke-width="5" stroke-linejoin="round"/><circle cx="140" cy="140" r="8" fill="#1d7a35" stroke="#fff" stroke-width="3"/></svg></div>
+            <div class="mini"><span><b>8.2 km</b>distance</span><span><b>64 m</b>climb</span><span><b>91%</b>paths</span></div>
+            <span class="pill">Start this loop</span>
+          </section>
+
+          <section class="sc" id="sc-run" role="tabpanel" aria-labelledby="t-run">
+            <span class="k">Running · km 5 of 8</span>
+            <div class="big">5:12</div><span style="font-size:12px;color:#5d7363">current pace per km</span>
+            <div class="tiles"><div><b>24:31</b>time</div><div><b>4.71 km</b>distance</div><div><b>148</b>heart rate</div><div><b>3.5 km</b>to home</div></div>
+            <svg viewBox="0 0 240 60" role="img" aria-label="Pace chart, steady around five minutes twelve" style="width:100%"><path d="M0 40C20 30 40 36 60 32S100 20 120 26 160 38 180 30 220 22 240 26" fill="none" stroke="#1d7a35" stroke-width="3"/><path d="M0 40C20 30 40 36 60 32S100 20 120 26 160 38 180 30 220 22 240 26V60H0z" fill="#1d7a35" opacity=".12"/></svg>
+            <div class="ctl" aria-hidden="true"><i><svg class="ic" viewBox="0 0 24 24" width="22" height="22"><path d="M9 6v12M15 6v12"/></svg></i><i class="go"><svg class="ic" viewBox="0 0 24 24" width="22" height="22"><rect x="7" y="7" width="10" height="10" rx="2"/></svg></i></div>
+          </section>
+
+          <section class="sc" id="sc-week" role="tabpanel" aria-labelledby="t-week">
+            <span class="k">This week</span><h3>31.4 km · 4 runs</h3>
+            <div class="bars" role="img" aria-label="Kilometres per day: Monday 6, Wednesday 8, Thursday 5, Saturday 12, Sunday 0 so far"><div><i style="--h:40%"></i>M</div><div><i style="--h:2%"></i>T</div><div><i style="--h:55%"></i>W</div><div><i style="--h:34%"></i>T</div><div><i style="--h:2%"></i>F</div><div><i style="--h:82%"></i>S</div><div class="t"><i style="--h:6%"></i>S</div></div>
+            <div class="tiles"><div><b>6 weeks</b>streak</div><div><b>5:24</b>average pace</div></div>
+            <div class="evt"><b>Goal: 35 km</b>3.6 km to go. A short loop tomorrow does it.</div>
+          </section>
+
+          <section class="sc" id="sc-club" role="tabpanel" aria-labelledby="t-club">
+            <span class="k">Club · Eastside Harriers</span><h3>Who is out this week</h3>
+            <ul class="ppl"><li><i style="--c:#e2541b"></i><span><b>Maren</b>long run Sat</span><span>42 km</span></li><li><i style="--c:#3a8fd0"></i><span><b>Dele</b>tempo Thu</span><span>36 km</span></li><li><i style="--c:#1d7a35"></i><span><b>You</b>4 runs</span><span>31 km</span></li><li><i style="--c:#c99a12"></i><span><b>Ilse</b>easy loops</span><span>22 km</span></li></ul>
+            <div class="evt"><b>Sunday long run · 08:00</b>7 going · 16 km from the boathouse</div>
+          </section>
+          <div class="dots" aria-hidden="true" id="dots"><i class="on"></i><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="switch">
+        <button class="btn arrow" data-glass data-glass-press type="button" id="prev" aria-label="Previous screen"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="tabs glass" data-glass role="tablist" aria-label="App screens" id="tabs">
+          <button role="tab" id="t-route" aria-controls="sc-route" aria-selected="true">Plan</button><button role="tab" id="t-run" aria-controls="sc-run" aria-selected="false" tabindex="-1">Run</button><button role="tab" id="t-week" aria-controls="sc-week" aria-selected="false" tabindex="-1">Week</button><button role="tab" id="t-club" aria-controls="sc-club" aria-selected="false" tabindex="-1">Club</button>
+        </div>
+        <button class="btn arrow" data-glass data-glass-press type="button" id="next" aria-label="Next screen"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <p class="note muted" id="note" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <section class="sec" id="features" aria-labelledby="f-h">
+    <h2 id="f-h" data-reveal>Built by runners who hate out-and-backs</h2>
+    <div class="feat glass" data-glass data-reveal-stagger="80">
+      <article><span class="n">Plan</span><h3>Loops from any door</h3><p>Pick a distance; get three loops that avoid busy roads and dead ends.</p><a href="#features" data-screen="0">See the plan screen</a></article>
+      <article><span class="n">Run</span><h3>Turn-by-turn by voice</h3><p>A quiet cue 50 m before each turn, and your pace every kilometre.</p><a href="#features" data-screen="1">See the run screen</a></article>
+      <article><span class="n">Week</span><h3>Goals that bend</h3><p>Miss a day and the week re-plans itself instead of nagging you.</p><a href="#features" data-screen="2">See the week screen</a></article>
+      <article><span class="n">Club</span><h3>Runs with your club</h3><p>Share a loop, see who is going, and meet at the start on time.</p><a href="#features" data-screen="3">See the club screen</a></article>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="r-h">
+    <h2 id="r-h" data-reveal>What runners say</h2>
+    <div class="revs" data-reveal-stagger="80">
+      <figure class="glass" data-glass data-tilt="4"><blockquote>“I moved cities and ran a new loop every morning for a month. Not one dead end.”</blockquote><figcaption>Saskia, marathon in 3:41</figcaption></figure>
+      <figure class="glass" data-glass data-tilt="4"><blockquote>“The voice cues are the only ones I have never turned off. Short, and only when it matters.”</blockquote><figcaption>Tobi, runs before work</figcaption></figure>
+      <figure class="glass" data-glass><blockquote>“Our club stopped arguing about routes in the group chat. That alone is worth it.”</blockquote><figcaption>Hal, captain of a running club</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="sec" id="get" aria-labelledby="g-h">
+    <div class="get glass" data-glass data-reveal>
+      <div class="qr" role="img" aria-label="QR code that opens the download page"><svg viewBox="0 0 25 25" id="qr" shape-rendering="crispEdges"></svg></div>
+      <div>
+        <h3 id="g-h">On a computer? Send it to your phone.</h3>
+        <p class="muted">Scan the code, or we email you a link. The first month of Pro is free; no card needed.</p>
+        <form id="form" novalidate>
+          <label>Email address<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <button class="btn primary" data-glass data-glass-press type="submit">Email me the link</button>
+        </form>
+        <p class="sent" id="sent" role="status" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="muted"><span>Loopline · made in a small studio of runners</span><a href="#top">Back to top</a><a href="#privacy" data-toast="Opens the privacy notice" data-toast-description="Routes stay on your phone unless you share them.">Privacy</a><a href="#help" data-toast="Opens the help centre">Help</a></footer>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 배경: 등고선
+  let topo = ''
+  for (const [cx, cy, n, s] of [[1250, 330, 9, 1], [150, 1000, 5, 1.3], [720, -140, 7, 1.1]]) {
+    for (let k = 1; k <= n; k++) {
+      const r = k * 44 * s
+      let d = ''
+      for (let a = 0; a <= 64; a++) {
+        const t = (a / 64) * Math.PI * 2
+        const w = 1 + .16 * Math.sin(3 * t + k * .5) + .08 * Math.cos(5 * t - k)
+        d += (a ? 'L' : 'M') + (cx + Math.cos(t) * r * w * 1.3).toFixed(0) + ' ' + (cy + Math.sin(t) * r * w).toFixed(0)
+      }
+      topo += `<path class="ct${k % 4 ? '' : ' b'}" d="${d}Z"/>`
+    }
+  }
+  $('scene-topo').innerHTML = topo
+  $('stars').innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>'.repeat(5)
+
+  // 화면 전환
+  const tabs = [...$('tabs').children], screens = tabs.map((t) => $(t.getAttribute('aria-controls')))
+  const NOTES = ['Plan: choose a distance and get three loops from your door, ranked by how much of them is on paths.', 'Run: big numbers you can read mid-stride, and the distance left to get home.', 'Week: kilometres per day, your streak and how far is left to this week’s goal.', 'Club: who ran what this week, and the next group run with a place to meet.']
+  let cur = 0
+  function go(i, focus) {
+    i = (i + tabs.length) % tabs.length
+    if (i === cur && !focus) return
+    screens[cur].classList.remove('on'); screens[cur].classList.add('out')
+    const was = cur
+    setTimeout(() => screens[was].classList.remove('out'), 360)
+    cur = i
+    screens[i].classList.remove('out'); screens[i].classList.add('on')
+    tabs.forEach((t, j) => { t.setAttribute('aria-selected', String(j === i)); t.tabIndex = j === i ? 0 : -1 })
+    ;[...$('dots').children].forEach((d, j) => d.classList.toggle('on', j === i))
+    $('note').textContent = NOTES[i]
+    if (focus) tabs[i].focus()
+  }
+  $('note').textContent = NOTES[0]
+  tabs.forEach((t, i) => t.addEventListener('click', () => go(i)))
+  $('tabs').addEventListener('keydown', (e) => {
+    const to = { ArrowRight: cur + 1, ArrowLeft: cur - 1, Home: 0, End: tabs.length - 1 }[e.key]
+    if (to !== undefined) { e.preventDefault(); go(to, true) }
+  })
+  $('prev').addEventListener('click', () => go(cur - 1))
+  $('next').addEventListener('click', () => go(cur + 1))
+  document.querySelectorAll('[data-screen]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault()
+    go(+a.dataset.screen)
+    $('h1').scrollIntoView({ block: 'start' })
+    tabs[cur].focus({ preventScroll: true })
+  }))
+
+  // 장식용 QR: 모서리 세 개와 무늬
+  let q = ''
+  const finder = (x, y) => `<path d="M${x} ${y}h7v7h-7zM${x + 1} ${y + 1}v5h5v-5z" fill="#0f2416" fill-rule="evenodd"/><rect x="${x + 2}" y="${y + 2}" width="3" height="3" fill="#0f2416"/>`
+  q += finder(0, 0) + finder(18, 0) + finder(0, 18)
+  for (let y = 0; y < 25; y++) for (let x = 0; x < 25; x++) {
+    if ((x < 8 && y < 8) || (x > 16 && y < 8) || (x < 8 && y > 16)) continue
+    if (((x * 13 + y * 7 + x * y * 3) % 7) < 3) q += `<rect x="${x}" y="${y}" width="1" height="1" fill="#0f2416"/>`
+  }
+  $('qr').innerHTML = q
+
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const m = $('email'), ok = /^\S+@\S+\.\S+$/.test(m.value)
+    m.setAttribute('aria-invalid', String(!ok))
+    if (!ok) { m.focus(); TobiGlass.toast('Enter an email address for the link', { type: 'warning' }); return }
+    $('sent').textContent = 'Sent. Open the email on your phone and tap “Get Loopline”. The link works for 24 hours.'
+    $('sent').hidden = false
+    $('form').reset()
+  })
+</script>
+</body>
+</html>

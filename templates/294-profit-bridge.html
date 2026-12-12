@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Profit bridge</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#122427,#eaf6f5);--soft:light-dark(rgb(18 36 39/.72),rgb(234 246 245/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(8 22 26/.46));--panel:light-dark(rgb(251 252 250/.82),rgb(9 22 26/.78));--line:light-dark(rgb(255 255 255/.8),rgb(200 240 235/.16));--rule:light-dark(rgb(18 36 39/.13),rgb(234 246 245/.14));--accent:light-dark(#0f6870,#7fd6dc);--primary:#0f6870;--surface:light-dark(#fafcfb,#0b191c);--up:light-dark(#026b5a,#2cc3a2);--down:light-dark(#a7390e,#fe8e65);--total:light-dark(#3b4f63,#9db4c9);--bg:linear-gradient(180deg,light-dark(#fbe9e6,#150d18),light-dark(#e2f1ef,#061a1d) 70%)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f8c9c2,#4a1a3a)}.scene .m2{fill:light-dark(#b9e2dc,#0b3f44)}.scene .m3{fill:light-dark(#fde3c0,#3c220c)}
+  .scene .water{fill:light-dark(#cde9e5,#082a2e)}
+  .scene .ripple{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(180 240 235/.16));stroke-width:2;stroke-linecap:round}
+  .scene .tower{fill:light-dark(#9fb9bd,#1c3d44);stroke:light-dark(#ffffff,rgb(180 240 235/.24));stroke-width:2}
+  .scene .cable{fill:none;stroke:light-dark(#9ebec4,#4f7f88);stroke-width:4}
+  .scene .hang{fill:none;stroke:light-dark(rgb(158 190 199/.55),rgb(140 200 205/.3));stroke-width:1.5}
+  .scene .deck{fill:light-dark(#a1bdc2,#2a4e56);stroke:light-dark(#ffffff,rgb(180 240 235/.22));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1100px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,64px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+  main>*{min-width:0}
+  .head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
+  .head>*{min-width:0}
+  h1{font-size:clamp(34px,5.6vw,58px);line-height:1.02;letter-spacing:-.045em;text-wrap:balance}
+  .head .lead{font-size:16.5px;margin-top:12px;max-width:54ch}
+  .delta{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .delta s{text-decoration:none;font-size:22px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .delta svg{width:22px;height:14px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;align-self:center}
+  .delta b{font-size:clamp(44px,6.4vw,66px);letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  .delta span{width:100%;font-size:14px}
+  .work{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+  .work>*{min-width:0}
+  .panel{border-radius:32px;padding:clamp(16px,2.8vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .panel>*{min-width:0}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  tobi-switch{--switch-on:var(--primary)}
+  .grp{display:inline-flex;align-items:center;gap:10px;font-size:14px;font-weight:500;cursor:pointer}
+  .key{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--soft)}
+  .key li{display:inline-flex;align-items:center;gap:7px}
+  .key i{width:14px;height:12px;border-radius:3px}
+  .plot{position:relative;border-radius:14px}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot:focus-visible{outline-width:3px;outline-offset:3px}
+  .plot text{font:13px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink);font-variant-numeric:tabular-nums;pointer-events:none}
+  .plot text.tick{font-size:12px;fill:var(--soft)}
+  .plot text.v{font-weight:700}
+  .plot text.tot{font-weight:700}
+  .plot .grid{stroke:var(--rule)}
+  .plot .base{stroke:var(--soft)}
+  .plot .link{stroke:var(--soft);stroke-dasharray:3 3}
+  .plot .up{fill:var(--up)}.plot .down{fill:var(--down)}.plot .total{fill:var(--total)}
+  .plot .hatch{fill:url(#chart-hatch);pointer-events:none}
+  .plot .hs{stroke:rgb(255 255 255/.55);stroke-width:2}
+  .plot .hit{fill:transparent;cursor:pointer}
+  .plot .hit.on{fill:color-mix(in srgb,var(--accent) 10%,transparent)}
+  .plot .bar{transition:opacity .25s}
+  .plot svg.grow .bar{transform-box:fill-box;transform-origin:0 50%;animation:grow .6s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes grow{from{transform:scaleX(0)}}
+  .readout{font-size:14px;min-height:1.5em}
+  .note{border-radius:28px;padding:22px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:12px;align-content:start}
+  .note>*{min-width:0}
+  .note .kind{font-size:13px;font-weight:600;color:var(--soft)}
+  .note h2{font-size:23px;letter-spacing:-.025em;line-height:1.12}
+  .note .amt{font-size:38px;font-weight:700;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .note .amt.up{color:var(--up)}.note .amt.down{color:var(--down)}
+  .note dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;font-size:14px}
+  .note dt{color:var(--soft)}
+  .note dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .note blockquote{margin:0;font-size:14.5px;padding-left:14px;border-left:3px solid var(--accent)}
+  .note .step{display:flex;gap:8px;flex-wrap:wrap}
+  .note .step .btn{height:38px;padding:0 16px;font-size:14px}
+  .note>*:not(.step){transition:opacity .2s}
+  .note.swap>*:not(.step){opacity:.4}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  /* 표 펼침: 꺾쇠 줄은 <tobi-disclosure>의 것. 표는 들여 쓰지 않고 카드 폭을 다 써서 320px에서도 가로로 넘겨 읽는다 */
+  tobi-disclosure{--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent)}
+  tobi-disclosure>details>:not(summary){margin:10px 0 0;color:inherit;font-size:inherit;line-height:inherit}
+  .tablewrap{position:relative;overflow-x:auto;border-radius:12px;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:420px}
+  th,td{text-align:right;padding:9px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child{text-align:left}
+  thead th{font-size:12.5px;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr.t th,tbody tr.t td{font-weight:700}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .src{font-size:13px}
+  @media (max-width:900px){.work{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:640px){.head{grid-template-columns:minmax(0,1fr)}tobi-segmented button{padding:8px 12px}.plot text{font-size:12px}}
+  @media (prefers-reduced-motion:reduce){.btn,.plot .bar,.note>*:not(.step),summary,tbody tr{transition:none}.plot svg.grow .bar{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="120" rx="520" ry="260"/><ellipse class="m3" cx="1300" cy="180" rx="420" ry="240"/><ellipse class="m2" cx="900" cy="900" rx="700" ry="220"/></g><path class="water" d="M-40 760H1640V1040H-40Z"/><path class="ripple" d="M80 820h140M300 850h90M520 812h180M860 840h120M1080 818h160M1340 848h110M180 900h110M640 920h150M1000 890h90M1240 930h170M420 960h120"/><path class="hang" d="M1200 390V694M1140 444V694M1080 492V694M1020 534V694M960 570V694M900 601V694M840 628V694M780 650V694M720 667V694M660 681V694M1320 431V694M1380 511V694M1440 572V694M1500 610V694M1560 623V694M1620 608V694"/><path class="cable" d="M1258 330Q900 720 400 700"/><path class="cable" d="M1258 330Q1500 760 1680 560"/><rect class="tower" x="1240" y="300" width="36" height="460" rx="4"/><rect class="deck" x="-40" y="694" width="1680" height="22" rx="3"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="head">
+    <div data-reveal>
+      <h1>From last year's profit to this year's</h1>
+      <p class="lead muted">Orchard &amp; Pike Provisions, operating profit for the year to 30 September. Higher prices more than paid for dearer ingredients and wages, but only just. Step through each driver to read the finance team's note on it.</p>
+    </div>
+    <div class="delta" data-reveal data-reveal-delay="120">
+      <s>$18.4m</s>
+      <svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 7h19M14 1l6 6-6 6"/></svg>
+      <b data-count>$19.1m</b>
+      <span class="muted">operating profit, FY2025 to FY2026, up 3.8%</span>
+    </div>
+  </header>
+  <div class="work">
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="chart-h">
+      <h2 class="sr" id="chart-h">Operating profit bridge</h2>
+      <div class="tools">
+        <tobi-segmented id="biz" value="all" aria-label="Business">
+          <button value="all">All</button>
+          <button value="retail">Retail</button>
+          <button value="food">Food service</button>
+        </tobi-segmented>
+        <label class="grp" id="grp-l"><tobi-switch id="grp" aria-labelledby="grp-l"></tobi-switch>Group the drivers</label>
+      </div>
+      <ul class="key" aria-hidden="true">
+        <li><i style="background:var(--total)"></i>Year total</li>
+        <li><i style="background:var(--up)"></i>Added to profit</li>
+        <li><i style="background:repeating-linear-gradient(135deg,rgb(255 255 255/.55) 0 2px,transparent 2px 6px),var(--down)"></i>Took away (hatched)</li>
+      </ul>
+      <div class="plot" id="plot" tabindex="0" role="group" aria-label="Waterfall chart. Up and down arrows move between steps." aria-describedby="readout">
+        <svg id="chart" role="img" aria-label="Waterfall chart"></svg>
+      </div>
+      <p class="readout muted" id="readout" aria-live="polite"></p>
+      <tobi-disclosure>
+        <details>
+          <summary>Show the bridge as a table</summary>
+          <div class="tablewrap" tabindex="0" role="region" aria-label="Profit bridge, data table">
+            <table>
+              <caption class="sr" id="cap"></caption>
+              <thead><tr><th scope="col">Step</th><th scope="col">Change, $m</th><th scope="col">Running total, $m</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </tobi-disclosure>
+      <div class="foot">
+        <button class="btn" data-glass data-glass-press type="button" data-toast="Downloads profit-bridge-fy2026.xlsx" data-toast-description="One sheet per business, with the driver workings.">Download workings</button>
+        <p class="src muted">Source: management accounts, unaudited. Sample data.</p>
+      </div>
+    </section>
+    <aside class="note glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="n-h" id="note">
+      <p class="kind" id="n-kind"></p>
+      <h2 id="n-h"></h2>
+      <p class="amt" id="n-amt"></p>
+      <dl id="n-dl"></dl>
+      <blockquote id="n-q"></blockquote>
+      <div class="step">
+        <button class="btn" data-glass data-glass-press type="button" id="prev">Previous</button>
+        <button class="btn" data-glass data-glass-press type="button" id="next">Next</button>
+      </div>
+    </aside>
+  </div>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const n = document.createElementNS(NS, name)
+    for (const k in attrs) n.setAttribute(k, attrs[k])
+    if (text !== undefined) n.textContent = text
+    return n
+  }
+  const tag = (name, text) => { const n = document.createElement(name); if (text !== undefined) n.textContent = text; return n }
+  const m = (v) => '$' + Math.abs(v).toFixed(1) + 'm'
+  const sm = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + m(v)
+  // 동인: [이름, 묶음, 설명]
+  const DRIVERS = [
+    ['Volume', 0, 'More cases sold, mostly the new oat range in Retail. Food service volume was flat after two lost contracts.'],
+    ['Price', 0, 'Two list-price rises, in January and June, averaging 5.1%. Most of this year\'s gain comes from here.'],
+    ['Mix', 0, 'Shoppers traded down to the value range, which earns less per case.'],
+    ['Ingredients', 1, 'Wheat and butter costs peaked in the spring. About a third is hedged for next year.'],
+    ['Packaging', 1, 'The switch to recyclable trays costs more per pack until volumes rise.'],
+    ['Freight', 1, 'Fewer part-loads after the depots merged, and lower diesel prices.'],
+    ['Wages', 2, 'The 6% pay award from April, plus the night shift at the Bramwell bakery.'],
+    ['Energy', 1, 'The new fixed tariff came in below last year\'s rates.'],
+    ['Currency', 3, 'A weaker dollar raised the cost of imported cocoa and vanilla.'],
+    ['Marketing', 3, 'The autumn television campaign for the oat range.'],
+  ]
+  const GROUPS = [['Sales', 'Volume, price and mix together. Price did the work; volume helped; mix held it back.'], ['Input costs', 'Ingredients, packaging, freight and energy. Ingredients dominate.'], ['People', 'Pay and extra shifts.'], ['Other', 'Currency and marketing.']]
+  const BIZ = {
+    all: { name: 'Whole company', sales: [233, 251], start: 18.4, d: [3.9, 6.2, -1.3, -4.6, -.8, .9, -2.1, .6, -.7, -1.4] },
+    retail: { name: 'Retail', sales: [150, 163], start: 11.2, d: [2.8, 3.9, -1.0, -2.9, -.6, .5, -1.3, .4, -.4, -1.1] },
+    food: { name: 'Food service', sales: [83, 88], start: 7.2, d: [1.1, 2.3, -.3, -1.7, -.2, .4, -.8, .2, -.3, -.3] },
+  }
+  const plot = byId('plot'), svg = byId('chart'), biz = byId('biz'), grp = byId('grp')
+  let steps = [], cur = 0
+  function build() {
+    const b = BIZ[biz.value], list = [{ name: 'FY2025', v: b.start, total: true, q: 'Operating profit for the year to 30 September 2025, restated for the depot merger.' }]
+    if (grp.checked) GROUPS.forEach(([name, q], g) => list.push({ name, v: +DRIVERS.reduce((t, d, i) => t + (d[1] === g ? b.d[i] : 0), 0).toFixed(1), q }))
+    else DRIVERS.forEach(([name, , q], i) => list.push({ name, v: b.d[i], q }))
+    const end = +(b.start + b.d.reduce((a, c) => a + c, 0)).toFixed(1)
+    list.push({ name: 'FY2026', v: end, total: true, q: 'Operating profit for the year to 30 September 2026, before the one-off cost of closing the Lyle Street site.' })
+    let run = 0
+    for (const s of list) { s.from = s.total ? 0 : run; run = s.total ? s.v : +(run + s.v).toFixed(1); s.to = run }
+    return list
+  }
+  function draw(grow) {
+    const W = Math.max(280, plot.clientWidth), narrow = W < 520, lab = narrow ? 92 : 130, right = narrow ? 52 : 64
+    const row = narrow ? 34 : 38, top = 26, H = top + steps.length * row + 4
+    const max = Math.ceil(Math.max(...steps.map((s) => Math.max(s.from, s.to))) / 5) * 5
+    const x = (v) => lab + v / max * (W - lab - right)
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.style.height = H + 'px'
+    svg.replaceChildren()
+    svg.classList.toggle('grow', !!grow)
+    const defs = el('defs'), hatch = el('pattern', { id: 'chart-hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' })
+    hatch.append(el('line', { class: 'hs', x1: 1, y1: 0, x2: 1, y2: 6 }))
+    defs.append(hatch)
+    svg.append(defs)
+    const tickStep = (W - lab - right) / (max / 5) < 46 ? 10 : max > 20 ? 5 : 2
+    for (let t = 0; t <= max; t += tickStep) {
+      svg.append(el('line', { class: t ? 'grid' : 'base', x1: x(t), x2: x(t), y1: top - 6, y2: H }))
+      svg.append(el('text', { class: 'tick', x: x(t), y: 12, 'text-anchor': 'middle' }, '$' + t + 'm'))
+    }
+    steps.forEach((s, i) => {
+      const y = top + i * row
+      svg.append(el('rect', { class: 'hit' + (i === cur ? ' on' : ''), x: 0, y, width: W, height: row, 'data-i': i, rx: 6 }))
+      const a = Math.min(s.from, s.to), w = Math.max(2, Math.abs(x(s.to) - x(s.from)))
+      const cls = s.total ? 'total' : s.v >= 0 ? 'up' : 'down'
+      const g = el('g', { class: 'bar' })
+      g.style.animationDelay = (i * 40) + 'ms'
+      g.append(el('rect', { class: cls, x: x(a), y: y + 8, width: w, height: row - 16, rx: 4, 'data-i': i }))
+      if (cls === 'down') g.append(el('rect', { class: 'hatch', x: x(a), y: y + 8, width: w, height: row - 16, rx: 4 }))
+      svg.append(g)
+      if (i < steps.length - 1) svg.append(el('line', { class: 'link', x1: x(s.to), x2: x(s.to), y1: y + row - 8, y2: y + row + 8 }))
+      svg.append(el('text', { class: s.total ? 'tot' : '', x: 0, y: y + row / 2 + 4 }, s.name))
+      svg.append(el('text', { class: 'v', x: x(Math.max(s.from, s.to)) + 6, y: y + row / 2 + 4 }, s.total ? m(s.v) : sm(s.v)))
+    })
+    const first = steps[0], last = steps[steps.length - 1]
+    svg.setAttribute('aria-label', 'Waterfall chart, ' + BIZ[biz.value].name + ': ' + steps.map((s) => s.name + ' ' + (s.total ? m(s.v) : sm(s.v))).join(', ') + '. From ' + m(first.v) + ' to ' + m(last.v) + '. Every step is in the table below.')
+  }
+  function inspect(announce) {
+    const s = steps[cur], box = byId('note'), first = steps[0], last = steps[steps.length - 1], change = last.v - first.v
+    box.classList.add('swap')
+    requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove('swap')))
+    byId('n-kind').textContent = BIZ[biz.value].name + ' · step ' + (cur + 1) + ' of ' + steps.length
+    byId('n-h').textContent = s.total ? 'Operating profit, ' + s.name : s.name
+    const amt = byId('n-amt')
+    amt.textContent = s.total ? m(s.v) : sm(s.v)
+    amt.className = 'amt' + (s.total ? '' : s.v >= 0 ? ' up' : ' down')
+    const rows = s.total ? [['Sales', '$' + BIZ[biz.value].sales[cur ? 1 : 0] + 'm'], ['Margin on sales', (s.v / BIZ[biz.value].sales[cur ? 1 : 0] * 100).toFixed(1) + '%']] : [['Running total after this', m(s.to)], ['Against ' + m(first.v) + ' last year', (s.v / first.v * 100 > 0 ? '+' : '−') + Math.abs(s.v / first.v * 100).toFixed(1) + '%']]
+    if (s.total && s.name === 'FY2026') rows.push(['Change on the year', sm(change)])
+    byId('n-dl').replaceChildren(...rows.flatMap(([a, b]) => [tag('dt', a), tag('dd', b)]))
+    byId('n-q').textContent = s.q
+    byId('prev').disabled = cur === 0
+    byId('next').disabled = cur === steps.length - 1
+    if (announce) byId('readout').textContent = (s.total ? s.name + ' operating profit: ' + m(s.v) : s.name + ': ' + sm(s.v) + ', bringing the total to ' + m(s.to)) + '.'
+  }
+  function select(i, announce = true) { cur = Math.max(0, Math.min(steps.length - 1, i)); draw(); inspect(announce) }
+  function render(grow) {
+    steps = build()
+    cur = Math.min(cur, steps.length - 1)
+    byId('cap').textContent = 'Operating profit bridge, ' + BIZ[biz.value].name + ', millions of dollars'
+    byId('rows').replaceChildren(...steps.map((s) => {
+      const r = tag('tr'), h = tag('th', s.name)
+      h.scope = 'row'
+      if (s.total) r.className = 't'
+      r.append(h, tag('td', s.total ? '–' : (s.v > 0 ? '+' : s.v < 0 ? '−' : '') + Math.abs(s.v).toFixed(1)), tag('td', s.to.toFixed(1)))
+      return r
+    }))
+    draw(grow)
+    inspect(false)
+  }
+  svg.addEventListener('click', (e) => { const i = e.target.dataset.i; if (i !== undefined) { select(+i); plot.focus({ preventScroll: true }) } })
+  plot.addEventListener('keydown', (e) => {
+    const to = { ArrowUp: cur - 1, ArrowLeft: cur - 1, ArrowDown: cur + 1, ArrowRight: cur + 1, Home: 0, End: steps.length - 1 }[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    select(to)
+  })
+  byId('prev').addEventListener('click', () => select(cur - 1))
+  byId('next').addEventListener('click', () => select(cur + 1))
+  biz.addEventListener('change', () => { render(true); const s = steps; byId('readout').textContent = BIZ[biz.value].name + ': ' + m(s[0].v) + ' to ' + m(s[s.length - 1].v) + '.' })
+  grp.addEventListener('change', () => { cur = 0; render(true); byId('readout').textContent = grp.checked ? 'Drivers grouped into sales, input costs, people and other.' : 'Showing all ten drivers.' })
+  let seen = false
+  new ResizeObserver(() => { draw(!seen); seen = true }).observe(plot)
+  render()
+  byId('readout').textContent = 'Ten drivers take the company from ' + m(steps[0].v) + ' to ' + m(steps[steps.length - 1].v) + '. Price added the most, ingredients took away the most.'
+</script>
+</body>
+</html>

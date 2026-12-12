@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendar</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(26 10 16/.4));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#c2313f,#ff8a8f);--bg:linear-gradient(160deg,light-dark(#fff4ec,#1a0a0c),light-dark(#fdeef2,#0d0714))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(112 41 46/.25),rgb(255 210 200/.22));stroke-width:1.5}
+  .scene .m1{fill:light-dark(#ffb4a8,#8a1f2c)}.scene .m2{fill:light-dark(#ffe0a3,#7a4a08)}.scene .m3{fill:light-dark(#e9c2ff,#3f1a66)}
+  .scene .band{opacity:.55}.scene .b1{fill:light-dark(#ffd6c9,#3d1218)}.scene .b2{fill:light-dark(#fff0c4,#3b2a0a)}
+  .scene .sun{fill:url(#scene-sun);stroke:light-dark(#ffffff,rgb(255 200 180/.5));stroke-width:3}.scene .s1{stop-color:light-dark(#f6d188,#bd6614)}.scene .s2{stop-color:light-dark(#f09f8f,#b2474b)}
+  .scene .moon{fill:light-dark(#f3c9c0,#2a1420);stroke:light-dark(rgb(112 41 46/.3),rgb(255 210 200/.35));stroke-width:1.5}.scene .lit{fill:light-dark(#fffdf8,#9b795a)}
+  .scene .pip{fill:light-dark(#f19d9c,#c6585f)}.scene .p2{fill:light-dark(#ddb06d,#a57719)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#c12f3e,#b94c57) 92%,transparent);--glass-solid:light-dark(#c12f3e,#b94c57);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:20px 0 40px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+  .bar{grid-column:1/-1;min-height:68px;border-radius:999px;padding:10px 10px 10px 26px;display:flex;align-items:center;gap:10px}
+  .bar h1{font-size:clamp(20px,3vw,26px);letter-spacing:-.025em;margin-right:auto;white-space:nowrap}
+  .bar h1 span{font-weight:400;color:var(--soft)}
+  .bar .btn{height:44px;padding:0 18px;font-size:14px}.bar .icon{width:44px;padding:0}
+  .month{border-radius:30px;padding:10px 12px 12px;--glass-blur:10}
+  table{width:100%;border-collapse:separate;border-spacing:4px;table-layout:fixed}
+  th{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);padding:8px 0 6px;text-align:left;padding-left:10px}
+  td{height:104px;vertical-align:top;border-radius:16px;background:light-dark(rgb(255 255 255/.42),rgb(255 255 255/.055));padding:6px;position:relative}
+  td.out{background:none}td.out .day{color:light-dark(rgb(11 16 32/.64),rgb(255 255 255/.5))}
+  td:has([aria-pressed=true]){background:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.15));box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .day{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;line-height:1;color:var(--ink);width:28px;height:28px;border-radius:50%;cursor:pointer;font-variant-numeric:tabular-nums;display:grid;place-items:center}
+  .day::after{content:"";position:absolute;inset:0;border-radius:16px}
+  .today .day{background:var(--accent);color:light-dark(#fff,#1a0a0c)}
+  .chips{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:3px}
+  .chips li{font-size:12px;line-height:1.3;font-weight:550;padding:2px 6px 2px 14px;border-radius:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.1))}
+  .chips li::before{content:"";position:absolute;left:5px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--c)}
+  .work{--c:light-dark(#c2313f,#ff8a8f)}.home{--c:light-dark(#b7791f,#ffc86b)}.trip{--c:light-dark(#7c3aed,#c4a5ff)}
+  .agenda{border-radius:30px;padding:22px 22px 20px;display:grid;gap:14px;position:sticky;top:20px}
+  .agenda h2{font-size:20px;letter-spacing:-.02em;line-height:1.2}
+  .agenda h2 small{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:4px}
+  .agenda ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .agenda li{display:grid;grid-template-columns:54px 1fr;gap:10px;padding:10px 12px;border-radius:16px;background:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.08));border-left:3px solid var(--c)}
+  .agenda time{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;padding-top:1px}
+  .agenda b{font-weight:600}
+  .agenda .btn{height:42px;font-size:14px}
+  .key{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--soft)}
+  .key span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:6px}
+  @media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.agenda{position:static}}
+  @media (max-width:640px){.bar{padding-left:18px;gap:6px}.bar .today-btn{display:none}.month{padding:6px;border-radius:24px}table{border-spacing:2px}th{padding-left:0;text-align:center;letter-spacing:0}td{height:56px;padding:4px 2px;border-radius:12px;text-align:center}.day{margin:0 auto;font-size:13px}.day::after{border-radius:12px}.chips{display:flex;justify-content:center;gap:3px;margin-top:5px}.chips li{font-size:0;padding:0;width:6px;height:6px;border-radius:50%;background:var(--c)}.chips li::before{display:none}}
+  /* motion */
+  html{scroll-behavior:smooth}
+  td{transition:background-color .2s,box-shadow .2s,opacity .35s}
+  td:not(.out):hover{background-color:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.1))}
+  .day{transition:background-color .2s,color .2s}
+  .agenda li{transition:opacity .35s,translate .35s cubic-bezier(.2,.7,.2,1),background-color .2s}
+  .agenda li:hover{background-color:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.13))}
+  @starting-style{td{opacity:0}.agenda li{opacity:0;translate:0 10px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}td,.day,.agenda li{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><linearGradient id="scene-sun" x1="0" y1="0" x2="1" y2="1"><stop class="s1" offset="0"/><stop class="s2" offset="1"/></linearGradient></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="800" rx="480" ry="320"/><ellipse class="m2" cx="1250" cy="200" rx="460" ry="280"/><ellipse class="m3" cx="1400" cy="850" rx="320" ry="240"/></g><path class="band b1" d="M520 -50L880 -50L380 1050L20 1050z"/><path class="band b2" d="M980 -50L1160 -50L660 1050L480 1050z"/><path class="band b1" d="M1380 -50L1500 -50L1000 1050L880 1050z"/><circle class="ln" cx="230" cy="930" r="300"/><circle class="ln" cx="230" cy="930" r="490"/><circle class="ln" cx="230" cy="930" r="720"/><circle class="sun" cx="230" cy="930" r="220"/><circle class="moon" cx="520" cy="905" r="44"/><path class="lit" d="M520 861A44 44 0 0 1 520 949A44 44 0 0 0 520 861z"/><circle class="moon" cx="655" cy="905" r="44"/><path class="lit" d="M655 861A44 44 0 0 1 655 949A31 44 0 0 0 655 861z"/><circle class="moon" cx="790" cy="905" r="44"/><path class="lit" d="M790 861A44 44 0 0 1 790 949A19 44 0 0 0 790 861z"/><circle class="moon" cx="925" cy="905" r="44"/><path class="lit" d="M925 861A44 44 0 0 1 925 949A6 44 0 0 0 925 861z"/><circle class="moon" cx="1060" cy="905" r="44"/><path class="lit" d="M1060 861A44 44 0 0 1 1060 949A6 44 0 0 1 1060 861z"/><circle class="moon" cx="1195" cy="905" r="44"/><path class="lit" d="M1195 861A44 44 0 0 1 1195 949A19 44 0 0 1 1195 861z"/><circle class="moon" cx="1330" cy="905" r="44"/><path class="lit" d="M1330 861A44 44 0 0 1 1330 949A31 44 0 0 1 1330 861z"/><circle class="moon" cx="1465" cy="905" r="44"/><path class="lit" d="M1465 861A44 44 0 0 1 1465 949A44 44 0 0 1 1465 861z"/><path class="ln" d="M470 905H1540"/><circle class="pip" cx="1330" cy="560" r="16"/><circle class="pip p2" cx="1420" cy="700" r="26"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <h1 id="title" aria-live="polite">December <span>2026</span></h1>
+    <button class="btn today-btn" data-glass data-glass-press type="button" id="today">Today</button>
+    <button class="btn icon" data-glass data-glass-press id="prev" aria-label="Previous month"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="btn icon" data-glass data-glass-press id="next" aria-label="Next month"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button>
+  </header>
+  <main class="month glass" data-glass data-reveal data-reveal-delay="80">
+    <table aria-labelledby="title">
+      <thead><tr><th scope="col" abbr="Monday">Mon</th><th scope="col" abbr="Tuesday">Tue</th><th scope="col" abbr="Wednesday">Wed</th><th scope="col" abbr="Thursday">Thu</th><th scope="col" abbr="Friday">Fri</th><th scope="col" abbr="Saturday">Sat</th><th scope="col" abbr="Sunday">Sun</th></tr></thead>
+      <tbody id="grid"></tbody>
+    </table>
+  </main>
+  <aside class="agenda glass" data-glass data-reveal data-reveal-delay="160" aria-live="polite" aria-label="Agenda">
+    <h2><small id="a-count">2 events</small><span id="a-day">Thursday 10 December</span></h2>
+    <ol id="a-list"></ol>
+    <button class="btn primary" data-glass data-glass-press id="new"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>New event</button>
+    <p class="key"><span class="work">Work</span><span class="home">Personal</span><span class="trip">Travel</span></p>
+  </aside>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  // The demo is pinned to one day so the sample events line up; use new Date() in a real app.
+  const TODAY = new Date(2026, 11, 10)
+  const EVENTS = {
+    '2026-12-01': [['09:30', 'Sprint planning', 'work']],
+    '2026-12-03': [['18:00', 'Pottery class', 'home']],
+    '2026-12-07': [['11:00', 'Design review', 'work'], ['15:30', 'Dentist', 'home']],
+    '2026-12-10': [['10:00', 'Roadmap sync', 'work'], ['19:30', 'Dinner with Ines', 'home']],
+    '2026-12-11': [['14:00', 'Release 4.2', 'work']],
+    '2026-12-14': [['09:00', 'Quarterly review', 'work']],
+    '2026-12-16': [['12:30', 'Lunch with Daphne', 'home']],
+    '2026-12-18': [['07:45', 'Train to Lakeshore', 'trip'], ['16:00', 'Cabin check-in', 'trip']],
+    '2026-12-19': [['All day', 'Lakeshore weekend', 'trip']],
+    '2026-12-20': [['17:10', 'Train home', 'trip']],
+    '2026-12-23': [['13:00', 'Team lunch', 'work']],
+    '2026-12-31': [['20:00', 'Rooftop party', 'home']],
+    '2027-01-04': [['09:30', 'Kick-off', 'work']],
+    '2026-11-27': [['18:30', 'Film night', 'home']],
+  }
+  const key = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  const long = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const el = (tag, props, ...kids) => { const node = Object.assign(document.createElement(tag), props); node.append(...kids); return node }
+  const grid = document.getElementById('grid')
+  let shown = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1), picked = key(TODAY)
+
+  function agenda() {
+    const [y, m, d] = picked.split('-').map(Number), list = EVENTS[picked] || []
+    document.getElementById('a-day').textContent = long.format(new Date(y, m - 1, d))
+    document.getElementById('a-count').textContent = list.length ? list.length + (list.length > 1 ? ' events' : ' event') : 'Nothing planned'
+    document.getElementById('a-list').replaceChildren(...list.map(([time, name, kind]) => el('li', { className: kind }, el('time', {}, time), el('b', {}, name))))
+  }
+  function render() {
+    document.getElementById('title').replaceChildren(shown.toLocaleString('en-GB', { month: 'long' }) + ' ', el('span', {}, String(shown.getFullYear())))
+    const first = new Date(shown.getFullYear(), shown.getMonth(), 1 - ((shown.getDay() + 6) % 7))
+    const rows = []
+    for (let week = 0; week < 6; week++) {
+      const row = el('tr', {})
+      for (let day = 0; day < 7; day++) {
+        const date = new Date(first.getFullYear(), first.getMonth(), first.getDate() + week * 7 + day), id = key(date), list = EVENTS[id] || []
+        const button = el('button', { className: 'day', type: 'button' }, String(date.getDate()))
+        button.dataset.date = id
+        button.setAttribute('aria-label', long.format(date) + (list.length ? ', ' + list.length + (list.length > 1 ? ' events' : ' event') : ''))
+        button.setAttribute('aria-pressed', String(id === picked))
+        const cell = el('td', { className: (date.getMonth() !== shown.getMonth() ? 'out ' : '') + (id === key(TODAY) ? 'today' : '') }, button)
+        if (id === key(TODAY)) button.setAttribute('aria-current', 'date')
+        if (list.length) cell.append(el('ul', { className: 'chips' }, ...list.map(([, name, kind]) => el('li', { className: kind }, name))))
+        row.append(cell)
+      }
+      if (week < 5 || row.firstChild.className.indexOf('out') < 0) rows.push(row)
+    }
+    grid.replaceChildren(...rows)
+    agenda()
+  }
+  grid.addEventListener('click', (event) => {
+    const button = event.target.closest('.day')
+    if (!button) return
+    picked = button.dataset.date
+    for (const b of grid.querySelectorAll('.day')) b.setAttribute('aria-pressed', String(b === button))
+    agenda()
+  })
+  const move = (by) => { shown = new Date(shown.getFullYear(), shown.getMonth() + by, 1); render() }
+  document.getElementById('prev').addEventListener('click', () => move(-1))
+  document.getElementById('next').addEventListener('click', () => move(1))
+  document.getElementById('today').addEventListener('click', () => { shown = new Date(TODAY.getFullYear(), TODAY.getMonth(), 1); picked = key(TODAY); render() })
+  // 새 일정: 고른 날에 한 줄을 더하고 달력과 목록을 다시 그린다
+  document.getElementById('new').addEventListener('click', () => {
+    const list = (EVENTS[picked] ||= [])
+    list.push([String(12 + (list.length % 6)).padStart(2, '0') + ':00', 'New event', 'work'])
+    list.sort((a, b) => a[0].localeCompare(b[0]))
+    render()
+    TobiGlass.toast.success('Event added', { description: document.getElementById('a-day').textContent + '. Demo only: it is gone when you reload.' })
+  })
+  render()
+</script>
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in to Graniteboard</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.46),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.58),rgb(0 0 0/.26));--accent:light-dark(#8a4a06,#ffd08a);--on-accent:light-dark(#fff,#2e1a02);--bad:light-dark(#b00012,#ff8f88);--bg:linear-gradient(160deg,light-dark(#fff6e4,#17100a),light-dark(#f1ece4,#0c0d14))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn.danger{color:#fff;--glass-tint:rgb(196 28 28/.88)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h1:focus,h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;justify-self:start}
+  .brand svg{width:30px;height:30px;color:var(--accent);flex:none}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small,.hint{font-weight:400;font-size:13px;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background-color .2s}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link,.text{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px;transition:opacity .2s}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;cursor:pointer;padding:4px 2px;text-decoration:underline}
+  .link:hover,.text:hover,.brand:hover{opacity:.72}
+  .card{padding:28px;border-radius:32px;display:grid;gap:18px;min-width:0}
+  @media (max-width:480px){.card{padding:22px 18px;border-radius:28px}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .tilt:hover::after{opacity:1}
+  @keyframes step-in{from{translate:0 14px}}
+  .step-in{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (prefers-reduced-motion:reduce){.step-in{animation:none}.input,.link,.text,.tilt::after{transition:none}}
+  .scene .m1{fill:light-dark(#ffd596,#7a4a0c)}.scene .m2{fill:light-dark(#ffe9d2,#3a2440)}.scene .m3{fill:light-dark(#e9dcc8,#1c2440)}
+  .scene .sun{fill:light-dark(#fecf8c,#b56a14)}.scene .orb{fill:none;stroke:light-dark(rgb(134 77 25/.3),rgb(255 208 138/.25));stroke-width:2}
+  .scene .cloud{fill:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.08))}
+  .scene .far{fill:light-dark(#f3e4cb,#221a22)}
+  .scene .b1{fill:light-dark(#e8cfa6,#3b2a1c)}.scene .b2{fill:light-dark(#dcc7b0,#2b2836)}.scene .b3{fill:light-dark(#f0dcc0,#4a3418)}
+  .scene .win{fill:light-dark(rgb(255 255 255/.8),rgb(162 119 48/.55))}
+  tobi-checkbox{--checkbox-on:#8a4a06}
+  main{min-height:100vh;width:min(980px,calc(100% - 32px));margin:0 auto;padding:40px 0;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:48px;align-items:center}
+  .panel{display:grid;gap:16px;min-width:0}
+  .panel h1,.panel h2{font-size:28px;line-height:1.1;letter-spacing:-.03em;text-wrap:balance}
+  .try{display:grid;gap:8px;font-size:13px}
+  .try div{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;border:0;font:inherit;font-weight:600;font-size:13px;height:34px;padding:0 12px;border-radius:999px;background:none;box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);cursor:pointer;transition:background-color .2s,box-shadow .2s;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--field))}
+  .chip:hover{background:var(--field);box-shadow:inset 0 0 0 1px var(--accent)}
+  .btn.wide{width:100%}
+  .id{display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:999px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);font-size:14px;min-width:0}
+  .id span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+  .id .text{flex:none;padding:4px 10px;font-size:13px}
+  .org{display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .org i{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:20px;color:var(--on-accent);background:var(--accent)}
+  .org span{display:block;font-size:13px;color:var(--soft)}
+  .pw{position:relative}
+  .pw .input{padding-right:52px}
+  .peek{appearance:none;border:0;background:none;color:var(--soft);position:absolute;right:6px;top:6px;width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center;transition:color .2s,background-color .2s}
+  .peek svg{width:20px;height:20px}
+  .peek:hover{color:var(--ink);background-color:light-dark(rgb(11 16 32/.07),rgb(255 255 255/.1))}
+  .peek[aria-pressed=true]{color:var(--accent)}
+  .between{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;font-size:14px}
+  .check{display:flex;gap:10px;align-items:center}
+  .check label{cursor:pointer}
+  .wait{display:flex;align-items:center;gap:12px;font-weight:600}
+  /* 회사 로그인으로 넘어가는 동안(#waiting 이 보일 때)만 돈다. 숨으면 멈춘다 */
+  .spin{width:22px;height:22px;flex:none;color:var(--accent);animation:spin 1s linear infinite}
+  @keyframes spin{to{rotate:360deg}}
+  .seal{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;color:var(--on-accent);background:var(--accent)}
+  .seal svg{width:30px;height:30px}
+  .side{display:grid;gap:18px;min-width:0}
+  .side .brand{margin-bottom:4px}
+  .side h2{font-size:clamp(30px,4vw,46px);line-height:1.04;letter-spacing:-.035em;text-wrap:balance}
+  .route{padding:22px;border-radius:28px;display:grid;gap:14px}
+  .route ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .route li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border-radius:14px;color:var(--soft);transition:background-color .3s,color .3s,box-shadow .3s}
+  .route li b{display:block;color:inherit}
+  .route li span{font-size:13px}
+  .route li i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px;box-shadow:inset 0 0 0 1.500px currentColor;transition:background-color .3s,color .3s}
+  .route li.on{color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .route li.on i{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .route li.off{opacity:.5;text-decoration:line-through}
+  .route .fork{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .stat{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;padding-top:14px;border-top:1px solid var(--edge);font-size:14px}
+  .stat strong{font-size:30px;letter-spacing:-.03em;line-height:1}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,480px);justify-content:center;gap:24px;padding:28px 0 48px}.side h2{font-size:30px}}
+  @media (max-width:420px){.route .fork{grid-template-columns:minmax(0,1fr)}.route{padding:18px 14px}}
+  @media (prefers-reduced-motion:reduce){.chip,.peek,.route li,.route li i{transition:none}.spin{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1150" cy="260" rx="460" ry="300"/><ellipse class="m2" cx="260" cy="300" rx="420" ry="300"/><ellipse class="m3" cx="800" cy="980" rx="700" ry="200"/></g><circle class="sun" cx="1150" cy="300" r="150"/><path class="orb" d="M940 300a210 210 0 1 0 420 0a210 210 0 1 0 -420 0M860 300a290 290 0 1 0 580 0a290 290 0 1 0 -580 0M760 300a390 390 0 1 0 780 0a390 390 0 1 0 -780 0"/><path class="cloud" d="M137 170h326a17 17 0 0 1 17 17v0a17 17 0 0 1 -17 17h-326a17 17 0 0 1 -17 -17v-0a17 17 0 0 1 17 -17zM253 226h194a13 13 0 0 1 13 13v0a13 13 0 0 1 -13 13h-194a13 13 0 0 1 -13 -13v-0a13 13 0 0 1 13 -13zM774 110h232a14 14 0 0 1 14 14v0a14 14 0 0 1 -14 14h-232a14 14 0 0 1 -14 -14v-0a14 14 0 0 1 14 -14zM1345 470h270a15 15 0 0 1 15 15v0a15 15 0 0 1 -15 15h-270a15 15 0 0 1 -15 -15v-0a15 15 0 0 1 15 -15z"/><path class="far" d="M-34 479h125a6 6 0 0 1 6 6v509a6 6 0 0 1 -6 6h-125a6 6 0 0 1 -6 -6v-509a6 6 0 0 1 6 -6zM136 597h142a6 6 0 0 1 6 6v391a6 6 0 0 1 -6 6h-142a6 6 0 0 1 -6 -6v-391a6 6 0 0 1 6 -6zM289 374h124a6 6 0 0 1 6 6v614a6 6 0 0 1 -6 6h-124a6 6 0 0 1 -6 -6v-614a6 6 0 0 1 6 -6zM452 377h117a6 6 0 0 1 6 6v611a6 6 0 0 1 -6 6h-117a6 6 0 0 1 -6 -6v-611a6 6 0 0 1 6 -6zM608 547h104a6 6 0 0 1 6 6v441a6 6 0 0 1 -6 6h-104a6 6 0 0 1 -6 -6v-441a6 6 0 0 1 6 -6zM760 444h101a6 6 0 0 1 6 6v544a6 6 0 0 1 -6 6h-101a6 6 0 0 1 -6 -6v-544a6 6 0 0 1 6 -6zM937 407h137a6 6 0 0 1 6 6v581a6 6 0 0 1 -6 6h-137a6 6 0 0 1 -6 -6v-581a6 6 0 0 1 6 -6zM1096 370h100a6 6 0 0 1 6 6v618a6 6 0 0 1 -6 6h-100a6 6 0 0 1 -6 -6v-618a6 6 0 0 1 6 -6zM1301 511h106a6 6 0 0 1 6 6v477a6 6 0 0 1 -6 6h-106a6 6 0 0 1 -6 -6v-477a6 6 0 0 1 6 -6zM1466 411h111a6 6 0 0 1 6 6v577a6 6 0 0 1 -6 6h-111a6 6 0 0 1 -6 -6v-577a6 6 0 0 1 6 -6z"/><path class="b1" d="M-14 527h132a6 6 0 0 1 6 6v471a6 6 0 0 1 -6 6h-132a6 6 0 0 1 -6 -6v-471a6 6 0 0 1 6 -6zM52 481h0a4 4 0 0 1 4 4v42a4 4 0 0 1 -4 4h-0a4 4 0 0 1 -4 -4v-42a4 4 0 0 1 4 -4zM396 717h90a6 6 0 0 1 6 6v281a6 6 0 0 1 -6 6h-90a6 6 0 0 1 -6 -6v-281a6 6 0 0 1 6 -6zM441 671h0a4 4 0 0 1 4 4v42a4 4 0 0 1 -4 4h-0a4 4 0 0 1 -4 -4v-42a4 4 0 0 1 4 -4zM787 562h107a6 6 0 0 1 6 6v436a6 6 0 0 1 -6 6h-107a6 6 0 0 1 -6 -6v-436a6 6 0 0 1 6 -6zM1198 523h62a6 6 0 0 1 6 6v475a6 6 0 0 1 -6 6h-62a6 6 0 0 1 -6 -6v-475a6 6 0 0 1 6 -6zM1572 771h134a6 6 0 0 1 6 6v227a6 6 0 0 1 -6 6h-134a6 6 0 0 1 -6 -6v-227a6 6 0 0 1 6 -6zM1639 725h0a4 4 0 0 1 4 4v42a4 4 0 0 1 -4 4h-0a4 4 0 0 1 -4 -4v-42a4 4 0 0 1 4 -4z"/><path class="b2" d="M152 756h67a6 6 0 0 1 6 6v242a6 6 0 0 1 -6 6h-67a6 6 0 0 1 -6 -6v-242a6 6 0 0 1 6 -6zM185.5 710h0a4 4 0 0 1 4 4v42a4 4 0 0 1 -4 4h-0a4 4 0 0 1 -4 -4v-42a4 4 0 0 1 4 -4zM517 802h85a6 6 0 0 1 6 6v196a6 6 0 0 1 -6 6h-85a6 6 0 0 1 -6 -6v-196a6 6 0 0 1 6 -6zM924 637h92a6 6 0 0 1 6 6v361a6 6 0 0 1 -6 6h-92a6 6 0 0 1 -6 -6v-361a6 6 0 0 1 6 -6zM970 591h0a4 4 0 0 1 4 4v42a4 4 0 0 1 -4 4h-0a4 4 0 0 1 -4 -4v-42a4 4 0 0 1 4 -4zM1296 656h133a6 6 0 0 1 6 6v342a6 6 0 0 1 -6 6h-133a6 6 0 0 1 -6 -6v-342a6 6 0 0 1 6 -6z"/><path class="b3" d="M249 556h104a6 6 0 0 1 6 6v442a6 6 0 0 1 -6 6h-104a6 6 0 0 1 -6 -6v-442a6 6 0 0 1 6 -6zM646 849h103a6 6 0 0 1 6 6v149a6 6 0 0 1 -6 6h-103a6 6 0 0 1 -6 -6v-149a6 6 0 0 1 6 -6zM697.5 803h0a4 4 0 0 1 4 4v42a4 4 0 0 1 -4 4h-0a4 4 0 0 1 -4 -4v-42a4 4 0 0 1 4 -4zM1058 767h108a6 6 0 0 1 6 6v231a6 6 0 0 1 -6 6h-108a6 6 0 0 1 -6 -6v-231a6 6 0 0 1 6 -6zM1461 647h68a6 6 0 0 1 6 6v351a6 6 0 0 1 -6 6h-68a6 6 0 0 1 -6 -6v-351a6 6 0 0 1 6 -6zM1495 601h0a4 4 0 0 1 4 4v42a4 4 0 0 1 -4 4h-0a4 4 0 0 1 -4 -4v-42a4 4 0 0 1 4 -4z"/><path class="win" d="M66 549h12v14h-12zM42 579h12v14h-12zM18 609h12v14h-12zM-6 639h12v14h-12zM42 639h12v14h-12zM90 639h12v14h-12zM66 669h12v14h-12zM-6 699h12v14h-12zM-6 729h12v14h-12zM66 729h12v14h-12zM42 759h12v14h-12zM42 789h12v14h-12zM90 789h12v14h-12zM18 819h12v14h-12zM66 819h12v14h-12zM-6 849h12v14h-12zM42 849h12v14h-12zM90 849h12v14h-12zM18 879h12v14h-12zM90 879h12v14h-12zM42 909h12v14h-12zM90 909h12v14h-12zM18 939h12v14h-12zM66 939h12v14h-12zM-6 969h12v14h-12zM160 778h12v14h-12zM184 808h12v14h-12zM184 838h12v14h-12zM184 868h12v14h-12zM160 958h12v14h-12zM257 578h12v14h-12zM305 578h12v14h-12zM257 608h12v14h-12zM305 608h12v14h-12zM305 638h12v14h-12zM257 668h12v14h-12zM329 668h12v14h-12zM281 698h12v14h-12zM281 728h12v14h-12zM257 758h12v14h-12zM281 788h12v14h-12zM329 788h12v14h-12zM281 818h12v14h-12zM329 848h12v14h-12zM281 878h12v14h-12zM329 878h12v14h-12zM281 908h12v14h-12zM257 938h12v14h-12zM281 968h12v14h-12zM452 739h12v14h-12zM428 799h12v14h-12zM428 829h12v14h-12zM404 859h12v14h-12zM452 859h12v14h-12zM428 889h12v14h-12zM404 949h12v14h-12zM452 979h12v14h-12zM549 824h12v14h-12zM549 854h12v14h-12zM525 914h12v14h-12zM549 944h12v14h-12zM525 974h12v14h-12zM1066 789h12v14h-12zM1138 819h12v14h-12zM1090 849h12v14h-12zM1090 879h12v14h-12zM1138 879h12v14h-12zM1114 909h12v14h-12zM1090 969h12v14h-12zM1206 575h12v14h-12zM1206 635h12v14h-12zM1230 665h12v14h-12zM1206 725h12v14h-12zM1206 815h12v14h-12zM1206 875h12v14h-12zM1206 905h12v14h-12zM1304 678h12v14h-12zM1352 678h12v14h-12zM1400 678h12v14h-12zM1328 708h12v14h-12zM1376 708h12v14h-12zM1304 738h12v14h-12zM1352 738h12v14h-12zM1328 768h12v14h-12zM1376 768h12v14h-12zM1304 798h12v14h-12zM1352 798h12v14h-12zM1304 828h12v14h-12zM1352 828h12v14h-12zM1328 858h12v14h-12zM1304 888h12v14h-12zM1304 918h12v14h-12zM1352 918h12v14h-12zM1400 918h12v14h-12zM1328 948h12v14h-12zM1376 948h12v14h-12zM1328 978h12v14h-12zM1469 669h12v14h-12zM1469 699h12v14h-12zM1493 729h12v14h-12zM1493 759h12v14h-12zM1493 789h12v14h-12zM1493 849h12v14h-12zM1493 909h12v14h-12zM1493 969h12v14h-12zM1604 793h12v14h-12zM1652 793h12v14h-12zM1580 823h12v14h-12zM1628 823h12v14h-12zM1580 853h12v14h-12zM1628 853h12v14h-12zM1676 853h12v14h-12zM1604 883h12v14h-12zM1652 883h12v14h-12zM1604 913h12v14h-12zM1652 913h12v14h-12zM1580 943h12v14h-12zM1580 973h12v14h-12z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="card glass" data-glass data-reveal aria-label="Sign in">
+    <form class="panel" id="p-email" novalidate>
+      <h1 tabindex="-1">Sign in</h1>
+      <p class="muted">Start with your work email. We look at the address and take you to the right next step.</p>
+      <div class="field"><label for="email" id="l-email">Work email</label>
+        <input class="input" id="email" type="email" autocomplete="username" placeholder="you@company.example" aria-labelledby="l-email" aria-describedby="e-email">
+        <p class="error" id="e-email" role="alert"></p>
+      </div>
+      <button class="btn primary wide" data-glass data-glass-press type="submit">Continue</button>
+      <div class="try"><span class="muted" id="try-l">Demo addresses: one for each route</span>
+        <div role="group" aria-labelledby="try-l"><button class="chip" type="button" aria-pressed="false" data-fill="ada@northgate.example">ada@northgate.example</button><button class="chip" type="button" aria-pressed="false" data-fill="ada@mail.example">ada@mail.example</button></div>
+      </div>
+    </form>
+    <div class="panel" id="p-sso" hidden>
+      <h2 tabindex="-1">Continue with company sign-in</h2>
+      <div class="id"><span data-who></span><button class="text" type="button" data-change>Change</button></div>
+      <div class="org"><i id="org-i" aria-hidden="true">N</i><p><b id="org-n"></b><span>manages sign-in for its people. You confirm who you are on its page and come straight back.</span></p></div>
+      <button class="btn primary wide" data-glass data-glass-press type="button" id="go-sso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3 8 7.5 9.5 4.5-1.500 7.5-4.900 7.500-9.500V6Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="m8.8 12.200 2.300 2.300 4.200-4.600" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Continue to company sign-in</button>
+      <p class="wait" id="waiting" role="status" hidden><svg class="spin" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-dasharray="36 60"/></svg><span id="wait-t"></span></p>
+      <p class="hint">Graniteboard never sees the password you use there.</p>
+    </div>
+    <form class="panel" id="p-pass" novalidate hidden>
+      <h2 tabindex="-1">Enter your password</h2>
+      <div class="id"><span data-who></span><button class="text" type="button" data-change>Change</button></div>
+      <div class="field"><label for="password" id="l-pass">Graniteboard password</label>
+        <div class="pw"><input class="input" id="password" type="password" autocomplete="current-password" aria-labelledby="l-pass" aria-describedby="e-pass"><button class="peek" type="button" id="peek" aria-pressed="false" aria-label="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
+        <p class="error" id="e-pass" role="alert"></p>
+      </div>
+      <div class="between"><div class="check"><tobi-checkbox id="keep" name="keep" aria-labelledby="l-keep"></tobi-checkbox><label for="keep" id="l-keep">Keep me signed in</label></div><a class="link" href="#reset" data-toast="Opens the password reset form">Forgot password?</a></div>
+      <button class="btn primary wide" data-glass data-glass-press type="submit">Sign in</button>
+    </form>
+    <div class="panel" id="p-done" hidden>
+      <div class="seal" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 tabindex="-1">You are signed in</h2>
+      <p class="muted" id="done-t"></p>
+      <a class="btn primary wide" data-glass data-glass-press href="#boards" data-toast="Opens your boards">Open my boards</a>
+      <button class="text" type="button" id="out" style="justify-self:center">Sign out and start again</button>
+    </div>
+  </section>
+  <section class="side" aria-labelledby="side-h" data-reveal-stagger="80">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M9 23V13l7-5 7 5v10Zm5 0v-6h4v6" fill="none" stroke="var(--on-accent)" stroke-width="2.200" stroke-linejoin="round"/></svg>Graniteboard</a>
+    <h2 id="side-h">One field. We work out the door.</h2>
+    <div class="route glass tilt" data-glass data-tilt="4" aria-label="How sign-in is routed">
+      <ol id="route">
+        <li class="on" data-r="email" aria-current="step"><i aria-hidden="true">1</i><div><b>Your work email</b><span>We only read the part after the @.</span></div></li>
+        <li class="fork" style="padding:0;display:grid" aria-label="Then one of two routes">
+          <ol style="display:contents">
+            <li data-r="sso"><i aria-hidden="true">2</i><div><b>Company sign-in</b><span>If your organisation set it up.</span></div></li>
+            <li data-r="pass"><i aria-hidden="true">2</i><div><b>Password</b><span>For everyone else.</span></div></li>
+          </ol>
+        </li>
+        <li data-r="done"><i aria-hidden="true">3</i><div><b>Your boards</b><span>Right where you left them.</span></div></li>
+      </ol>
+      <p class="stat"><strong data-count>312</strong><span class="muted">organisations use company sign-in on Graniteboard</span></p>
+    </div>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 회사 로그인을 켠 도메인. 실제로는 서버가 답한다
+  const COMPANIES = { 'northgate.example': 'Northgate Freight', 'harbourline.example': 'Harbourline Clinics' }
+  const panels = ['p-email', 'p-sso', 'p-pass', 'p-done'].map($), email = $('email'), password = $('password')
+  let timer = 0, via = ''
+  // 옆의 경로 그림: 지나온 단계와 지금 단계를 켜고, 가지 않은 갈래는 지운다
+  function route(now) {
+    for (const li of document.querySelectorAll('#route [data-r]')) {
+      const key = li.dataset.r, fork = key === 'sso' || key === 'pass'
+      li.classList.toggle('on', key === 'email' || key === now || (fork && key === via))
+      li.classList.toggle('off', fork && via !== '' && key !== via)
+      key === now ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current')
+    }
+  }
+  function show(id, key) {
+    clearTimeout(timer)
+    $('waiting').hidden = true
+    $('go-sso').hidden = false
+    for (const panel of panels) { panel.hidden = panel.id !== id; panel.classList.toggle('step-in', panel.id === id) }
+    route(key)
+    $(id).querySelector('h1,h2').focus()
+  }
+  const fail = (input, id, message) => { $(id).textContent = message; message ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid'); return !message }
+  for (const chip of document.querySelectorAll('[data-fill]')) chip.addEventListener('click', () => { email.value = chip.dataset.fill; fail(email, 'e-email', ''); pick(chip); email.focus() })
+  const pick = (chosen) => { for (const chip of document.querySelectorAll('[data-fill]')) chip.setAttribute('aria-pressed', chip === chosen) }
+  email.addEventListener('input', () => { pick(null); if (email.hasAttribute('aria-invalid')) fail(email, 'e-email', '') })
+  $('p-email').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const address = email.value.trim().toLowerCase()
+    if (!fail(email, 'e-email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ? '' : 'Enter an email address like you@company.example.')) return email.focus()
+    const company = COMPANIES[address.split('@')[1]]
+    for (const who of document.querySelectorAll('[data-who]')) who.textContent = address
+    via = company ? 'sso' : 'pass'
+    if (company) { $('org-n').textContent = company; $('org-i').textContent = company[0] }
+    show(company ? 'p-sso' : 'p-pass', via)
+    if (!company) password.focus()
+  })
+  for (const button of document.querySelectorAll('[data-change]')) button.addEventListener('click', () => { via = ''; show('p-email', 'email'); email.focus() })
+  $('go-sso').addEventListener('click', () => {
+    $('go-sso').hidden = true
+    $('waiting').hidden = false
+    $('wait-t').textContent = 'Taking you to ' + $('org-n').textContent + ' sign-in…'
+    // 진짜라면 여기서 회사의 로그인 페이지로 떠났다가 돌아온다
+    timer = setTimeout(() => done('Confirmed by ' + $('org-n').textContent + ' company sign-in.'), 1900)
+  })
+  $('peek').addEventListener('click', (e) => {
+    const reveal = password.type === 'password'
+    password.type = reveal ? 'text' : 'password'
+    e.currentTarget.setAttribute('aria-pressed', reveal)
+    e.currentTarget.setAttribute('aria-label', reveal ? 'Hide password' : 'Show password')
+  })
+  password.addEventListener('input', () => { if (password.hasAttribute('aria-invalid')) fail(password, 'e-pass', '') })
+  $('p-pass').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!fail(password, 'e-pass', password.value.length >= 8 ? '' : 'Enter your password. In this demo any 8 characters work.')) return password.focus()
+    done('Signed in with your password.' + ($('keep').checked ? ' This device stays signed in for 30 days.' : ''))
+  })
+  function done(how) {
+    $('done-t').textContent = email.value.trim().toLowerCase() + '. ' + how
+    show('p-done', 'done')
+    TobiGlass.toast.success('Signed in', { description: 'Demo only: nothing was sent.' })
+  }
+  $('out').addEventListener('click', () => { password.value = ''; via = ''; show('p-email', 'email'); email.focus() })
+</script>
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!-- tobiglass template 98 "Author profile" · MIT · https://tobilife.github.io/tobiglass/templates/#98 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Author profile</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#141b2e,#f6f1e4);--soft:light-dark(rgb(20 27 46/.7),rgb(246 241 228/.74));--tint:light-dark(rgb(255 253 246/.56),rgb(18 24 44/.46));--line:light-dark(rgb(255 255 255/.66),rgb(255 236 190/.16));--accent:light-dark(#885200,#f4c05c);--fill:light-dark(#1f3566,#2a4585);--hair:light-dark(rgb(20 27 46/.13),rgb(246 241 228/.15));--bg:linear-gradient(170deg,light-dark(#eef0f6,#0b101d),light-dark(#f7f0dd,#141008))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button,input,textarea,select{font-family:inherit}
+  button:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  [hidden]{display:none!important}
+  .num{font-variant-numeric:tabular-nums}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  .scene .m1{fill:light-dark(#ffe2a0,#5c3d07)}.scene .m2{fill:light-dark(#c3cff2,#16265a)}.scene .m3{fill:light-dark(#f3c9b4,#5a2414)}
+  .scene .lamp{fill:light-dark(#f9d88e,#a56f10)}.scene .ring{fill:none;stroke:light-dark(rgb(135 85 21/.3),rgb(244 192 92/.26));stroke-width:2}
+  .scene .shelf{fill:light-dark(#a3b6eb,#8f7f53)}
+  .scene .b1{fill:light-dark(#9bb6f7,#1d2f66)}.scene .b2{fill:light-dark(#dab06b,#94630a)}.scene .b3{fill:light-dark(#f0a08c,#7c2c1a)}.scene .b4{fill:light-dark(#a8bfa3,#3a5139)}.scene .b5{fill:light-dark(#f6ecd4,#5a5446)}
+  .scene .band{fill:light-dark(rgb(255 255 255/.6),rgb(255 240 200/.3))}
+  .scene .ln{fill:none;stroke:light-dark(rgb(20 27 46/.2),rgb(246 241 228/.16));stroke-width:1.5}
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:40px 0 90px;display:grid;grid-template-columns:340px minmax(0,1fr);gap:22px;align-items:start}
+  .card{position:sticky;top:24px;border-radius:32px;padding:26px;display:grid;gap:16px}
+  .portrait{width:112px;height:112px;border-radius:30px;display:block;box-shadow:0 14px 30px -14px rgb(0 0 0/.5)}
+  h1{font:700 clamp(30px,4vw,38px)/1.05 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.02em;margin-top:6px}
+  .bio{font-size:15.5px;line-height:1.6;text-wrap:pretty}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0;padding:14px 0;border-block:1px solid var(--hair)}
+  .facts div{min-width:0}
+  .facts dt{font-size:12px;color:var(--soft)}
+  .facts dd{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em}
+  .acts{display:flex;gap:10px;flex-wrap:wrap}
+  .acts .btn{flex:1;min-width:120px;white-space:nowrap}
+  .btn[aria-pressed=true]{--glass-tint:var(--tint);color:var(--ink)}
+  .where{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14px}
+  .where li{display:flex;gap:10px;align-items:center;min-width:0}
+  .where svg{color:var(--accent)}
+  .where a{color:var(--ink);text-underline-offset:3px;border-radius:6px;overflow-wrap:anywhere}
+  .col{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+  .bar{border-radius:26px;padding:14px 14px 14px 22px;display:flex;align-items:center;flex-wrap:wrap;gap:10px 16px}
+  .bar h2{font:700 22px/1.2 ui-serif,Georgia,serif;margin-right:auto}
+  .bar h2 span{font:500 14px/1 ui-sans-serif,system-ui,sans-serif;color:var(--soft);margin-left:8px}
+  tobi-segmented{--segmented-bg:light-dark(rgb(20 27 46/.09),rgb(0 0 0/.24));max-width:100%;overflow-x:auto;font-size:14px;font-weight:600}
+  tobi-segmented button{padding:8px 14px}
+  /* 어두운 테마: 선택 렌즈를 덜 밝게 해 글자 대비를 지킨다 */
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(255 255 255/.08))}
+  .pieces{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+  .piece{border-radius:26px;padding:20px 22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 18px;color:var(--ink);text-decoration:none}
+  .piece .kind{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;font-size:12.5px;color:var(--soft)}
+  .tag{font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .piece h3{font:700 clamp(19px,2.3vw,23px)/1.2 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
+  .piece p{font-size:14.5px;margin-top:4px;max-width:58ch;text-wrap:pretty}
+  .piece .go{align-self:center;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:light-dark(rgb(20 27 46/.08),rgb(246 241 228/.12))}
+  .piece .go{transition:background-color .18s,color .18s}
+  .piece:hover .go,.piece:focus-visible .go{background:var(--fill);color:#fff}
+  .pieces li{transition:opacity .3s}
+  @starting-style{.pieces li{opacity:0}}
+  @media (prefers-reduced-motion:reduce){.piece .go,.pieces li{transition:none}}
+  .none{border-radius:26px;padding:26px;text-align:center}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,1fr);padding-top:20px}.card{position:static}}
+  @media (max-width:480px){.piece{grid-template-columns:minmax(0,1fr)}.piece .go{display:none}.bar{padding:16px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1280" cy="180" rx="420" ry="280"/><ellipse class="m2" cx="240" cy="360" rx="400" ry="320"/><ellipse class="m3" cx="900" cy="980" rx="560" ry="200"/></g><circle class="lamp" cx="1290" cy="210" r="120"/><circle class="ring" cx="1290" cy="210" r="160"/><circle class="ring" cx="1290" cy="210" r="210"/><path class="ln" d="M0 120h520M0 150h380M0 180h460"/><g><rect class="b1" x="40" y="230" width="56" height="260" rx="6"/><rect class="b2" x="102" y="280" width="40" height="210" rx="6"/><rect class="b5" x="148" y="250" width="66" height="240" rx="6"/><rect class="b3" x="220" y="300" width="44" height="190" rx="6"/><path class="b4" d="M286 490l70-236 50 15-70 221z"/><rect class="band" x="40" y="270" width="56" height="10"/><rect class="band" x="40" y="440" width="56" height="10"/><rect class="band" x="148" y="300" width="66" height="26"/><rect class="band" x="102" y="320" width="40" height="8"/></g><rect class="shelf" x="0" y="490" width="560" height="14" rx="4"/><g><rect class="b1" x="1082" y="660" width="44" height="270" rx="6"/><rect class="b3" x="1132" y="730" width="70" height="200" rx="6"/><rect class="b5" x="1208" y="650" width="54" height="280" rx="6"/><rect class="b2" x="1268" y="700" width="64" height="230" rx="6"/><rect class="b4" x="1338" y="620" width="48" height="310" rx="6"/><rect class="b1" x="1392" y="690" width="72" height="240" rx="6"/><rect class="b3" x="1470" y="740" width="50" height="190" rx="6"/><rect class="b2" x="1526" y="660" width="60" height="270" rx="6"/><rect class="band" x="1208" y="700" width="54" height="8"/><rect class="band" x="1392" y="740" width="72" height="34"/><rect class="band" x="1526" y="700" width="60" height="10"/></g><rect class="shelf" x="1056" y="930" width="544" height="14" rx="4"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="card glass" data-glass aria-labelledby="name">
+    <svg class="portrait" viewBox="0 0 112 112" role="img" aria-label="Illustrated portrait of Maren Oduya"><rect width="112" height="112" fill="#1f3566"/><circle cx="92" cy="18" r="34" fill="#e3a52b"/><path d="M14 112c0-26 18-40 42-40s42 14 42 40z" fill="#c4553a"/><path d="M44 72h24v-14H44z" fill="#8a4a2c"/><circle cx="56" cy="46" r="21" fill="#a65f3a"/><path d="M33 46c0-16 10-26 23-26s24 9 24 24c-8 0-19-4-25-12-4 8-13 13-22 14z" fill="#141b2e"/><path d="M40 86l16 10 16-10" fill="none" stroke="#f6ecd4" stroke-width="3" stroke-linejoin="round"/></svg>
+    <div>
+      <p class="eyebrow">Staff writer · The Tideline Review</p>
+      <h1 id="name">Maren Oduya</h1>
+    </div>
+    <p class="bio muted">Maren writes about the places where towns meet water: harbours, flood walls, ferries and the people who keep them running. Before the Review she spent nine years as a deckhand and later a mate on the Calder estuary crossings. She lives in Port Merrow and is at work on a book about lighthouse keepers who never left.</p>
+    <dl class="facts">
+      <div><dt>Pieces</dt><dd class="num" data-count>64</dd></div>
+      <div><dt>Followers</dt><dd class="num" id="followers" data-count>8,412</dd></div>
+      <div><dt>Writing since</dt><dd class="num">2017</dd></div>
+    </dl>
+    <div class="acts">
+      <button class="btn primary" data-glass data-glass-press type="button" id="follow" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path id="follow-icon" d="M12 5v14M5 12h14"/></svg><span>Follow</span></button>
+      <a class="btn" data-glass data-glass-press href="#letters" data-toast="Opens a message form to Maren"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 6.5h17v11h-17zM3.5 7l8.5 6.5L20.5 7"/></svg>Message</a>
+    </div>
+    <ul class="where">
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Port Merrow, on the Calder estuary</li>
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 11a9 9 0 0 1 9 9M4 5a15 15 0 0 1 15 15"/><circle cx="5" cy="19" r="1.5"/></svg><a href="#feed" data-toast="Opens her feed in your reader">Subscribe to her feed</a></li>
+      <li><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3zM5 17a3 3 0 0 1 3-3h11"/></svg><a href="#book" data-toast="Opens the book page" data-toast-description="The Keepers Who Stayed, autumn 2027">The Keepers Who Stayed, autumn 2027</a></li>
+    </ul>
+  </section>
+  <div class="col">
+    <div class="bar glass" data-glass data-reveal data-reveal-delay="80">
+      <h2 id="pieces-title">Pieces<span id="count" role="status">8 shown</span></h2>
+      <tobi-segmented id="kind" value="all" aria-label="Filter pieces by kind">
+        <button value="all">All</button>
+        <button value="essay">Essays</button>
+        <button value="report">Reports</button>
+        <button value="note">Notes</button>
+      </tobi-segmented>
+    </div>
+    <ul class="pieces" id="pieces" data-reveal-stagger="60" data-reveal-delay="140" aria-labelledby="pieces-title">
+      <li data-kind="report"><a class="piece glass" data-glass data-glass-press href="#last-ferry" data-toast="Opens the piece" data-toast-description="The last ferry is always the fullest">
+        <span class="kind"><span class="tag">Report</span><time datetime="2026-11-28">28 November 2026</time><span>14 minute read</span></span>
+        <div><h3>The last ferry is always the fullest</h3><p class="muted">One winter night on the 23:40 from Saltreach, with the crew who decide when the weather wins.</p></div>
+        <span class="go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a></li>
+      <li data-kind="essay"><a class="piece glass" data-glass data-glass-press href="#flood-wall" data-toast="Opens the piece" data-toast-description="A flood wall is a promise with a height">
+        <span class="kind"><span class="tag">Essay</span><time datetime="2026-10-19">19 October 2026</time><span>9 minute read</span></span>
+        <div><h3>A flood wall is a promise with a height</h3><p class="muted">Every town picks a number. What that number says about who it expects to still be there.</p></div>
+        <span class="go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a></li>
+      <li data-kind="note"><a class="piece glass" data-glass data-glass-press href="#tide-tables" data-toast="Opens the piece" data-toast-description="How to read a tide table without lying to yourself">
+        <span class="kind"><span class="tag">Note</span><time datetime="2026-10-02">2 October 2026</time><span>3 minute read</span></span>
+        <div><h3>How to read a tide table without lying to yourself</h3><p class="muted">Three columns, one footnote, and the mistake I made for a whole season.</p></div>
+        <span class="go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a></li>
+      <li data-kind="report"><a class="piece glass" data-glass data-glass-press href="#harbourmaster" data-toast="Opens the piece" data-toast-description="Forty years of the same harbourmaster">
+        <span class="kind"><span class="tag">Report</span><time datetime="2026-08-30">30 August 2026</time><span>18 minute read</span></span>
+        <div><h3>Forty years of the same harbourmaster</h3><p class="muted">Edda Kirkwall has logged every vessel into Wrenmouth since 1986. Her notebooks are the town's memory.</p></div>
+        <span class="go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a></li>
+      <li data-kind="essay"><a class="piece glass" data-glass data-glass-press href="#slow-crossing" data-toast="Opens the piece" data-toast-description="In praise of the slow crossing">
+        <span class="kind"><span class="tag">Essay</span><time datetime="2026-07-11">11 July 2026</time><span>7 minute read</span></span>
+        <div><h3>In praise of the slow crossing</h3><p class="muted">Twelve minutes on deck is the only meeting-free time some commuters get. We should stop trying to shorten it.</p></div>
+        <span class="go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a></li>
+      <li data-kind="note"><a class="piece glass" data-glass data-glass-press href="#knots" data-toast="Opens the piece" data-toast-description="The only four knots I have ever needed">
+        <span class="kind"><span class="tag">Note</span><time datetime="2026-05-24">24 May 2026</time><span>2 minute read</span></span>
+        <div><h3>The only four knots I have ever needed</h3><p class="muted">With drawings, and one honourable mention that came undone at the worst moment.</p></div>
+        <span class="go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a></li>
+      <li data-kind="report"><a class="piece glass" data-glass data-glass-press href="#dredger" data-toast="Opens the piece" data-toast-description="The dredger that nobody wants to pay for">
+        <span class="kind"><span class="tag">Report</span><time datetime="2026-03-08">8 March 2026</time><span>12 minute read</span></span>
+        <div><h3>The dredger that nobody wants to pay for</h3><p class="muted">Three councils share one channel and one very old boat. A year inside the argument.</p></div>
+        <span class="go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a></li>
+      <li data-kind="essay"><a class="piece glass" data-glass data-glass-press href="#fog" data-toast="Opens the piece" data-toast-description="What fog teaches a navigator about certainty">
+        <span class="kind"><span class="tag">Essay</span><time datetime="2026-01-17">17 January 2026</time><span>6 minute read</span></span>
+        <div><h3>What fog teaches a navigator about certainty</h3><p class="muted">You never know where you are. You know where you were, how fast, and for how long.</p></div>
+        <span class="go" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a></li>
+    </ul>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // 종류로 거른다: 가린 항목은 hidden, 개수는 role=status 로 알린다
+  const kind = document.getElementById('kind'), count = document.getElementById('count')
+  const pieces = [...document.querySelectorAll('#pieces > li')]
+  kind.addEventListener('change', () => {
+    let shown = 0
+    for (const piece of pieces) {
+      piece.hidden = kind.value !== 'all' && piece.dataset.kind !== kind.value
+      if (!piece.hidden) shown++
+    }
+    count.textContent = shown + ' shown'
+  })
+  // 팔로우: aria-pressed 와 숫자를 함께 바꾼다
+  const follow = document.getElementById('follow'), followers = document.getElementById('followers')
+  follow.addEventListener('click', () => {
+    const pressed = follow.getAttribute('aria-pressed') !== 'true'
+    follow.setAttribute('aria-pressed', String(pressed))
+    follow.querySelector('span').textContent = pressed ? 'Following' : 'Follow'
+    document.getElementById('follow-icon').setAttribute('d', pressed ? 'M5 12.5l4.5 4.5L19 7.5' : 'M12 5v14M5 12h14')
+    followers.textContent = (8412 + (pressed ? 1 : 0)).toLocaleString('en-US')
+    if (pressed) TobiGlass.toast('You follow Maren Oduya', { description: 'New pieces will appear in your reading list.', type: 'success' })
+  })
+</script>
+</body>
+</html>

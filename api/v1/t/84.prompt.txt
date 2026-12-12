@@ -1,0 +1,250 @@
+Port this tobiglass template into my project.
+
+Template: Tag input (#84, Forms)
+What it is: A token field: Enter or comma adds a topic, Backspace or a button removes one, with suggestions, limits, announcements and a live preview.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 84 "Tag input" · MIT · https://tobilife.github.io/tobiglass/templates/#84 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add topics</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#b3202e,#ff9d96);--on-accent:light-dark(#fff,#40070c);--bg:linear-gradient(160deg,light-dark(#fff1ea,#1d0a0b),light-dark(#f6ecd9,#14110a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  [hidden]{display:none!important}
+  .chip,#tags li,#tags button,.input,.tagbox{transition:background-color .15s,box-shadow .15s,color .15s}
+  @media (prefers-reduced-motion:reduce){.chip,#tags li,#tags button,.input,.tagbox{transition:none}}
+  .scene .m1{fill:light-dark(#ffc9c0,#7a1420)}.scene .m2{fill:light-dark(#f3dfa9,#4d3d0c)}.scene .m3{fill:light-dark(#ffd9e6,#4a1030)}
+  .scene .t1{fill:light-dark(#f5a29b,#8c222b)}.scene .t2{fill:light-dark(#f2d58a,#6e5810)}.scene .t3{fill:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.08))}
+  .scene .to{fill:none;stroke:light-dark(rgb(147 74 72/.45),rgb(255 157 150/.4));stroke-width:2.5}
+  .scene .hole{fill:light-dark(#fff6ef,#1e0b0c);stroke:light-dark(rgb(64 7 12/.3),rgb(255 255 255/.3));stroke-width:2}
+  .scene .str{fill:none;stroke:light-dark(rgb(64 7 12/.35),rgb(255 255 255/.3));stroke-width:2;stroke-linecap:round}
+  .scene .bar{fill:light-dark(rgb(64 7 12/.16),rgb(255 255 255/.16))}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:56px 0 72px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:28px;align-items:start}
+  .top{grid-column:1/-1;display:grid;gap:12px;margin-bottom:8px}
+  .top h1{font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:54ch}
+  .card{padding:24px;border-radius:32px;display:grid;gap:18px}
+  .tagbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;border-radius:18px;min-height:52px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:text}
+  .tagbox:focus-within{outline:2px solid var(--accent);outline-offset:3px;background:color-mix(in srgb,var(--accent) 18%,var(--field))}
+  .tagbox[data-invalid]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
+  #tags{display:contents;list-style:none}
+  #tags li{display:inline-flex;align-items:center;gap:2px;height:36px;padding:0 4px 0 12px;border-radius:999px;font-weight:600;font-size:14px;background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent);max-width:100%}
+  #tags li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #tags li.dup{animation:nudge .5s}
+  @keyframes nudge{30%{transform:scale(1.08);background:color-mix(in srgb,var(--accent) 40%,transparent)}}
+  #tags button{appearance:none;border:0;background:none;color:inherit;width:28px;height:28px;border-radius:999px;cursor:pointer;display:grid;place-items:center;flex:none}
+  #tags button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+  #tags svg{width:14px;height:14px}
+  #tag{appearance:none;border:0;background:none;font:inherit;font-weight:400;color:var(--ink);flex:1 1 120px;min-width:0;height:36px;padding:0 6px}
+  #tag:focus-visible{outline:0}
+  #tag::placeholder{color:var(--soft)}
+  .meta{display:flex;justify-content:space-between;gap:12px;font-weight:400;font-size:13px;color:var(--soft)}
+  .meta small{font-size:inherit}
+  .meta span{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .sug{display:grid;gap:8px}
+  .sug p{font-size:13px;font-weight:600}
+  .sug div{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;border:0;font:inherit;font-weight:600;font-size:14px;line-height:1;height:36px;padding:0 14px 0 10px;border-radius:999px;background:none;box-shadow:inset 0 0 0 1px var(--edge);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .chip svg{width:14px;height:14px;color:var(--accent)}
+  .chip:hover{background:var(--field)}
+  .card .btn{justify-self:start}
+  .saved{font-size:14px}
+  .pre{padding:20px;border-radius:32px;display:grid;gap:14px}
+  .pic{height:150px;border-radius:18px;background:radial-gradient(circle at 30% 60%,light-dark(#f6d9a4,#8a6a1c) 0 22%,transparent 23%),radial-gradient(circle at 68% 48%,light-dark(#eec27a,#6e4f10) 0 28%,transparent 29%),linear-gradient(160deg,light-dark(#ffb4a8,#7a1a22),light-dark(#f7dfb2,#3d300a))}
+  .pre h2{font-size:22px;line-height:1.15;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .pre .by{font-size:14px}
+  #pills{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  #pills li{font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,1fr);padding:32px 0 56px;gap:20px}}
+  @media (max-width:480px){.card{padding:18px;border-radius:26px}.card .btn{justify-self:stretch}}
+  @media (prefers-reduced-motion:reduce){#tags li.dup{animation:none;box-shadow:inset 0 0 0 2px var(--accent)}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="180" rx="460" ry="300"/><ellipse class="m2" cx="260" cy="820" rx="480" ry="280"/><ellipse class="m3" cx="320" cy="140" rx="340" ry="220"/></g><path class="str" d="M1010 -20C1040 80 1090 110 1136 150M1380 -20C1370 120 1330 260 1352 372M250 -20C240 60 200 110 176 172M640 1020C660 940 700 900 742 852M80 1020C70 900 110 800 108 664M1330 1020C1340 940 1300 880 1286 842"/><g transform="translate(1110 130) rotate(18)"><path class="t1" d="M50 0H330A24 24 0 0 1 354 24V116A24 24 0 0 1 330 140H50L0 70Z"/><circle class="hole" cx="48" cy="70" r="12"/><rect class="bar" x="96" y="46" width="200" height="14" rx="7"/><rect class="bar" x="96" y="80" width="130" height="14" rx="7"/></g><g transform="translate(1330 360) rotate(64)"><path class="t3" d="M50 0H300A24 24 0 0 1 324 24V106A24 24 0 0 1 300 130H50L0 65Z"/><path class="to" d="M50 0H300A24 24 0 0 1 324 24V106A24 24 0 0 1 300 130H50L0 65Z"/><circle class="hole" cx="46" cy="65" r="11"/><rect class="bar" x="90" y="58" width="180" height="14" rx="7"/></g><g transform="translate(150 160) rotate(-24)"><path class="t2" d="M50 0H360A24 24 0 0 1 384 24V126A24 24 0 0 1 360 150H50L0 75Z"/><circle class="hole" cx="50" cy="75" r="13"/><rect class="bar" x="100" y="50" width="230" height="15" rx="7.5"/><rect class="bar" x="100" y="86" width="150" height="15" rx="7.5"/></g><g transform="translate(730 840) rotate(-34)"><path class="t1" d="M50 0H420A28 28 0 0 1 448 28V142A28 28 0 0 1 420 170H50L0 85Z"/><circle class="hole" cx="54" cy="85" r="14"/><rect class="bar" x="112" y="56" width="270" height="16" rx="8"/><rect class="bar" x="112" y="98" width="180" height="16" rx="8"/></g><g transform="translate(90 650) rotate(12)"><path class="t3" d="M50 0H340A24 24 0 0 1 364 24V116A24 24 0 0 1 340 140H50L0 70Z"/><path class="to" d="M50 0H340A24 24 0 0 1 364 24V116A24 24 0 0 1 340 140H50L0 70Z"/><circle class="hole" cx="48" cy="70" r="12"/><rect class="bar" x="96" y="46" width="210" height="14" rx="7"/><rect class="bar" x="96" y="80" width="120" height="14" rx="7"/></g><g transform="translate(1270 830) rotate(-10)"><path class="t2" d="M50 0H300A24 24 0 0 1 324 24V106A24 24 0 0 1 300 130H50L0 65Z"/><circle class="hole" cx="46" cy="65" r="11"/><rect class="bar" x="90" y="58" width="180" height="14" rx="7"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger>
+    <p class="eyebrow">Fieldnotes Quarterly · contributor desk</p>
+    <h1>Help readers find your piece.</h1>
+    <p class="lead muted">Topics decide where an article appears in the index. Three or four specific ones work better than eight broad ones.</p>
+  </header>
+  <form class="card glass" data-glass data-reveal data-reveal-delay="120" id="form" novalidate>
+    <div class="field"><label for="title" id="l-title">Headline</label>
+      <input class="input" id="title" name="title" value="Proving bread in a cold kitchen" maxlength="80" autocomplete="off" aria-labelledby="l-title">
+    </div>
+    <div class="field"><label for="tag" id="l-tag">Topics</label>
+      <div class="tagbox" id="box">
+        <ul id="tags" aria-label="Chosen topics"></ul>
+        <input id="tag" maxlength="40" autocomplete="off" autocapitalize="off" enterkeyhint="enter" placeholder="Add a topic" aria-labelledby="l-tag" aria-describedby="tag-hint tag-err">
+      </div>
+      <div class="meta"><small id="tag-hint">Enter or comma adds. Backspace in the empty field removes the last one.</small><span id="count"></span></div>
+      <p class="error" id="tag-err"></p>
+      <input type="hidden" name="topics" id="topics" aria-label="Topics, comma separated">
+    </div>
+    <div class="sug"><p id="l-sug">Used by similar articles</p>
+      <div role="group" aria-labelledby="l-sug" id="sug"></div>
+    </div>
+    <button class="btn primary" data-glass data-glass-press type="submit">Save topics</button>
+    <p class="saved muted" id="saved" hidden></p>
+    <p class="vh" id="live" role="status"></p>
+  </form>
+  <aside class="pre glass" data-glass data-tilt="4" data-reveal data-reveal-delay="220" aria-labelledby="l-pre">
+    <p class="eyebrow" id="l-pre">Preview in the index</p>
+    <div class="pic" aria-hidden="true"></div>
+    <h2 id="p-title"></h2>
+    <p class="by muted">Odile Marchetti · 6 minute read</p>
+    <ul id="pills" aria-label="Topics"></ul>
+  </aside>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const LIMIT = 8, LONGEST = 24, SUGGESTED = ['fermentation', 'winter baking', 'rye', 'starter care', 'kitchen science']
+  const form = document.getElementById('form'), box = document.getElementById('box'), list = document.getElementById('tags'), input = document.getElementById('tag')
+  const err = document.getElementById('tag-err'), live = document.getElementById('live'), sug = document.getElementById('sug')
+  let tags = ['sourdough', 'home baking', 'technique']
+  const el = (tag, text) => { const node = document.createElement(tag); if (text) node.textContent = text; return node }
+  const say = (message) => { live.textContent = message + ' ' + tags.length + ' of ' + LIMIT + ' topics.' }
+  const fail = (message) => { err.textContent = message; message ? box.setAttribute('data-invalid', '') : box.removeAttribute('data-invalid') }
+
+  function render() {
+    list.replaceChildren(...tags.map((tag) => {
+      const li = el('li'), remove = el('button')
+      remove.type = 'button'
+      remove.dataset.tag = tag
+      remove.setAttribute('aria-label', 'Remove topic ' + tag)
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'
+      li.append(el('span', tag), remove)
+      return li
+    }))
+    sug.replaceChildren(...SUGGESTED.filter((tag) => !tags.includes(tag)).map((tag) => {
+      const button = el('button')
+      button.type = 'button'
+      button.className = 'chip'
+      button.dataset.tag = tag
+      button.setAttribute('aria-label', 'Add topic ' + tag)
+      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>'
+      button.append(tag)
+      return button
+    }))
+    sug.parentElement.hidden = !sug.children.length
+    document.getElementById('pills').replaceChildren(...tags.map((tag) => el('li', tag)))
+    document.getElementById('count').textContent = tags.length + ' of ' + LIMIT
+    document.getElementById('topics').value = tags.join(',')
+    input.placeholder = tags.length ? '' : 'Add a topic'
+  }
+  // returns true when the topic was added
+  function add(raw) {
+    const tag = raw.replace(/^#/, '').replace(/\s+/g, ' ').trim().toLowerCase()
+    if (!tag) return false
+    if (tags.includes(tag)) {
+      const twin = [...list.children][tags.indexOf(tag)]
+      twin.classList.remove('dup')
+      void twin.offsetWidth
+      twin.classList.add('dup')
+      fail('"' + tag + '" is already there.')
+      return false
+    }
+    if (tags.length >= LIMIT) return fail('Eight topics is the limit. Remove one to add another.'), false
+    if (tag.length < 2 || tag.length > LONGEST) return fail('A topic is 2 to ' + LONGEST + ' characters long.'), false
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} '-]*$/u.test(tag)) return fail('Use letters, numbers, spaces and hyphens only.'), false
+    tags.push(tag)
+    fail('')
+    render()
+    say('Added ' + tag + '.')
+    return true
+  }
+  function remove(tag) {
+    tags = tags.filter((t) => t !== tag)
+    fail('')
+    render()
+    say('Removed ' + tag + '.')
+  }
+  input.addEventListener('keydown', (e) => {
+    if (e.isComposing) return
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault() // Enter must not submit the form from here
+      if (add(input.value)) input.value = ''
+    } else if (e.key === 'Backspace' && !input.value && tags.length) {
+      remove(tags[tags.length - 1])
+    }
+  })
+  // pasted lists, and keyboards that do not report the comma key
+  input.addEventListener('input', () => {
+    if (!input.value.includes(',')) return err.textContent && fail('')
+    const parts = input.value.split(','), rest = parts.pop()
+    const left = parts.filter((part) => part.trim() && !add(part))
+    input.value = [...left, rest].join(',').replace(/^,+/, '')
+  })
+  box.addEventListener('click', (e) => { if (!e.target.closest('button')) input.focus() })
+  list.addEventListener('click', (e) => {
+    const button = e.target.closest('button')
+    if (!button) return
+    remove(button.dataset.tag)
+    input.focus()
+  })
+  sug.addEventListener('click', (e) => {
+    const button = e.target.closest('button')
+    if (!button) return
+    const at = [...sug.children].indexOf(button)
+    if (add(button.dataset.tag)) (sug.children[Math.min(at, sug.children.length - 1)] || input).focus()
+  })
+  const title = document.getElementById('title'), showTitle = () => { document.getElementById('p-title').textContent = title.value.trim() || 'Untitled piece' }
+  title.addEventListener('input', showTitle)
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (input.value.trim()) { if (!add(input.value)) return input.focus(); input.value = '' }
+    if (!tags.length) { fail('Add at least one topic.'); return input.focus() }
+    // nothing is sent: show the value the form would carry
+    const saved = document.getElementById('saved')
+    saved.hidden = false
+    saved.textContent = 'Saved as: ' + tags.join(', ')
+    TobiGlass.toast.success('Topics saved', { description: tags.length + ' on this piece. Demo only: nothing was sent.' })
+  })
+  render()
+  showTitle()
+</script>
+</body>
+</html>

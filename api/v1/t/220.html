@@ -1,0 +1,297 @@
+<!-- tobiglass template 220 "Storage limit reached" · MIT · https://tobilife.github.io/tobiglass/templates/#220 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storage limit reached</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#111a33,#fff);--soft:light-dark(rgb(17 26 51/.7),rgb(255 255 255/.75));--tint:light-dark(rgb(255 255 255/.58),rgb(8 14 32/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#1f4fd1,#9cb8ff);--solid:#2457de;--warn:light-dark(#805408,#ffd36b);--wsolid:#d99a06;--ok:light-dark(#0f6c38,#86e0a8);--rule:light-dark(rgb(17 26 51/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(17 26 51/.05),rgb(255 255 255/.07));--bg:linear-gradient(150deg,light-dark(#eaf0ff,#070c1f),light-dark(#fbf7dc,#141405))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c3d3ff,#142a7a)}.scene .m2{fill:light-dark(#f6eca0,#47440a)}.scene .m3{fill:light-dark(#c8eef0,#0b3c48)}
+  .scene .glassv{fill:none;stroke:light-dark(#ffffff,rgb(255 255 255/.3));stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+  .scene .grad{fill:none;stroke:light-dark(rgb(17 26 51/.32),rgb(255 255 255/.32));stroke-width:3}
+  .scene .liq{stroke:none}
+  .scene .l1{fill:light-dark(rgb(103 128 191/.45),rgb(67 99 185/.55))}.scene .l2{fill:light-dark(rgb(227 202 126/.5),rgb(170 140 20/.5))}.scene .l3{fill:light-dark(rgb(90 200 200/.45),rgb(20 120 130/.55))}
+  .scene .floor{stroke:light-dark(rgb(17 26 51/.18),rgb(255 255 255/.14));stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [tabindex="-1"]:focus{outline:none}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:40px 0 80px;display:grid;gap:18px}
+  .head{border-radius:32px;padding:30px 32px 26px}
+  .state{display:inline-flex;align-items:center;gap:8px;font-weight:650;font-size:14px;color:var(--warn);transition:color .3s}
+  .state i{width:9px;height:9px;border-radius:50%;background:var(--wsolid);box-shadow:0 0 0 4px color-mix(in srgb,var(--wsolid) 22%,transparent);transition:background-color .3s,box-shadow .3s}
+  .head.ok .state{color:var(--ok)}.head.ok .state i{background:#1c8a4a;box-shadow:0 0 0 4px rgb(28 138 74/.22)}
+  h1{font-size:clamp(32px,5.6vw,56px);line-height:1;letter-spacing:-.04em;margin-top:12px;text-wrap:balance}
+  .head>p{margin-top:12px;max-width:60ch;color:var(--soft);font-size:16px}
+  .use{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-top:26px}
+  .use b{font-size:30px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .use span{color:var(--soft);font-size:14px}
+  .meter{position:relative;display:flex;height:18px;border-radius:99px;overflow:hidden;margin-top:10px;background:var(--rule)}
+  .meter i{height:100%;flex:none;transition:width .5s ease;border-right:2px solid light-dark(rgb(255 255 255/.9),rgb(8 14 32/.8))}
+  .meter i:last-child{border-right:0}
+  .meter .pre{background:repeating-linear-gradient(135deg,transparent 0 5px,light-dark(rgb(255 255 255/.75),rgb(0 0 0/.45)) 5px 9px)}
+  .legend{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--soft)}
+  .legend li{display:flex;align-items:center;gap:7px}
+  .legend i{width:10px;height:10px;border-radius:3px}
+  .legend b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .card{border-radius:28px;padding:22px 24px}
+  .card h2{font-size:18px;letter-spacing:-.015em;display:flex;align-items:center;gap:10px}
+  .card h2 .dot{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff}
+  .card h2 .dot .ic{width:17px;height:17px;stroke-width:2.2}
+  .list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px;font-size:14.5px}
+  .list li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px}
+  .list .ic{width:18px;height:18px;margin-top:2px;color:var(--soft)}
+  .list small{display:block;color:var(--soft);font-size:13px}
+  .big{font-weight:700;font-variant-numeric:tabular-nums}
+  .stopped li{transition:opacity .3s}
+  .head.ok~.two .stopped li{opacity:.5}
+
+  .ways{border-radius:30px;padding:24px 26px 26px;scroll-margin-top:16px}
+  .ways header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+  .ways header h2{font-size:22px;letter-spacing:-.02em}
+  tobi-segmented{--segmented-bg:var(--hover);--segmented-ring:var(--accent);font-size:14px;font-weight:600;max-width:100%}
+  .panel{margin-top:18px;animation:in .25s ease-out}
+  @keyframes in{from{opacity:0;translate:0 6px}}
+  .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border:0;margin:0;padding:0;min-width:0}
+  .plan{position:relative;display:grid;gap:2px;padding:16px;border-radius:20px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,box-shadow .2s}
+  .plan:hover{background-color:var(--hover)}
+  .plan:has(input:checked){box-shadow:inset 0 0 0 2px var(--accent);background-color:color-mix(in srgb,var(--solid) 7%,transparent)}
+  .plan input{position:absolute;top:16px;right:16px;margin:0;width:18px;height:18px;accent-color:var(--solid)}
+  .plan b{font-size:22px;letter-spacing:-.02em}
+  .plan .pr{font-weight:600}
+  .plan small{color:var(--soft);font-size:13px}
+  .yr{display:flex;align-items:center;gap:12px;margin-top:16px;font-weight:500;cursor:pointer;width:fit-content}
+  tobi-switch{--switch-on:var(--solid)}
+  .foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:18px;padding-top:18px;border-top:1px solid var(--rule)}
+  .foot p{font-size:14px;color:var(--soft)}
+  .files{list-style:none;margin:0;padding:0}
+  .files li{border-top:1px solid var(--rule);transition:opacity .3s}
+  .files li:first-child{border-top:0}
+  .files li.gone{opacity:0}
+  .files label{display:grid;grid-template-columns:auto 38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 8px;border-radius:14px;cursor:pointer;transition:background-color .2s}
+  .files label:hover{background-color:var(--hover)}
+  .files .th{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;color:#fff}
+  .files .th .ic{width:18px;height:18px}
+  .files b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .files small{color:var(--soft);font-size:13px}
+  .files .sz{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tobi-checkbox{--checkbox-on:var(--solid)}
+  .link{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:14.5px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  @media (prefers-reduced-motion:reduce){.panel{animation:none}.meter i,.state,.state i,.stopped li,.plan,.files li,.files label,.link{transition:none}}
+  @media (max-width:760px){.two{grid-template-columns:1fr}.plans{grid-template-columns:1fr}}
+  @media (max-width:560px){.head,.ways{padding:22px 18px}.card{padding:20px 18px}.files label{grid-template-columns:auto minmax(0,1fr) auto;padding:10px 4px}.files .th{display:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="300" rx="480" ry="320"/><ellipse class="m2" cx="1300" cy="300" rx="420" ry="300"/><ellipse class="m3" cx="820" cy="900" rx="560" ry="200"/></g><path class="liq l1" d="M120 270.40000000000003H250V766a14 14 0 0 1-14 14H134a14 14 0 0 1-14-14Z"/><path class="glassv" d="M110 260H260M120 260V766a14 14 0 0 0 14 14H236a14 14 0 0 0 14-14V260"/><path class="grad" d="M120 728h28.6M120 676h28.6M120 624h28.6M120 572h28.6M120 520h52M120 468h28.6M120 416h28.6M120 364h28.6M120 312h28.6"/><path class="liq l2" d="M330 532H430V766a14 14 0 0 1-14 14H344a14 14 0 0 1-14-14Z"/><path class="glassv" d="M320 380H440M330 380V766a14 14 0 0 0 14 14H416a14 14 0 0 0 14-14V380"/><path class="grad" d="M330 740h22M330 700h22M330 660h22M330 620h22M330 580h40M330 540h22M330 500h22M330 460h22M330 420h22"/><path class="liq l1" d="M1180 180H1330V766a14 14 0 0 1-14 14H1194a14 14 0 0 1-14-14Z"/><path class="glassv" d="M1170 180H1340M1180 180V766a14 14 0 0 0 14 14H1316a14 14 0 0 0 14-14V180"/><path class="grad" d="M1180 720h33M1180 660h33M1180 600h33M1180 540h33M1180 480h60M1180 420h33M1180 360h33M1180 300h33M1180 240h33"/><path class="liq l3" d="M1400 600H1510V766a14 14 0 0 1-14 14H1414a14 14 0 0 1-14-14Z"/><path class="glassv" d="M1390 330H1520M1400 330V766a14 14 0 0 0 14 14H1496a14 14 0 0 0 14-14V330"/><path class="grad" d="M1400 735h24.2M1400 690h24.2M1400 645h24.2M1400 600h24.2M1400 555h44M1400 510h24.2M1400 465h24.2M1400 420h24.2M1400 375h24.2"/><path class="liq l2" d="M980 519.5H1070V786a14 14 0 0 1-14 14H994a14 14 0 0 1-14-14Z"/><path class="glassv" d="M970 470H1080M980 470V786a14 14 0 0 0 14 14H1056a14 14 0 0 0 14-14V470"/><path class="grad" d="M980 767h19.8M980 734h19.8M980 701h19.8M980 668h19.8M980 635h36M980 602h19.8M980 569h19.8M980 536h19.8M980 503h19.8"/><path class="liq l3" d="M560 822H680V886a14 14 0 0 1-14 14H574a14 14 0 0 1-14-14Z"/><path class="glassv" d="M550 640H690M560 640V886a14 14 0 0 0 14 14H666a14 14 0 0 0 14-14V640"/><path class="grad" d="M560 874h26.4M560 848h26.4M560 822h26.4M560 796h26.4M560 770h48M560 744h26.4M560 718h26.4M560 692h26.4M560 666h26.4"/><path class="liq l1" d="M1180 180q-6 30 -20 60q-8 20 6 26q14 2 14-20z"/><circle class="liq l1" cx="1160" cy="300" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <section class="head glass" data-glass id="head" data-reveal aria-labelledby="title">
+    <p class="state" role="status"><i aria-hidden="true"></i><span id="state">Uploads paused</span></p>
+    <h1 id="title" tabindex="-1">Your Stowaway storage is full</h1>
+    <p id="lead">The Lindqvist family plan has used all 50 GB. New photos and files wait on your devices until there is room. Nothing has been deleted.</p>
+    <div class="use"><b id="used">50.0 GB of 50 GB</b><span id="free">0 GB free</span></div>
+    <div class="meter" id="meter" role="img" aria-label="Storage use by type"></div>
+    <ul class="legend" id="legend"></ul>
+  </section>
+
+  <div class="two" data-reveal-stagger="80">
+    <section class="card glass" data-glass aria-labelledby="stop-h">
+      <h2 id="stop-h"><span class="dot" style="background:#d99a06" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="6" width="3.5" height="12" rx="1"/><rect x="13.5" y="6" width="3.5" height="12" rx="1"/></svg></span>What has stopped</h2>
+      <ul class="list stopped">
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5m-4 4l4-4 4 4M5 19h14"/></svg><span><span class="big" data-count>37</span> photos from Amara’s phone are waiting to upload<small>They stay on the phone; nothing is lost.</small></span></li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4"/></svg><span>Desktop folders on two laptops are not syncing<small>Changes are kept locally and sent later.</small></span></li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Version history is paused for new edits</span></li>
+      </ul>
+    </section>
+    <section class="card glass" data-glass aria-labelledby="work-h">
+      <h2 id="work-h"><span class="dot" style="background:#1c8a4a" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>What still works</h2>
+      <ul class="list">
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Viewing, searching and downloading everything</span></li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="17" cy="6" r="2.5"/><circle cx="7" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/><path d="M9.2 10.8l5.6-3.3M9.2 13.2l5.6 3.3"/></svg><span>Shared albums and links keep working for guests</span></li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Editing files that are already stored<small>As long as they do not grow.</small></span></li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="ways glass" data-glass id="ways" data-reveal aria-labelledby="ways-h">
+    <header>
+      <h2 id="ways-h">Make room</h2>
+      <tobi-segmented id="mode" value="up" aria-label="Choose a way to make room"><button value="up">Upgrade</button><button value="clean">Clean up</button></tobi-segmented>
+    </header>
+
+    <form class="panel" id="up">
+      <fieldset class="plans">
+        <legend class="vh">Storage plans</legend>
+        <label class="plan"><input type="radio" name="plan" value="200" data-m="3.50"><b>200 GB</b><span class="pr" data-p="3.50">$3.50 a month</span><small>Room for about 40,000 photos</small></label>
+        <label class="plan"><input type="radio" name="plan" value="1000" data-m="8.50" checked><b>1 TB</b><span class="pr" data-p="8.50">$8.50 a month</span><small>Most families pick this</small></label>
+        <label class="plan"><input type="radio" name="plan" value="2000" data-m="14.00"><b>2 TB</b><span class="pr" data-p="14.00">$14.00 a month</span><small>For video and backups</small></label>
+      </fieldset>
+      <label class="yr"><tobi-switch id="yearly"></tobi-switch><span>Pay yearly and save 2 months</span></label>
+      <div class="foot">
+        <button class="btn primary" data-glass data-glass-press type="submit" id="up-btn">Upgrade to 1 TB</button>
+        <p id="up-note">Charged to the card on file. Cancel any time; files stay readable.</p>
+      </div>
+    </form>
+
+    <form class="panel" id="clean" hidden>
+      <ul class="files" id="files"></ul>
+      <div class="foot">
+        <button class="btn primary" data-glass data-glass-press type="submit" id="clean-btn">Delete selected</button>
+        <p id="clean-note">Choose files to see how much room you get back.</p>
+      </div>
+    </form>
+  </section>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const CAT = { video: ['Videos', '#2457de'], photo: ['Photos', '#13a3a8'], doc: ['Documents', '#d99a06'], backup: ['Backups', '#8a55d6'], trash: ['Trash', '#9aa3b5'] }
+  const base = { video: 18.9, photo: 14.1, doc: 3.6, backup: 0.3, trash: 0 }
+  const ICON = { video: '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10l5-3v10l-5-3"/>', backup: '<path d="M4 7c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zm0 0v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>', trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', doc: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>' }
+  let files = [
+    { id: 'f1', name: 'Trash', note: 'Deleted items still count until emptied', size: 3.2, cat: 'trash' },
+    { id: 'f2', name: 'Midsummer at the lake, 4K.mov', note: 'Video · June · 1 copy also in Shared', size: 4.6, cat: 'video' },
+    { id: 'f3', name: 'Old laptop backup 2021.zip', note: 'Backup · not opened in 2 years', size: 1.4, cat: 'backup' },
+    { id: 'f4', name: 'Drone footage raw', note: 'Folder · 18 videos', size: 2.8, cat: 'video' },
+    { id: 'f5', name: 'Duplicate photos', note: '612 exact copies found', size: 1.1, cat: 'photo' },
+  ]
+  let limit = 50
+  const T0 = $('title').textContent, L0 = $('lead').textContent
+  const sum = () => {
+    const by = { ...base }
+    for (const f of files) by[f.cat] += f.size
+    return by
+  }
+  const gb = (n) => n.toFixed(1) + ' GB'
+
+  function draw(preview = 0) {
+    const by = sum(), used = Object.values(by).reduce((a, b) => a + b, 0)
+    const full = used >= limit - 0.05
+    $('used').textContent = `${gb(used)} of ${limit >= 1000 ? limit / 1000 + ' TB' : limit + ' GB'}`
+    $('free').textContent = preview ? `${gb(preview)} would be freed` : (limit - used < 0.05 ? 'No space left' : `${gb(limit - used)} free`)
+    $('meter').replaceChildren(...Object.entries(by).filter(([, v]) => v > 0).flatMap(([k, v]) => {
+      const i = document.createElement('i')
+      i.style.background = CAT[k][1]
+      i.style.width = (v / limit) * 100 + '%'
+      return [i]
+    }))
+    if (preview) {
+      // hatch the part that would be freed on top of the bar's end
+      const p = document.createElement('i')
+      p.className = 'pre'
+      p.style.cssText = `position:absolute;right:${100 - (used / limit) * 100}%;width:${(preview / limit) * 100}%`
+      $('meter').append(p)
+    }
+    $('meter').setAttribute('aria-label', `Storage used: ${gb(used)} of ${limit} GB`)
+    $('legend').replaceChildren(...Object.entries(by).filter(([, v]) => v > 0).map(([k, v]) => {
+      const li = document.createElement('li')
+      li.innerHTML = `<i style="background:${CAT[k][1]}"></i>${CAT[k][0]} <b>${gb(v)}</b>`
+      return li
+    }))
+    $('head').classList.toggle('ok', !full)
+    $('state').textContent = full ? 'Uploads paused' : 'Uploads resumed'
+    const size = limit >= 1000 ? limit / 1000 + ' TB' : limit + ' GB'
+    const [t, l] = full ? [T0, L0] : ['You have room again', limit > 50 ? `The family plan now has ${size}. The 37 waiting photos are uploading and the laptops are syncing.` : `${gb(limit - used)} is free. Uploads and syncing have started again.`]
+    if ($('title').textContent !== t) $('title').textContent = t
+    if ($('lead').textContent !== l) $('lead').textContent = l
+    return used
+  }
+
+  function list() {
+    $('files').replaceChildren(...files.map((f) => {
+      const li = document.createElement('li')
+      li.dataset.id = f.id
+      li.innerHTML = `<label><tobi-checkbox data-size="${f.size}"></tobi-checkbox><span class="th" style="background:${CAT[f.cat][1]}" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">${ICON[f.cat] ?? ICON.doc}</svg></span><span><b></b><small></small></span><span class="sz">${gb(f.size)}</span></label>`
+      li.querySelector('b').textContent = f.name
+      li.querySelector('small').textContent = f.note
+      return li
+    }))
+    if (!files.length) $('files').innerHTML = '<li class="muted" style="padding:12px 4px">Nothing large left to suggest. Nice and tidy.</li>'
+    pick()
+  }
+  function pick() {
+    const boxes = [...$('files').querySelectorAll('tobi-checkbox')].filter((b) => b.checked)
+    const n = boxes.reduce((a, b) => a + Number(b.dataset.size), 0)
+    $('clean-btn').textContent = boxes.length ? `Delete ${boxes.length} selected (${gb(n)})` : 'Delete selected'
+    $('clean-note').textContent = boxes.length ? 'Deleted files can be restored for 30 days from the activity log.' : 'Choose files to see how much room you get back.'
+    draw(n)
+    return boxes
+  }
+
+  $('mode').addEventListener('change', (e) => {
+    const clean = e.target.value === 'clean'
+    $('clean').hidden = !clean
+    $('up').hidden = clean
+    if (!clean) draw()
+    else pick()
+  })
+  function price() {
+    const r = $('up').querySelector('input:checked'), yearly = $('yearly').checked
+    for (const p of $('up').querySelectorAll('.pr')) {
+      const m = Number(p.dataset.p)
+      p.textContent = yearly ? `$${(m * 10).toFixed(2)} a year` : `$${m.toFixed(2)} a month`
+    }
+    $('up-btn').textContent = `Upgrade to ${r.value >= 1000 ? r.value / 1000 + ' TB' : r.value + ' GB'}`
+  }
+  $('up').addEventListener('change', price)
+  $('up').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const r = $('up').querySelector('input:checked')
+    limit = Number(r.value)
+    draw()
+    $('title').focus()
+    TobiGlass.toast('Plan upgraded', { type: 'success', description: 'A receipt is on its way to the plan owner.' })
+  })
+  $('files').addEventListener('change', pick)
+  $('clean').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const boxes = pick()
+    if (!boxes.length) return TobiGlass.toast('Choose at least one item', { type: 'warning', description: 'Tick the files you are happy to delete.' })
+    const ids = boxes.map((b) => b.closest('li').dataset.id), removed = files.filter((f) => ids.includes(f.id))
+    boxes.forEach((b) => b.closest('li').classList.add('gone'))
+    setTimeout(() => {
+      files = files.filter((f) => !ids.includes(f.id))
+      list()
+      draw()
+      TobiGlass.toast(`Deleted ${removed.length} ${removed.length === 1 ? 'item' : 'items'}`, {
+        description: 'Freed ' + gb(removed.reduce((a, f) => a + f.size, 0)) + '.',
+        action: { label: 'Undo', onClick: () => { files = [...removed, ...files].sort((a, b) => a.id.localeCompare(b.id)); list() } },
+      })
+    }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300)
+  })
+
+  list()
+  $('clean').hidden = true
+  draw()
+  price()
+</script>
+</body>
+</html>

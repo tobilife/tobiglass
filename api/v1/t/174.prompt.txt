@@ -1,0 +1,308 @@
+Port this tobiglass template into my project.
+
+Template: Trust and security page (#174, Marketing)
+What it is: Trust page: security practice cards, a live status row with 30-day bars, a questions accordion and a validated form to request the audit report.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 174 "Trust and security page" · MIT · https://tobilife.github.io/tobiglass/templates/#174 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trust and security page</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#101a14,#fff);--soft:light-dark(rgb(16 26 20/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.56),rgb(10 18 16/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(16 26 20/.13),rgb(255 255 255/.15));--accent:light-dark(#3c6400,#c6f36b);--abtn:light-dark(#426c06,#44700a);--ok:light-dark(#266c0a,#9be15d);--warn:light-dark(#a85f00,#ffc46b);--card:light-dark(rgb(255 255 255/.74),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#f2f6ea,#0c130d),light-dark(#e9eff6,#0a1019));--bad:light-dark(#b3261e,#ffa198)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#dcf2a8,#35540a)}.scene .m2{fill:light-dark(#c5d6ec,#16305c)}.scene .m3{fill:light-dark(#e6ebe2,#1c2a22)}
+  .scene .hx{fill:none;stroke:light-dark(rgb(16 26 20/.1),rgb(255 255 255/.09));stroke-width:1.5}
+  .scene .f1{fill:light-dark(rgb(176 206 134/.26),rgb(161 205 102/.2))}.scene .f2{fill:light-dark(rgb(91 130 189/.18),rgb(92 140 227/.22))}.scene .f3{fill:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.05))}
+  .scene .kd{fill:light-dark(#a0c581,#6d8e1c)}.scene .kr{fill:none;stroke:light-dark(rgb(113 147 82/.5),rgb(203 240 133/.5));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ic.fl{fill:currentColor;stroke:none}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .top{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:18px 0 0;display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:-.01em;margin-right:auto;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand svg{color:var(--accent)}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:500;opacity:.78;border-radius:8px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:720px){.top nav{display:none}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tilt:hover::after{opacity:1}
+  .f{display:grid;gap:6px;min-width:0}
+  .f label{display:grid;gap:6px;font-size:13px;font-weight:600}
+  .f label small{font-weight:500;color:var(--soft)}
+  .in{appearance:none;width:100%;min-width:0;font:inherit;font-size:15px;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;border:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .18s,background-color .18s}
+  .in::placeholder{color:var(--soft);opacity:.8}
+  textarea.in{height:auto;min-height:84px;padding:11px 14px;resize:vertical}
+  select.in{padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 20px,calc(100% - 15px) 20px;background-size:5px 5px;background-repeat:no-repeat}
+  select.in option{color:#111;background:#fff}
+  .in:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .in[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .in:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .er{font-size:13px;font-weight:600;color:var(--bad)}
+  .er:empty{display:none}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:60px 0 80px;display:grid;gap:22px}
+  .hero{display:grid;gap:18px;justify-items:start}
+  h1{font-size:clamp(36px,6vw,70px);line-height:1;letter-spacing:-.04em;text-wrap:balance;max-width:16ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:56ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:14px}
+  .nums>div{border-radius:26px;padding:22px}
+  .nums strong{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .sec{display:grid;gap:16px;margin-top:40px;scroll-margin-top:20px}
+  .sec>h2{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.035em;text-wrap:balance}
+  .sec>h2+p{max-width:58ch;margin-top:-8px}
+  .prs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .pr{border-radius:26px;padding:22px;display:grid;gap:6px;align-content:start;transition:box-shadow .25s}
+  .pr:hover{--glass-shadow:inset 0 0 0 1px var(--accent),0 22px 50px -18px rgb(0 0 0/.4)}
+  .pr h3{font-size:18px;letter-spacing:-.015em;margin-top:10px}
+  .chip{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--accent);background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .fact{margin-top:8px;padding-top:12px;border-top:1px solid var(--rule);font-size:13px;font-weight:600;color:var(--accent)}
+  .status{border-radius:30px;padding:8px 26px 14px}
+  .sh{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:16px 0}
+  .sh .all{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:650;letter-spacing:-.01em;margin-right:auto}
+  .dot{width:12px;height:12px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 5px color-mix(in srgb,var(--ok) 24%,transparent);flex:none}
+  .sh .when{font-size:14px;transition:opacity .2s}
+  .sh[aria-busy=true] .when{opacity:.4}
+  /* 다시 확인하는 동안(aria-busy=true)만 돈다. 확인이 끝나면 스크립트가 aria-busy 를 지운다 */
+  .sh[aria-busy=true] .spin{animation:spin .7s linear infinite}
+  @keyframes spin{to{rotate:360deg}}
+  .svcs{list-style:none;margin:0;padding:0}
+  .svcs li{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr) 64px;grid-template-areas:"n d u";gap:6px 18px;align-items:center;padding:13px 0;border-top:1px solid var(--rule)}
+  .svcs b{grid-area:n}
+  .up{grid-area:u;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;color:var(--soft)}
+  .days{grid-area:d;display:flex;gap:2px;height:24px}
+  .days i{flex:1;border-radius:2px;background:var(--ok);opacity:.85}
+  .days i.bad{background:var(--warn);opacity:1}
+  .faq{border-radius:30px;padding:6px 26px}
+  .qa+.qa{border-top:1px solid var(--rule)}
+  .qa h3{font-size:17px;letter-spacing:-.01em}
+  .qa button{appearance:none;border:0;background:none;font:inherit;color:var(--ink);cursor:pointer;width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0;text-align:left;border-radius:10px}
+  .qa button:hover{color:var(--accent)}
+  .qa button .ic{transition:rotate .3s cubic-bezier(.2,.8,.2,1)}
+  .qa.open button .ic{rotate:45deg}
+  .ans{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+  .qa.open .ans{grid-template-rows:1fr;visibility:visible;transition-delay:0s}
+  .ans>div{overflow:hidden;min-height:0}
+  .ans p{padding:0 0 20px;max-width:68ch;color:var(--soft)}
+  .report{border-radius:32px;padding:30px;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:36px;align-items:start;margin-top:40px;scroll-margin-top:20px}
+  .side{display:grid;gap:12px}
+  .side h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.03em;text-wrap:balance}
+  .incl{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:8px;font-weight:500}
+  .incl li{display:flex;gap:10px;align-items:flex-start}
+  .incl svg{color:var(--ok);margin-top:3px}
+  form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  form .wide{grid-column:1/-1}
+  tobi-checkbox{--checkbox-on:var(--abtn);flex:none}
+  .f .opt{display:flex;align-items:flex-start;gap:10px;font-size:15px;font-weight:500;cursor:pointer}
+  .done{display:grid;gap:12px;justify-items:start;animation:rise .4s cubic-bezier(.2,.8,.2,1)}
+  .done h3{font-size:24px;letter-spacing:-.02em;border-radius:8px}
+  .okc{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:light-dark(#fff,#0b1a04)}
+  @keyframes rise{from{opacity:0;translate:0 10px}}
+  @media (max-width:900px){.prs{grid-template-columns:repeat(2,minmax(0,1fr))}.report{grid-template-columns:minmax(0,1fr);gap:24px}}
+  @media (max-width:600px){main{padding-top:36px}.nums,.prs,form{grid-template-columns:minmax(0,1fr)}.sec,.report{margin-top:28px}.status,.faq{padding-left:20px;padding-right:20px;border-radius:26px}.report{padding:20px;border-radius:26px}.svcs li{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n u" "d d"}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.tilt::after,.in,.pr,.sh .when,.qa button .ic,.ans{transition:none}.sh[aria-busy=true] .spin,.done{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="200" rx="440" ry="280"/><ellipse class="m2" cx="1360" cy="560" rx="460" ry="360"/><ellipse class="m3" cx="640" cy="940" rx="600" ry="200"/></g><defs><path id="scene-h" d="M0-74l64 37v74l-64 37-64-37v-74z"/><pattern id="scene-hex" width="128" height="222" patternUnits="userSpaceOnUse" patternTransform="translate(-84 -84)"><path class="hx" d="M64 0l64 37v74l-64 37L0 111V37zM64 148v74"/></pattern></defs><path class="f1" d="M108 -84l64 37v74l-64 37-64-37v-74zM940 27l64 37v74l-64 37-64-37v-74zM1132 360l64 37v74l-64 37-64-37v-74zM-20 582l64 37v74l-64 37-64-37v-74zM1260 804l64 37v74l-64 37-64-37v-74zM1388 -84l64 37v74l-64 37-64-37v-74z"/><path class="f2" d="M-20 138l64 37v74l-64 37-64-37v-74zM1196 249l64 37v74l-64 37-64-37v-74zM236 804l64 37v74l-64 37-64-37v-74zM1068 27l64 37v74l-64 37-64-37v-74zM1580 915l64 37v74l-64 37-64-37v-74z"/><path class="f3" d="M428 27l64 37v74l-64 37-64-37v-74zM236 360l64 37v74l-64 37-64-37v-74zM1452 471l64 37v74l-64 37-64-37v-74zM1068 693l64 37v74l-64 37-64-37v-74zM684 915l64 37v74l-64 37-64-37v-74zM1580 249l64 37v74l-64 37-64-37v-74zM172 693l64 37v74l-64 37-64-37v-74zM1260 138l64 37v74l-64 37-64-37v-74z"/><rect width="1600" height="1000" fill="url(#scene-hex)"/><path class="kr" d="M82 -10a26 26 0 1 0 52 0a26 26 0 1 0 -52 0M914 101a26 26 0 1 0 52 0a26 26 0 1 0 -52 0M1106 434a26 26 0 1 0 52 0a26 26 0 1 0 -52 0M-46 656a26 26 0 1 0 52 0a26 26 0 1 0 -52 0M1234 878a26 26 0 1 0 52 0a26 26 0 1 0 -52 0M1362 -10a26 26 0 1 0 52 0a26 26 0 1 0 -52 0"/><path class="kd" d="M100 -10a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M932 101a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M1124 434a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M-28 656a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M1252 878a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M1380 -10a8 8 0 1 0 16 0a8 8 0 1 0 -16 0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<svg class="sr" aria-hidden="true"><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol></svg>
+<header class="top">
+  <a class="brand" href="#top"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3l7 3v5.5c0 4.5-3 8-7 9.5-4-1.5-7-5-7-9.5V6z"/></svg>Ledgerleaf Trust</a>
+  <nav aria-label="Main"><a href="#practices">Practices</a><a href="#status">Status</a><a href="#questions">Questions</a></nav>
+  <a class="btn primary sm" data-glass data-glass-press href="#report">Get the report</a>
+</header>
+<main>
+  <div class="hero" data-reveal-stagger="80">
+    <span class="eyebrow">Trust centre</span>
+    <h1>Payroll data deserves careful, boring security.</h1>
+    <p class="lead muted">Ledgerleaf runs payroll for 14,000 companies. This page says exactly how their salary data is stored, who can see it and what we do when something breaks.</p>
+    <div class="row">
+      <a class="btn primary" data-glass data-glass-press href="#report">Request the audit report</a>
+      <a class="btn" data-glass data-glass-press href="#status"><span class="dot" style="width:9px;height:9px;box-shadow:none"></span>All systems operational</a>
+    </div>
+  </div>
+  <div class="nums" data-reveal-stagger="80">
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>99.98%</strong><span class="muted">uptime over the last twelve months</span></div>
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>256-bit</strong><span class="muted">encryption, at rest and on the wire</span></div>
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>38 min</strong><span class="muted">median first reply to a security report</span></div>
+  </div>
+  <section class="sec" id="practices" aria-labelledby="pr-h">
+    <h2 id="pr-h" data-reveal>Six things we do, and the proof for each</h2>
+    <div class="prs" data-reveal-stagger="70">
+      <article class="pr glass" data-glass><span class="chip"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><h3>Encryption everywhere</h3><p class="muted">Salary figures and bank details are encrypted field by field, with keys held in a separate service.</p><p class="fact">Keys rotate every 90 days</p></article>
+      <article class="pr glass" data-glass><span class="chip"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l3 3"/></svg></span><h3>Least access by default</h3><p class="muted">Staff see settings, not amounts. Seeing figures needs your approval and expires in a day.</p><p class="fact">Single sign-on and hardware keys for all staff</p></article>
+      <article class="pr glass" data-glass><span class="chip"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M8 7h11M8 12h11M8 17h11M4.5 7h.01M4.5 12h.01M4.5 17h.01"/></svg></span><h3>An audit trail you can read</h3><p class="muted">Every view, edit and export is logged with who, when and from where, and you can export it.</p><p class="fact">Kept for seven years</p></article>
+      <article class="pr glass" data-glass><span class="chip"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17"/></svg></span><h3>Data stays in your region</h3><p class="muted">Choose Frankfurt, Dublin, Montréal or Sydney at sign-up. Backups stay there too.</p><p class="fact">No cross-region transfers without your request</p></article>
+      <article class="pr glass" data-glass><span class="chip"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg></span><h3>Backups that get restored</h3><p class="muted">Hourly snapshots, and a full restore drill every month so we know they work.</p><p class="fact">Last drill: 41 minutes to full restore</p></article>
+      <article class="pr glass" data-glass><span class="chip"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12h.01"/></svg></span><h3>Tested by outsiders</h3><p class="muted">Two external penetration tests a year and a standing bounty for researchers.</p><p class="fact">Summary available under NDA</p></article>
+    </div>
+  </section>
+  <section class="sec" id="status" aria-labelledby="st-h">
+    <h2 id="st-h" data-reveal>Status, right now</h2>
+    <div class="status glass" data-glass data-reveal>
+      <div class="sh" id="sh">
+        <p class="all" role="status"><span class="dot"></span><span id="all">All systems operational</span></p>
+        <span class="when muted" id="when">Checked 2 minutes ago</span>
+        <button class="btn sm" data-glass data-glass-press type="button" id="refresh"><svg class="ic spin" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>Check again</button>
+        <a class="btn sm" data-glass data-glass-press href="#status-page" data-toast="Opens the full status page" data-toast-description="Incident history back to 2017, with a feed you can subscribe to.">History</a>
+      </div>
+      <ul class="svcs">
+        <li><b>Payroll runs</b><span class="up">100%</span><span class="days" data-bad="" role="img" aria-label="Payroll runs: operational on all of the last 30 days"></span></li>
+        <li><b>Bank transfers</b><span class="up">99.94%</span><span class="days" data-bad="19" role="img" aria-label="Bank transfers: operational on 29 of the last 30 days, degraded on one"></span></li>
+        <li><b>Sign-in</b><span class="up">100%</span><span class="days" data-bad="" role="img" aria-label="Sign-in: operational on all of the last 30 days"></span></li>
+        <li><b>API and exports</b><span class="up">99.99%</span><span class="days" data-bad="" role="img" aria-label="API and exports: operational on all of the last 30 days"></span></li>
+      </ul>
+    </div>
+  </section>
+  <section class="sec" id="questions" aria-labelledby="qa-h">
+    <h2 id="qa-h" data-reveal>What security teams ask us</h2>
+    <div class="faq glass" data-glass data-reveal>
+      <div class="qa open"><h3><button type="button" id="q1" aria-expanded="true" aria-controls="a1"><span>Where is our data stored?</span><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg></button></h3><div class="ans" id="a1" role="region" aria-labelledby="q1"><div><p>In the region you choose at sign-up: Frankfurt, Dublin, Montréal or Sydney. It stays there, backups included. We do not move data between regions without a written request from an account owner.</p></div></div></div>
+      <div class="qa"><h3><button type="button" id="q2" aria-expanded="false" aria-controls="a2"><span>Who at Ledgerleaf can see salary figures?</span><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg></button></h3><div class="ans" id="a2" role="region" aria-labelledby="q2" inert><div><p>Nobody by default. Support staff see names and settings, not amounts. Access to figures needs your approval in the app, expires after 24 hours and shows up in your audit trail.</p></div></div></div>
+      <div class="qa"><h3><button type="button" id="q3" aria-expanded="false" aria-controls="a3"><span>What happens during a security incident?</span><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg></button></h3><div class="ans" id="a3" role="region" aria-labelledby="q3" inert><div><p>An on-call engineer is paged within five minutes. Affected customers hear from us within 24 hours with what we know, again when it is resolved, and get a written review within ten working days.</p></div></div></div>
+      <div class="qa"><h3><button type="button" id="q4" aria-expanded="false" aria-controls="a4"><span>Can we run our own penetration test?</span><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg></button></h3><div class="ans" id="a4" role="region" aria-labelledby="q4" inert><div><p>Yes, against a sandbox we set up for you. Give us five working days’ notice. We also commission an external test twice a year and share the summary under NDA.</p></div></div></div>
+      <div class="qa"><h3><button type="button" id="q5" aria-expanded="false" aria-controls="a5"><span>What happens to our data if we leave?</span><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-plus"/></svg></button></h3><div class="ans" id="a5" role="region" aria-labelledby="q5" inert><div><p>You can export everything for 90 days after cancelling. After that it is deleted from live systems within 30 days and from backups within 90, and we send a deletion certificate.</p></div></div></div>
+    </div>
+  </section>
+  <section class="report glass" data-glass data-reveal id="report" aria-labelledby="rep-h">
+    <div class="side">
+      <span class="eyebrow">Under NDA</span>
+      <h2 id="rep-h">Request the audit report</h2>
+      <p class="muted">An independent auditor reviews our controls every year. The full report goes to your work email within one working day.</p>
+      <ul class="incl"><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Type II audit report, 64 pages</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Latest penetration test summary</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Our answers to the standard questionnaire</span></li></ul>
+    </div>
+    <form id="form" novalidate aria-labelledby="rep-h">
+      <div class="f"><label>Work email<input class="in" id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-er" data-need="Enter your work email"></label><p class="er" id="email-er" aria-live="polite"></p></div>
+      <div class="f"><label>Company<input class="in" id="company" name="company" type="text" autocomplete="organization" required aria-describedby="company-er" data-need="Enter your company name"></label><p class="er" id="company-er" aria-live="polite"></p></div>
+      <div class="f wide"><label>Which document do you need?<select class="in" id="doc" name="doc" required aria-describedby="doc-er" data-need="Choose a document"><option value="">Choose one</option><option>Type II audit report</option><option>Penetration test summary</option><option>Completed security questionnaire</option><option>All three</option></select></label><p class="er" id="doc-er" aria-live="polite"></p></div>
+      <div class="f wide"><label class="opt"><tobi-checkbox id="nda" name="nda" aria-describedby="nda-er"></tobi-checkbox><span>I accept the confidentiality terms on behalf of my company</span></label><p class="er" id="nda-er" aria-live="polite"></p></div>
+      <div class="wide"><button class="btn primary" data-glass data-glass-press type="submit"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Request the report</button></div>
+    </form>
+    <div class="done" id="done" role="status" hidden>
+      <span class="okc"><svg class="ic" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><use href="#i-check"/></svg></span>
+      <h3 id="done-h" tabindex="-1">Request received</h3>
+      <p class="muted" id="done-p"></p>
+      <button class="btn" data-glass data-glass-press type="button" id="again">Request another document</button>
+    </div>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 검증: 필드마다 오류 문장을 바로 아래에 쓰고 aria-invalid 를 맞춘다
+  function check(el) {
+    const v = el.value.trim()
+    let msg = ''
+    if (el.required && !v) msg = el.dataset.need || 'This field is required'
+    else if (v && el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) msg = 'Enter an email like name@company.com'
+    document.getElementById(el.id + '-er').textContent = msg
+    el.setAttribute('aria-invalid', msg ? 'true' : 'false')
+    return !msg
+  }
+  function watch(form) {
+    for (const el of form.querySelectorAll('.in[required]')) {
+      el.addEventListener('blur', () => el.value.trim() && check(el))
+      el.addEventListener('input', () => el.getAttribute('aria-invalid') === 'true' && check(el))
+    }
+  }
+
+  // 상태 막대: 서비스마다 30일. data-bad 에 적힌 날만 주황이다
+  for (const days of document.querySelectorAll('.days')) {
+    for (let d = 0; d < 30; d++) {
+      const bar = document.createElement('i')
+      if (String(d) === days.dataset.bad) bar.className = 'bad'
+      days.append(bar)
+    }
+  }
+  let checkedAt = Date.now() - 120000, checking
+  const ago = () => {
+    const min = Math.round((Date.now() - checkedAt) / 60000)
+    $('when').textContent = min < 1 ? 'Checked just now' : 'Checked ' + min + (min === 1 ? ' minute ago' : ' minutes ago')
+  }
+  $('refresh').addEventListener('click', () => {
+    clearTimeout(checking)
+    $('sh').setAttribute('aria-busy', 'true')
+    $('when').textContent = 'Checking four services…'
+    checking = setTimeout(() => {
+      checkedAt = Date.now()
+      $('sh').removeAttribute('aria-busy')
+      ago()
+    }, 700)
+  })
+
+  // 질문: 여러 개를 함께 열어 둘 수 있다
+  for (const btn of document.querySelectorAll('.qa button')) btn.addEventListener('click', () => {
+    const open = btn.getAttribute('aria-expanded') !== 'true'
+    btn.setAttribute('aria-expanded', String(open))
+    btn.closest('.qa').classList.toggle('open', open)
+    $(btn.getAttribute('aria-controls')).inert = !open
+  })
+
+  // 보고서 요청: 보내지는 것은 없고, 같은 자리에 결과를 보여 준다
+  const form = $('form'), done = $('done'), nda = $('nda')
+  watch(form)
+  const accepted = () => {
+    $('nda-er').textContent = nda.checked ? '' : 'Tick the box to accept the confidentiality terms'
+    return nda.checked
+  }
+  nda.addEventListener('change', accepted)
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = [...form.querySelectorAll('.in[required]')].filter((el) => !check(el))
+    const ok = accepted()
+    if (bad.length) return bad[0].focus()
+    if (!ok) return nda.focus()
+    $('done-p').textContent = $('doc').value + ' for ' + $('company').value.trim() + ' will be sent to ' + $('email').value.trim() + ' within one working day, once the NDA is countersigned.'
+    form.hidden = true
+    done.hidden = false
+    $('done-h').focus()
+    TobiGlass.toast('Request received', { type: 'success', description: 'Nothing was sent: this is a sample page.' })
+  })
+  $('again').addEventListener('click', () => {
+    form.reset()
+    nda.checked = false
+    for (const el of form.querySelectorAll('.in')) el.removeAttribute('aria-invalid')
+    done.hidden = true
+    form.hidden = false
+    $('email').focus()
+  })
+</script>
+</body>
+</html>

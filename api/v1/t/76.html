@@ -1,0 +1,193 @@
+<!-- tobiglass template 76 "Conversion funnel" · MIT · https://tobilife.github.io/tobiglass/templates/#76 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conversion funnel</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2b0f1c,#fff2f6);--soft:light-dark(rgb(43 15 28/.72),rgb(255 242 246/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(28 10 18/.44));--panel:light-dark(rgb(255 255 255/.8),rgb(22 11 20/.76));--line:light-dark(rgb(255 255 255/.74),rgb(255 215 230/.16));--rule:light-dark(rgb(43 15 28/.13),rgb(255 242 246/.14));--accent:light-dark(#a51d4f,#ff9dbd);--primary:#a51d4f;--bg:linear-gradient(165deg,light-dark(#fdecef,#1d0a13),light-dark(#e8effb,#0a1022));--s1:light-dark(#257de0,#338ced);--flag:light-dark(#a8321a,#ffab8f)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(940px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,52px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top p.muted{font-size:16.5px;max-width:56ch}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent)}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .fact{border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;--glass-tint:var(--panel);--glass-blur:12}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact span{font-size:13.5px}
+  .tablewrap{overflow-x:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  @media (max-width:640px){.facts{grid-template-columns:1fr;gap:14px}}
+  .scene .m1{fill:light-dark(#ffc2d2,#6a1438)}.scene .m2{fill:light-dark(#c4d6fb,#16307a)}.scene .m3{fill:light-dark(#ffe0c2,#5a2a10)}
+  .scene .v{fill:none;stroke-width:44;stroke-linejoin:miter;stroke-miterlimit:8}
+  .scene .v1{stroke:light-dark(#fbcbd8,#6a1a3e)}.scene .v2{stroke:light-dark(#cfdcf9,#1b3478)}.scene .v3{stroke:light-dark(#fff6f4,#2a1626)}
+  .scene .ve{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(255 215 230/.22));stroke-width:2}
+  .scene .ln{fill:none;stroke:light-dark(rgb(43 15 28/.2),rgb(255 242 246/.2));stroke-width:1.5}
+  .scene .drop{fill:light-dark(#ee9cae,#b95e7e)}
+  .steps{list-style:none;margin:0;padding:0;display:grid}
+  .step{display:grid;gap:8px}
+  .step .head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+  .step .no{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;box-shadow:inset 0 0 0 1px light-dark(rgb(43 15 28/.3),rgb(255 242 246/.34));align-self:center}
+  .step .name{font-weight:650;font-size:16px}
+  .step .count{margin-left:auto;font-weight:700;font-size:18px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .step .share{font-size:13.5px;color:var(--soft);font-variant-numeric:tabular-nums;min-width:11ch;text-align:right}
+  .track{height:30px;border-radius:6px;background:color-mix(in srgb,var(--ink) 7%,transparent);overflow:hidden}
+  .fill{height:100%;min-width:4px;border-radius:0 4px 4px 0;background:var(--s1);transition:width .35s ease}
+  .lost{display:grid;grid-template-columns:16px minmax(0,1fr);align-items:start;gap:4px 10px;padding:10px 0 12px 7px;margin-left:11px;border-left:2px dashed var(--rule);font-size:13.5px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .lost div{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+  .lost svg{margin-top:2px;width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .lost b{color:var(--ink)}
+  .lost .flag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--flag);padding:2px 8px;border-radius:999px;box-shadow:inset 0 0 0 1.5px currentColor;white-space:nowrap}
+  .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);border-top:1px solid var(--rule);padding-top:8px;font-variant-numeric:tabular-nums}
+  @media (max-width:560px){.step .share{flex-basis:100%;text-align:left;padding-left:36px;margin-top:-4px}}
+  @media (prefers-reduced-motion:reduce){.fill{transition:none}}
+  .fact{transition:box-shadow .25s}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+
+  .step .name{transition:color .2s}
+  .step:hover .name{color:var(--accent)}
+  .track{transition:box-shadow .2s}
+  .step:hover .track{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 22%,transparent)}
+  @media (prefers-reduced-motion:reduce){.fact,.step .name,.track{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="220" cy="200" rx="420" ry="300"/><ellipse class="m2" cx="1400" cy="320" rx="420" ry="320"/><ellipse class="m3" cx="800" cy="980" rx="560" ry="200"/></g><path class="v v2" d="M-60 -160 800 1010 1660 -160"/><path class="ve" d="M-88 -160 800 1048 1688 -160M-32 -160 800 972 1632 -160"/><path class="v v1" d="M130 -160 800 760 1470 -160"/><path class="ve" d="M102 -160 800 798 1498 -160M158 -160 800 722 1442 -160"/><path class="v v3" d="M320 -160 800 510 1280 -160"/><path class="ve" d="M292 -160 800 548 1308 -160M348 -160 800 472 1252 -160"/><path class="v v2" d="M510 -160 800 260 1090 -160"/><path class="ve" d="M482 -160 800 298 1118 -160M538 -160 800 222 1062 -160"/><path class="ln" d="M0 700 420 700M0 730 440 730M0 760 460 760M1180 700H1600M1160 730H1600M1140 760H1600"/><circle class="drop" cx="120" cy="560" r="9"/><circle class="drop" cx="1490" cy="610" r="7"/><circle class="drop" cx="260" cy="880" r="6"/><circle class="drop" cx="1360" cy="900" r="10"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="top" data-reveal>
+    <p class="eyebrow">Marlowe &amp; Finch · storefront</p>
+    <h1>From visit to paid order</h1>
+    <p class="muted">Sessions that reached each step of checkout in November 2026, and how many left before the next one.</p>
+  </div>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="funnel-title">
+    <div class="bar">
+      <h2 id="funnel-title">Checkout funnel</h2>
+      <tobi-segmented id="device" value="all" aria-label="Device">
+        <button value="all">All</button>
+        <button value="desktop">Desktop</button>
+        <button value="mobile">Mobile</button>
+      </tobi-segmented>
+    </div>
+    <ol class="steps" id="steps" data-reveal-stagger="80" data-reveal-delay="200"></ol>
+    <div class="axis" aria-hidden="true"><span>0%</span><span>Share of visits</span><span>100%</span></div>
+    <p class="src muted" id="alt" aria-live="polite"></p>
+  </section>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Visit to paid order</span><b id="f-rate"></b><span class="muted" id="f-ratesub"></span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Largest drop-off</span><b id="f-drop"></b><span class="muted" id="f-dropsub"></span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Checkout completion</span><b id="f-done"></b><span class="muted" id="f-donesub"></span></div>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const STEPS = ['Visited the store', 'Viewed a product', 'Added to cart', 'Started checkout', 'Paid']
+  const DATA = {
+    all: { name: 'all devices', values: [48200, 31330, 9870, 6120, 4406] },
+    desktop: { name: 'desktop', values: [19400, 13970, 5240, 3610, 2890] },
+    mobile: { name: 'mobile', values: [28800, 17360, 4630, 2510, 1516] },
+  }
+  const NS = 'http://www.w3.org/2000/svg'
+  const fmt = (n) => n.toLocaleString('en-US')
+  const pct = (a, b) => (a / b * 100).toFixed(1) + '%'
+  const byId = (id) => document.getElementById(id)
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const device = byId('device'), list = byId('steps')
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 단계는 한 번만 만들고, 기기를 바꾸면 숫자와 폭만 고친다
+  const rows = STEPS.map((name, i) => {
+    const item = tag('li', 'step'), head = tag('div', 'head'), track = tag('div', 'track'), fill = tag('div', 'fill')
+    const count = tag('span', 'count'), share = tag('span', 'share')
+    head.append(tag('span', 'no', i + 1), tag('span', 'name', name), count, share)
+    track.append(fill)
+    item.append(head, track)
+    const row = { count, share, fill }
+    if (i < STEPS.length - 1) {
+      const lost = tag('div', 'lost'), svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path')
+      svg.setAttribute('viewBox', '0 0 16 16')
+      svg.setAttribute('aria-hidden', 'true')
+      path.setAttribute('d', 'M3 3v6h9M9 6l3 3-3 3')
+      svg.append(path)
+      row.text = tag('span')
+      row.flag = tag('span', 'flag', 'Largest drop-off')
+      const words = tag('div')
+      words.append(row.text, row.flag)
+      lost.append(svg, words)
+      item.append(lost)
+    }
+    list.append(item)
+    return row
+  })
+  function render() {
+    const d = DATA[device.value], v = d.values
+    const drops = v.slice(1).map((n, i) => 1 - n / v[i]), worst = drops.indexOf(Math.max(...drops))
+    rows.forEach((row, i) => {
+      row.count.textContent = fmt(v[i])
+      row.share.textContent = i ? pct(v[i], v[0]) + ' of visits' : 'all visits'
+      row.fill.style.width = v[i] / v[0] * 100 + '%'
+      if (row.text) {
+        const strong = tag('b', '', fmt(v[i] - v[i + 1]) + ' left')
+        row.text.replaceChildren(strong, ' before the next step, −' + (drops[i] * 100).toFixed(1) + '%; ' + pct(v[i + 1], v[i]) + ' continued')
+        row.flag.hidden = i !== worst
+      }
+    })
+    fig('f-rate', pct(v[4], v[0]))
+    byId('f-ratesub').textContent = fmt(v[4]) + ' orders from ' + fmt(v[0]) + ' visits'
+    fig('f-drop', '−' + (drops[worst] * 100).toFixed(1) + '%')
+    byId('f-dropsub').textContent = 'after “' + STEPS[worst] + '”'
+    fig('f-done', pct(v[4], v[3]))
+    byId('f-donesub').textContent = 'of ' + fmt(v[3]) + ' checkouts started'
+    byId('alt').textContent = 'In words, for ' + d.name + ': of ' + fmt(v[0]) + ' visits, ' + fmt(v[1]) + ' viewed a product, ' + fmt(v[2]) + ' added to cart, ' +
+      fmt(v[3]) + ' started checkout and ' + fmt(v[4]) + ' paid. Bar length is the share of visits. Source: Marlowe & Finch analytics; sample data.'
+  }
+  device.addEventListener('change', render)
+  render()
+</script>
+</body>
+</html>

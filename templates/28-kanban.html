@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kanban board</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.44),rgb(4 18 28/.42));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#0369a1,#5cc8ff);--bg:linear-gradient(160deg,light-dark(#ecfaff,#03121b),light-dark(#f3ffe6,#0a1504))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(3 70 100/.22),rgb(170 230 255/.2));stroke-width:1.5}
+  .scene .m1{fill:light-dark(#9fe3ff,#0a4a70)}.scene .m2{fill:light-dark(#d6f59a,#3d5c08)}.scene .m3{fill:light-dark(#b8c8ff,#1c2a7a)}
+  .scene .beam{opacity:.6}.scene .e1{fill:light-dark(#c2efff,#0b3550)}.scene .e2{fill:light-dark(#e4f9b8,#263a08)}
+  .scene .dm{stroke:light-dark(#ffffff,rgb(255 255 255/.25));stroke-width:2}.scene .k1{fill:light-dark(#71c3ed,#0e7fb8)}.scene .k2{fill:light-dark(#b9db94,#5d8920)}.scene .k3{fill:light-dark(#ffffff,#12304a)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0369a1,#1577a2) 92%,transparent);--glass-solid:light-dark(#0369a1,#1577a2);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app{width:min(1180px,100%);margin:0 auto;padding:20px 0 30px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .bar{margin:0 16px;min-height:68px;border-radius:999px;padding:10px 10px 10px 26px;display:flex;align-items:center;gap:14px}
+  .bar div{margin-right:auto;min-width:0}
+  .bar h1{font-size:clamp(18px,2.6vw,24px);letter-spacing:-.025em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar p{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar .btn{height:44px;padding:0 18px;font-size:14px}
+  .av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-weight:700;font-size:12px;line-height:1;color:#fff;box-shadow:0 0 0 2px light-dark(#fff,#0b2233)}
+  .stack{display:flex}.stack .av+.av{margin-left:-8px}
+  .c1{background:linear-gradient(140deg,#38bdf8,#0369a1)}.c2{background:linear-gradient(140deg,#a3e635,#4d7c0f)}.c3{background:linear-gradient(140deg,#fb923c,#c2410c)}.c4{background:linear-gradient(140deg,#c084fc,#7e22ce)}
+  .board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:10px 16px 26px;align-items:start}
+  .col{border-radius:30px;padding:16px 12px 12px;scroll-snap-align:start;--glass-blur:10;--glass-shadow:inset 0 0 0 1px var(--line),0 12px 26px -16px rgb(0 0 0/.35)}
+  .col header{display:flex;align-items:center;gap:8px;padding:0 8px 12px}
+  .col h2{font-size:16px;letter-spacing:-.01em}
+  .col header::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c);transform:rotate(45deg)}
+  .count{margin-left:auto;font-size:12px;font-weight:700;min-width:24px;text-align:center;padding:2px 8px;border-radius:999px;background:rgb(120 120 128/.22)}
+  .col ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;min-height:60px}
+  .card{padding:14px 14px 12px;border-radius:20px;background:light-dark(rgb(255 255 255/.78),rgb(255 255 255/.09));box-shadow:0 1px 0 light-dark(rgb(255 255 255/.9),rgb(255 255 255/.08)) inset,0 6px 16px -10px rgb(0 0 0/.3);display:grid;gap:10px;position:relative}
+  .card h3{font-size:15px;line-height:1.35;font-weight:600;padding-right:56px;text-wrap:pretty}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:12px;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:999px;color:var(--t);background:color-mix(in srgb,var(--t) 16%,transparent)}
+  .t-bug{--t:light-dark(#b42318,#ff9d94)}.t-feat{--t:light-dark(#0369a1,#c8ecff)}.t-des{--t:light-dark(#7e22ce,#d8b4fe)}.t-ops{--t:light-dark(#3f6212,#bef264)}
+  .foot{display:flex;align-items:center;justify-content:space-between;font-size:12px}
+  .foot>span:first-child{display:inline-flex;align-items:center;gap:5px}.foot .ico{width:14px;height:14px}
+  .prog{height:6px;border-radius:999px;background:rgb(120 120 128/.25);overflow:hidden}.prog i{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+  .mv{position:absolute;top:10px;right:10px;display:flex;gap:2px}
+  .mv button{appearance:none;border:0;width:26px;height:26px;border-radius:50%;background:rgb(120 120 128/.16);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .mv button:hover{background:rgb(120 120 128/.34)}.mv button:disabled{opacity:.3;cursor:default}.mv .ico{width:14px;height:14px;stroke-width:2.4}
+  .done .card h3{text-decoration:line-through;text-decoration-color:var(--soft);color:var(--soft)}
+  @media (max-width:820px){.board{grid-template-columns:repeat(3,min(84vw,320px));padding-bottom:40px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px}.bar .stack,.bar .btn span{display:none}.bar .btn{width:44px;padding:0}.bar{padding-left:22px}}
+  /* motion */
+  html{scroll-behavior:smooth}
+  .card{transition:opacity .35s,translate .35s cubic-bezier(.2,.7,.2,1),box-shadow .2s,background-color .2s}
+  .card:hover{background-color:light-dark(rgb(255 255 255/.92),rgb(255 255 255/.13));box-shadow:0 1px 0 light-dark(rgb(255 255 255/.9),rgb(255 255 255/.08)) inset,0 12px 22px -12px rgb(0 0 0/.4)}
+  .card h3{transition:color .3s}
+  .mv button{transition:background-color .2s,opacity .2s}
+  .prog i{transition:width .4s}
+  @starting-style{.card{opacity:0;translate:0 -10px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card,.card h3,.mv button,.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-diamonds" width="140" height="250" x="-90" y="-52.5" patternUnits="userSpaceOnUse"><rect class="ln" x="32" y="24.5" width="76" height="76" rx="12" transform="rotate(45 70 62.5)"/><rect class="ln" x="-38" y="149.5" width="76" height="76" rx="12" transform="rotate(45 0 187.5)"/><rect class="ln" x="102" y="149.5" width="76" height="76" rx="12" transform="rotate(45 140 187.5)"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="480" ry="300"/><ellipse class="m2" cx="1300" cy="800" rx="480" ry="300"/><ellipse class="m3" cx="1350" cy="150" rx="300" ry="200"/></g><path class="beam e1" d="M-100 700L900 -100L1040 -100L-100 812z"/><path class="beam e2" d="M700 1100L1700 300L1700 420L850 1100z"/><rect width="1600" height="1000" fill="url(#scene-diamonds)"/><rect class="dm k3" x="502" y="-28" width="76" height="76" rx="12" transform="rotate(45 540 10)"/><rect class="dm k1" x="292" y="97" width="76" height="76" rx="12" transform="rotate(45 330 135)"/><rect class="dm k1" x="1132" y="97" width="76" height="76" rx="12" transform="rotate(45 1170 135)"/><rect class="dm k2" x="642" y="222" width="76" height="76" rx="12" transform="rotate(45 680 260)"/><rect class="dm k3" x="1482" y="222" width="76" height="76" rx="12" transform="rotate(45 1520 260)"/><rect class="dm k1" x="12" y="347" width="76" height="76" rx="12" transform="rotate(45 50 385)"/><rect class="dm k2" x="362" y="472" width="76" height="76" rx="12" transform="rotate(45 400 510)"/><rect class="dm k3" x="1202" y="472" width="76" height="76" rx="12" transform="rotate(45 1240 510)"/><rect class="dm k1" x="852" y="597" width="76" height="76" rx="12" transform="rotate(45 890 635)"/><rect class="dm k3" x="82" y="722" width="76" height="76" rx="12" transform="rotate(45 120 760)"/><rect class="dm k2" x="1342" y="722" width="76" height="76" rx="12" transform="rotate(45 1380 760)"/><rect class="dm k3" x="992" y="847" width="76" height="76" rx="12" transform="rotate(45 1030 885)"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <div><h1>Harbor app · Sprint 42</h1><p class="muted">7 – 18 December · 4 days left</p></div>
+    <span class="stack" role="img" aria-label="4 members"><span class="av c1" aria-hidden="true">M</span><span class="av c2" aria-hidden="true">J</span><span class="av c3" aria-hidden="true">R</span><span class="av c4" aria-hidden="true">A</span></span>
+    <button class="btn primary" data-glass data-glass-press type="button" id="add" aria-label="New task"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg><span>New task</span></button>
+  </header>
+  <main class="board" id="board" data-reveal-stagger="90" data-reveal-delay="80" role="region" aria-label="Board, scrolls sideways" tabindex="0">
+    <section class="col glass" data-glass style="--c:light-dark(#b7791f,#ffc86b)" aria-labelledby="c-todo">
+      <header><h2 id="c-todo">To do</h2><span class="count">3</span></header>
+      <ul>
+        <li class="card"><div class="tags"><span class="tag t-feat">Feature</span></div><h3>Offline mode for saved routes</h3><div class="foot"><span class="muted"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/></svg>Due 16 Dec</span><span class="stack"><span class="av c1" aria-hidden="true">M</span></span></div><div class="mv"><button type="button" data-move="-1" aria-label="Move Offline mode for saved routes left"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-move="1" aria-label="Move Offline mode for saved routes right"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div></li>
+        <li class="card"><div class="tags"><span class="tag t-bug">Bug</span></div><h3>Crash when rotating the map on tablets</h3><div class="foot"><span class="muted"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-5l-5 4v-4a3 3 0 0 1-3-3z"/></svg>5</span><span class="stack"><span class="av c3" aria-hidden="true">R</span><span class="av c2" aria-hidden="true">J</span></span></div><div class="mv"><button type="button" data-move="-1" aria-label="Move Crash when rotating the map on tablets left"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-move="1" aria-label="Move Crash when rotating the map on tablets right"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div></li>
+        <li class="card"><div class="tags"><span class="tag t-des">Design</span></div><h3>Empty states for the trips tab</h3><div class="foot"><span class="muted"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.500V12l3 2"/></svg>Due 17 Dec</span><span class="stack"><span class="av c4" aria-hidden="true">A</span></span></div><div class="mv"><button type="button" data-move="-1" aria-label="Move Empty states for the trips tab left"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-move="1" aria-label="Move Empty states for the trips tab right"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div></li>
+      </ul>
+    </section>
+    <section class="col glass" data-glass style="--c:light-dark(#0369a1,#5cc8ff)" aria-labelledby="c-doing">
+      <header><h2 id="c-doing">In progress</h2><span class="count">3</span></header>
+      <ul>
+        <li class="card"><div class="tags"><span class="tag t-feat">Feature</span><span class="tag t-des">Design</span></div><h3>Tide table widget</h3><div class="prog" role="img" aria-label="66% of subtasks done"><i style="width:66%"></i></div><div class="foot"><span class="muted"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>4 of 6</span><span class="stack"><span class="av c4" aria-hidden="true">A</span><span class="av c1" aria-hidden="true">M</span></span></div><div class="mv"><button type="button" data-move="-1" aria-label="Move Tide table widget left"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-move="1" aria-label="Move Tide table widget right"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div></li>
+        <li class="card"><div class="tags"><span class="tag t-ops">Ops</span></div><h3>Move image uploads to the new bucket</h3><div class="prog" role="img" aria-label="25% of subtasks done"><i style="width:25%"></i></div><div class="foot"><span class="muted"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>1 of 4</span><span class="stack"><span class="av c2" aria-hidden="true">J</span></span></div><div class="mv"><button type="button" data-move="-1" aria-label="Move Move image uploads to the new bucket left"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-move="1" aria-label="Move Move image uploads to the new bucket right"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div></li>
+        <li class="card"><div class="tags"><span class="tag t-bug">Bug</span></div><h3>Berth search returns stale results</h3><div class="foot"><span class="muted"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-5l-5 4v-4a3 3 0 0 1-3-3z"/></svg>2</span><span class="stack"><span class="av c3" aria-hidden="true">R</span></span></div><div class="mv"><button type="button" data-move="-1" aria-label="Move Berth search returns stale results left"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-move="1" aria-label="Move Berth search returns stale results right"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div></li>
+      </ul>
+    </section>
+    <section class="col glass done" data-glass style="--c:light-dark(#3f6212,#a3e635)" aria-labelledby="c-done">
+      <header><h2 id="c-done">Done</h2><span class="count">2</span></header>
+      <ul>
+        <li class="card"><div class="tags"><span class="tag t-feat">Feature</span></div><h3>Weather alerts opt-in screen</h3><div class="foot"><span class="muted"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Shipped 9 Dec</span><span class="stack"><span class="av c1" aria-hidden="true">M</span></span></div><div class="mv"><button type="button" data-move="-1" aria-label="Move Weather alerts opt-in screen left"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-move="1" aria-label="Move Weather alerts opt-in screen right"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div></li>
+        <li class="card"><div class="tags"><span class="tag t-ops">Ops</span></div><h3>Rotate the signing keys</h3><div class="foot"><span class="muted"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Shipped 8 Dec</span><span class="stack"><span class="av c2" aria-hidden="true">J</span></span></div><div class="mv"><button type="button" data-move="-1" aria-label="Move Rotate the signing keys left"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" data-move="1" aria-label="Move Rotate the signing keys right"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div></li>
+      </ul>
+    </section>
+  </main>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const board = document.getElementById('board'), cols = [...board.querySelectorAll('.col')]
+  const tidy = () => {
+    cols.forEach((col, at) => {
+      col.querySelector('.count').textContent = col.querySelectorAll('.card').length
+      for (const b of col.querySelectorAll('[data-move]')) b.disabled = at + Number(b.dataset.move) < 0 || at + Number(b.dataset.move) >= cols.length
+    })
+  }
+  board.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-move]')
+    if (!button) return
+    const card = button.closest('.card'), to = cols[cols.indexOf(card.closest('.col')) + Number(button.dataset.move)]
+    to.querySelector('ul').prepend(card)
+    tidy()
+    const again = card.querySelector('[data-move="' + button.dataset.move + '"]')
+    ;(again.disabled ? card.querySelector('[data-move]:not(:disabled)') : again).focus()
+    TobiGlass.toast('Moved to ' + to.querySelector('h2').textContent, { description: card.querySelector('h3').textContent })
+  })
+  // 새 일: 첫 칸 맨 위에 카드를 하나 더한다
+  let made = 0
+  document.getElementById('add').addEventListener('click', () => {
+    const title = 'New task ' + ++made, card = document.createElement('li'), mv = board.querySelector('.mv').cloneNode(true)
+    card.className = 'card'
+    card.innerHTML = '<div class="tags"><span class="tag t-feat">Feature</span></div><h3></h3><div class="foot"><span class="muted">Just added</span><span class="stack"><span class="av c1" aria-hidden="true">M</span></span></div>'
+    card.querySelector('h3').textContent = title
+    for (const b of mv.querySelectorAll('button')) b.setAttribute('aria-label', 'Move ' + title + (b.dataset.move === '1' ? ' right' : ' left'))
+    card.append(mv)
+    cols[0].querySelector('ul').prepend(card)
+    tidy()
+    board.scrollTo({ left: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    TobiGlass.toast.success('Task added to To do', { description: title + '. Demo only: it is gone when you reload.' })
+  })
+  tidy()
+</script>
+</body>
+</html>

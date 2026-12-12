@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wind rose</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0d1d2a,#eaf3f9);--soft:light-dark(rgb(13 29 42/.72),rgb(234 243 249/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(8 20 30/.46));--panel:light-dark(rgb(252 254 255/.8),rgb(8 18 28/.76));--line:light-dark(rgb(255 255 255/.8),rgb(190 225 255/.16));--rule:light-dark(rgb(13 29 42/.13),rgb(234 243 249/.14));--accent:light-dark(#145c99,#8cc8ff);--primary:#145c99;--bg:linear-gradient(165deg,light-dark(#e8f2f8,#07111b),light-dark(#f7efe2,#171107));--b1:light-dark(#c3e1f4,#1e4a73);--b2:light-dark(#7fb8e2,#2f72b3);--b3:light-dark(#3a84c4,#5ea3e6);--b4:light-dark(#173f78,#b2d8fb);--sand:light-dark(#b0742a,#f0c27c)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b8dcf2,#103d66)}.scene .m2{fill:light-dark(#f6dcb0,#5a3a0c)}.scene .m3{fill:light-dark(#cfe8e0,#0d3b36)}
+  .scene .st{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(190 225 255/.22));stroke-width:2.5;stroke-linecap:round}
+  .scene .st2{fill:none;stroke:light-dark(rgb(13 29 42/.16),rgb(234 243 249/.14));stroke-width:1.5;stroke-linecap:round}
+  .scene .cr{fill:light-dark(#dcecf6,#0e2a44);stroke:light-dark(#ffffff,rgb(190 225 255/.22));stroke-width:2}
+  .scene .ck{fill:none;stroke:light-dark(rgb(13 29 42/.25),rgb(234 243 249/.22));stroke-width:2}
+  .scene .pt{fill:light-dark(#f3d9ae,#4b3510);stroke:light-dark(#ffffff,rgb(255 220 170/.25));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+  .btn.icon{width:42px;height:42px;padding:0}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1060px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,64px) 0 80px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:26px 30px;align-items:start}
+  main>*{min-width:0}
+  .intro{display:grid;gap:14px;align-content:start}
+  .where{font-size:14px;font-weight:600;color:var(--accent)}
+  h1{font-size:clamp(34px,5.6vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .intro>p.muted{font-size:16.5px;max-width:46ch}
+  .rose{grid-row:span 3;border-radius:32px;padding:clamp(14px,2.6vw,26px);--glass-blur:14;--glass-tint:var(--panel);display:grid;gap:12px;min-width:0}
+  .rose>*{min-width:0}
+  .rose h2{font-size:18px;letter-spacing:-.01em}
+  .plot{position:relative;border-radius:50%;max-width:560px;width:100%;margin:0 auto;aspect-ratio:1;touch-action:pan-y}
+  .plot svg{display:block;width:100%;height:100%;overflow:visible}
+  .plot:focus-visible{outline-offset:4px}
+  .plot text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.cp{font-weight:700;fill:var(--ink);font-size:13px}
+  .plot .ring{fill:none;stroke:var(--rule)}
+  .plot .spoke{stroke:var(--rule)}
+  .plot .w{stroke:light-dark(#fff,#0b1824);stroke-width:1;transition:opacity .25s}
+  .plot.on .w{opacity:.3}.plot.on .w.hi{opacity:1}
+  .plot .k1{fill:var(--b1)}.plot .k2{fill:var(--b2)}.plot .k3{fill:var(--b3)}.plot .k4{fill:var(--b4)}
+  .plot .calm{fill:var(--panel);stroke:var(--rule)}
+  .plot text.cv{fill:var(--ink);font-weight:650}
+  .plot .in .w{animation:bloom .5s both}
+  @keyframes bloom{from{opacity:0}}
+  .readout{font-size:14px;min-height:3em;text-align:center}
+  .legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;list-style:none;margin:0;padding:0;font-size:13.5px}
+  .legend li{display:inline-flex;align-items:center;gap:7px}
+  .legend i{width:14px;height:14px;border-radius:4px;display:block}
+  .card{position:relative;border-radius:26px;padding:20px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:14px;min-width:0}
+  .card h2{font-size:16px;letter-spacing:-.01em}
+  .mhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .mhead b{font-size:22px;letter-spacing:-.02em}
+  .mhead div{display:flex;gap:8px}
+  .months{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;list-style:none;margin:0;padding:0}
+  .months button{appearance:none;border:0;font:inherit;font-size:13px;font-weight:600;color:var(--ink);width:100%;padding:8px 2px 6px;border-radius:12px;background:color-mix(in srgb,var(--ink) 6%,transparent);cursor:pointer;display:grid;justify-items:center;gap:4px;transition:background-color .2s,color .2s}
+  .months button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)}
+  .months button[aria-pressed=true]{background:var(--primary);color:#fff}
+  .months svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .hint{font-size:13px}
+  .facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px 18px;align-items:center}
+  .dial{width:92px;height:92px}
+  .dial .arm{transition:transform .6s cubic-bezier(.3,1.3,.5,1);transform-origin:46px 46px}
+  .dial circle{fill:none;stroke:var(--rule);stroke-width:1.5}
+  .dial text{font:700 10px ui-sans-serif,system-ui,sans-serif;fill:var(--soft)}
+  .facts dl{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:10px 14px}
+  .facts dt{font-size:12.5px;color:var(--soft)}
+  .facts dd{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .card.shine::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%);opacity:0;transition:opacity .3s}
+  .card.shine:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px;max-height:300px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  th,td{text-align:right;padding:7px 8px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child{text-align:left}
+  thead th{font-size:12px;color:var(--soft);border-top:0;position:sticky;top:0;background:var(--panel)}
+  tbody th{font-weight:600}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover,tbody tr.hot{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+  /* 표 펼침: 공용 꺾쇠 줄(44px)을 쓴다. 표는 들여 쓰지 않고 카드 폭을 다 쓰며, 글자 크기와 색은 페이지 것을 따른다 */
+  tobi-disclosure>details{border-top:1px solid var(--rule);padding-top:4px}
+  tobi-disclosure>details>.tablewrap{margin:8px 0 0;color:inherit;font-size:inherit;line-height:inherit}
+  details:not([open]) .tablewrap{visibility:hidden}
+  .src{font-size:12.5px}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,1fr)}.rose{grid-row:auto;order:1}.shine{order:2}}
+  @media (max-width:420px){.facts{grid-template-columns:minmax(0,1fr)}.dial{justify-self:center}.facts dd{font-size:20px}.btn{padding:0 18px}th,td{padding:7px 5px}}
+  @media (prefers-reduced-motion:reduce){.btn,.plot .w,.months button,.dial .arm,.card.shine::after,tbody tr,summary{transition:none}.plot .in .w{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="480" ry="300"/><ellipse class="m2" cx="1350" cy="820" rx="460" ry="280"/><ellipse class="m3" cx="1320" cy="160" rx="320" ry="220"/></g><path class="st2" d="M-20 120C300 60 520 200 820 140S1300 40 1640 110M-20 300C320 240 560 380 860 320S1320 230 1640 300M-20 480C340 420 600 560 900 500S1340 420 1640 490M-20 660C360 600 640 740 940 680S1360 610 1640 680M-20 840C380 780 680 920 980 860S1380 800 1640 870"/><path class="st" d="M80 210C280 170 420 250 600 220M700 410C900 370 1040 450 1220 420M240 590C440 550 580 630 760 600M1000 770C1200 730 1340 810 1520 780M560 930C760 890 900 970 1080 940"/><circle class="cr" cx="1360" cy="300" r="170"/><circle class="ck" cx="1360" cy="300" r="130" stroke-dasharray="2 10"/><path class="pt" d="M1360 140 1384 300 1360 460 1336 300Z"/><path class="pt" d="M1200 300 1360 282 1520 300 1360 318Z" opacity=".7"/><circle class="cr" cx="180" cy="860" r="110"/><path class="pt" d="M180 760 196 860 180 960 164 860Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="intro" data-reveal>
+    <p class="where">Skerry Point weather station · 2025 hourly record</p>
+    <h1>Where the wind comes from, month by month</h1>
+    <p class="muted">Each petal points to the direction the wind blows from. Its length is the share of hours; the bands inside it split those hours by wind speed.</p>
+  </header>
+  <section class="rose glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="rose-h">
+    <h2 id="rose-h">Wind rose, <span id="rose-m">January</span></h2>
+    <div class="plot" id="plot" tabindex="0" role="group" aria-label="Wind rose. Use the arrow keys to move round the sixteen directions, starting from north.">
+      <svg id="chart" role="img" aria-label="Wind rose."></svg>
+    </div>
+    <p class="readout muted" id="readout" aria-live="polite">Hover a petal, or focus the rose and press the arrow keys, to read a direction.</p>
+    <ul class="legend" aria-label="Wind speed bands">
+      <li><i style="background:var(--b1)"></i>Under 10 km/h</li>
+      <li><i style="background:var(--b2)"></i>10–20</li>
+      <li><i style="background:var(--b3)"></i>20–30</li>
+      <li><i style="background:var(--b4)"></i>30 and over</li>
+    </ul>
+    <tobi-disclosure>
+      <details id="data">
+        <summary>Show the month as a table</summary>
+        <div class="tablewrap" tabindex="0" role="region" aria-label="Wind by direction, data table">
+          <table>
+            <caption class="sr" id="cap">Share of hours by direction and speed</caption>
+            <thead><tr><th scope="col">From</th><th scope="col">Under 10</th><th scope="col">10–20</th><th scope="col">20–30</th><th scope="col">30+</th><th scope="col">All</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </tobi-disclosure>
+    <p class="src muted">Source: Skerry Point automatic station, 10 m mast, hourly means for 2025. Calm is under 2 km/h. Sample data.</p>
+  </section>
+  <section class="card glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="m-h">
+    <div class="mhead">
+      <h2 id="m-h"><span class="sr">Month: </span><b id="m-name" aria-live="polite">January</b></h2>
+      <div>
+        <button class="btn icon" data-glass data-glass-press type="button" id="prev" aria-label="Previous month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="btn icon" data-glass data-glass-press type="button" id="next" aria-label="Next month"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+    </div>
+    <ul class="months" id="months" aria-label="Months"></ul>
+    <p class="hint muted">The small arrow on each month points the way its prevailing wind blows.</p>
+  </section>
+  <section class="card glass shine" data-glass data-tilt="4" data-reveal data-reveal-delay="200" aria-labelledby="f-h">
+    <h2 id="f-h">The month in four numbers</h2>
+    <div class="facts">
+      <svg class="dial" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="38"/><text x="46" y="7" text-anchor="middle" dominant-baseline="middle">N</text><text x="88" y="47" text-anchor="middle" dominant-baseline="middle">E</text><text x="46" y="88" text-anchor="middle" dominant-baseline="middle">S</text><text x="4" y="47" text-anchor="middle" dominant-baseline="middle">W</text><g class="arm" id="arm"><path d="M46 14 54 46 46 78 38 46Z" fill="var(--b3)"/><path d="M46 14 54 46H38Z" fill="var(--sand)"/></g></svg>
+      <dl>
+        <div><dt>Prevailing from</dt><dd id="f-dir"></dd></div>
+        <div><dt>Mean speed</dt><dd id="f-mean"></dd></div>
+        <div><dt>Hours over 30 km/h</dt><dd id="f-strong"></dd></div>
+        <div><dt>Calm</dt><dd id="f-calm"></dd></div>
+      </dl>
+    </div>
+    <div class="acts">
+      <button class="btn primary" data-glass data-glass-press type="button" id="compare">Compare with last year</button>
+      <button class="btn" data-glass data-glass-press type="button" data-toast="Downloads skerry-point-wind-2025.csv" data-toast-description="8,760 hourly rows: direction, speed and gust.">Download hours</button>
+    </div>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1000')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const DIRS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW']
+  const NAMES = ['north', 'north-northeast', 'northeast', 'east-northeast', 'east', 'east-southeast', 'southeast', 'south-southeast', 'south', 'south-southwest', 'southwest', 'west-southwest', 'west', 'west-northwest', 'northwest', 'north-northwest']
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  const BANDS = ['Under 10 km/h', '10 to 20 km/h', '20 to 30 km/h', '30 km/h and over']
+  // 달마다: 고요한 비율, 바람 덩어리 [방향(도), 무게, 집중도], 풍속 척도
+  const SEASON = [
+    [3, [[225, 1, 2.2], [300, .35, 3]], 21], [4, [[230, 1, 2], [330, .4, 3]], 20], [5, [[45, .7, 2.4], [250, .8, 2]], 18],
+    [6, [[50, 1, 2.6], [260, .5, 2]], 16], [7, [[40, .8, 2.4], [200, .6, 2.2]], 14], [9, [[270, .9, 2], [190, .6, 3]], 12],
+    [11, [[265, 1, 2.2], [180, .7, 3.2]], 11], [10, [[260, 1, 2.4], [175, .6, 3]], 12], [7, [[240, 1, 2.2], [20, .4, 3]], 15],
+    [5, [[220, 1, 2.4], [140, .35, 3]], 18], [4, [[215, 1, 2.6], [300, .3, 3]], 20], [3, [[235, 1, 2.2], [320, .45, 2.6]], 22],
+  ]
+  // 방향별 비율과 풍속 구간별 비율(%)
+  function month(m) {
+    const [calm, peaks, scale] = SEASON[m]
+    const raw = DIRS.map((_, i) => peaks.reduce((s, [mu, w, k]) => s + w * Math.exp(k * Math.cos((i * 22.5 - mu) * Math.PI / 180)), 0) + .6)
+    const sum = raw.reduce((a, b) => a + b, 0)
+    return DIRS.map((d, i) => {
+      const share = raw[i] / sum * (100 - calm), strong = raw[i] / Math.max(...raw)
+      const s = scale * (.7 + .5 * strong), cdf = (x) => 1 - Math.exp(-((x / s) ** 2))
+      const bands = [cdf(10), cdf(20) - cdf(10), cdf(30) - cdf(20), 1 - cdf(30)].map((f) => f * share)
+      return { d, i, share, bands, mean: s * .886 }
+    })
+  }
+  const svg = byId('chart'), plot = byId('plot')
+  let m = 0, data = [], at = -1
+  const pc = (v) => v.toFixed(1) + '%'
+  function draw(fresh) {
+    const S = Math.max(260, Math.round(plot.clientWidth) || 520), c = S / 2, r0 = S < 400 ? 28 : 34, R = c - (S < 400 ? 26 : 34)
+    const max = Math.ceil(Math.max(...data.map((d) => d.share)) / 4) * 4 || 4
+    const rad = (v) => r0 + v / max * (R - r0)
+    svg.setAttribute('viewBox', '0 0 ' + S + ' ' + S)
+    svg.replaceChildren()
+    for (let v = 4; v <= max; v += 4) {
+      svg.append(el('circle', { class: 'ring', cx: c, cy: c, r: rad(v) }))
+      svg.append(el('text', { x: c + 9, y: c - rad(v) - 4 }, v + '%'))
+    }
+    DIRS.forEach((d, i) => {
+      const a = (i * 22.5 - 90) * Math.PI / 180
+      svg.append(el('line', { class: 'spoke', x1: c + Math.cos(a) * r0, y1: c + Math.sin(a) * r0, x2: c + Math.cos(a) * R, y2: c + Math.sin(a) * R }))
+      if (i % 4 === 0) svg.append(el('text', { class: 'cp', x: c + Math.cos(a) * (R + 18), y: c + Math.sin(a) * (R + 18) + 4, 'text-anchor': 'middle' }, d))
+      else if (i % 2 === 0) svg.append(el('text', { x: c + Math.cos(a) * (R + 18), y: c + Math.sin(a) * (R + 18) + 4, 'text-anchor': 'middle' }, d))
+    })
+    // 꽃잎: 안쪽부터 느린 바람, 바깥으로 갈수록 센 바람
+    const g = el('g', { class: fresh ? 'in' : '' })
+    const half = 9.4 * Math.PI / 180
+    data.forEach((d) => {
+      const mid = (d.i * 22.5 - 90) * Math.PI / 180, wg = el('g', { 'data-i': d.i, class: 'pet' })
+      let acc = 0
+      d.bands.forEach((b, k) => {
+        const ra = rad(acc), rb = rad(acc + b)
+        acc += b
+        const p = (r, a) => (c + Math.cos(a) * r).toFixed(2) + ' ' + (c + Math.sin(a) * r).toFixed(2)
+        wg.append(el('path', { class: 'w k' + (k + 1), d: 'M' + p(ra, mid - half) + 'A' + ra + ' ' + ra + ' 0 0 1 ' + p(ra, mid + half) + 'L' + p(rb, mid + half) + 'A' + rb + ' ' + rb + ' 0 0 0 ' + p(rb, mid - half) + 'Z' }))
+      })
+      g.append(wg)
+    })
+    svg.append(g)
+    const calm = SEASON[m][0]
+    svg.append(el('circle', { class: 'calm', cx: c, cy: c, r: r0 - 3 }), el('text', { class: 'cv', x: c, y: c + 1, 'text-anchor': 'middle' }, calm + '%'), el('text', { x: c, y: c + 15, 'text-anchor': 'middle', style: 'font-size:10px' }, 'calm'))
+    const top = [...data].sort((a, b) => b.share - a.share).slice(0, 3)
+    svg.setAttribute('aria-label', 'Wind rose for ' + MONTHS[m] + '. Most hours come from ' + top.map((d) => d.d + ' (' + pc(d.share) + ')').join(', ') + '. Calm ' + calm + '% of hours. The table below lists every direction by speed band.')
+    paint()
+  }
+  function paint() {
+    plot.classList.toggle('on', at >= 0)
+    svg.querySelectorAll('.pet').forEach((p) => p.querySelectorAll('.w').forEach((w) => w.classList.toggle('hi', +p.dataset.i === at)))
+    ;[...byId('rows').children].forEach((r, i) => r.classList.toggle('hot', i === at))
+  }
+  function point(i) {
+    at = (i + 16) % 16
+    const d = data[at]
+    paint()
+    byId('readout').textContent = 'From the ' + NAMES[d.i] + ' (' + d.d + '): ' + pc(d.share) + ' of hours. ' + d.bands.map((b, k) => BANDS[k] + ' ' + pc(b)).join(', ') + '.'
+  }
+  function clear() { at = -1; paint() }
+  function render(fresh) {
+    data = month(m)
+    byId('rose-m').textContent = MONTHS[m]
+    byId('m-name').textContent = MONTHS[m]
+    byId('cap').textContent = 'Share of hours by direction and speed, ' + MONTHS[m] + ' 2025'
+    byId('rows').replaceChildren(...data.map((d) => {
+      const row = tag('tr'), th = tag('th', '', d.d)
+      th.scope = 'row'
+      row.append(th, ...d.bands.map((b) => tag('td', '', pc(b))), tag('td', '', pc(d.share)))
+      return row
+    }))
+    const top = [...data].sort((a, b) => b.share - a.share)[0]
+    const strong = data.reduce((s, d) => s + d.bands[3], 0), calm = SEASON[m][0]
+    const mean = data.reduce((s, d) => s + d.share * d.mean, 0) / 100
+    fig('f-dir', top.d)
+    fig('f-mean', Math.round(mean) + ' km/h')
+    fig('f-strong', pc(strong))
+    fig('f-calm', calm + '%')
+    byId('arm').style.transform = 'rotate(' + top.i * 22.5 + 'deg)'
+    for (const b of byId('months').querySelectorAll('button')) b.setAttribute('aria-pressed', String(+b.value === m))
+    draw(fresh)
+    if (at >= 0) point(at)
+  }
+  // 달 단추마다 그 달의 바람이 부는 쪽을 가리키는 작은 화살표
+  byId('months').replaceChildren(...MONTHS.map((name, i) => {
+    const li = tag('li'), b = tag('button'), top = [...month(i)].sort((a, c) => c.share - a.share)[0]
+    b.type = 'button'
+    b.value = i
+    b.setAttribute('aria-label', name + ', prevailing wind from ' + top.d)
+    const ic = el('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }), arrow = el('path', { d: 'M12 4v16M6 14l6 6 6-6' })
+    arrow.setAttribute('transform', 'rotate(' + top.i * 22.5 + ' 12 12)')
+    ic.append(arrow)
+    b.append(ic, document.createTextNode(name.slice(0, 3)))
+    b.addEventListener('click', () => { m = i; render(true) })
+    li.append(b)
+    return li
+  }))
+  byId('prev').addEventListener('click', () => { m = (m + 11) % 12; render(true) })
+  byId('next').addEventListener('click', () => { m = (m + 1) % 12; render(true) })
+  byId('compare').addEventListener('click', () => {
+    const top = [...data].sort((a, b) => b.share - a.share)[0]
+    TobiGlass.toast(MONTHS[m] + ' against 2024', { description: 'Prevailing wind still from ' + top.d + '. The 2024 record would open as an outline over this rose.' })
+  })
+  svg.addEventListener('pointerover', (e) => { const p = e.target.closest('.pet'); if (p) point(+p.dataset.i) })
+  plot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clear() })
+  plot.addEventListener('keydown', (e) => {
+    const move = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]
+    if (move) point(at < 0 ? (move > 0 ? 0 : 15) : at + move)
+    else if (e.key === 'Home') point(0)
+    else if (e.key === 'End') point(15)
+    else if (e.key === 'Escape') clear()
+    else return
+    e.preventDefault()
+  })
+  plot.addEventListener('blur', clear)
+  new ResizeObserver(() => draw()).observe(plot)
+  render()
+</script>
+</body>
+</html>

@@ -1,0 +1,327 @@
+Port this tobiglass template into my project.
+
+Template: Waterfall chart (#188, Data)
+What it is: An SVG profit waterfall from revenue to net: solid gains, hatched costs, a quarter switch, an arrow-key readout and the same steps as a table.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 188 "Waterfall chart" · MIT · https://tobilife.github.io/tobiglass/templates/#188 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waterfall chart</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#17220f,#f2f8ea);--soft:light-dark(rgb(23 34 15/.75),rgb(242 248 234/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(16 24 10/.46));--panel:light-dark(rgb(255 255 252/.82),rgb(14 20 9/.78));--line:light-dark(rgb(255 255 255/.78),rgb(220 255 200/.16));--rule:light-dark(rgb(23 34 15/.14),rgb(242 248 234/.15));--accent:light-dark(#1f6b3a,#86dba0);--primary:#1f6b3a;--bg:linear-gradient(155deg,light-dark(#eef3df,#0f1608),light-dark(#fbeee4,#1c0f0a));--a:light-dark(#076d33,#7ad898);--b:light-dark(#ae301c,#ff9b85);--t:light-dark(#2f3a4a,#c9d4e4)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+  .top>div:first-child{flex:1 1 420px;min-width:0}
+  .top p.muted{font-size:16.5px;max-width:58ch}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-content:start}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel h2{font-size:18px;letter-spacing:-.01em}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;min-width:0}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .fact{position:relative;border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;align-content:start;--glass-tint:var(--panel);--glass-blur:12;transition:box-shadow .25s}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .fact>span{font-size:13.5px}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  /* the pointer highlight sits on an overlay, so the glass tint stays */
+  .fact::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .fact:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:10px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  details .tablewrap{margin-top:10px}
+  .plot{position:relative;min-width:0;border-radius:12px;touch-action:pan-y}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot:focus-visible{outline-width:3px;outline-offset:3px}
+  .plot text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.title{font-weight:600}
+  .plot text.strong{fill:var(--ink);font-weight:650}
+  .plot .grid{stroke:var(--rule);stroke-width:1;fill:none}
+  .plot .zero{stroke:light-dark(rgb(20 20 30/.5),rgb(245 245 255/.5));stroke-width:1;fill:none}
+  .readout{font-size:14px;min-height:3em}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:14px}
+  .legend li{display:inline-flex;align-items:center;gap:7px}
+  .legend svg{width:26px;height:14px;flex:none}
+  .sw{--switch-on:var(--primary);display:inline-flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+  @media (max-width:680px){.facts{grid-template-columns:minmax(0,1fr);gap:14px}.btn{padding:0 18px}.readout{min-height:4.5em}}
+  @media (prefers-reduced-motion:reduce){.btn,.fact,.fact::after,tbody tr,summary{transition:none}}
+  .scene .m1{fill:light-dark(#c4e6bd,#1c4a20)}.scene .m2{fill:light-dark(#f9cdb8,#6a2414)}.scene .m3{fill:light-dark(#f2e6a8,#55480c)}
+  .scene .s1{fill:light-dark(#d6eccf,#1b3d1e)}.scene .s2{fill:light-dark(#e6f1d5,#253a14)}.scene .s3{fill:light-dark(#fbdccd,#552014)}
+  .scene .ed{stroke:light-dark(rgb(255 255 255/.95),rgb(220 255 200/.18));stroke-width:2}
+  .scene .ln,.scene .ring{fill:none;stroke:light-dark(rgb(23 34 15/.22),rgb(242 248 234/.2));stroke-width:1.5;stroke-dasharray:3 7}
+  .scene .dot{fill:light-dark(#87ca97,#3f945d)}
+  .plot .in{animation:grow .45s both}
+  @keyframes grow{from{opacity:0}}
+  .plot .up{fill:var(--a)}.plot .down{fill:url(#wf-hatch);stroke:var(--b);stroke-width:1.5}.plot .tot{fill:var(--t)}
+  .plot .hatchbg{fill:color-mix(in srgb,var(--b) 26%,transparent)}.plot .hatchln{stroke:var(--b);stroke-width:2.2}
+  .plot .link{stroke:var(--soft);stroke-width:1;stroke-dasharray:3 3}
+  .plot .hot{stroke:var(--ink);stroke-width:2.5}
+  .plot text.v{fill:var(--ink);font-weight:650}
+  .plot text.vu{fill:var(--a)}.plot text.vd{fill:var(--b)}
+  .plot text.nm{fill:var(--ink)}
+  tbody tr.hot{background-color:color-mix(in srgb,var(--accent) 14%,transparent)}
+  tbody tr.sum th,tbody tr.sum td{font-weight:700}
+  td.neg{color:var(--b)}td.pos{color:var(--a)}
+  tbody th{white-space:normal;min-width:74px}
+  @media (max-width:640px){th,td{padding:10px 6px}}
+  @media (prefers-reduced-motion:reduce){.plot .in{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1200" cy="760" rx="520" ry="320"/><ellipse class="m2" cx="250" cy="200" rx="420" ry="280"/><ellipse class="m3" cx="1350" cy="160" rx="320" ry="200"/></g><rect class="s2 ed" x="620" y="390" width="150" height="640"/><circle class="dot" cx="620" cy="390" r="6"/><rect class="s1 ed" x="770" y="468" width="150" height="562"/><circle class="dot" cx="770" cy="468" r="6"/><rect class="s2 ed" x="920" y="546" width="150" height="484"/><circle class="dot" cx="920" cy="546" r="6"/><rect class="s1 ed" x="1070" y="624" width="150" height="406"/><circle class="dot" cx="1070" cy="624" r="6"/><rect class="s2 ed" x="1220" y="702" width="150" height="328"/><circle class="dot" cx="1220" cy="702" r="6"/><rect class="s1 ed" x="1370" y="780" width="150" height="250"/><circle class="dot" cx="1370" cy="780" r="6"/><rect class="s2 ed" x="1520" y="858" width="150" height="172"/><circle class="dot" cx="1520" cy="858" r="6"/><rect class="s3 ed" x="-10" y="-20" width="120" height="320"/><rect class="s3 ed" x="110" y="-20" width="120" height="264"/><rect class="s3 ed" x="230" y="-20" width="120" height="208"/><rect class="s3 ed" x="350" y="-20" width="120" height="152"/><rect class="s3 ed" x="470" y="-20" width="120" height="96"/><path class="ln" d="M560 330h160m150 78h160m150 78h160m150 78h160M0 640h520M0 720h440M0 800h360"/><circle class="s3 ed" cx="330" cy="560" r="64"/><circle class="ring" cx="330" cy="560" r="96"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Saltmarsh Cycles · profit bridge</p>
+      <h1>From the till to the bottom line</h1>
+      <p class="muted">Every dollar of revenue, and each cost that takes a bite before it becomes profit. Switch quarter to see how the summer sale changed the picture.</p>
+    </div>
+    <div class="acts">
+      <a class="btn" data-glass data-glass-press href="#data">See the steps</a>
+      <button class="btn primary" data-glass data-glass-press type="button" data-toast="Downloads profit-bridge-2026.csv" data-toast-description="27 rows: quarter, step and amount in thousands of dollars.">Export CSV</button>
+    </div>
+  </header>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="chart-title">
+    <div class="bar">
+      <h2 id="chart-title">Revenue to net profit</h2>
+      <div class="tools">
+        <ul class="legend" aria-label="Bar styles">
+          <li><svg viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="24" height="12" rx="2" fill="var(--t)"/></svg>Total</li>
+          <li><svg viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="24" height="12" rx="2" fill="var(--a)"/></svg>Gain, solid +</li>
+          <li><svg viewBox="0 0 26 14" aria-hidden="true"><rect x="1" y="1" width="24" height="12" rx="2" fill="color-mix(in srgb,var(--b) 26%,transparent)" stroke="var(--b)" stroke-width="1.5"/><path d="M5 13 13 1M13 13 21 1" stroke="var(--b)" stroke-width="2"/></svg>Cost, hatched −</li>
+        </ul>
+        <tobi-segmented id="period" value="q3" aria-label="Quarter">
+          <button value="q1">Q1</button>
+          <button value="q2">Q2</button>
+          <button value="q3">Q3</button>
+        </tobi-segmented>
+      </div>
+    </div>
+    <div class="plot" id="plot" tabindex="0" role="group" aria-label="Waterfall chart. Use the arrow keys to read each step from revenue to net profit.">
+      <svg id="chart" role="img" aria-label="Waterfall chart from revenue to net profit."></svg>
+    </div>
+    <p class="readout muted" id="readout" aria-live="polite">Hover a bar, or focus the chart and press the arrow keys, to read a step and the running total after it.</p>
+    <div class="tablewrap" id="data" tabindex="0" role="region" aria-label="Profit bridge, data table">
+      <table>
+        <caption class="sr" id="cap">Profit bridge</caption>
+        <thead><tr><th scope="col">Step</th><th scope="col">Change</th><th scope="col">Total</th><th scope="col">Share</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="src muted">Source: Saltmarsh Cycles management accounts, 2026, thousands of US dollars, unaudited. In the table, Total is the running total after each step and Share is the step as a share of revenue. Sample data.</p>
+  </section>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Net profit</span><b id="f-net"></b><span class="muted" id="f-netsub"></span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Net margin</span><b id="f-margin"></b><span class="muted" id="f-marginsub"></span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Cost of goods</span><b id="f-cogs"></b><span class="muted">of every revenue dollar</span></div>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const say = (text) => { byId('readout').textContent = text }
+  // 천 달러 단위. null 은 그때까지의 합계를 보여 주는 막대
+  const STEPS = [['Revenue', 'Revenue'], ['Cost of goods', 'Goods'], ['Gross profit', 'Gross'], ['Staff', 'Staff'], ['Marketing', 'Marketing'], ['Rent and running costs', 'Rent, ops'], ['Other income', 'Other inc.'], ['Tax', 'Tax'], ['Net profit', 'Net']]
+  const QUARTERS = {
+    q1: { name: 'Q1 2026', v: [1840, -1012, null, -388, -121, -96, 24, -52, null] },
+    q2: { name: 'Q2 2026', v: [2260, -1198, null, -402, -168, -99, 31, -89, null] },
+    q3: { name: 'Q3 2026', v: [2075, -1162, null, -415, -94, -104, 58, -75, null] },
+  }
+  const ORDER = ['q1', 'q2', 'q3']
+  const svg = byId('chart'), plot = byId('plot'), period = byId('period'), rows = byId('rows')
+  const usd = (k) => '$' + Math.abs(k).toLocaleString('en-US') + 'k'
+  const signed = (k) => (k < 0 ? '−' : '+') + usd(k)
+  let at = -1, bars = [], hit = null
+  // 각 단계의 시작·끝과 누적값
+  function bridge(key) {
+    let run = 0
+    return QUARTERS[key].v.map((v, i) => {
+      const total = i === 0 || v === null, from = total ? 0 : run
+      if (i === 0) run = v
+      else if (v !== null) run += v
+      return { name: STEPS[i][0], short: STEPS[i][1], total, change: total ? run : v, from, to: run, run }
+    })
+  }
+  const share = (s) => (Math.abs(s.change) / bars[0].run * 100).toFixed(1) + '%'
+  function draw(fresh) {
+    const W = Math.max(260, plot.clientWidth), tall = W >= 720, n = bars.length
+    const H = tall ? 400 : 26 + n * 38 + 34
+    const max = Math.ceil(Math.max(...Object.keys(QUARTERS).map((k) => QUARTERS[k].v[0])) / 500) * 500
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.style.height = H + 'px'
+    const defs = el('defs'), pat = el('pattern', { id: 'wf-hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' })
+    pat.append(el('rect', { class: 'hatchbg', width: 8, height: 8 }), el('line', { class: 'hatchln', x1: 0, y1: 0, x2: 0, y2: 8 }))
+    defs.append(pat)
+    svg.replaceChildren(defs)
+    const g = el('g', { class: fresh === true ? 'in' : '' })
+    if (tall) {
+      const left = 48, top = 34, bottom = 40, band = (W - left) / n, ph = H - top - bottom
+      const y = (v) => top + ph - v / max * ph
+      svg.append(el('text', { class: 'title', x: 0, y: 12 }, 'Thousands of dollars'))
+      for (let t = 0; t <= max; t += 500) {
+        svg.append(el('line', { class: t ? 'grid' : 'zero', x1: left, x2: W, y1: y(t), y2: y(t) }))
+        svg.append(el('text', { x: left - 8, y: y(t) + 4, 'text-anchor': 'end' }, t.toLocaleString('en-US')))
+      }
+      bars.forEach((s, i) => {
+        const x = left + i * band + band * .16, w = band * .68, y0 = y(Math.max(s.from, s.to)), h = Math.max(2, Math.abs(y(s.from) - y(s.to)))
+        g.append(el('rect', { class: (s.total ? 'tot' : s.change > 0 ? 'up' : 'down') + (i === at ? ' hot' : ''), x, y: y0, width: w, height: h, rx: 4 }))
+        if (i < n - 1) g.append(el('line', { class: 'link', x1: x + w, x2: x + band, y1: y(s.to), y2: y(s.to) }))
+        g.append(el('text', { class: 'v' + (s.total ? '' : s.change > 0 ? ' vu' : ' vd'), x: x + w / 2, y: y0 - 7, 'text-anchor': 'middle' }, s.total ? usd(s.change) : signed(s.change)))
+        svg.append(el('text', { class: 'nm', x: x + w / 2, y: H - 18, 'text-anchor': 'middle' }, s.short))
+      })
+      hit = (px) => Math.floor((px - left) / band)
+    } else {
+      const left = 84, right = 62, top = 26, band = 38, pw = W - left - right
+      const x = (v) => left + v / max * pw
+      svg.append(el('text', { class: 'title', x: 0, y: 12 }, 'Thousands of dollars'))
+      for (let t = 0; t <= max; t += 1000) {
+        svg.append(el('line', { class: t ? 'grid' : 'zero', x1: x(t), x2: x(t), y1: top, y2: top + n * band }))
+        svg.append(el('text', { x: x(t), y: top + n * band + 18, 'text-anchor': 'middle' }, t.toLocaleString('en-US')))
+      }
+      bars.forEach((s, i) => {
+        const y = top + i * band + 7, h = band - 14, x0 = x(Math.min(s.from, s.to)), w = Math.max(2, Math.abs(x(s.from) - x(s.to)))
+        g.append(el('rect', { class: (s.total ? 'tot' : s.change > 0 ? 'up' : 'down') + (i === at ? ' hot' : ''), x: x0, y, width: w, height: h, rx: 4 }))
+        if (i < n - 1) g.append(el('line', { class: 'link', x1: x(s.to), x2: x(s.to), y1: y + h, y2: y + band }))
+        g.append(el('text', { class: 'v' + (s.total ? '' : s.change > 0 ? ' vu' : ' vd'), x: x0 + w + 6, y: y + h / 2 + 4 }, s.total ? usd(s.change) : signed(s.change)))
+        svg.append(el('text', { class: 'nm', x: left - 8, y: y + h / 2 + 4, 'text-anchor': 'end' }, s.short))
+      })
+      hit = (px, py) => Math.floor((py - top) / band)
+    }
+    svg.append(g)
+    svg.setAttribute('aria-label', 'Waterfall chart for ' + QUARTERS[period.value].name + ': ' + bars.map((s) => s.name + ' ' + (s.total ? usd(s.change) : signed(s.change))).join(', ') + '. The table below lists every step with its running total.')
+  }
+  function render(fresh) {
+    bars = bridge(period.value)
+    const q = QUARTERS[period.value]
+    byId('cap').textContent = 'Profit bridge, ' + q.name
+    rows.replaceChildren(...bars.map((s, i) => {
+      const row = tag('tr', s.total ? 'sum' : ''), head = tag('th', '', s.name)
+      head.scope = 'row'
+      row.append(head, tag('td', s.total ? '' : s.change > 0 ? 'pos' : 'neg', s.total ? '' : signed(s.change)), tag('td', '', usd(s.run)), tag('td', '', share(s)))
+      row.addEventListener('mouseenter', () => point(i))
+      row.addEventListener('mouseleave', clear)
+      return row
+    }))
+    const net = bars[bars.length - 1].run, prev = ORDER[ORDER.indexOf(period.value) - 1]
+    fig('f-net', usd(net))
+    if (prev) {
+      const b = bridge(prev), was = b[b.length - 1].run
+      byId('f-netsub').textContent = (net >= was ? 'up ' : 'down ') + usd(net - was) + ' on ' + QUARTERS[prev].name
+    } else byId('f-netsub').textContent = 'first quarter of the year'
+    fig('f-margin', (net / bars[0].run * 100).toFixed(1) + '%')
+    byId('f-marginsub').textContent = usd(net) + ' kept from ' + usd(bars[0].run)
+    fig('f-cogs', share(bars[1]))
+    draw(fresh)
+  }
+  function point(i) {
+    at = Math.max(0, Math.min(bars.length - 1, i))
+    const s = bars[at]
+    draw()
+    ;[...rows.children].forEach((r, n) => r.classList.toggle('hot', n === at))
+    say(s.name + ': ' + (s.total ? usd(s.change) + (at ? ', ' + share(s) + ' of revenue.' : ', the starting point.') : signed(s.change) + ', ' + share(s) + ' of revenue. Running total after this step: ' + usd(s.run) + '.') + ' Step ' + (at + 1) + ' of ' + bars.length + '.')
+  }
+  function clear() {
+    if (at < 0) return
+    at = -1
+    draw()
+    for (const r of rows.children) r.classList.remove('hot')
+  }
+  plot.addEventListener('pointermove', (e) => {
+    const box = plot.getBoundingClientRect(), i = hit(e.clientX - box.left, e.clientY - box.top)
+    if (i < 0 || i >= bars.length) clear()
+    else if (i !== at) point(i)
+  })
+  plot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clear() })
+  plot.addEventListener('keydown', (e) => {
+    const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.key]
+    if (move) point(at < 0 ? (move > 0 ? 0 : bars.length - 1) : at + move)
+    else if (e.key === 'Home') point(0)
+    else if (e.key === 'End') point(bars.length - 1)
+    else if (e.key === 'Escape') clear()
+    else return
+    e.preventDefault()
+  })
+  plot.addEventListener('blur', clear)
+  period.addEventListener('change', () => {
+    at = -1
+    render(true)
+    say(QUARTERS[period.value].name + ': revenue ' + usd(bars[0].run) + ', net profit ' + usd(bars[bars.length - 1].run) + '.')
+  })
+  new ResizeObserver(() => draw()).observe(plot)
+  render()
+</script>
+</body>
+</html>

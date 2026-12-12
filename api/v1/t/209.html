@@ -1,0 +1,384 @@
+<!-- tobiglass template 209 "App launcher" · MIT · https://tobilife.github.io/tobiglass/templates/#209 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>App launcher</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10201f,#fff);--soft:light-dark(rgb(16 32 31/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.58),rgb(8 26 26/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#036a60,#7fe0d2);--solid:#0b7a6e;--warm:light-dark(#c4471c,#ffb08a);--rule:light-dark(rgb(16 32 31/.1),rgb(255 255 255/.12));--hover:light-dark(rgb(16 32 31/.06),rgb(255 255 255/.09));--bg:linear-gradient(165deg,light-dark(#eaf7f4,#061716),light-dark(#fdf0e6,#1a0d06))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b4eadf,#0c5148)}.scene .m2{fill:light-dark(#ffd0b4,#62260f)}.scene .m3{fill:light-dark(#f5e3a8,#574409)}
+  .scene .t1{fill:light-dark(rgb(96 199 182/.34),rgb(16 120 106/.42))}.scene .t2{fill:light-dark(rgb(237 160 132/.3),rgb(150 60 26/.34))}.scene .t3{fill:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.05))}
+  .scene .gl{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.1));stroke-width:2}
+  .scene .ring{fill:none;stroke:light-dark(#6fcbbd,#2a9286);stroke-width:3;opacity:.45}
+  .scene .dotc{fill:light-dark(#efa189,#b46b47);opacity:.7}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0f6f64,#0b7a6e) 92%,transparent);--glass-solid:light-dark(#0f6f64,#0b7a6e);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .top{position:sticky;top:14px;z-index:5;width:min(1120px,calc(100% - 28px));margin:14px auto 0}
+  .bar{min-height:60px;padding:8px 10px 8px 18px;border-radius:30px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:28px;height:28px}
+  .navl{color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;padding:9px 14px;border-radius:999px;transition:background-color .2s}
+  .navl:hover{background-color:var(--hover)}
+  .launch{width:44px;height:44px;padding:0;color:var(--ink)}
+  .launch[aria-expanded=true]{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0f6f64,#0b7a6e) 92%,transparent);--glass-solid:light-dark(#0f6f64,#0b7a6e);--glass-solid-text:#fff}
+  .launch svg{width:20px;height:20px;fill:currentColor}
+  .me{appearance:none;border:0;width:40px;height:40px;border-radius:50%;font-weight:700;font-size:14px;color:#fff;background:linear-gradient(140deg,#0b7a6e,#c4471c);cursor:pointer;transition:box-shadow .2s}
+  .me:hover{box-shadow:0 0 0 3px var(--hover)}
+
+  .pop{position:fixed;inset:auto;top:84px;right:max(14px,50vw - 560px);margin:0;border:0;color:var(--ink);width:min(408px,100vw - 28px);border-radius:28px;padding:14px;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px);overflow:auto;overscroll-behavior:contain;--glass-tint:light-dark(rgb(255 255 255/.86),rgb(8 26 26/.9));--glass-blur:18;transform-origin:top right;animation:pop .2s ease-out}
+  @keyframes pop{from{opacity:0;transform:scale(.97) translateY(-6px)}}
+  .find{display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;border-radius:16px;background:light-dark(rgb(255 255 255/.75),rgb(0 0 0/.25));box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s}
+  .find:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+  .find .ic{color:var(--soft)}
+  .find input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font-size:15.5px;outline:none}
+  .find input::placeholder{color:var(--soft)}
+  .find input::-webkit-search-cancel-button{display:none}
+  .sh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 6px 6px}
+  .sh h2{font-size:14px;font-weight:700}
+  .sh span{font-size:12.5px;color:var(--soft)}
+  .grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+  .app{appearance:none;border:0;background:none;color:var(--ink);width:100%;display:grid;justify-items:center;gap:7px;padding:10px 2px 8px;border-radius:18px;cursor:pointer;font-size:12.5px;font-weight:600;line-height:1.2;text-align:center;transition:background-color .15s}
+  .app:hover,.app:focus-visible{background-color:var(--hover)}
+  .app:focus-visible{outline-offset:-2px}
+  .app .tile{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;color:#fff;background:var(--c);box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 6px 14px -8px var(--c)}
+  .app .tile .ic{width:23px;height:23px}
+  .app span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+  .none{padding:22px 8px 10px;text-align:center;font-size:14px}
+  .recent{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .recent li{animation:slide .25s ease-out}
+  @keyframes slide{from{opacity:0;transform:translateY(-6px)}}
+  .rec{appearance:none;border:0;background:none;width:100%;color:var(--ink);display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;cursor:pointer;text-align:left;transition:background-color .15s}
+  .rec:hover{background-color:var(--hover)}
+  .rec i{width:32px;height:32px;flex:none;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--c)}
+  .rec i .ic{width:17px;height:17px}
+  .rec b{display:block;font-size:14px;font-weight:600;line-height:1.3}
+  .rec small{display:block;font-size:12.5px;color:var(--soft);line-height:1.3}
+  .rec span{min-width:0}
+  .rec time{margin-left:auto;font-size:12px;color:var(--soft);white-space:nowrap}
+  .pfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:12px 6px 2px;border-top:1px solid var(--rule);font-size:13px}
+  .pfoot kbd{font:600 11.5px ui-monospace,monospace;padding:2px 6px;border-radius:6px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule)}
+  .lnk{appearance:none;border:0;background:none;color:var(--accent);font-weight:650;font-size:13.5px;cursor:pointer;padding:6px 8px;margin:-6px -8px;border-radius:8px;text-decoration:none;transition:background-color .2s}
+  .lnk:hover{background-color:var(--hover)}
+
+  main{width:min(1120px,calc(100% - 28px));margin:0 auto;padding:9vh 0 90px}
+  .hero{max-width:640px}
+  .date{font-weight:600;color:var(--accent);font-size:15px}
+  h1{font-size:clamp(40px,7.4vw,80px);line-height:.98;letter-spacing:-.045em;margin:12px 0 18px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:48ch;margin-bottom:26px}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .cols{margin-top:60px;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
+  .card{border-radius:28px;padding:24px 26px;scroll-margin-top:100px}
+  .card h2{font-size:19px;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+  .card h2 .pill{font-size:12.5px;font-weight:700;color:#fff;background:light-dark(#c4471c,#a55e3a);padding:2px 9px;border-radius:99px;transition:opacity .2s}
+  .card>p.muted{margin-top:4px;font-size:14px}
+  .agenda{list-style:none;margin:16px 0 0;padding:0}
+  .agenda li{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--rule)}
+  .agenda time{font-weight:700;font-variant-numeric:tabular-nums;font-size:14.5px}
+  .agenda b{display:block;font-size:15px;line-height:1.3}
+  .agenda small{color:var(--soft);font-size:13px}
+  .agenda .now time{color:var(--accent)}
+  .agenda .btn{height:36px;padding:0 14px;font-size:13.5px}
+  .appr{list-style:none;margin:14px 0 0;padding:0;display:grid}
+  .appr li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--rule)}
+  .appr li>span:first-child{transition:opacity .25s}
+  .appr li[data-done]>span:first-child{opacity:.55}
+  .decided{align-items:center;animation:slide .25s ease-out}
+  .verdict{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--hover);margin-right:14px}
+  [data-done=Approved] .verdict{color:var(--accent)}
+  .appr li>span{margin-right:auto;min-width:min(100%,180px);flex:1}
+  .appr b{display:block;font-size:15px;line-height:1.3}
+  .appr small{color:var(--soft);font-size:13px}
+  .appr .acts{display:flex;gap:8px}
+  .appr .btn{height:36px;padding:0 14px;font-size:13.5px}
+  .clear{padding:16px 0 4px;font-weight:600;color:var(--accent)}
+  .stack{display:grid;gap:16px}
+  .usage{display:grid;gap:10px;margin-top:16px}
+  .use{display:grid;grid-template-columns:86px minmax(0,1fr) 44px;gap:12px;align-items:center;font-size:14px}
+  .use .track{height:10px;border-radius:99px;background:var(--rule);overflow:hidden}
+  .use .track i{display:block;height:100%;border-radius:inherit;background:var(--c)}
+  .use output{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+  .big{display:flex;align-items:baseline;gap:10px;margin-top:8px}
+  .big strong{font-size:44px;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .note{position:relative;border-radius:28px;padding:24px 26px;color:#fff;--glass-tint:light-dark(rgb(8 80 72/.94),rgb(9 92 83/.78));--glass-solid:light-dark(#085048,#095c53);--glass-solid-text:#fff}
+  .note::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),light-dark(rgb(255 255 255/.1),rgb(255 255 255/.2)),transparent 60%)}
+  .note small{font-weight:700;font-size:13px}
+  .note b{display:block;font-size:22px;line-height:1.2;letter-spacing:-.02em;margin:6px 0 8px}
+  .note p{font-size:14.5px;max-width:40ch}
+  .note a{display:inline-block;margin-top:14px;color:#fff;font-weight:650;text-underline-offset:3px;border-radius:6px;transition:opacity .2s}
+  .note a:hover{opacity:.8}
+  .note a:focus-visible{outline-color:#fff}
+  @media (max-width:860px){.cols{grid-template-columns:1fr}}
+  @media (max-width:640px){
+    .navl{display:none}
+    .pop{top:80px;right:14px;width:calc(100vw - 28px);padding:12px}
+    .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .app{font-size:12px}.app .tile{width:44px;height:44px}
+    .card,.note{padding:20px}
+    .agenda li{grid-template-columns:52px minmax(0,1fr)}
+    .agenda li .btn{grid-column:2;justify-self:start}
+    main{padding-top:6vh}
+  }
+  @media (prefers-reduced-motion:reduce){.pop,.recent li{animation:none}.brand,.navl,.me,.find,.app,.rec,.lnk,.appr li>span:first-child,.card h2 .pill,.note a{transition:none}.decided{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="220" rx="480" ry="300"/><ellipse class="m2" cx="1360" cy="380" rx="420" ry="340"/><ellipse class="m3" cx="760" cy="940" rx="600" ry="200"/></g><path class="t1" d="M1120 0L1280 0L1120 160Z"/><path class="t2" d="M1280 0L1440 0L1280 160Z"/><path class="t2" d="M0 160L160 160L160 320Z"/><path class="t3" d="M320 160L320 320L160 320Z"/><path class="t1" d="M160 320L320 480L160 480Z"/><path class="t2" d="M320 320L480 320L480 480Z"/><path class="t3" d="M1440 320L1440 480L1280 480Z"/><path class="t1" d="M1440 320L1600 480L1440 480Z"/><path class="t2" d="M1440 480L1440 640L1280 640Z"/><path class="t1" d="M1440 480L1600 480L1440 640Z"/><path class="t2" d="M320 640L320 800L160 800Z"/><path class="t1" d="M1120 640L1280 640L1280 800Z"/><path class="t1" d="M1120 640L1280 800L1120 800Z"/><path class="t3" d="M1600 640L1600 800L1440 800Z"/><path class="t3" d="M320 800L480 800L480 960Z"/><path class="t2" d="M1120 800L1280 960L1120 960Z"/><path class="t2" d="M1280 800L1440 960L1280 960Z"/><path class="t2" d="M160 960L320 1120L160 1120Z"/><path class="t3" d="M480 960L640 960L480 1120Z"/><path class="t2" d="M800 960L960 960L800 1120Z"/><path class="t1" d="M960 960L960 1120L800 1120Z"/><path class="t2" d="M1440 960L1440 1120L1280 1120Z"/><path class="t3" d="M1440 960L1600 1120L1440 1120Z"/><path class="gl" d="M0 0V1000M160 0V1000M320 0V1000M480 0V1000M640 0V1000M800 0V1000M960 0V1000M1120 0V1000M1280 0V1000M1440 0V1000M1600 0V1000M0 0H1600M0 160H1600M0 320H1600M0 480H1600M0 640H1600M0 800H1600M0 960H1600"/><circle class="ring" cx="1280" cy="640" r="150"/><circle class="dotc" cx="320" cy="800" r="22"/><circle class="dotc" cx="1120" cy="160" r="14"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="top">
+  <nav class="bar glass" data-glass aria-label="Workspace">
+    <a class="brand" href="#top" aria-label="Tidewell home"><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="9" fill="#0b7a6e"/><path d="M6 17c3-4 5-4 8 0s5 4 8 0M6 11c3-4 5-4 8 0s5 4 8 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg><span>Tidewell</span></a>
+    <a class="navl" href="#today">Today</a>
+    <a class="navl" href="#approvals">Approvals</a>
+    <a class="navl" href="#week">Your week</a>
+    <button class="btn launch" id="launch" type="button" data-glass data-glass-press aria-label="Apps" aria-expanded="false" aria-controls="launcher" aria-keyshortcuts="Alt+A"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="4" cy="4" r="2"/><circle cx="10" cy="4" r="2"/><circle cx="16" cy="4" r="2"/><circle cx="4" cy="10" r="2"/><circle cx="10" cy="10" r="2"/><circle cx="16" cy="10" r="2"/><circle cx="4" cy="16" r="2"/><circle cx="10" cy="16" r="2"/><circle cx="16" cy="16" r="2"/></svg></button>
+    <button class="me" type="button" aria-label="Your profile: Ana Reyes" data-toast="Opens your profile" data-toast-description="Status, working hours and sign-out.">AR</button>
+  </nav>
+
+  <div class="pop glass" data-glass id="launcher" role="dialog" aria-label="Apps" popover="manual">
+    <div class="find"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg><input id="q" type="search" aria-label="Find an app" placeholder="Find an app" autocomplete="off" spellcheck="false" aria-describedby="hint"></div>
+    <section aria-labelledby="pin-h" id="pinned">
+      <div class="sh"><h2 id="pin-h">Pinned</h2><span id="pin-n">8 apps</span></div>
+      <ul class="grid" aria-labelledby="pin-h">
+        <li><button class="app" type="button" style="--c:#0b7a6e"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/></svg></span><span>Mail</span></button></li>
+        <li><button class="app" type="button" style="--c:#c4471c"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></span><span>Calendar</span></button></li>
+        <li><button class="app" type="button" style="--c:#2f5fb3"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg></span><span>Files</span></button></li>
+        <li><button class="app" type="button" style="--c:#7a4bc4"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg></span><span>Chat</span></button></li>
+        <li><button class="app" type="button" style="--c:#b8860b"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></span><span>Expenses</span></button></li>
+        <li><button class="app" type="button" style="--c:#2b8a4b"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></svg></span><span>Time off</span></button></li>
+        <li><button class="app" type="button" style="--c:#a3305a"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h4"/></svg></span><span>Wiki</span></button></li>
+        <li><button class="app" type="button" style="--c:#3b6470"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8a2 2 0 012-2h12a2 2 0 012 2v2a2 2 0 000 4v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2a2 2 0 000-4zM14 6v12"/></svg></span><span>Tickets</span></button></li>
+      </ul>
+    </section>
+    <section aria-labelledby="more-h" id="more">
+      <div class="sh"><h2 id="more-h">More apps</h2><span>Your organisation</span></div>
+      <ul class="grid" aria-labelledby="more-h">
+        <li><button class="app" type="button" style="--c:#1d7f99"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></svg></span><span>Payroll</span></button></li>
+        <li><button class="app" type="button" style="--c:#8a5a2b"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6"/></svg></span><span>Rooms</span></button></li>
+        <li><button class="app" type="button" style="--c:#5a4fcf"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 8l9-4 9 4-9 4zM7 10v5c3 2 7 2 10 0v-5"/></svg></span><span>Learning</span></button></li>
+        <li><button class="app" type="button" style="--c:#4c7a1f"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span>Assets</span></button></li>
+        <li><button class="app" type="button" style="--c:#c0392b"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M2 16l20-8-6 12-3-5zM13 15l3-3"/></svg></span><span>Travel</span></button></li>
+        <li><button class="app" type="button" style="--c:#277a8c"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></span><span>Hiring</span></button></li>
+        <li><button class="app" type="button" style="--c:#6b4a8f"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></span><span>Insights</span></button></li>
+        <li><button class="app" type="button" style="--c:#a35d00"><span class="tile" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span>Forms</span></button></li>
+      </ul>
+    </section>
+    <p class="none muted" id="none" role="status" hidden></p>
+    <section aria-labelledby="rec-h" id="recent-sec">
+      <div class="sh"><h2 id="rec-h">Recent</h2><button class="lnk" type="button" id="clear-rec">Clear</button></div>
+      <ul class="recent" id="recent">
+        <li><button class="rec" type="button" data-app="Expenses" style="--c:#b8860b"><i aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></i><span><b>November travel claim</b><small>Expenses</small></span><time>9 min</time></button></li>
+        <li><button class="rec" type="button" data-app="Wiki" style="--c:#a3305a"><i aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h4"/></svg></i><span><b>Level 4 seating plan</b><small>Wiki</small></span><time>1 h</time></button></li>
+        <li><button class="rec" type="button" data-app="Calendar" style="--c:#c4471c"><i aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></i><span><b>Quarterly planning</b><small>Calendar</small></span><time>Yesterday</time></button></li>
+      </ul>
+    </section>
+    <div class="pfoot"><span class="muted" id="hint">Arrow keys move, Enter opens, <kbd>Esc</kbd> closes</span><button class="lnk" type="button" data-toast="Opens app settings" data-toast-description="Reorder pins and request new apps.">Manage apps</button></div>
+  </div>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hello">
+    <p class="date" data-reveal>Thursday, 10 December</p>
+    <h1 id="hello" data-reveal data-reveal-delay="60">Good morning, Ana.</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">Three meetings, a few approvals waiting and the payroll cut-off at 4 pm. Every tool you use is one press away.</p>
+    <div class="row" data-reveal data-reveal-delay="180">
+      <button class="btn primary" id="open-apps" type="button" data-glass data-glass-press>Open apps</button>
+      <a class="btn" href="#approvals" data-glass data-glass-press>Review approvals</a>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="card glass" data-glass id="today" aria-labelledby="today-h" data-reveal>
+      <h2 id="today-h">Today</h2>
+      <p class="muted">All times are Lisbon time.</p>
+      <ol class="agenda" data-reveal-stagger="70">
+        <li class="now"><time>09:30</time><span><b>Design review: intake form</b><small>Room Estuary · 6 people</small></span><button class="btn primary" type="button" data-glass data-glass-press data-toast="Joins the call in Room Estuary" data-toast-description="Camera off, microphone muted.">Join</button></li>
+        <li><time>11:00</time><span><b>One-to-one with Joaquim</b><small>Video call · 30 min</small></span><button class="btn" type="button" data-glass data-glass-press data-toast="Opens the shared agenda for the one-to-one">Agenda</button></li>
+        <li><time>14:15</time><span><b>Vendor onboarding</b><small>Room Delta · bring the contract</small></span><button class="btn" type="button" data-glass data-glass-press data-toast="Opens the vendor contract in Files">Contract</button></li>
+        <li><time>16:00</time><span><b>Payroll cut-off</b><small>Changes after this go in January</small></span><button class="btn" type="button" data-glass data-glass-press data-toast="Sets a reminder for 15:30" data-toast-type="success">Remind me</button></li>
+      </ol>
+    </section>
+
+    <div class="stack">
+      <section class="card glass" data-glass id="approvals" aria-labelledby="appr-h" data-reveal data-reveal-delay="80">
+        <h2 id="appr-h">Approvals <span class="pill" id="appr-n">3</span></h2>
+        <p class="muted">Requests from your team that need a decision.</p>
+        <ul class="appr" id="appr">
+          <li><span><b>Leonor Vaz · Time off</b><small>21–23 December · 3 days</small></span><span class="acts"><button class="btn primary" type="button" data-glass data-glass-press data-do="Approved">Approve</button><button class="btn" type="button" data-glass data-glass-press data-do="Declined">Decline</button></span></li>
+          <li><span><b>Tomás Brito · Expense</b><small>Client dinner · €148.20</small></span><span class="acts"><button class="btn primary" type="button" data-glass data-glass-press data-do="Approved">Approve</button><button class="btn" type="button" data-glass data-glass-press data-do="Declined">Decline</button></span></li>
+          <li><span><b>Inês Faria · Equipment</b><small>Second monitor · €219.00</small></span><span class="acts"><button class="btn primary" type="button" data-glass data-glass-press data-do="Approved">Approve</button><button class="btn" type="button" data-glass data-glass-press data-do="Declined">Decline</button></span></li>
+        </ul>
+        <p class="clear" id="clear" role="status" hidden>All caught up. Nothing waiting for you.</p>
+      </section>
+      <aside class="note glass" data-glass data-tilt="5" data-reveal data-reveal-delay="140">
+        <small>Office news</small>
+        <b>Level 4 opens on Monday</b>
+        <p>Forty new desks, two quiet rooms and a kitchen with a view of the river. Book a desk from Rooms.</p>
+        <a href="#rooms" data-toast="Opens Rooms on the level 4 floor plan">See the floor plan</a>
+      </aside>
+    </div>
+  </div>
+
+  <section class="card glass" data-glass id="week" aria-labelledby="week-h" data-reveal style="margin-top:16px">
+    <h2 id="week-h">Where your week went</h2>
+    <div class="big"><strong data-count>23.5 h</strong><span class="muted">in apps since Monday</span></div>
+    <div class="usage" data-reveal-stagger="60">
+      <div class="use" style="--c:#0b7a6e"><span>Mail</span><span class="track"><i style="width:82%"></i></span><output>8.1 h</output></div>
+      <div class="use" style="--c:#c4471c"><span>Calendar</span><span class="track"><i style="width:56%"></i></span><output>5.6 h</output></div>
+      <div class="use" style="--c:#7a4bc4"><span>Chat</span><span class="track"><i style="width:48%"></i></span><output>4.7 h</output></div>
+      <div class="use" style="--c:#2f5fb3"><span>Files</span><span class="track"><i style="width:31%"></i></span><output>3.0 h</output></div>
+      <div class="use" style="--c:#b8860b"><span>Expenses</span><span class="track"><i style="width:21%"></i></span><output>2.1 h</output></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const launch = document.getElementById('launch'), pop = document.getElementById('launcher'), q = document.getElementById('q')
+  const apps = [...pop.querySelectorAll('.app')], none = document.getElementById('none'), recent = document.getElementById('recent')
+  const shown = () => apps.filter((a) => !a.parentElement.hidden)
+  const isOpen = () => pop.matches(':popover-open')
+  let current = apps[0]
+
+  // one tab stop for the whole grid; arrow keys move it
+  function rove(to, focus) {
+    current = to
+    for (const a of apps) a.tabIndex = a === to ? 0 : -1
+    if (focus) to.focus()
+  }
+  function setOpen(open, focusBack) {
+    if (open !== isOpen()) open ? pop.showPopover() : pop.hidePopover()
+    launch.setAttribute('aria-expanded', String(open))
+    if (open) { q.value = ''; filter(); q.focus() }
+    else if (focusBack) launch.focus()
+  }
+  function filter() {
+    const term = q.value.trim().toLowerCase()
+    for (const a of apps) a.parentElement.hidden = term !== '' && !a.textContent.toLowerCase().includes(term)
+    for (const id of ['pinned', 'more']) document.getElementById(id).hidden = !document.getElementById(id).querySelector('li:not([hidden])')
+    document.getElementById('recent-sec').hidden = term !== ''
+    const list = shown()
+    none.hidden = list.length > 0
+    none.textContent = list.length ? '' : `No app called “${q.value.trim()}”. Try “pay” or “rooms”.`
+    if (list.length) rove(list[0], false)
+  }
+  function openApp(name, what) {
+    setOpen(false, true)
+    TobiGlass.toast('Opening ' + name, { description: what || 'Opens in a new tab in your workspace.' })
+    const tile = apps.find((a) => a.textContent.trim() === name)
+    for (const b of recent.querySelectorAll('.rec')) if (b.dataset.app === name && !what) b.parentElement.remove()
+    if (what) return
+    const li = document.createElement('li')
+    li.innerHTML = `<button class="rec" type="button" style="--c:${tile.style.getPropertyValue('--c')}"><i aria-hidden="true">${tile.querySelector('.tile').innerHTML}</i><span><b></b><small></small></span><time>Just now</time></button>`
+    li.querySelector('.rec').dataset.app = name
+    li.querySelector('b').textContent = name
+    li.querySelector('small').textContent = 'App'
+    recent.prepend(li)
+    while (recent.children.length > 3) recent.lastElementChild.remove()
+    document.getElementById('clear-rec').hidden = false
+  }
+
+  launch.addEventListener('click', () => setOpen(!isOpen()))
+  document.getElementById('open-apps').addEventListener('click', () => { scrollTo({ top: 0 }); setOpen(true) })
+  q.addEventListener('input', filter)
+  q.addEventListener('keydown', (e) => {
+    const list = shown()
+    if (e.key === 'ArrowDown' && list.length) { e.preventDefault(); rove(list[0], true) }
+    if (e.key === 'Enter' && list.length) { e.preventDefault(); openApp(list[0].textContent.trim()) }
+  })
+  pop.addEventListener('click', (e) => {
+    const a = e.target.closest('.app'), r = e.target.closest('.rec')
+    if (a) openApp(a.textContent.trim())
+    if (r) openApp(r.dataset.app, r.querySelector('b').textContent)
+  })
+  document.getElementById('clear-rec').addEventListener('click', (e) => {
+    recent.replaceChildren()
+    e.currentTarget.hidden = true
+    q.focus()
+    TobiGlass.toast('Recent items cleared')
+  })
+
+  // arrows pick the nearest tile in the row above or below, so the two grids act as one
+  pop.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); setOpen(false, true); return }
+    const a = e.target.closest('.app')
+    if (!a) return
+    const list = shown(), i = list.indexOf(a), box = a.getBoundingClientRect()
+    let to
+    if (e.key === 'ArrowRight') to = list[i + 1]
+    else if (e.key === 'ArrowLeft') to = list[i - 1]
+    else if (e.key === 'Home') to = list[0]
+    else if (e.key === 'End') to = list.at(-1)
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const down = e.key === 'ArrowDown'
+      const rows = list.filter((t) => (down ? t.getBoundingClientRect().top > box.top + 8 : t.getBoundingClientRect().top < box.top - 8))
+      if (rows.length) {
+        const y = down ? Math.min(...rows.map((t) => t.getBoundingClientRect().top)) : Math.max(...rows.map((t) => t.getBoundingClientRect().top))
+        const row = rows.filter((t) => Math.abs(t.getBoundingClientRect().top - y) < 8)
+        to = row.reduce((b, t) => (Math.abs(t.getBoundingClientRect().left - box.left) < Math.abs(b.getBoundingClientRect().left - box.left) ? t : b))
+      } else if (!down) { e.preventDefault(); q.focus(); return }
+    } else return
+    e.preventDefault()
+    if (to) rove(to, true)
+  })
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey && e.key.toLowerCase() === 'a') { e.preventDefault(); setOpen(!isOpen()) }
+  })
+  document.addEventListener('pointerdown', (e) => { if (isOpen() && !e.target.closest('.top')) setOpen(false) })
+  document.querySelector('.top').addEventListener('focusout', (e) => {
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false)
+  })
+  rove(apps[0], false)
+
+  // a decision replaces the buttons with the verdict and an Undo
+  const appr = document.getElementById('appr'), n = document.getElementById('appr-n')
+  appr.addEventListener('click', (e) => {
+    const b = e.target.closest('button'), li = b?.closest('li')
+    if (!b) return
+    if (b.dataset.do) {
+      const who = li.querySelector('b').textContent.split(' · '), s = document.createElement('span')
+      s.className = 'acts decided'
+      s.innerHTML = '<span class="verdict"></span><button class="lnk" type="button">Undo</button>'
+      s.firstChild.textContent = b.dataset.do
+      li.acts = li.querySelector('.acts')
+      li.acts.replaceWith(s)
+      li.dataset.done = b.dataset.do
+      s.lastChild.focus()
+      TobiGlass.toast(`${b.dataset.do}: ${who[1].toLowerCase()} for ${who[0]}`, { type: b.dataset.do === 'Approved' ? 'success' : undefined })
+    } else if (li.acts) {
+      li.querySelector('.decided').replaceWith(li.acts)
+      delete li.dataset.done
+      li.acts.querySelector('button').focus()
+    }
+    const left = appr.querySelectorAll('li:not([data-done])').length
+    n.textContent = left
+    n.hidden = left === 0
+    document.getElementById('clear').hidden = left > 0
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,348 @@
+Port this tobiglass template into my project.
+
+Template: Solar year calendar (#290, Data)
+What it is: A year of rooftop solar as twelve month calendars coloured by daily energy, with a metric switch, an arrow-key day readout, an hourly curve and a month table.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 290 "Solar year calendar" · MIT · https://tobilife.github.io/tobiglass/templates/#290 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Solar year calendar</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10213a,#eef4ff);--soft:light-dark(rgb(16 33 58/.72),rgb(238 244 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(10 18 36/.46));--panel:light-dark(rgb(253 252 247/.8),rgb(10 18 34/.76));--line:light-dark(rgb(255 255 255/.8),rgb(210 225 255/.16));--rule:light-dark(rgb(16 33 58/.14),rgb(238 244 255/.15));--accent:light-dark(#1f5fae,#8cc0ff);--primary:#1f5fae;--sun:light-dark(#d17f0c,#ffc24d);--bg:linear-gradient(175deg,light-dark(#e6f1ff,#081226),light-dark(#fff6dc,#130f06));--c0:light-dark(rgb(16 33 58/.06),rgb(238 244 255/.06))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bcdcff,#12306a)}.scene .m2{fill:light-dark(#ffe59a,#5a3c02)}.scene .m3{fill:light-dark(#d6e9ff,#1a1648)}
+  .scene .sun{fill:light-dark(#f8d98d,#af711b)}.scene .halo{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(255 210 140/.24));stroke-width:2}
+  .scene .ray{fill:none;stroke:light-dark(rgb(191 136 79/.32),rgb(253 195 86/.22));stroke-width:2;stroke-linecap:round}
+  .scene .pv{fill:light-dark(#a9c8ef,#122847);stroke:light-dark(#ffffff,rgb(170 200 255/.3));stroke-width:2}
+  .scene .pl{fill:none;stroke:light-dark(rgb(255 255 255/.85),rgb(170 200 255/.18));stroke-width:1.5}
+  .scene .roof{fill:light-dark(#f4e7cf,#1b1710)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1140px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,64px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+  main>*{min-width:0}
+  .hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:22px 40px;align-items:center}
+  .hero>*{min-width:0}
+  h1{font-size:clamp(34px,5.8vw,60px);line-height:1;letter-spacing:-.045em;text-wrap:balance}
+  .hero .lead{font-size:17px;max-width:48ch;margin-top:14px}
+  .year{position:relative;border-radius:30px;padding:24px 26px;display:grid;gap:6px}
+  .year::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%);opacity:0;transition:opacity .3s}
+  .year:hover::after{opacity:1}
+  .year b{font-size:clamp(44px,6.4vw,68px);letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+  .year .unit{font-size:.45em;letter-spacing:-.01em;font-weight:600;color:var(--soft);margin-left:6px}
+  .year p{font-size:14.5px}
+  .year .split{display:flex;height:8px;border-radius:9px;overflow:hidden;margin:10px 0 4px;gap:2px}
+  .year .split i{display:block;height:100%}
+  .work{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:22px;align-items:start}
+  .work>*{min-width:0}
+  .panel{border-radius:32px;padding:clamp(16px,2.6vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .panel>*{min-width:0}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 18px}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:12.5px;color:var(--soft)}
+  .key ol{list-style:none;margin:0;padding:0;display:flex;gap:3px}
+  .key li{display:grid;justify-items:center;gap:3px;min-width:34px;font-variant-numeric:tabular-nums}
+  .key li i{display:block;width:100%;height:12px;border-radius:3px;transition:background-color .3s}
+  .cal{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 22px;border-radius:14px}
+  .cal:focus-visible{outline-width:3px;outline-offset:3px}
+  .month h3{font-size:13.5px;font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;gap:6px}
+  .month h3 span{font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
+  .month svg{display:block;width:100%;overflow:visible}
+  .month text{font:600 7px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft)}
+  .month .d{cursor:pointer;transition:fill .35s}
+  .month .d.none{fill:none;stroke:var(--rule);stroke-width:1;stroke-dasharray:2 2;cursor:default}
+  .month .sel{fill:none;stroke:var(--ink);stroke-width:2;pointer-events:none}
+  [data-m=gen]{--c1:light-dark(#fde9b0,#3d2c08);--c2:light-dark(#f8cd68,#6e4c06);--c3:light-dark(#eca52c,#a96f07);--c4:light-dark(#cc7a0b,#e19a1c);--c5:light-dark(#925006,#ffd06c)}
+  [data-m=exp]{--c1:light-dark(#cdeee6,#0c2b27);--c2:light-dark(#8fd7c5,#0f4a40);--c3:light-dark(#3fb39b,#137b67);--c4:light-dark(#15836d,#30b297);--c5:light-dark(#0a5547,#80e6cd)}
+  [data-m=buy]{--c1:light-dark(#e4dffa,#1e1938);--c2:light-dark(#c0b4f1,#312a67);--c3:light-dark(#9381df,#4e41a1);--c4:light-dark(#6a55c3,#7c6bd6);--c5:light-dark(#44308f,#b9adf6)}
+  .shortcuts{display:flex;flex-wrap:wrap;gap:8px}
+  .shortcuts .btn{height:38px;padding:0 16px;font-size:14px}
+  .day{border-radius:28px;padding:22px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:12px;align-content:start}
+  .day .date{font-size:13px;font-weight:600;color:var(--soft)}
+  .day h2{font-size:34px;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .day h2 small{font-size:15px;letter-spacing:0;font-weight:600;color:var(--soft);margin-left:4px}
+  .sky{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+  .sky svg{width:20px;height:20px;fill:none;stroke:var(--sun);stroke-width:2;stroke-linecap:round}
+  .curve svg{display:block;width:100%;height:110px;overflow:visible}
+  .curve .ar{fill:color-mix(in srgb,var(--sun) 26%,transparent);stroke:var(--sun);stroke-width:2;transition:d .4s}
+  .curve .ax{stroke:var(--rule)}
+  .curve text{font:11px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft)}
+  .day dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;font-size:14px}
+  .day dt{color:var(--soft)}
+  .day dd{margin:0;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .day>*{transition:opacity .2s}
+  .day.swap>*{opacity:.4}
+  .readout{font-size:14px;min-height:1.5em}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  /* 표 펼침: 꺾쇠 줄은 <tobi-disclosure>의 것. 표는 들여 쓰지 않고 카드 폭을 다 써서 320px에서도 가로로 넘겨 읽는다 */
+  tobi-disclosure{--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent)}
+  tobi-disclosure>details>:not(summary){margin:10px 0 0;color:inherit;font-size:inherit;line-height:inherit}
+  .tablewrap{position:relative;overflow-x:auto;border-radius:12px;margin-top:10px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:560px}
+  th,td{text-align:right;padding:9px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child{text-align:left}
+  thead th{font-size:12.5px;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .src{font-size:13px}
+  @media (max-width:1000px){.work{grid-template-columns:minmax(0,1fr)}.cal{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  @media (max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.cal{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:520px){.cal{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 16px}tobi-segmented button{padding:8px 12px}.key li{min-width:28px}}
+  @media (max-width:360px){#metric>button{padding:8px 7px;font-size:13px}}
+  @media (prefers-reduced-motion:reduce){.btn,.year::after,.key li i,.month .d,.curve .ar,.day>*,summary,tbody tr{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-panel"><path style="fill:var(--pvf);stroke:var(--pvs);stroke-width:2" d="M0 0H220L250 120H30Z"/><path style="fill:none;stroke:var(--pvl);stroke-width:1.5" d="M7.5 30H227.5M15 60H235M22.5 90H242.5M55 0L85 120M110 0L140 120M165 0L195 120"/></g></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="180" rx="480" ry="300"/><ellipse class="m2" cx="1320" cy="220" rx="420" ry="280"/><ellipse class="m3" cx="900" cy="900" rx="620" ry="200"/></g><path class="ray" d="M1360 60L1220 -60M1452 150L1600 92M1420 300L1560 380M1300 310L1240 450M1190 230L1040 270M1210 110L1060 40M1388 286L1450 420M1446 80L1520 -30"/><circle class="halo" cx="1330" cy="180" r="160"/><circle class="sun" cx="1330" cy="180" r="112"/><circle class="halo" cx="1330" cy="180" r="112"/><path class="roof" d="M-40 760L520 640L1700 700V1040H-40Z"/><g style="--pvf:light-dark(#a9c8ef,#132a4a);--pvs:light-dark(#fff,rgb(170 200 255/.32));--pvl:light-dark(rgb(255 255 255/.85),rgb(170 200 255/.2))"><use href="#scene-panel" x="40" y="760"/><use href="#scene-panel" x="300" y="760"/><use href="#scene-panel" x="560" y="760"/><use href="#scene-panel" x="820" y="760"/><use href="#scene-panel" x="1080" y="760"/><use href="#scene-panel" x="1340" y="760"/><use href="#scene-panel" x="70" y="890"/><use href="#scene-panel" x="330" y="890"/><use href="#scene-panel" x="590" y="890"/><use href="#scene-panel" x="850" y="890"/><use href="#scene-panel" x="1110" y="890"/><use href="#scene-panel" x="1370" y="890"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="hero">
+    <div data-reveal>
+      <h1>A year of sun on 17 Alder Row</h1>
+      <p class="lead muted">Every day of 2026 from a 6.4 kW rooftop array in Wrenfield, coloured by how much energy it made. Pick a day to see its hourly curve and where the power went.</p>
+    </div>
+    <section class="year glass" data-glass data-tilt="4" data-reveal data-reveal-delay="120" aria-labelledby="y-h">
+      <h2 class="sr" id="y-h">Year to date</h2>
+      <p class="muted">Generated since 1 January</p>
+      <b><span data-count id="y-total"></span><span class="unit">kWh</span></b>
+      <div class="split" aria-hidden="true"><i id="y-bar1" style="background:var(--sun)"></i><i id="y-bar2" style="background:light-dark(#15836d,#30b297)"></i></div>
+      <p class="muted" id="y-note"></p>
+    </section>
+  </header>
+  <div class="work">
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="cal-h" id="panel" data-m="gen">
+      <div class="tools">
+        <h2 id="cal-h" class="sr">Daily energy, 2026</h2>
+        <tobi-segmented id="metric" value="gen" aria-label="Measure shown">
+          <button value="gen">Generated</button>
+          <button value="exp">Sent to grid</button>
+          <button value="buy">Bought</button>
+        </tobi-segmented>
+        <div class="key" aria-hidden="true"><span>kWh a day</span><ol id="key"></ol></div>
+      </div>
+      <div class="cal" id="cal" tabindex="0" role="group" aria-label="Calendar of 2026. Left and right arrows move a day, up and down a week, Page Up and Page Down a month, Home and End to the first and last day of the month." aria-describedby="readout"></div>
+      <p class="readout muted" id="readout" aria-live="polite"></p>
+      <div class="shortcuts">
+        <button class="btn" data-glass data-glass-press type="button" data-jump="best">Best day</button>
+        <button class="btn" data-glass data-glass-press type="button" data-jump="worst">Darkest day</button>
+        <button class="btn" data-glass data-glass-press type="button" data-jump="today">Today</button>
+      </div>
+      <tobi-disclosure>
+        <details>
+          <summary>Show the year as a table by month</summary>
+          <div class="tablewrap" tabindex="0" role="region" aria-label="Energy by month, data table">
+            <table>
+              <caption class="sr">Energy by month, 2026, kWh</caption>
+              <thead><tr><th scope="col">Month</th><th scope="col">Generated</th><th scope="col">Sent to grid</th><th scope="col">Bought</th><th scope="col">Best day</th><th scope="col">Daily average</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </details>
+      </tobi-disclosure>
+      <p class="src muted">Source: inverter and smart meter readings, 1 January to 10 December 2026. Later days have no reading yet. Sample data.</p>
+    </section>
+    <aside class="day glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="d-date" id="day">
+      <p class="date" id="d-date"></p>
+      <h2 id="d-val"></h2>
+      <p class="sky" id="d-sky"></p>
+      <div class="curve"><svg id="curve" role="img" aria-label="Hourly generation"></svg></div>
+      <dl id="d-dl"></dl>
+      <button class="btn primary" data-glass data-glass-press type="button" id="report">Send this day to the installer</button>
+    </aside>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const n = document.createElementNS(NS, name)
+    for (const k in attrs) n.setAttribute(k, attrs[k])
+    if (text !== undefined) n.textContent = text
+    return n
+  }
+  const tag = (name, text) => { const n = document.createElement(name); if (text !== undefined) n.textContent = text; return n }
+  const f1 = (v) => v.toFixed(1)
+  const fmt = (v) => Math.round(v).toLocaleString('en-US')
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  const WD = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+  const LEN = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  const START = LEN.map((_, m) => LEN.slice(0, m).reduce((a, b) => a + b, 0))
+  const LAST = 343 // 10 December
+  // 1 Jan 2026 은 목요일: 월요일 기준 3
+  const wday = (i) => (i + 3) % 7
+  const METRICS = {
+    gen: { name: 'Generated', verb: 'generated', bins: [8, 16, 24, 32] },
+    exp: { name: 'Sent to grid', verb: 'sent to the grid', bins: [4, 10, 16, 22] },
+    buy: { name: 'Bought', verb: 'bought from the grid', bins: [2, 4, 7, 10] },
+  }
+  // 같은 씨앗에서 늘 같은 한 해가 나온다
+  let seed = 20261
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const DAYS = []
+  let sky = 1
+  for (let i = 0; i < 365; i++) {
+    const season = Math.cos(2 * Math.PI * (i - 172) / 365)
+    const clear = 21 + 16 * season
+    const r = rnd()
+    sky = r < .55 ? sky : r < .8 ? (sky + 1) % 3 : (sky + 2) % 3
+    if (season > .3 && rnd() < .2) sky = 0
+    const factor = [.84 + rnd() * .16, .45 + rnd() * .28, .12 + rnd() * .22][sky]
+    const gen = clear * factor, use = 11 - 2.6 * season + rnd() * 3
+    const self = Math.min(gen * .48, use * .62)
+    DAYS.push(i > LAST ? null : { i, sky, gen: +f1(gen), exp: +f1(gen - self), buy: +f1(use - self), use: +f1(use), light: 12 + 4.4 * season })
+  }
+  const live = DAYS.filter(Boolean)
+  const sum = (list, k) => list.reduce((t, d) => t + d[k], 0)
+  const cal = byId('cal'), metric = byId('metric')
+  let cur = LAST, held = LAST
+  const label = (i) => { const m = START.findLastIndex((s) => s <= i); return { m, d: i - START[m] + 1 } }
+  const dateText = (i) => { const { m, d } = label(i); return WD[wday(i)] + ' ' + d + ' ' + MONTHS[m] + ' 2026' }
+  const bin = (v) => 1 + METRICS[metric.value].bins.filter((b) => v >= b).length
+  // 열두 달: 달마다 작은 SVG 하나
+  const CELL = 18, GAP = 3
+  const cells = []
+  MONTHS.forEach((name, m) => {
+    const box = tag('div'), h = tag('h3', name.slice(0, 3)), tot = tag('span')
+    box.className = 'month'
+    h.append(tot)
+    const off = wday(START[m]), rows = Math.ceil((off + LEN[m]) / 7)
+    const W = 7 * CELL + 6 * GAP, H = 12 + rows * (CELL + GAP)
+    const svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' })
+    'MTWTFSS'.split('').forEach((c, k) => svg.append(el('text', { x: k * (CELL + GAP) + CELL / 2, y: 7, 'text-anchor': 'middle' }, c)))
+    for (let d = 0; d < LEN[m]; d++) {
+      const i = START[m] + d, p = off + d
+      const r = el('rect', { class: 'd' + (DAYS[i] ? '' : ' none'), x: p % 7 * (CELL + GAP), y: 12 + Math.floor(p / 7) * (CELL + GAP), width: CELL, height: CELL, rx: 4, 'data-i': i })
+      cells[i] = r
+      svg.append(r)
+    }
+    box.append(h, svg)
+    box.tot = tot
+    cal.append(box)
+  })
+  const ring = el('rect', { class: 'sel', width: CELL + 4, height: CELL + 4, rx: 6 })
+  function paint() {
+    const k = metric.value, M = METRICS[k]
+    byId('panel').dataset.m = k
+    DAYS.forEach((d, i) => { if (d) cells[i].style.fill = 'var(--c' + bin(d[k]) + ')' })
+    const b = M.bins, names = ['<' + b[0], b[0] + '+', b[1] + '+', b[2] + '+', b[3] + '+']
+    byId('key').replaceChildren(...names.map((n, j) => { const li = tag('li'), i = tag('i'); i.style.background = 'var(--c' + (j + 1) + ')'; li.append(i, n); return li }))
+    ;[...cal.children].forEach((box, m) => { box.tot.textContent = fmt(sum(live.filter((d) => label(d.i).m === m), k)) + ' kWh' })
+  }
+  // 하루 곡선: 해 뜰 때부터 질 때까지, 흐린 날은 들쭉날쭉
+  function curve(d) {
+    const svg = byId('curve'), W = 260, H = 110, base = 92
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    const x = (h) => 8 + (h - 4) / 18 * (W - 16)
+    const rise = 13 - d.light / 2, set = 13 + d.light / 2, pts = []
+    let s = d.i * 7 + 3
+    const jitter = () => (s = (s * 9301 + 49297) % 233280) / 233280
+    const peak = d.gen / (d.light * .64), k = 12.5
+    for (let h = rise; h <= set + .01; h += .25) {
+      const shape = Math.sin(Math.PI * (h - rise) / (set - rise))
+      const noise = d.sky === 0 ? 1 : d.sky === 1 ? .55 + jitter() * .9 : .4 + jitter() * 1.2
+      pts.push([x(h), base - Math.min(6.4, shape * peak * noise) * k])
+    }
+    const path = 'M' + x(rise) + ' ' + base + pts.map((p) => 'L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('') + 'L' + x(set) + ' ' + base + 'Z'
+    svg.replaceChildren(el('line', { class: 'ax', x1: 0, x2: W, y1: base, y2: base }), el('line', { class: 'ax', x1: 0, x2: W, y1: base - 6 * k, y2: base - 6 * k, 'stroke-dasharray': '3 4' }), el('text', { x: 0, y: base - 6 * k - 5 }, '6 kW'), el('path', { class: 'ar', d: path }),
+      ...[6, 12, 18].map((h) => el('text', { x: x(h), y: base + 15, 'text-anchor': 'middle' }, h + ':00')))
+    svg.setAttribute('aria-label', 'Hourly generation from about ' + Math.floor(rise) + ':' + String(Math.round(rise % 1 * 60)).padStart(2, '0') + ' to ' + Math.floor(set) + ':' + String(Math.round(set % 1 * 60)).padStart(2, '0') + '.')
+  }
+  const SKY = [['Clear sky', '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>'], ['Sun and cloud', '<circle cx="9" cy="9" r="3.5"/><path d="M9 2.5v1.5M2.5 9H4M4.4 4.4l1 1M13.6 4.4l-1 1M8 20h9a3.5 3.5 0 0 0 0-7 5 5 0 0 0-9.6 1.2A3 3 0 0 0 8 20z"/>'], ['Overcast', '<path d="M6.5 19h11a4.5 4.5 0 0 0 0-9 6 6 0 0 0-11.5 1.6A3.8 3.8 0 0 0 6.5 19z"/>']]
+  function inspect(i, announce) {
+    const box = byId('day'), d = DAYS[i], { m } = label(i), k = metric.value
+    box.classList.add('swap')
+    requestAnimationFrame(() => requestAnimationFrame(() => box.classList.remove('swap')))
+    byId('d-date').textContent = dateText(i)
+    const month = live.filter((x) => label(x.i).m === m), avg = sum(month, k) / month.length
+    const val = byId('d-val')
+    val.replaceChildren(f1(d[k]), Object.assign(tag('small', 'kWh ' + METRICS[k].verb)))
+    const sk = byId('d-sky')
+    sk.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + SKY[d.sky][1] + '</svg>'
+    sk.append(SKY[d.sky][0] + ' · ' + f1(d.light) + ' hours of daylight')
+    curve(d)
+    const diff = Math.round((d[k] / avg - 1) * 100)
+    const rows = [['Generated', f1(d.gen) + ' kWh'], ['Used at home', f1(d.use) + ' kWh'], ['Sent to grid', f1(d.exp) + ' kWh'], ['Bought from grid', f1(d.buy) + ' kWh'], ['Against the ' + MONTHS[m] + ' average', (diff > 0 ? '+' : diff < 0 ? '−' : '') + Math.abs(diff) + '%']]
+    byId('d-dl').replaceChildren(...rows.flatMap(([a, b]) => [tag('dt', a), tag('dd', b)]))
+    if (announce) byId('readout').textContent = dateText(i) + ': ' + f1(d[k]) + ' kWh ' + METRICS[k].verb + ', ' + SKY[d.sky][0].toLowerCase() + '.'
+  }
+  function select(i, announce = true) {
+    i = Math.max(0, Math.min(LAST, i))
+    cur = held = i
+    cells[i].after(ring)
+    ring.setAttribute('x', +cells[i].getAttribute('x') - 2)
+    ring.setAttribute('y', +cells[i].getAttribute('y') - 2)
+    inspect(i, announce)
+  }
+  cal.addEventListener('pointerover', (e) => { const i = e.target.dataset?.i; if (i !== undefined && DAYS[i]) inspect(+i, false) })
+  cal.addEventListener('pointerleave', () => inspect(held, false))
+  cal.addEventListener('click', (e) => { const i = e.target.dataset?.i; if (i !== undefined && DAYS[i]) { select(+i); cal.focus({ preventScroll: true }) } })
+  cal.addEventListener('keydown', (e) => {
+    const { m, d } = label(cur)
+    const go = { ArrowLeft: cur - 1, ArrowRight: cur + 1, ArrowUp: cur - 7, ArrowDown: cur + 7, Home: START[m], End: START[m] + LEN[m] - 1,
+      PageUp: m ? START[m - 1] + Math.min(d, LEN[m - 1]) - 1 : cur, PageDown: m < 11 ? START[m + 1] + Math.min(d, LEN[m + 1]) - 1 : cur }[e.key]
+    if (go === undefined) return
+    e.preventDefault()
+    select(go)
+  })
+  const best = live.reduce((a, b) => (b.gen > a.gen ? b : a)), worst = live.reduce((a, b) => (b.gen < a.gen ? b : a))
+  for (const b of document.querySelectorAll('[data-jump]')) b.addEventListener('click', () => {
+    select({ best: best.i, worst: worst.i, today: LAST }[b.dataset.jump])
+    cal.focus({ preventScroll: true })
+  })
+  metric.addEventListener('change', () => { paint(); select(cur) })
+  byId('report').addEventListener('click', () => TobiGlass.toast('Day sent to the installer', { type: 'success', description: dateText(cur) + ', ' + f1(DAYS[cur].gen) + ' kWh generated, with the hourly readings attached.' }))
+  // 한 해 요약과 표: 처음 한 번만 쓴다
+  const G = sum(live, 'gen'), E = sum(live, 'exp'), U = sum(live, 'use')
+  byId('y-total').textContent = fmt(G)
+  byId('y-bar1').style.flex = String(G - E)
+  byId('y-bar2').style.flex = String(E)
+  byId('y-note').textContent = Math.round((G - E) / U * 100) + '% of what the house used came from the roof. ' + fmt(E) + ' kWh (' + Math.round(E / G * 100) + '%) went to the grid.'
+  byId('rows').replaceChildren(...MONTHS.map((name, m) => {
+    const list = live.filter((d) => label(d.i).m === m), r = tag('tr'), h = tag('th', name)
+    h.scope = 'row'
+    const top = list.reduce((a, b) => (b.gen > a.gen ? b : a))
+    r.append(h, tag('td', fmt(sum(list, 'gen'))), tag('td', fmt(sum(list, 'exp'))), tag('td', fmt(sum(list, 'buy'))), tag('td', label(top.i).d + ' ' + name.slice(0, 3) + ', ' + f1(top.gen)), tag('td', f1(sum(list, 'gen') / list.length)))
+    return r
+  }))
+  paint()
+  select(LAST, false)
+  byId('readout').textContent = 'Today, ' + dateText(LAST) + ', is selected. Use the arrow keys or pick any day.'
+</script>
+</body>
+</html>

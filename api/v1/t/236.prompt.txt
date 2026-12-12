@@ -1,0 +1,319 @@
+Port this tobiglass template into my project.
+
+Template: Online course landing (#236, Marketing)
+What it is: A cohort course page: a six-week syllabus accordion, the instructor, cohort dates to choose from and an enrol card that follows your choice.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 236 "Online course landing" · MIT · https://tobilife.github.io/tobiglass/templates/#236 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Online course landing</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0f1638,#eef2ff);--soft:light-dark(rgb(15 22 56/.7),rgb(238 242 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(10 16 44/.5));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(15 22 56/.13),rgb(255 255 255/.14));--accent:light-dark(#2547d0,#92a8fa);--abtn:light-dark(#2547d0,#2f4fd6);--mint:light-dark(#076b4e,#6ee7c0);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#eef2ff,#080d2a),light-dark(#e8f8f1,#04211b))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c3cfff,#1d2d87)}.scene .m2{fill:light-dark(#b8f0da,#0b5a44)}.scene .m3{fill:light-dark(#ffe1d0,#3a1e4a)}
+  .scene .bg{fill:none;stroke:light-dark(rgb(65 88 147/.07),rgb(142 166 255/.07));stroke-width:1}
+  .scene .kl{fill:none;stroke:light-dark(rgb(65 88 147/.3),rgb(142 166 255/.3));stroke-width:1.5;stroke-dasharray:3 7}
+  .scene .lr{fill:none;stroke:light-dark(rgb(65 88 147/.17),rgb(142 166 255/.2));stroke-width:34}
+  .scene .lr2{fill:none;stroke:light-dark(rgb(22 121 90/.18),rgb(110 231 192/.2));stroke-width:34}
+  .scene .lf{fill:light-dark(rgb(65 88 147/.17),rgb(142 166 255/.2))}
+  .scene .lh{fill:none;stroke:light-dark(rgb(22 121 90/.18),rgb(110 231 192/.2));stroke-width:34}
+  .scene .tk{stroke:light-dark(rgb(15 22 56/.35),rgb(255 255 255/.3));stroke-width:1.5}
+  .scene .pt{fill:light-dark(#eea285,#c16236)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,ul{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1120px,calc(100% - 32px));margin:0 auto}
+  .top{padding:18px 0 0;display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-weight:750;font-size:17px;letter-spacing:-.01em;margin-right:auto;border-radius:6px}
+  .brand b{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--accent);color:light-dark(#fff,#080d2a);font-size:15px;font-family:Georgia,serif}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:500;opacity:.75;border-radius:6px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:760px){.top nav{display:none}}
+  .hero{padding:72px 0 44px;display:grid;gap:22px;justify-items:center;text-align:center}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;font-size:13px;font-weight:600}
+  .pill i{width:8px;height:8px;border-radius:50%;background:var(--mint)}
+  h1{font-size:clamp(40px,7vw,88px);line-height:.96;letter-spacing:-.05em;text-wrap:balance;max-width:14ch}
+  h1 em{font-family:Georgia,"Times New Roman",serif;font-weight:400;letter-spacing:-.03em;color:var(--accent)}
+  .lead{font-size:clamp(16px,1.9vw,20px);max-width:56ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .proof{display:flex;gap:10px 30px;flex-wrap:wrap;justify-content:center;font-size:14px}
+  .proof strong{font-size:20px;letter-spacing:-.02em;margin-right:4px;font-variant-numeric:tabular-nums}
+  .main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start;padding-bottom:20px}
+  .col{display:grid;gap:22px;min-width:0}
+  .sec{scroll-margin-top:16px}
+  .sec-h{display:flex;align-items:end;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin-bottom:14px}
+  .sec-h h2{font-size:clamp(26px,3.4vw,36px);letter-spacing:-.035em}
+  .syl{border-radius:28px;padding:8px}
+  .wk{border-radius:20px;transition:background-color .2s}
+  .wk+.wk{box-shadow:0 -1px 0 var(--rule)}
+  .wk.open{background:var(--card)}
+  .wk h3{margin:0}
+  .wk-b{width:100%;appearance:none;border:0;background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:16px 18px;border-radius:20px}
+  .wk-b:hover{background:var(--card)}
+  .wk-n{font-family:Georgia,serif;font-size:30px;line-height:1;color:var(--accent);font-variant-numeric:lining-nums}
+  .wk-t{display:grid;gap:2px}
+  .wk-t b{font-size:17px;letter-spacing:-.015em}
+  .wk-t span{font-size:13px;color:var(--soft);font-weight:400}
+  .chev{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);transition:rotate .3s}
+  .wk.open .chev{rotate:180deg}
+  .wk-p{display:grid;grid-template-rows:0fr;transition:grid-template-rows .32s ease}
+  .wk.open .wk-p{grid-template-rows:1fr}
+  .wk-p>div{overflow:hidden;min-height:0}
+  .wk-p ul{list-style:none;padding:0 18px 18px 88px;display:grid;gap:8px}
+  .wk-p li{display:flex;gap:10px;font-size:14px}
+  .wk-p li svg{color:var(--mint);margin-top:2px}
+  .wk-p li span:last-child{margin-left:auto;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap;padding-left:10px}
+  .teacher{border-radius:28px;padding:24px;display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:center}
+  .teacher svg.pt{width:150px;height:150px;border-radius:24px}
+  .teacher h3{font-size:22px;letter-spacing:-.02em}
+  .teacher .role{font-size:14px;color:var(--accent);font-weight:600;margin:2px 0 10px}
+  .teacher p.bio{text-wrap:pretty}
+  .teacher ul{list-style:none;padding:0;display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--soft)}
+  .teacher ul b{color:var(--ink)}
+  .make{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .make article{position:relative;border-radius:24px;padding:20px;display:grid;gap:8px;align-content:start}
+  .make article::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .make article:hover::after{opacity:1}
+  .make .glyph{font-family:Georgia,serif;font-size:42px;line-height:1;color:var(--accent)}
+  .make h3{font-size:16px}
+  .make p{font-size:14px;color:var(--soft)}
+  .dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .date{position:relative;cursor:pointer}
+  .date input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .date input:disabled{cursor:default}
+  .date span{display:grid;gap:4px;padding:18px;border-radius:22px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);height:100%;transition:box-shadow .18s,background-color .18s}
+  .date:hover span{box-shadow:inset 0 0 0 1px var(--accent)}
+  .date input:checked+span{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(37 71 208/.08),rgb(142 166 255/.12))}
+  .date input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+  .date input:disabled+span{color:var(--soft)}
+  .date b{font-size:18px;letter-spacing:-.02em}
+  .date small{font-size:13px;color:var(--soft)}
+  .date em{font-style:normal;font-size:12px;font-weight:700;color:var(--mint)}
+  .date input:disabled+span em{color:var(--soft)}
+  .enrol{position:sticky;top:16px;border-radius:30px;padding:24px;display:grid;gap:16px;scroll-margin-top:16px;--glass-bevel:24;--glass-depth:36}
+  .enrol h2{font-size:20px;letter-spacing:-.02em}
+  .cost{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .cost strong{font-size:44px;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+  tobi-segmented{--segmented-bg:var(--card);display:flex;width:100%}
+  tobi-segmented button{flex:1}
+  .sum{list-style:none;padding:0;display:grid;gap:8px;font-size:14px}
+  .sum li{display:flex;justify-content:space-between;gap:12px}
+  .sum li span:last-child{font-weight:600;text-align:right}
+  .seats{height:8px;border-radius:999px;background:var(--rule);overflow:hidden}
+  .seats i{display:block;height:100%;width:var(--s,50%);background:var(--mint);border-radius:inherit;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .f{display:grid;gap:5px;font-size:13px;font-weight:600}
+  .f input{font:inherit;font-weight:400;font-size:15px;color:var(--ink);background:var(--card);border:0;border-radius:12px;padding:11px 12px;box-shadow:inset 0 0 0 1px var(--rule);width:100%;transition:box-shadow .18s}
+  .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .enrol .btn.primary{width:100%;height:50px}
+  .small{font-size:12.5px;text-align:center}
+  .ok{padding:14px;border-radius:16px;background:light-dark(rgb(12 122 90/.12),rgb(110 231 192/.12));font-size:14px;font-weight:500;animation:pop .35s ease-out both}
+  @keyframes pop{from{opacity:0;translate:0 6px}}
+  p a{color:var(--accent);border-radius:4px}
+  footer{padding:40px 0 48px;font-size:13px;display:flex;gap:10px 22px;flex-wrap:wrap}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:960px){.main{grid-template-columns:minmax(0,1fr)}.enrol{position:static}}
+  @media (max-width:640px){.hero{padding-top:44px}.teacher{grid-template-columns:minmax(0,1fr)}.teacher svg.pt{width:96px;height:96px}.make,.dates{grid-template-columns:minmax(0,1fr)}.wk-b{grid-template-columns:40px minmax(0,1fr) auto;padding:14px}.wk-n{font-size:24px}.wk-p ul{padding:0 14px 16px 14px}.enrol,.teacher{padding:18px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.wk,.chev,.wk-p,.make article::after,.date span,.seats i,.f input{transition:none}.ok{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="480" ry="280"/><ellipse class="m2" cx="1320" cy="760" rx="480" ry="300"/><ellipse class="m3" cx="1300" cy="120" rx="300" ry="160"/></g><path class="bg" d="M0 40H1600M0 72H1600M0 104H1600M0 136H1600M0 168H1600M0 200H1600M0 232H1600M0 264H1600M0 296H1600M0 328H1600M0 360H1600M0 392H1600M0 424H1600M0 456H1600M0 488H1600M0 520H1600M0 552H1600M0 584H1600M0 616H1600M0 648H1600M0 680H1600M0 712H1600M0 744H1600M0 776H1600M0 808H1600M0 840H1600M0 872H1600M0 904H1600M0 936H1600M0 968H1600"/><path class="kl" d="M0 446H1600M0 670H1600M0 894H1600"/><g transform="translate(0 150)"><circle class="lr" cx="250" cy="632" r="112"/><rect class="lf" x="352" y="520" width="34" height="224"/><rect class="lf" x="520" y="296" width="34" height="448"/><circle class="lr" cx="666" cy="632" r="112"/><circle class="lr2" cx="1010" cy="632" r="112"/><path class="lh" d="M1105 520V820a112 112 0 0 1-190 70"/><path class="lh" d="M1290 360V700a44 44 0 0 0 80 30M1230 520H1380"/><circle class="lr" cx="1500" cy="632" r="100"/><path class="tk" d="M138 760v30"/><path class="tk" d="M362 760v30"/><path class="tk" d="M554 760v30"/><path class="tk" d="M778 760v30"/><path class="tk" d="M898 760v30"/><path class="tk" d="M1122 760v30"/><circle class="pt" cx="250" cy="520" r="7"/><circle class="pt" cx="666" cy="520" r="7"/><circle class="pt" cx="1010" cy="520" r="7"/><circle class="pt" cx="1290" cy="360" r="7"/><circle class="pt" cx="536" cy="296" r="7"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><b aria-hidden="true">K</b>Kernwork School</a>
+    <nav aria-label="Main"><a href="#syllabus">Syllabus</a><a href="#teacher">Instructor</a><a href="#dates">Dates</a></nav>
+    <a class="btn sm" data-glass data-glass-press href="#signin" data-toast="Opens sign-in for enrolled students">Sign in</a>
+  </header>
+  <section class="hero" aria-labelledby="h1">
+    <span class="pill glass" data-glass data-reveal><i></i>Next cohort starts 12 January · 9 seats left</span>
+    <h1 id="h1" data-reveal data-reveal-delay="60">Type for <em>interfaces</em>, in six weeks</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">A live, small-group course for product designers and front-end developers. You will set a type system for a real product, defend it in a crit, and ship it as tokens your team can use.</p>
+    <div class="row" data-reveal data-reveal-delay="180">
+      <a class="btn primary" data-glass data-glass-press href="#dates">Choose a cohort</a>
+      <a class="btn" data-glass data-glass-press href="#syllabus">See the syllabus</a>
+    </div>
+    <p class="proof muted" data-reveal data-reveal-delay="240"><span><strong data-count>2,400</strong>alumni</span><span><strong data-count>4.9</strong>average review</span><span><strong data-count>18</strong>people per cohort</span></p>
+  </section>
+
+  <div class="main">
+    <div class="col">
+      <section class="sec" id="syllabus" aria-labelledby="syl-h">
+        <div class="sec-h" data-reveal><h2 id="syl-h">Syllabus</h2><button class="btn sm" data-glass data-glass-press type="button" id="all" aria-pressed="false">Open all weeks</button></div>
+        <div class="syl glass" data-glass data-reveal id="weeks"></div>
+      </section>
+
+      <section class="sec" aria-labelledby="make-h">
+        <div class="sec-h" data-reveal><h2 id="make-h">What you leave with</h2></div>
+        <div class="make" data-reveal-stagger="80">
+          <article class="glass" data-glass data-tilt="5"><span class="glyph" aria-hidden="true">Aa</span><h3>A type scale</h3><p>Eight sizes with line heights, tested from a watch face to a wall display.</p></article>
+          <article class="glass" data-glass data-tilt="5"><span class="glyph" aria-hidden="true">{ }</span><h3>Tokens in code</h3><p>A file your engineers can import, with names the whole team agreed on.</p></article>
+          <article class="glass" data-glass data-tilt="5"><span class="glyph" aria-hidden="true">&amp;</span><h3>A written rationale</h3><p>Two pages you can hand a new hire, explaining every choice.</p></article>
+        </div>
+      </section>
+
+      <section class="sec" id="teacher" aria-labelledby="t-h">
+        <div class="teacher glass" data-glass data-reveal>
+          <svg class="pt" viewBox="0 0 150 150" aria-hidden="true"><rect width="150" height="150" fill="#2547d0"/><circle cx="75" cy="200" r="78" fill="#6ee7c0"/><circle cx="75" cy="66" r="30" fill="#f2c7a5"/><path d="M43 62c0-22 14-36 32-36s34 12 32 38c-8-14-20-18-32-18s-24 4-32 16z" fill="#1b1d2e"/><rect x="58" y="60" width="14" height="10" rx="4" fill="none" stroke="#1b1d2e" stroke-width="3"/><rect x="78" y="60" width="14" height="10" rx="4" fill="none" stroke="#1b1d2e" stroke-width="3"/><path d="M72 65h6" stroke="#1b1d2e" stroke-width="3"/></svg>
+          <div>
+            <h2 id="t-h" style="font-size:13px;font-weight:600;color:var(--soft)">Your instructor</h2>
+            <h3>Noor Valentijn</h3>
+            <p class="role">Type designer, former design systems lead</p>
+            <p class="bio muted">Noor drew the interface family for a national rail app and spent six years running the design system at a payments company. She marks every assignment herself, usually with a pencil and a screenshot.</p>
+            <ul><li><b>14</b> cohorts taught</li><li><b>3</b> typefaces released</li><li>Replies within a day</li></ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="dates" aria-labelledby="d-h">
+        <div class="sec-h" data-reveal><h2 id="d-h">Cohort dates</h2><p class="muted">Live sessions Tuesday and Thursday, 18:00 to 19:30 CET.</p></div>
+        <fieldset class="dates" id="dlist" style="border:0;margin:0;padding:0;min-width:0" data-reveal-stagger="70">
+          <legend class="muted" style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Choose a cohort</legend>
+          <label class="date"><input type="radio" name="cohort" value="jan" checked><span><b>12 Jan – 19 Feb</b><small>Winter cohort</small><em>9 of 18 seats left</em></span></label>
+          <label class="date"><input type="radio" name="cohort" value="mar"><span><b>9 Mar – 16 Apr</b><small>Spring cohort</small><em>14 of 18 seats left</em></span></label>
+          <label class="date"><input type="radio" name="cohort" value="nov" disabled><span><b>3 Nov – 11 Dec</b><small>Autumn cohort</small><em>Full · join the waitlist</em></span></label>
+        </fieldset>
+        <p style="margin-top:12px;font-size:14px"><a href="#waitlist" data-toast="Added to the autumn waitlist" data-toast-type="success" data-toast-description="We email you first if a seat opens.">Join the autumn waitlist</a></p>
+      </section>
+    </div>
+
+    <aside class="enrol glass" data-glass id="enrol" aria-labelledby="e-h">
+      <h2 id="e-h">Enrol</h2>
+      <tobi-segmented id="plan" value="full" aria-label="How to pay"><button value="full">Pay once</button><button value="split">3 payments</button></tobi-segmented>
+      <p class="cost"><strong id="price">€890</strong><span class="muted" id="price-n">one payment</span></p>
+      <ul class="sum">
+        <li><span class="muted">Cohort</span><span id="s-cohort">12 Jan – 19 Feb</span></li>
+        <li><span class="muted">Live sessions</span><span>12 × 90 min</span></li>
+        <li><span class="muted">Feedback</span><span>6 marked assignments</span></li>
+        <li><span class="muted">Seats</span><span id="s-seats">9 of 18 left</span></li>
+      </ul>
+      <div class="seats" aria-hidden="true"><i id="bar"></i></div>
+      <form id="form" novalidate style="display:grid;gap:12px">
+        <label class="f">Email<input id="email" type="email" autocomplete="email" required placeholder="you@studio.com"></label>
+        <button class="btn primary" data-glass data-glass-press type="submit" id="go">Reserve my seat</button>
+      </form>
+      <p class="ok" id="ok" role="status" hidden></p>
+      <p class="small muted">Full refund until the end of week one. Most employers pay; <a href="#invoice" data-toast="Opens the invoice request form" data-toast-description="We send a PDF your manager can approve.">get an invoice</a>.</p>
+    </aside>
+  </div>
+  <footer class="muted"><span>Kernwork School · Live courses on type and interface craft</span><a href="#top">Back to top</a><a href="#faq" data-toast="Opens the questions page" data-toast-description="Time zones, recordings, refunds and certificates.">Questions</a></footer>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const WEEKS = [
+    ['Reading before writing', 'How people actually read a screen', [['Lecture: glance, scan, read', '45 min'], ['Audit your own product', 'Assignment'], ['Crit in groups of three', '60 min']]],
+    ['Choosing a family', 'Metrics, licences and what x-height really buys you', [['Lecture: anatomy that matters on screen', '50 min'], ['Shortlist three families', 'Assignment'], ['Guest: a foundry on licensing', '40 min']]],
+    ['A scale that holds', 'Ratios, steps and where they break', [['Workshop: build a scale live', '90 min'], ['Test on four screen sizes', 'Assignment']]],
+    ['Rhythm and density', 'Line height, measure and the space between', [['Lecture: vertical rhythm without a grid', '45 min'], ['Redesign a settings page', 'Assignment'], ['Office hours', '30 min']]],
+    ['Numbers, tables, data', 'Tabular figures and the type in charts', [['Lecture: numbers that line up', '40 min'], ['Set a dense table', 'Assignment']]],
+    ['Shipping it', 'Tokens, names and the rationale document', [['Workshop: from scale to tokens', '90 min'], ['Final crit with Noor', '120 min'], ['Certificate and alumni group', '']]],
+  ]
+  const tick = '<svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  const weeks = $('weeks')
+  WEEKS.forEach(([title, sub, items], i) => {
+    const wk = document.createElement('div')
+    wk.className = 'wk' + (i === 0 ? ' open' : '')
+    wk.innerHTML = `<h3><button class="wk-b" type="button" id="wb${i}" aria-expanded="${i === 0}" aria-controls="wp${i}"><span class="wk-n" aria-hidden="true">${i + 1}</span><span class="wk-t"><b></b><span></span></span><span class="chev" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24" width="16" height="16"><path d="M6 9l6 6 6-6"/></svg></span></button></h3><div class="wk-p" id="wp${i}" role="region" aria-labelledby="wb${i}"><div${i === 0 ? '' : ' inert'}><ul></ul></div></div>`
+    wk.querySelector('b').textContent = 'Week ' + (i + 1) + ': ' + title
+    wk.querySelector('.wk-t span').textContent = sub
+    for (const [what, len] of items) {
+      const li = document.createElement('li')
+      li.innerHTML = tick + '<span></span><span></span>'
+      li.children[1].textContent = what
+      li.children[2].textContent = len
+      wk.querySelector('ul').append(li)
+    }
+    weeks.append(wk)
+  })
+  const setWeek = (wk, open) => {
+    wk.classList.toggle('open', open)
+    wk.querySelector('.wk-b').setAttribute('aria-expanded', String(open))
+    wk.querySelector('.wk-p>div').inert = !open
+  }
+  const syncAll = () => {
+    const every = [...weeks.children].every((w) => w.classList.contains('open'))
+    $('all').setAttribute('aria-pressed', String(every))
+    $('all').textContent = every ? 'Close all weeks' : 'Open all weeks'
+  }
+  weeks.addEventListener('click', (e) => {
+    const b = e.target.closest('.wk-b')
+    if (!b) return
+    const wk = b.closest('.wk')
+    setWeek(wk, !wk.classList.contains('open'))
+    syncAll()
+  })
+  $('all').addEventListener('click', () => {
+    const open = $('all').getAttribute('aria-pressed') !== 'true'
+    for (const w of weeks.children) setWeek(w, open)
+    syncAll()
+  })
+
+  const COHORTS = { jan: ['12 Jan – 19 Feb', 9], mar: ['9 Mar – 16 Apr', 14] }
+  const plan = $('plan')
+  function paint() {
+    const c = document.querySelector('input[name=cohort]:checked').value
+    const [when, left] = COHORTS[c]
+    $('s-cohort').textContent = when
+    $('s-seats').textContent = left + ' of 18 left'
+    document.querySelector(`input[value=${c}]+span em`).textContent = left + ' of 18 seats left'
+    $('bar').style.setProperty('--s', ((18 - left) / 18) * 100 + '%')
+    const split = plan.value === 'split'
+    $('price').textContent = split ? '€310' : '€890'
+    $('price-n').textContent = split ? '× 3 monthly payments (€930)' : 'one payment'
+  }
+  $('dlist').addEventListener('change', () => { paint(); $('ok').hidden = true })
+  plan.addEventListener('change', paint)
+  paint()
+
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const email = $('email')
+    const ok = /^\S+@\S+\.\S+$/.test(email.value)
+    email.setAttribute('aria-invalid', String(!ok))
+    if (!ok) { email.focus(); TobiGlass.toast('Enter an email so we can hold the seat', { type: 'warning' }); return }
+    const c = document.querySelector('input[name=cohort]:checked').value
+    COHORTS[c][1] -= 1
+    paint()
+    $('ok').textContent = 'Seat held for 48 hours in the ' + COHORTS[c][0] + ' cohort. We sent the payment link and a calendar invite to ' + email.value + '.'
+    $('ok').hidden = false
+    $('go').textContent = 'Reserve another seat'
+    $('form').reset()
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotel rooms</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1b2a22,#f6f1e4);--soft:light-dark(rgb(27 42 34/.7),rgb(246 241 228/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(14 28 22/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(27 42 34/.14),rgb(255 255 255/.14));--accent:light-dark(#1f5a44,#d8b56a);--abtn:light-dark(#1f5a44,#1f6048);--gold:light-dark(#7c5806,#e6c57c);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07));--bg:linear-gradient(170deg,light-dark(#fbf5e8,#0b1a14),light-dark(#edf2ea,#191309))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f3dfb0,#4a3910)}.scene .m2{fill:light-dark(#c8e0cf,#123d2c)}.scene .m3{fill:light-dark(#f5d3c4,#3a1a14)}
+  .scene .f1{fill:light-dark(rgb(255 255 255/.55),rgb(31 96 72/.28))}.scene .f2{fill:light-dark(rgb(230 197 124/.4),rgb(216 181 106/.16))}
+  .scene use{stroke:light-dark(rgb(154 113 32/.38),rgb(216 181 106/.28));stroke-width:1.5}
+  .scene .ar{fill:none;stroke:light-dark(rgb(152 114 42/.45),rgb(216 181 106/.32));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  /* 날짜 입력은 안쪽 칸이 포커스를 받으므로 :focus-within으로 테두리를 그린다 */
+  input[type=date]:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,ul{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1160px,calc(100% - 32px));margin:0 auto}
+  .top{padding:18px 0 0;display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap}
+  .brand{color:var(--ink);text-decoration:none;font-family:Georgia,"Times New Roman",serif;font-size:22px;letter-spacing:.02em;margin-right:auto;border-radius:6px}
+  .brand span{color:var(--gold)}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:500;opacity:.75;border-radius:6px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:760px){.top nav{display:none}}
+  .hero{padding:52px 0 26px;display:flex;align-items:end;justify-content:space-between;gap:18px 40px;flex-wrap:wrap}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(36px,5.4vw,66px);line-height:1.02;letter-spacing:-.02em;max-width:16ch;text-wrap:balance}
+  h1 em{color:var(--gold)}
+  .score{display:flex;gap:14px;align-items:center}
+  .score strong{font-size:40px;font-weight:700;letter-spacing:-.03em;color:var(--accent);font-variant-numeric:tabular-nums}
+  .score p{font-size:14px;line-height:1.35}
+  .search{border-radius:26px;padding:12px;display:flex;align-items:end;gap:10px 12px;flex-wrap:wrap}
+  .search .f{flex:1 1 150px}
+  .f{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--soft)}
+  .f input{font:inherit;font-size:15px;font-weight:500;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:0 12px;height:46px;box-shadow:inset 0 0 0 1px var(--rule);width:100%;min-width:0;transition:box-shadow .18s}
+  .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .step{display:flex;align-items:center;gap:4px;height:46px;padding:0 4px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .step button{appearance:none;border:0;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:none;color:var(--ink);cursor:pointer}
+  .step button:hover:not(:disabled){background:var(--rule)}
+  .step button:disabled{opacity:.35;cursor:default}
+  .step output{min-width:24px;text-align:center;font-size:16px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+  .g{flex:0 1 auto}
+  .msg{flex-basis:100%;font-size:13px;font-weight:600;color:light-dark(#b3261e,#ff9d94);padding:0 4px}
+  .msg:empty{display:none}
+  .body{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start;padding:20px 0 30px}
+  .list{display:grid;gap:16px}
+  .room{border-radius:28px;padding:14px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:18px;transition:box-shadow .25s}
+  .room.on{--glass-shadow:inset 0 0 0 2px var(--accent),0 18px 50px -18px rgb(0 0 0/.35)}
+  .room.off>*{opacity:.55}
+  .room>*{transition:opacity .25s}
+  .room svg.pic{width:100%;height:100%;min-height:170px;border-radius:18px;display:block}
+  .room-b{display:grid;gap:10px;padding:6px 6px 6px 0;align-content:start;min-width:0}
+  .room-h{display:flex;justify-content:space-between;gap:6px 14px;flex-wrap:wrap;align-items:baseline}
+  .room h3{font-family:Georgia,serif;font-weight:400;font-size:24px;letter-spacing:-.01em}
+  .price{font-size:14px;color:var(--soft)}
+  .price b{font-size:22px;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .spec{font-size:14px}
+  .am{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .am li{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;padding:5px 10px 5px 8px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .am svg{color:var(--accent)}
+  .room-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:4px}
+  .room-f .note{margin-right:auto;font-size:13px;font-weight:600;color:var(--gold)}
+  tobi-segmented{--segmented-bg:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.25));font-size:13px}
+  tobi-segmented button{padding:7px 13px}
+  .room-f .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .room-f .btn:disabled{opacity:.45;cursor:default}
+  .sum{position:sticky;top:16px;border-radius:30px;padding:24px;display:grid;gap:14px;scroll-margin-top:16px;--glass-bevel:24;--glass-depth:36}
+  .sum h2{font-family:Georgia,serif;font-weight:400;font-size:24px}
+  .lines{list-style:none;padding:0;display:grid;gap:9px;font-size:14px}
+  .lines li{display:flex;justify-content:space-between;gap:12px}
+  .lines li span:last-child{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+  .lines li.tt{padding-top:12px;border-top:1px solid var(--rule);font-size:17px}
+  .lines li.tt span:last-child{font-size:24px;letter-spacing:-.02em}
+  .flash{animation:flash .6s ease-out}
+  @keyframes flash{from{color:var(--gold)}}
+  .sum .btn.primary{width:100%;height:50px}
+  .sum .btn.primary:disabled{opacity:.5;cursor:default}
+  .empty{font-size:14px;padding:14px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .ok{padding:14px;border-radius:16px;background:light-dark(rgb(31 90 68/.12),rgb(216 181 106/.12));font-size:14px;animation:pop .35s ease-out both}
+  @keyframes pop{from{opacity:0;translate:0 6px}}
+  .ok b{display:block;font-size:16px;margin-bottom:4px}
+  .perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;padding-bottom:20px}
+  .perk{position:relative;border-radius:24px;padding:20px;display:flex;gap:14px;align-items:flex-start}
+  .perk::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .perk:hover::after{opacity:1}
+  .perk .ico{width:44px;height:44px;flex:none;border-radius:50% 50% 12px 12px;display:grid;place-items:center;background:var(--card);color:var(--gold);box-shadow:inset 0 0 0 1px var(--rule)}
+  .perk h3{font-size:16px}
+  .perk p{font-size:14px}
+  footer{padding:30px 0 48px;font-size:13px;display:flex;gap:10px 22px;flex-wrap:wrap}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:980px){.body{grid-template-columns:minmax(0,1fr)}.sum{position:static}.perks{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:640px){.room{grid-template-columns:minmax(0,1fr);padding:10px}.room svg.pic{min-height:0;aspect-ratio:16/9;height:auto}.room-b{padding:4px 6px 8px}.sum{padding:18px}.search .f{flex-basis:130px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.f input,.room,.room>*,.perk::after{transition:none}.flash,.ok{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-fan"><path class="fb" d="M-110 0A110 110 0 0 1 110 0Z"/><path class="fr" d="M0 0L-101.6 -42.1M0 0L-77.8 -77.8M0 0L-42.1 -101.6M0 0L-0.0 -110.0M0 0L42.1 -101.6M0 0L77.8 -77.8M0 0L101.6 -42.1"/><path class="fa" d="M-60.50000000000001 0A60.50000000000001 60.50000000000001 0 0 1 60.50000000000001 0M-110 0A110 110 0 0 1 110 0"/></g></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="800" cy="120" rx="520" ry="240"/><ellipse class="m2" cx="200" cy="800" rx="480" ry="300"/><ellipse class="m3" cx="1400" cy="760" rx="380" ry="260"/></g><use href="#scene-fan" x="-110" y="1000" class="f1"/><use href="#scene-fan" x="110" y="1000" class="f1"/><use href="#scene-fan" x="330" y="1000" class="f2"/><use href="#scene-fan" x="550" y="1000" class="f1"/><use href="#scene-fan" x="770" y="1000" class="f1"/><use href="#scene-fan" x="990" y="1000" class="f2"/><use href="#scene-fan" x="1210" y="1000" class="f1"/><use href="#scene-fan" x="1430" y="1000" class="f1"/><use href="#scene-fan" x="1650" y="1000" class="f2"/><use href="#scene-fan" x="0" y="896" class="f1"/><use href="#scene-fan" x="220" y="896" class="f2"/><use href="#scene-fan" x="440" y="896" class="f1"/><use href="#scene-fan" x="660" y="896" class="f1"/><use href="#scene-fan" x="880" y="896" class="f2"/><use href="#scene-fan" x="1100" y="896" class="f1"/><use href="#scene-fan" x="1320" y="896" class="f1"/><use href="#scene-fan" x="1540" y="896" class="f2"/><use href="#scene-fan" x="-110" y="791" class="f1"/><use href="#scene-fan" x="110" y="791" class="f2"/><use href="#scene-fan" x="1430" y="791" class="f2"/><use href="#scene-fan" x="1650" y="791" class="f1"/><use href="#scene-fan" x="0" y="687" class="f2"/><use href="#scene-fan" x="1540" y="687" class="f1"/><use href="#scene-fan" x="-110" y="582" class="f2"/><use href="#scene-fan" x="1650" y="582" class="f1"/><use href="#scene-fan" x="1540" y="478" class="f1"/><path class="ar" d="M560 0V120A240 240 0 0 1 1040 120V0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top">Hotel <span>Ondine</span></a>
+    <nav aria-label="Main"><a href="#rooms">Rooms</a><a href="#perks">The house</a><a href="#stay">Your stay</a></nav>
+    <a class="btn sm" data-glass data-glass-press href="#manage" data-toast="Opens booking lookup" data-toast-description="Enter your booking code and surname.">Manage a booking</a>
+  </header>
+  <section class="hero" aria-labelledby="h1">
+    <h1 id="h1" data-reveal>Twenty-six rooms above the river, <em>and a very late breakfast.</em></h1>
+    <div class="score" data-reveal data-reveal-delay="100"><strong data-count>9.4</strong><p class="muted">guest score<br>from 1,820 stays</p></div>
+  </section>
+  <form class="search glass" data-glass id="search" data-reveal aria-label="Dates and guests" novalidate>
+    <label class="f">Check in<input type="date" id="in" required></label>
+    <label class="f">Check out<input type="date" id="out" required></label>
+    <div class="f g"><span id="ad-l">Adults</span><div class="step" role="group" aria-labelledby="ad-l"><button type="button" data-k="ad" data-d="-1" aria-label="One adult fewer"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 12h12"/></svg></button><output id="ad" aria-live="polite">2</output><button type="button" data-k="ad" data-d="1" aria-label="One adult more"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
+    <div class="f g"><span id="ch-l">Children</span><div class="step" role="group" aria-labelledby="ch-l"><button type="button" data-k="ch" data-d="-1" aria-label="One child fewer"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 12h12"/></svg></button><output id="ch" aria-live="polite">0</output><button type="button" data-k="ch" data-d="1" aria-label="One child more"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button></div></div>
+    <p class="msg" id="msg" role="alert"></p>
+  </form>
+
+  <div class="body">
+    <section class="list" id="rooms" aria-label="Rooms" data-reveal-stagger="80"></section>
+    <aside class="sum glass" data-glass id="stay" aria-labelledby="sum-h">
+      <h2 id="sum-h">Your stay</h2>
+      <ul class="lines" id="lines"></ul>
+      <p class="empty muted" id="empty">Choose a room to see the total.</p>
+      <button class="btn primary" data-glass data-glass-press type="button" id="reserve">Reserve</button>
+      <p class="ok" id="ok" role="status" hidden></p>
+      <p class="muted" style="font-size:12.5px;text-align:center">Free cancellation until 48 hours before arrival. Pay at the hotel.</p>
+    </aside>
+  </div>
+
+  <section class="perks" id="perks" aria-label="The house" data-reveal-stagger="80">
+    <article class="perk glass" data-glass data-tilt="5"><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 10h12v4a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 11h1.5a2.5 2.5 0 0 1 0 5H17M9 3v3M13 3v3"/></svg></span><div><h3>Breakfast until noon</h3><p class="muted">Pastries from the bakery downstairs, eggs any way, and coffee that keeps coming.</p></div></article>
+    <article class="perk glass" data-glass data-tilt="5"><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 17c2 0 2-1.5 4.5-1.5S9.500 17 12 17s2-1.5 4.5-1.5S19 17 21 17M3 21c2 0 2-1.5 4.5-1.5S9.500 21 12 21s2-1.5 4.5-1.5S19 21 21 21M8 14V6a2 2 0 0 1 4 0M16 14V6"/></svg></span><div><h3>A roof terrace pool</h3><p class="muted">Eight metres long, heated from May to October, open until ten at night.</p></div></article>
+    <article class="perk glass" data-glass data-tilt="5"><span class="ico"><svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><div><h3>Check out at two</h3><p class="muted">Every booking made here, on any night of the week. No need to ask.</p></div></article>
+  </section>
+  <footer class="muted"><span>Hotel Ondine · Cais do Ouro 41, Porto</span><a href="#top">Back to top</a><a href="#directions" data-toast="Opens directions" data-toast-description="Twelve minutes on foot from São Bento station.">Getting here</a></footer>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const I = {
+    wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.500 12.5a9.500 9.500 0 0 1 13 0M9 16a4.500 4.500 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/>',
+    coffee: '<path d="M5 9h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 10h1.500a2.500 2.500 0 0 1 0 5H16"/>',
+    bath: '<path d="M3 12h18v2a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5zM6 12V6a2 2 0 0 1 4 0"/>',
+    view: '<path d="M2 12s3.500-6 10-6 10 6 10 6-3.500 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.500"/>',
+    balcony: '<path d="M4 21V11h16v10M4 15h16M8 11v10M12 11v10M16 11v10M7 11V5h10v6"/>',
+    sofa: '<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M3 11h18v6H3zM5 17v2M19 17v2"/>',
+  }
+  const am = (k, t) => `<li><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">${I[k]}</svg>${t}</li>`
+  // 방 그림: 벽 색, 창밖 풍경, 침대 색
+  const pic = (wall, sky, view, bed, extra = '') => `<svg class="pic" viewBox="0 0 320 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="320" height="220" fill="${wall}"/><rect y="168" width="320" height="52" fill="#c9a77c"/><rect x="190" y="34" width="96" height="112" rx="48" ry="48" fill="${sky}"/>${view}<rect x="190" y="34" width="96" height="112" rx="48" fill="none" stroke="#fff" stroke-width="6"/><rect x="30" y="112" width="150" height="56" rx="8" fill="#fff"/><rect x="30" y="130" width="150" height="38" rx="6" fill="${bed}"/><rect x="24" y="86" width="12" height="82" rx="4" fill="#6e523b"/><rect x="44" y="100" width="46" height="20" rx="8" fill="#f4efe4"/><rect x="100" y="100" width="46" height="20" rx="8" fill="#f4efe4"/>${extra}</svg>`
+  const river = '<path d="M190 110q24-10 48 0t48 0v36H190z" fill="#5b93a8"/><path d="M200 100h30v10h-30zM240 92h20v18h-20z" fill="#e7c9a0"/>'
+  const yard = '<circle cx="238" cy="104" r="26" fill="#6f9f5a"/><rect x="235" y="110" width="6" height="36" fill="#6e523b"/>'
+  const roofs = '<path d="M190 120l20-14 20 14 20-18 20 18 16-10v36H190z" fill="#c2714a"/>'
+  const ROOMS = [
+    { id: 'court', name: 'Courtyard Double', rate: 148, cap: 2, spec: '22 m² · queen bed · quiet side', am: [['wifi', 'Fast wi-fi'], ['coffee', 'Coffee machine'], ['view', 'Lemon tree view']], pic: pic('#efe3cf', '#cfe3ec', yard, '#3f6b55'), note: '' },
+    { id: 'river', name: 'River King', rate: 196, cap: 3, spec: '28 m² · king bed · balcony over the water', am: [['wifi', 'Fast wi-fi'], ['balcony', 'Balcony'], ['view', 'River view'], ['bath', 'Rain shower']], pic: pic('#e8eef0', '#f6d9b8', river, '#1f5a44'), note: 'Only 2 left' },
+    { id: 'loft', name: 'Loft Family Room', rate: 238, cap: 4, spec: '38 m² · two doubles · under the eaves', am: [['wifi', 'Fast wi-fi'], ['sofa', 'Reading nook'], ['coffee', 'Kitchenette']], pic: pic('#f3ead9', '#cfe3ec', roofs, '#9a7120', '<rect x="0" y="0" width="320" height="30" fill="#e2d4bc"/>'), note: '' },
+    { id: 'suite', name: 'Tiled Suite', rate: 284, cap: 4, spec: '44 m² · king and sofa bed · 1890s azulejos', am: [['wifi', 'Fast wi-fi'], ['bath', 'Freestanding bath'], ['balcony', 'Two balconies'], ['view', 'River view']], pic: pic('#dbe7ef', '#f6d9b8', river, '#2c4f7c', '<path d="M0 60h20v20H0zM20 80h20v20H20zM0 100h20v20H0z" fill="#2c4f7c" opacity=".5"/>'), note: 'Guest favourite' },
+  ]
+  const list = $('rooms')
+  for (const r of ROOMS) {
+    const a = document.createElement('article')
+    a.className = 'room glass'
+    a.dataset.glass = ''
+    a.id = 'r-' + r.id
+    a.setAttribute('aria-labelledby', 'h-' + r.id)
+    a.innerHTML = `${r.pic}<div class="room-b"><div class="room-h"><h3 id="h-${r.id}">${r.name}</h3><p class="price"><b>€${r.rate}</b> a night</p></div><p class="spec muted">${r.spec} · sleeps ${r.cap}</p><ul class="am" aria-label="Amenities">${r.am.map(([k, t]) => am(k, t)).join('')}</ul><div class="room-f"><span class="note">${r.note}</span><tobi-segmented value="room" aria-label="Rate for ${r.name}"><button value="room">Room only</button><button value="bb">With breakfast</button></tobi-segmented><button class="btn sm" data-glass data-glass-press type="button" aria-pressed="false" data-id="${r.id}">Select</button></div></div>`
+    list.append(a)
+  }
+
+  const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10)
+  const t = new Date()
+  $('in').value = iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 14))
+  $('out').value = iso(new Date(t.getFullYear(), t.getMonth(), t.getDate() + 17))
+  $('in').min = $('out').min = iso(t)
+  const guests = { ad: 2, ch: 0 }
+  let chosen = null
+
+  const nights = () => Math.round((new Date($('out').value) - new Date($('in').value)) / 864e5)
+  const fmt = (n) => '€' + n.toLocaleString('en-US')
+  const fd = (v) => new Date(v).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+
+  function render() {
+    const n = nights(), people = guests.ad + guests.ch
+    const bad = !$('in').value || !$('out').value ? 'Choose both dates.' : n < 1 ? 'Check-out must be after check-in.' : n > 21 ? 'For stays over three weeks, write to us for a long-stay rate.' : ''
+    $('msg').textContent = bad
+    $('out').setAttribute('aria-invalid', String(Boolean(bad)))
+    for (const b of document.querySelectorAll('.step button')) {
+      const k = b.dataset.k, d = Number(b.dataset.d)
+      b.disabled = d < 0 ? guests[k] <= (k === 'ad' ? 1 : 0) : guests.ad + guests.ch >= 4
+    }
+    if (chosen && people > ROOMS.find((r) => r.id === chosen).cap) chosen = null
+    $('ad').textContent = guests.ad
+    $('ch').textContent = guests.ch
+    for (const r of ROOMS) {
+      const card = $('r-' + r.id), btn = card.querySelector('[data-id]'), fits = people <= r.cap
+      card.classList.toggle('off', !fits)
+      card.classList.toggle('on', chosen === r.id)
+      btn.disabled = !fits
+      btn.setAttribute('aria-pressed', String(chosen === r.id))
+      btn.textContent = !fits ? 'Too small for ' + people : chosen === r.id ? 'Selected' : 'Select'
+    }
+    const room = ROOMS.find((r) => r.id === chosen)
+    $('empty').hidden = Boolean(room)
+    $('reserve').disabled = !room || Boolean(bad)
+    const rows = [['Dates', bad ? '–' : fd($('in').value) + ' – ' + fd($('out').value)], ['Nights', bad ? '–' : n], ['Guests', guests.ad + (guests.ad === 1 ? ' adult' : ' adults') + (guests.ch ? ', ' + guests.ch + (guests.ch === 1 ? ' child' : ' children') : '')]]
+    if (room && !bad) {
+      const bb = $('r-' + room.id).querySelector('tobi-segmented').value === 'bb'
+      const stay = room.rate * n, food = bb ? 18 * people * n : 0, tax = 2 * guests.ad * Math.min(n, 7)
+      rows.push(['Room', room.name], [fmt(room.rate) + ' × ' + n, fmt(stay)])
+      if (bb) rows.push(['Breakfast for ' + people, fmt(food)])
+      rows.push(['City tax', fmt(tax)], ['Total', fmt(stay + food + tax)])
+    }
+    const old = $('lines').querySelector('.tt span:last-child')?.textContent
+    $('lines').innerHTML = rows.map(([k, v], i) => `<li${k === 'Total' ? ' class="tt"' : ''}><span class="${k === 'Total' ? '' : 'muted'}">${k}</span><span>${v}</span></li>`).join('')
+    const now = $('lines').querySelector('.tt span:last-child')
+    if (now && old && now.textContent !== old) now.classList.add('flash')
+  }
+
+  $('search').addEventListener('click', (e) => {
+    const b = e.target.closest('.step button')
+    if (!b || b.disabled) return
+    guests[b.dataset.k] += Number(b.dataset.d)
+    render()
+    if (b.disabled) b.parentElement.querySelector('button:not(:disabled)')?.focus()
+  })
+  $('in').addEventListener('change', () => {
+    if (nights() < 1 && $('in').value) { const d = new Date($('in').value); d.setDate(d.getDate() + 1); $('out').value = iso(d) }
+    render()
+  })
+  $('out').addEventListener('change', render)
+  $('search').addEventListener('submit', (e) => e.preventDefault())
+  list.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-id]')
+    if (!b) return
+    chosen = chosen === b.dataset.id ? null : b.dataset.id
+    $('ok').hidden = true
+    render()
+  })
+  list.addEventListener('change', (e) => { if (e.target.matches('tobi-segmented') && e.target.closest('.room').id === 'r-' + chosen) render() })
+  $('reserve').addEventListener('click', () => {
+    const room = ROOMS.find((r) => r.id === chosen)
+    const code = 'OND-' + (4100 + Math.floor(Math.random() * 800))
+    $('ok').innerHTML = '<b></b><span></span>'
+    $('ok').firstChild.textContent = 'Held for 20 minutes · ' + code
+    $('ok').lastChild.textContent = `${room.name}, ${fd($('in').value)} to ${fd($('out').value)}. Next you would add the guest's name and email; nothing is charged until you arrive.`
+    $('ok').hidden = false
+    TobiGlass.toast('Room held', { type: 'success', description: 'Complete your details within 20 minutes.' })
+  })
+  render()
+</script>
+</body>
+</html>

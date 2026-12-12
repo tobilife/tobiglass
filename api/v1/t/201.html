@@ -1,0 +1,278 @@
+<!-- tobiglass template 201 "Backup codes" · MIT · https://tobilife.github.io/tobiglass/templates/#201 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Backup codes</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#14142b,#f4f3ff);--soft:light-dark(rgb(20 20 43/.7),rgb(244 243 255/.74));--tint:light-dark(rgb(255 255 255/.48),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.15));--edge:light-dark(rgb(20 20 43/.17),rgb(255 255 255/.22));--field:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.26));--accent:light-dark(#3a35c9,#b4b1ff);--on-accent:light-dark(#fff,#13114a);--bad:light-dark(#b3261e,#ff9a8f);--ok:light-dark(#3c6a0b,#cdee86);--bg:linear-gradient(155deg,light-dark(#eeeeff,#0c0c26),light-dark(#f4f8e2,#11160b))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c8c9ff,#2b2c89)}.scene .m2{fill:light-dark(#e6f6a4,#36460a)}.scene .m3{fill:light-dark(#ffd8ec,#561a46)}
+  .scene .t1{fill:light-dark(#fbfbff,#1d1e5a)}.scene .t2{fill:light-dark(#e2e3ff,#28297a)}.scene .t3{fill:light-dark(#eef8c9,#2a380b)}
+  .scene{--bar:light-dark(rgb(58 53 201/.16),rgb(180 177 255/.2));--perf:light-dark(rgb(58 53 201/.4),rgb(180 177 255/.35));--hole:light-dark(rgb(20 20 43/.12),rgb(0 0 0/.35))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn.danger{color:#fff;--glass-tint:rgb(190 32 32/.88)}
+  .btn.sm{height:40px;padding:0 16px;font-size:14px}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  /* 붙어 있는 막대: 밑으로 지나가는 채운 단추가 비쳐도 글자가 읽히도록 짙게 칠한다 */
+  .top{position:sticky;top:14px;z-index:4;width:min(1080px,calc(100% - 28px));margin:14px auto 0;min-height:58px;border-radius:22px;padding:8px 8px 8px 18px;display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;--glass-blur:10;--glass-tint:light-dark(rgb(255 255 255/.72),rgb(20 20 46/.78))}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s}
+  .brand svg{width:28px;height:28px;flex:none;color:var(--accent)}
+  .crumbs{list-style:none;margin:0 auto 0 0;padding:0;display:flex;flex-wrap:wrap;gap:4px;font-size:14px;color:var(--soft)}
+  .crumbs li+li::before{content:"/";margin-right:4px;opacity:.6}
+  .crumbs a{color:var(--soft);text-decoration:none;border-radius:6px;transition:color .2s}
+  .crumbs a:hover,.brand:hover{color:var(--ink);opacity:.8}
+  .crumbs [aria-current]{color:var(--ink);font-weight:600}
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:54px 0 90px}
+  .intro{display:grid;gap:12px;max-width:640px}
+  h1{font-size:clamp(36px,5.4vw,60px);line-height:1;letter-spacing:-.045em}
+  .lead{font-size:17px;max-width:52ch;text-wrap:pretty}
+  .meta{font-size:14px}
+  .grid{margin-top:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:20px;align-items:start}
+  .sheet{border-radius:30px;padding:26px;display:grid;gap:18px;min-width:0}
+  .shead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+  .sheet h2{font-size:22px;letter-spacing:-.02em}
+  .left{font-weight:600;font-variant-numeric:tabular-nums}
+  .left b{color:var(--accent)}
+  .meter{height:8px;border-radius:9px;background:light-dark(rgb(20 20 43/.1),rgb(255 255 255/.14));overflow:hidden}
+  .meter i{display:block;height:100%;width:70%;border-radius:inherit;background:var(--accent);transition:width .5s cubic-bezier(.2,.7,.2,1),background-color .3s}
+  .meter.low i{background:var(--bad)}
+  .tools{display:flex;flex-wrap:wrap;gap:8px}
+  .tools .push{margin-left:auto}
+  .codes{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;transition:opacity .18s}
+  .codes.swap{opacity:.15}
+  .codes li{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:2px 14px;padding:12px 16px 12px 14px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:background-color .3s,box-shadow .3s,opacity .3s}
+  .codes li::after{content:"";position:absolute;right:62px;top:8px;bottom:8px;border-left:2px dotted var(--edge)}
+  .codes .n{grid-row:span 2;font-size:12px;font-weight:700;color:var(--soft);font-variant-numeric:tabular-nums;width:22px}
+  .codes code{font:600 17px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;overflow-wrap:anywhere}
+  .codes .st{font-size:12.5px;color:var(--ok);font-weight:600}
+  /* 쓴 코드는 opacity 대신 흐린 글자색으로 */
+  .codes li.used{background:transparent}
+  .codes li.used code{color:var(--soft)}
+  .codes li.used code{text-decoration:line-through 2px;text-decoration-color:var(--bad)}
+  .codes li.used .st{color:var(--soft);font-weight:500}
+  .codes li.fresh{box-shadow:inset 0 0 0 2px var(--accent)}
+  .note{font-size:13.5px}
+  .warn{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bad) 35%,transparent)}
+  .warn svg{width:20px;height:20px;flex:none;margin-top:1px}
+  .side{display:grid;gap:20px;min-width:0}
+  .card{border-radius:26px;padding:22px;display:grid;gap:12px;min-width:0}
+  .card h2{font-size:18px;letter-spacing:-.01em}
+  label.lbl{font-size:13px;font-weight:600}
+  .input{appearance:none;border:0;margin:0;width:100%;min-width:0;height:48px;padding:0 14px;border-radius:14px;color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);font:600 17px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.08em;transition:box-shadow .2s}
+  .input::placeholder{color:var(--soft);font-weight:400}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .msg{font-size:14px;font-weight:600;min-height:1.5em}
+  .msg.bad{color:var(--bad)}.msg.good{color:var(--ok)}
+  .tip{position:relative}
+  .tip::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .tip:hover::after{opacity:1}
+  .big{font-size:40px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--accent)}
+  .tip ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:14px}
+  .log{list-style:none;margin:0;padding:0;display:grid;font-size:14px}
+  .log li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 12px;padding:10px 0}
+  .log li+li{border-top:1px solid var(--edge)}
+  .log b{font-variant-numeric:tabular-nums}
+  .log span{color:var(--soft)}
+  .log li.new{animation:slide-in .45s cubic-bezier(.2,.7,.2,1)}
+  @keyframes slide-in{from{opacity:0;translate:0 -6px}}
+  tobi-dialog{--dialog-tint:light-dark(rgb(250 250 255/.74),rgb(22 22 60/.68));--dialog-width:440px;color:var(--ink)}
+  tobi-dialog h2{font-size:22px;letter-spacing:-.02em;margin-bottom:8px}
+  tobi-dialog ul{margin:12px 0 0;padding-left:18px;color:var(--soft);display:grid;gap:4px}
+  .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;justify-content:flex-end}
+  @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+  @media (max-width:560px){.brand{margin-right:auto}.codes{grid-template-columns:minmax(0,1fr)}.sheet{padding:20px 16px;border-radius:26px}.crumbs{display:none}.tools .push{margin-left:0}main{padding-top:36px}}
+  @media (prefers-reduced-motion:reduce){.codes,.codes li,.meter i,.input,.brand,.crumbs a,.tip::after{transition:none}.log li.new{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-ticket"><path d="M0 0H460V76A28 28 0 0 0 460 132V208H0V132A28 28 0 0 0 0 76Z"/><path style="fill:none;stroke:var(--perf);stroke-width:3;stroke-dasharray:2 10;stroke-linecap:round" d="M344 14V194"/><rect style="fill:var(--bar)" x="34" y="40" width="190" height="22" rx="11"/><rect style="fill:var(--bar)" x="34" y="84" width="260" height="14" rx="7"/><rect style="fill:var(--bar)" x="34" y="112" width="220" height="14" rx="7"/><rect style="fill:var(--bar)" x="34" y="152" width="120" height="22" rx="11"/><circle style="fill:var(--hole)" cx="400" cy="104" r="18"/></g></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1260" cy="180" rx="480" ry="300"/><ellipse class="m2" cx="240" cy="860" rx="460" ry="280"/><ellipse class="m3" cx="720" cy="420" rx="300" ry="210"/></g><use href="#scene-ticket" class="t2" transform="translate(1040 90) rotate(-14)"/><use href="#scene-ticket" class="t1" transform="translate(1120 250) rotate(-6)"/><use href="#scene-ticket" class="t3" transform="translate(1180 460) rotate(9)"/><use href="#scene-ticket" class="t1" transform="translate(-120 640) rotate(12)"/><use href="#scene-ticket" class="t2" transform="translate(-60 820) rotate(-4)"/><use href="#scene-ticket" class="t3" transform="translate(520 860) rotate(-16)"/><use href="#scene-ticket" class="t2" transform="translate(-200 80) rotate(22)"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="top glass" data-glass>
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M9 11h14M9 16h14M9 21h8" stroke="var(--on-accent)" stroke-width="2.4" stroke-linecap="round"/></svg>Tallyhouse</a>
+  <ol class="crumbs" aria-label="Breadcrumb">
+    <li><a href="#settings" data-toast="Opens account settings">Settings</a></li>
+    <li><a href="#security" data-toast="Opens security settings">Security</a></li>
+    <li><span aria-current="page">Backup codes</span></li>
+  </ol>
+  <a class="btn sm" data-glass data-glass-press href="#security" data-toast="Returns to security settings" data-toast-description="Your backup codes stay as they are.">Done</a>
+</header>
+
+<main>
+  <section class="intro" data-reveal-stagger="80" aria-labelledby="h1">
+    <h1 id="h1">Backup codes</h1>
+    <p class="lead muted">If your phone is lost or reset, each of these codes signs you in once instead of a two-step code. Keep them away from this device.</p>
+    <p class="meta muted" id="made">Set created 12 September 2026 on a desktop browser.</p>
+  </section>
+
+  <div class="grid">
+    <section class="sheet glass" data-glass data-reveal aria-labelledby="sheet-h">
+      <div class="shead"><h2 id="sheet-h">Your current set</h2><p class="left" id="left" aria-live="polite"><b>7</b> of 10 unused</p></div>
+      <div class="meter" id="meter" aria-hidden="true"><i></i></div>
+      <div class="tools">
+        <button class="btn sm primary" data-glass data-glass-press type="button" id="reveal" aria-pressed="false" aria-controls="codes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Reveal codes</span></button>
+        <button class="btn sm" data-glass data-glass-press type="button" id="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Copy</button>
+        <button class="btn sm" data-glass data-glass-press type="button" id="download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download .txt</button>
+        <button class="btn sm push" data-glass data-glass-press type="button" id="regen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>New set</button>
+      </div>
+      <ol class="codes" id="codes" aria-label="Backup codes"></ol>
+      <div class="warn" id="warn" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v4m0 3v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="warn-t"></span></div>
+      <p class="note muted">Spent codes stay on the list, crossed out, so you can see when each was used. A new set replaces every code at once.</p>
+    </section>
+
+    <aside class="side">
+      <form class="card glass" data-glass data-reveal data-reveal-delay="80" id="try" novalidate aria-labelledby="try-h">
+        <h2 id="try-h">Try a code</h2>
+        <p class="muted" style="font-size:14px">Simulates the sign-in screen. A correct code is used up, just as it would be for real.</p>
+        <label class="lbl" for="code" id="code-l">Backup code</label>
+        <input class="input" id="code" autocomplete="off" spellcheck="false" placeholder="xxxx-xxxx" maxlength="11" aria-labelledby="code-l" aria-describedby="try-msg">
+        <button class="btn primary" data-glass data-glass-press type="submit">Sign in with code</button>
+        <p class="msg" id="try-msg" role="status"></p>
+      </form>
+      <section class="card glass tip" data-glass data-tilt="5" data-reveal data-reveal-delay="140" aria-labelledby="tip-h">
+        <h2 id="tip-h">Why keep them</h2>
+        <p><span class="big" data-count>4 min</span></p>
+        <p class="muted" style="font-size:14px">Median time back into an account with a saved code. Through support it takes about two working days.</p>
+        <ul><li>Print them and keep the page with your passport.</li><li>Or store them in a password manager.</li><li>Not in email, and not on this phone.</li></ul>
+      </section>
+      <section class="card glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="log-h">
+        <h2 id="log-h">Recently used</h2>
+        <ul class="log" id="log">
+          <li><b>03</b><span>4 Nov 2026, laptop near Leeds</span></li>
+          <li><b>06</b><span>19 Oct 2026, phone near York</span></li>
+          <li><b>09</b><span>2 Oct 2026, laptop near Leeds</span></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<tobi-dialog id="dlg" label="Create a new set of backup codes?">
+  <h2>Create a new set?</h2>
+  <p class="muted" id="dlg-t">Your 7 unused codes stop working straight away.</p>
+  <ul><li>Ten fresh codes appear on this page.</li><li>Save them again before you leave.</li><li>Your two-step app keeps working as before.</li></ul>
+  <div class="acts">
+    <button class="btn" data-glass data-glass-press data-close="cancel" type="button">Keep current set</button>
+    <button class="btn danger" data-glass data-glass-press data-close="new" type="button">Create new set</button>
+  </div>
+</tobi-dialog>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const list = $('codes'), reveal = $('reveal'), input = $('code'), msg = $('try-msg'), dlg = $('dlg')
+  const seed = ['k7mq-4trx', 'p2wd-9hcn', 'x8fe-3kzb', 'm4ra-7vtq', 'e9ny-2jgp', 'h3tc-8wme', 'r6uk-5pdx', 'b2gz-6qyf', 'w7jn-4abs', 'c5vt-9rhk']
+  const usedOn = { 2: '4 Nov', 5: '19 Oct', 8: '2 Oct' }
+  let codes = seed.map((code, i) => ({ code, used: usedOn[i] || '' })), shown = false, fresh = false
+  const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  const unused = () => codes.filter((c) => !c.used)
+
+  // 목록을 다시 그린다: 숨김 상태면 가린 글자만 보여 주고, 화면 읽기에는 "숨김"이라고 알린다
+  function render() {
+    list.replaceChildren(...codes.map((c, i) => {
+      const li = document.createElement('li'), n = String(i + 1).padStart(2, '0')
+      li.className = (c.used ? 'used' : '') + (fresh && !c.used ? ' fresh' : '')
+      li.innerHTML = '<span class="n"></span><code></code><span class="st"></span>'
+      li.children[0].textContent = n
+      li.children[1].textContent = shown ? c.code : '••••-••••'
+      if (!shown) li.children[1].setAttribute('aria-label', 'Hidden')
+      li.children[2].textContent = c.used ? 'Used ' + c.used : 'Unused'
+      return li
+    }))
+    const left = unused().length
+    $('left').innerHTML = '<b></b> of 10 unused'
+    $('left').firstChild.textContent = left
+    $('meter').firstChild.style.width = left * 10 + '%'
+    $('meter').classList.toggle('low', left <= 2)
+    $('warn').hidden = left > 2
+    $('warn-t').textContent = left ? 'Only ' + left + (left === 1 ? ' code' : ' codes') + ' left. Create a new set soon.' : 'Every code is used. Create a new set now, or you will need support to get back in.'
+    $('dlg-t').textContent = left ? 'Your ' + left + ' unused ' + (left === 1 ? 'code stops' : 'codes stop') + ' working straight away.' : 'All ten current codes are already used.'
+  }
+  function swap(change) {
+    list.classList.add('swap')
+    setTimeout(() => { change(); render(); list.classList.remove('swap') }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 180)
+  }
+  reveal.addEventListener('click', () => {
+    swap(() => { shown = !shown })
+    reveal.setAttribute('aria-pressed', !shown)
+    reveal.lastElementChild.textContent = shown ? 'Reveal codes' : 'Hide codes'
+  })
+  const textFile = () => ['Tallyhouse backup codes', 'Each code works once.', '', ...codes.map((c, i) => String(i + 1).padStart(2, '0') + '  ' + c.code + (c.used ? '  (used ' + c.used + ')' : ''))].join('\n')
+  $('copy').addEventListener('click', () => {
+    const text = unused().map((c) => c.code).join('\n')
+    const ok = () => TobiGlass.toast.success(unused().length + ' unused codes copied'), no = () => TobiGlass.toast('Codes not copied', { type: 'warning', description: 'This browser blocked the clipboard. Reveal the codes and copy them by hand.' })
+    navigator.clipboard ? navigator.clipboard.writeText(text).then(ok, no) : no()
+  })
+  // 텍스트 파일은 이 페이지 안에서 만들어 내려받는다
+  $('download').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([textFile()], { type: 'text/plain' })), a = document.createElement('a')
+    a.href = url
+    a.download = 'tallyhouse-backup-codes.txt'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    TobiGlass.toast.success('Saved tallyhouse-backup-codes.txt', { description: 'Ten lines, used codes marked. Made in your browser.' })
+  })
+  $('regen').addEventListener('click', () => dlg.show())
+  dlg.addEventListener('close', () => {
+    if (dlg.returnValue !== 'new') return $('regen').focus()
+    const abc = 'abcdefghjkmnpqrstuvwxyz23456789', bytes = crypto.getRandomValues(new Uint8Array(80))
+    swap(() => {
+      codes = Array.from({ length: 10 }, (_, r) => { const w = [...bytes.slice(r * 8, r * 8 + 8)].map((b) => abc[b % abc.length]).join(''); return { code: w.slice(0, 4) + '-' + w.slice(4), used: '' } })
+      shown = true
+      fresh = true
+      $('log').replaceChildren()
+      $('made').textContent = 'Set created today, ' + today() + '. Save it before you leave this page.'
+    })
+    reveal.setAttribute('aria-pressed', 'true')
+    reveal.lastElementChild.textContent = 'Hide codes'
+    TobiGlass.toast.success('New set created', { description: 'The earlier codes no longer work.' })
+    reveal.focus()
+  })
+  input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); msg.textContent = ''; msg.className = 'msg' })
+  $('try').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const raw = input.value.toLowerCase().replace(/[^a-z0-9]/g, ''), typed = raw.slice(0, 4) + '-' + raw.slice(4)
+    const say = (text, good) => { msg.textContent = text; msg.className = 'msg ' + (good ? 'good' : 'bad'); good ? input.removeAttribute('aria-invalid') : input.setAttribute('aria-invalid', 'true') }
+    if (raw.length !== 8) { say('Backup codes are eight letters and numbers, like k7mq-4trx.'); return input.focus() }
+    const i = codes.findIndex((c) => c.code === typed)
+    if (i < 0) { say('That code is not in your current set.'); return input.focus() }
+    const n = String(i + 1).padStart(2, '0')
+    if (codes[i].used) { say('Code ' + n + ' was already used on ' + codes[i].used + '. Try another.'); return input.focus() }
+    codes[i].used = today()
+    fresh = false
+    render()
+    const li = document.createElement('li')
+    li.className = 'new'
+    li.innerHTML = '<b></b><span></span>'
+    li.firstChild.textContent = n
+    li.lastChild.textContent = today() + ', this browser (demo)'
+    $('log').prepend(li)
+    say('Signed in with code ' + n + '. It is now used up.', true)
+    input.value = ''
+    TobiGlass.toast.success('Signed in with backup code ' + n, { description: unused().length + ' codes left in this set.' })
+  })
+  render()
+</script>
+</body>
+</html>

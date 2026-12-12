@@ -1,0 +1,156 @@
+Port this tobiglass template into my project.
+
+Template: Sale banner (#48, Commerce)
+What it is: A sale landing section with a text countdown, a coupon code with a copy button and three category offers.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 48 "Sale banner" · MIT · https://tobilife.github.io/tobiglass/templates/#48 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sale banner</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#26100a,#fff);--soft:light-dark(rgb(38 16 10/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#b81f03,#ffc3a8);--fill:light-dark(#d0371c,#c9401f);--bg:linear-gradient(160deg,light-dark(#fff0e4,#1b0a06),light-dark(#ffe8f0,#17061a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;white-space:nowrap;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#c62c0f,#c9401f) 92%,transparent);--glass-solid:light-dark(#c62c0f,#c9401f);--glass-solid-text:#fff}
+  button{font-family:inherit}.btn{font-family:inherit;font-size:15px;font-weight:600;line-height:1}
+  .btn[disabled]{opacity:.5;cursor:default}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .scene .m1{fill:light-dark(#ffc7a0,#8a2f10)}.scene .m2{fill:light-dark(#ffc4dc,#7a1650)}.scene .m3{fill:light-dark(#ffe9b0,#6a4a0a)}
+  .scene .q{fill:none;stroke-width:48}.scene .q1{stroke:light-dark(#ffb490,#a33f20)}.scene .q2{stroke:light-dark(#ffd0e0,#7d1e55)}.scene .q3{stroke:light-dark(#ffe2a6,#8a6410)}
+  .scene .sl1{fill:light-dark(#f0a289,#c55d40)}.scene .sl2{fill:light-dark(#ffc1d6,#9a396a)}
+  .scene .d1{fill:light-dark(#f7d189,#a67616)}.scene .d2{fill:light-dark(#ed9cb2,#c0577f)}
+  .bar{margin:14px auto 0;width:min(1080px,calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand svg{width:22px;height:22px;color:var(--accent)}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.82;border-radius:8px}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  @media (max-width:700px){.bar a.link{display:none}}
+  .art{border-radius:18px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--a) 24%,light-dark(#fff,#23252f)),color-mix(in srgb,var(--b) 30%,light-dark(#f6f1ea,#13141b)))}
+  .art svg{width:76%;height:76%}
+  .art .sh{fill:rgb(0 0 0/.16)}.art .hl{fill:rgb(255 255 255/.5)}
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:30px 0 80px;display:grid;gap:18px}
+  .hero{padding:clamp(26px,5vw,56px);border-radius:40px;display:grid;gap:22px;justify-items:start}
+  .pill{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(44px,9vw,112px);line-height:.9;letter-spacing:-.055em;text-wrap:balance}
+  h1 em{font:italic 500 1em/1 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.04em;color:var(--accent)}
+  .lead{font-size:clamp(16px,1.800vw,19px);max-width:50ch}
+  .clock{font-size:clamp(17px,2.200vw,22px);font-weight:600;letter-spacing:-.01em;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .clock svg{color:var(--accent);width:22px;height:22px}
+  .clock b{font-weight:800}
+  .deal{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .coupon{display:flex;align-items:center;gap:14px;height:54px;padding:0 6px 0 18px;border-radius:16px;border:2px dashed light-dark(rgb(38 16 10/.4),rgb(255 255 255/.45));background:light-dark(rgb(255 255 255/.5),rgb(0 0 0/.22))}
+  .coupon>span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .coupon code{font:700 19px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.12em}
+  .coupon button{appearance:none;border:0;height:40px;padding:0 14px;border-radius:11px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;gap:7px;align-items:center;color:light-dark(#fff,#1b0a06);background:var(--ink)}
+  .deal .btn{height:54px;padding:0 26px;font-size:16px}
+  .fine{font-size:13px}
+  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .tile{padding:12px;border-radius:28px;display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;color:var(--ink);text-decoration:none}
+  .tile .art{aspect-ratio:1;border-radius:18px}
+  .tile strong{display:block;font-size:18px;letter-spacing:-.02em}
+  .tile .muted{font-size:13px;display:block}
+  .tile b{display:inline-block;margin-top:8px;font-size:13px;color:var(--accent)}
+  @media (max-width:900px){.tiles{grid-template-columns:1fr;gap:12px}}
+  @media (max-width:560px){main{padding-top:18px}.hero{border-radius:30px;gap:18px}.clock svg{display:none}.coupon{width:100%;justify-content:space-between}.coupon code{margin-right:auto}.deal .btn{width:100%}.tile{grid-template-columns:84px minmax(0,1fr)}}
+  html{scroll-behavior:smooth}
+  @media (max-width:360px){.coupon{gap:6px;padding:6px 6px 6px 12px;height:auto;min-height:54px;flex-wrap:wrap}.coupon code{font-size:17px;letter-spacing:.06em}.coupon button{padding:0 10px}}
+  .bar a.link,.brand{transition:opacity .2s ease}
+  .brand:hover{opacity:.78}
+  .coupon button{transition:opacity .2s ease}
+  .coupon button:hover{opacity:.84}
+  .tile strong{transition:color .2s ease}
+  .tile:hover strong{color:var(--accent)}
+  .tiles{scroll-margin-top:16px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="200" cy="860" rx="460" ry="320"/><ellipse class="m2" cx="1400" cy="140" rx="460" ry="320"/><ellipse class="m3" cx="860" cy="420" rx="300" ry="220"/></g><circle class="q q1" cx="0" cy="1000" r="170"/><circle class="q q2" cx="0" cy="1000" r="266"/><circle class="q q3" cx="0" cy="1000" r="362"/><circle class="q q1" cx="0" cy="1000" r="458"/><circle class="q q2" cx="0" cy="1000" r="554"/><circle class="q q2" cx="1600" cy="0" r="170"/><circle class="q q3" cx="1600" cy="0" r="266"/><circle class="q q1" cx="1600" cy="0" r="362"/><circle class="q q2" cx="1600" cy="0" r="458"/><circle class="q q3" cx="1600" cy="0" r="554"/><path class="sl sl1" d="M640 960l60-190h30l-60 190z"/><path class="sl sl1" d="M780 960l60-190h30l-60 190z"/><path class="sl sl1" d="M920 960l60-190h30l-60 190z"/><path class="sl sl1" d="M1060 960l60-190h30l-60 190z"/><path class="sl sl1" d="M1200 960l60-190h30l-60 190z"/><path class="sl sl2" d="M360 230l60-190h30l-60 190z"/><path class="sl sl2" d="M500 230l60-190h30l-60 190z"/><path class="sl sl2" d="M640 230l60-190h30l-60 190z"/><path class="sl sl2" d="M780 230l60-190h30l-60 190z"/><path class="sl sl2" d="M920 230l60-190h30l-60 190z"/><circle class="d1" cx="1330" cy="800" r="74"/><circle class="d2" cx="1460" cy="700" r="34"/><circle class="d2" cx="60" cy="420" r="50"/><circle class="d1" cx="150" cy="130" r="22"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M3 6l9 3 9-5-5 9 2 7-6-5-7 3 3-7z"/></svg>Kestrel &amp; Co.</a>
+  <a class="link" href="#women" data-toast="Opens the women’s range">Women</a>
+  <a class="link" href="#men" data-toast="Opens the men’s range">Men</a>
+  <a class="link" href="#gear" data-toast="Opens gear and accessories">Gear</a>
+  <a class="btn primary" data-glass data-glass-press href="#sale" data-toast="Jumped to the sale categories" data-toast-description="Pick outerwear, knitwear or footwear.">Sale</a>
+</header>
+<main>
+  <section class="hero glass" data-glass data-reveal data-reveal-stagger="80" aria-labelledby="sale-h">
+    <p class="pill"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3-8.7 8.7z"/><circle cx="8" cy="8" r="1.3"/></svg>Winter sale · this week only</p>
+    <h1 id="sale-h">Up to 40% off the <em>cold-weather</em> edit.</h1>
+    <p class="lead muted">Parkas, knits and lined boots from last season’s best sellers. Stock is what is on the shelf: when a size is gone, it is gone.</p>
+    <p class="clock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Ends in <b class="num" id="left" role="timer" aria-label="Time left in the sale">2 days 14 h 06 min 32 s</b></span></p>
+    <div class="deal">
+      <div class="coupon">
+        <span>Code</span>
+        <code id="code">FROST40</code>
+        <button type="button" id="copy"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6.5a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2"/></svg><span id="copy-text">Copy</span></button>
+      </div>
+      <a class="btn primary" data-glass data-glass-press href="#sale" data-toast="Jumped to the sale categories" data-toast-description="Pick outerwear, knitwear or footwear.">Shop the sale <svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+    <p class="fine muted">Enter the code at checkout. One use per order; not valid on gift cards.</p>
+  </section>
+  <div class="tiles" id="sale" data-reveal-stagger="90">
+    <a class="tile glass" data-glass data-glass-press data-tilt="5" href="#outerwear" data-toast="Opens outerwear in the sale" data-toast-description="Prices already show the sale discount."><div class="art" style="--a:#e2603a;--b:#7d2a14"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="106" rx="36" ry="4"/><path fill="var(--a)" d="M44 22h32l20 14 8 44-14 4-4-22v40H34V62l-4 22-14-4 8-44z"/><path fill="var(--b)" d="M44 22h32l-6 12H50z"/><rect fill="var(--b)" x="58.5" y="34" width="3" height="68"/><rect fill="var(--b)" opacity=".6" x="40" y="72" width="13" height="12" rx="3"/><rect fill="var(--b)" opacity=".6" x="67" y="72" width="13" height="12" rx="3"/></svg></div><span><strong>Outerwear</strong><span class="muted">Parkas, shells and down</span><b>Up to 40% off</b></span></a>
+    <a class="tile glass" data-glass data-glass-press data-tilt="5" href="#knitwear" data-toast="Opens knitwear in the sale" data-toast-description="Prices already show the sale discount."><div class="art" style="--a:#d6457f;--b:#7a1f48"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="104" rx="28" ry="4"/><path fill="var(--a)" d="M40 86V46a20 20 0 0 1 40 0v40z"/><path fill="var(--a)" d="M80 62c8-8 18-2 14 8l-14 14z"/><rect fill="var(--b)" x="36" y="82" width="48" height="18" rx="7"/><rect class="hl" x="47" y="42" width="5" height="28" rx="2.5"/></svg></div><span><strong>Knitwear</strong><span class="muted">Scarves, beanies, mittens</span><b>30% off</b></span></a>
+    <a class="tile glass" data-glass data-glass-press data-tilt="5" href="#footwear" data-toast="Opens footwear in the sale" data-toast-description="Prices already show the sale discount."><div class="art" style="--a:#e0a23c;--b:#7a5212"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse class="sh" cx="60" cy="103" rx="38" ry="4.5"/><path fill="var(--a)" d="M40 20h26v44c18 4 30 10 30 24v6H40z"/><rect fill="var(--b)" x="36" y="92" width="62" height="9" rx="4"/><rect fill="var(--b)" x="38" y="18" width="30" height="10" rx="4"/><path fill="none" stroke="var(--b)" stroke-width="3" stroke-linecap="round" d="M56 40h10M56 50h10M58 60h10"/></svg></div><span><strong>Footwear</strong><span class="muted">Lined boots and trail shoes</span><b>25% off</b></span></a>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // The sample deadline is always 2 days, 14 hours and a bit from the moment the page opens.
+  const ends = Date.now() + ((2 * 24 + 14) * 3600 + 6 * 60 + 32) * 1000
+  const left = document.getElementById('left'), two = (n) => String(n).padStart(2, '0')
+  const tick = () => {
+    const s = Math.max(0, Math.round((ends - Date.now()) / 1000))
+    const d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60
+    left.textContent = s ? d + (d === 1 ? ' day ' : ' days ') + two(h) + ' h ' + two(m) + ' min ' + two(s % 60) + ' s' : 'The sale has ended'
+  }
+  tick()
+  setInterval(tick, 1000)
+  const copy = document.getElementById('copy'), label = document.getElementById('copy-text'), code = document.getElementById('code').textContent
+  copy.addEventListener('click', async () => {
+    let ok = true
+    try { await navigator.clipboard.writeText(code) } catch { ok = false }
+    // No clipboard access: select the code so it can be copied by hand.
+    if (!ok) getSelection().selectAllChildren(document.getElementById('code'))
+    label.textContent = ok ? 'Copied' : 'Copy'
+    if (ok) setTimeout(() => (label.textContent = 'Copy'), 2000)
+    TobiGlass.toast(ok ? 'Code ' + code + ' copied' : 'Code selected: ' + code, { description: ok ? 'Paste it at checkout.' : 'The clipboard is blocked here. Press Ctrl or Cmd + C to copy.', type: ok ? 'success' : 'warning' })
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,290 @@
+Port this tobiglass template into my project.
+
+Template: Habit heatmap (#287, App)
+What it is: Habits on a month heat grid: tick days with mouse or arrow keys, see current and longest streaks, switch habits or view all at once, and edit any day.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 287 "Habit heatmap" · MIT · https://tobilife.github.io/tobiglass/templates/#287 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Habit heatmap</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1d1c,#fff);--soft:light-dark(rgb(11 29 28/.68),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(8 20 22/.55));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.15));--accent:light-dark(#0f766e,#138a80);--hi:light-dark(#0b5f58,#7ee8dc);--rule:light-dark(rgb(11 29 28/.11),rgb(255 255 255/.13));--h0:light-dark(rgb(11 29 28/.07),rgb(255 255 255/.06));--h1:light-dark(#fdd9b5,#5a2a0e);--h2:light-dark(#fbb67a,#8c3d10);--h3:light-dark(#f2863f,#c4561a);--h4:light-dark(#a53905,#fe9053);--h5:light-dark(#a83a0c,#ffa25e);--bg:linear-gradient(165deg,light-dark(#f4f1ea,#071314),light-dark(#e8f2f1,#160d08))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b8e6df,#0d4743)}.scene .m2{fill:light-dark(#ffd2ad,#5c2a0a)}.scene .m3{fill:light-dark(#e6dcf5,#241a40)}
+  .scene .q0{fill:light-dark(rgb(11 29 28/.06),rgb(255 255 255/.04))}.scene .q1{fill:light-dark(#fde2c6,#43220c)}.scene .q2{fill:light-dark(#fcc596,#6a3010)}.scene .q3{fill:light-dark(#eaa67a,#93421a)}
+  .scene .sun{fill:none;stroke:light-dark(rgb(15 118 110/.3),rgb(126 232 220/.2));stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#037169,#167e74) 92%,transparent);--glass-solid:light-dark(#037169,#167e74);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  .app{width:min(1100px,calc(100% - 32px));margin:0 auto;padding:26px 0 64px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start}
+  .top{grid-column:1/-1;display:flex;align-items:center;gap:12px 16px;flex-wrap:wrap;padding:0 4px 4px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;border-radius:8px;margin-right:auto}
+  .brand .ico{color:var(--h4)}
+  .ib{appearance:none;border:0;width:38px;height:38px;flex:none;border-radius:50%;background:rgb(120 120 128/.15);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.3;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .card{border-radius:32px;padding:24px;min-width:0}
+  .card h2{font-size:19px;letter-spacing:-.02em}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap}
+  /* month */
+  .month h1{font-size:clamp(34px,5.6vw,54px);letter-spacing:-.045em;line-height:1}
+  .month .sub{margin-top:6px}
+  .mnav{display:flex;gap:8px}
+  .streaks{display:flex;gap:10px 28px;flex-wrap:wrap;margin-top:18px}
+  .streaks div{display:grid}
+  .streaks span{font-size:13px;font-weight:600;color:var(--soft)}
+  .streaks strong{font-size:30px;font-weight:650;letter-spacing:-.035em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .streaks small{font-size:15px;font-weight:500;color:var(--soft);letter-spacing:0}
+  .dow,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+  .dow{margin-top:22px;font-size:12px;font-weight:650;color:var(--soft);text-align:center}
+  .grid{margin-top:8px}
+  .day{appearance:none;border:0;font:inherit;aspect-ratio:1;border-radius:14px;background:var(--h0);color:var(--ink);cursor:pointer;display:grid;place-items:start;padding:7px 9px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;position:relative;transition:background-color .25s,box-shadow .2s,color .25s}
+  .day:hover{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--h4) 60%,transparent)}
+  .day[data-l="1"]{background:var(--h1)}.day[data-l="2"]{background:var(--h2)}.day[data-l="3"]{background:light-dark(#f2863f,#bc4f0d);color:light-dark(#2a1003,#fff)}.day[data-l="4"]{background:var(--h4);color:light-dark(#fff,#1c0a02)}.day[data-l="5"]{background:var(--h5);color:light-dark(#fff,#1c0a02)}
+  .day.today::after{content:"";position:absolute;inset:-3px;border-radius:16px;box-shadow:0 0 0 2px var(--accent);pointer-events:none}
+  .day.sel{box-shadow:inset 0 0 0 3px var(--ink)}
+  .day:disabled{cursor:default;background:transparent;box-shadow:inset 0 0 0 1px var(--rule);color:var(--soft);opacity:.7}
+  .day .ck{position:absolute;right:7px;bottom:6px;width:16px;height:16px;stroke-width:2.6}
+  .pad{aspect-ratio:1}
+  .legend{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin-top:14px;font-size:12.5px;color:var(--soft)}
+  .legend i{width:14px;height:14px;border-radius:4px}
+  .hint{font-size:13px;margin-top:6px}
+  kbd{font:inherit;font-size:12px;font-weight:650;padding:1px 6px;border-radius:6px;background:rgb(120 120 128/.2)}
+  /* habits */
+  .side{display:grid;gap:18px;min-width:0}
+  .habits{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:4px}
+  .hb{appearance:none;border:0;background:none;font:inherit;color:var(--ink);width:100%;text-align:left;cursor:pointer;padding:10px 12px;border-radius:16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 12px;align-items:center}
+  .hb:hover{background:rgb(120 120 128/.12)}
+  .hb[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .hb .ico{grid-row:1/3;color:var(--h4)}
+  .hb b{font-weight:600}
+  .hb small{grid-column:2;font-size:12.5px;color:var(--soft)}
+  .hb .st{grid-row:1/3;grid-column:3;font-weight:650;font-variant-numeric:tabular-nums;font-size:14px;display:flex;align-items:center;gap:4px}
+  .hb .st .ico{width:15px;height:15px}
+  .daycard h2{font-size:17px}
+  .ticks{list-style:none;margin:10px 0 0;padding:0}
+  .ticks li{border-top:1px solid var(--rule)}
+  .ticks li:first-child{border-top:0}
+  .ticks label{display:flex;align-items:center;gap:12px;padding:9px 2px;cursor:pointer;font-weight:550}
+  tobi-checkbox{--checkbox-on:var(--accent);--checkbox-ring:var(--hi)}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;position:relative}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile span{font-size:13px;font-weight:600;color:var(--soft)}
+  .tile strong{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .tile p{font-size:13.5px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.day,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:860px){.app{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.card{padding:20px 14px;border-radius:28px}.dow,.grid{gap:4px}.day{border-radius:10px;padding:4px 5px;font-size:12px}.day.today::after{border-radius:12px;inset:-2px}.day .ck{width:12px;height:12px;right:3px;bottom:3px}.streaks{gap:8px 18px}.streaks strong{font-size:24px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="1320" cy="760" rx="480" ry="300"/><ellipse class="m3" cx="1300" cy="120" rx="360" ry="180"/></g><g id="scene-tiles" transform="translate(1040 420) rotate(-8)"></g><circle class="sun" cx="180" cy="880" r="120"/><circle class="sun" cx="180" cy="880" r="190"/><circle class="sun" cx="180" cy="880" r="270"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="top" data-reveal>
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 4h4v4H4zM10 4h4v4h-4zM16 4h4v4h-4zM4 10h4v4H4zM10 10h4v4h-4zM4 16h4v4H4z"/></svg>Ember</a>
+    <button class="btn" data-glass data-glass-press type="button" data-toast="Opens the new habit form" data-toast-description="Name it, pick the days it repeats and a reminder time.">New habit</button>
+  </header>
+
+  <main class="card month glass" data-glass data-reveal data-reveal-delay="60" aria-labelledby="m-h">
+    <div class="head">
+      <div><h1 id="m-h">December 2026</h1><p class="sub muted" id="m-sub"></p></div>
+      <div class="mnav"><button class="ib" type="button" id="prev" aria-label="Previous month"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 5l-7 7 7 7"/></svg></button><button class="ib" type="button" id="next" aria-label="Next month"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    </div>
+    <div class="streaks">
+      <div><span id="s-cur-l">Current streak</span><strong id="s-cur"></strong></div>
+      <div><span>Longest</span><strong id="s-long"></strong></div>
+      <div><span id="s-rate-l">This month</span><strong id="s-rate"></strong></div>
+    </div>
+    <div class="dow" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+    <div class="grid" id="grid" role="group" aria-labelledby="m-h"></div>
+    <div class="legend" aria-hidden="true">Less <i style="background:var(--h0)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i><i style="background:var(--h5)"></i> More</div>
+    <p class="hint muted" id="hint"></p>
+    <p class="sr" id="status" role="status"></p>
+  </main>
+
+  <div class="side">
+    <section class="card glass" data-glass data-reveal data-reveal-delay="120" aria-labelledby="hb-h">
+      <div class="head"><h2 id="hb-h">Habits</h2><span class="muted" id="hb-n"></span></div>
+      <ul class="habits" id="habits"></ul>
+    </section>
+    <section class="card daycard glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="d-h">
+      <h2 id="d-h"></h2>
+      <ul class="ticks" id="ticks"></ul>
+    </section>
+    <div class="tile glass" data-glass data-tilt="5" data-reveal data-reveal-delay="200"><span>Best month so far</span><strong data-count>92%</strong><p class="muted">October, all five habits.</p></div>
+  </div>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const icon = (d, cls = 'ico') => '<svg class="' + cls + '" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const say = (t) => { $('#status').textContent = t }
+  const setFig = (node, html) => { if (node.innerHTML === html) return; node.innerHTML = html; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const FLAME = 'M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2.2-4.6.2 1.7 1 2.6 2 3C11 9 11 6 12 3z'
+  const HABITS = [
+    { id: 'walk', name: 'Morning walk', note: '20 minutes outside', ico: 'M13 4.5a1.5 1.5 0 1 0 0-.01M10 21l2-6 3 3v3M9 12l2-4 3 2 2 3M11 8l-3 1-1 3', p: 0.82 },
+    { id: 'read', name: 'Read 20 pages', note: 'Before bed', ico: 'M4 5h6a2 2 0 0 1 2 2v12a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v12a2 2 0 0 1 2-2h6z', p: 0.7 },
+    { id: 'phone', name: 'No phone after 22:00', note: 'Charger in the hall', ico: 'M7 3h10v18H7zM11 18h2M3 3l18 18', p: 0.55 },
+    { id: 'stretch', name: 'Stretch', note: 'Ten minutes, any time', ico: 'M12 4.5a1.5 1.5 0 1 0 0-.01M5 9l7 1 7-1M12 10v5l-3 6M12 15l3 6', p: 0.64 },
+    { id: 'water', name: 'Two litres of water', note: 'Four bottles', ico: 'M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z', p: 0.76 },
+  ]
+  // 결정적인 가짜 기록: 11월 전체와 12월 1~10일
+  let seed = 7
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+  const MONTHS = [{ y: 2026, m: 10, name: 'November 2026', days: 30, first: 7, last: 30 }, { y: 2026, m: 11, name: 'December 2026', days: 31, first: 2, last: 10 }]
+  const done = {}
+  HABITS.forEach((h) => { done[h.id] = new Set() })
+  MONTHS.forEach((M, mi) => { for (let d = 1; d <= M.last; d++) HABITS.forEach((h) => { if (rnd() < h.p || (mi === 1 && d >= 6 && h.id !== 'phone')) done[h.id].add(mi + '-' + d) }) })
+  done.walk.delete('1-10'); done.read.delete('1-10'); done.phone.delete('1-10')
+  let mi = 1, habit = null, selDay = 10, focusDay = 10
+
+  // 장면의 타일 무늬
+  const tiles = $('#scene-tiles')
+  for (let r = 0; r < 6; r++) for (let c = 0; c < 8; c++) { const t = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); t.setAttribute('x', c * 74); t.setAttribute('y', r * 74); t.setAttribute('width', 62); t.setAttribute('height', 62); t.setAttribute('rx', 12); t.setAttribute('class', 'q' + Math.floor(rnd() * 4)); tiles.append(t) }
+
+  const key = (d, m = mi) => m + '-' + d
+  const isDone = (h, d, m = mi) => done[h.id].has(key(d, m))
+  const level = (d) => habit ? (isDone(habit, d) ? 4 : 0) : HABITS.filter((h) => isDone(h, d)).length
+  // 연속 기록: 오늘 아직 안 했으면 어제부터 센다
+  const seq = () => { const out = []; MONTHS.forEach((M, m) => { for (let d = 1; d <= M.last; d++) out.push([m, d]) }); return out }
+  const streaks = (h) => {
+    const days = seq(), ok = ([m, d]) => done[h.id].has(key(d, m))
+    let cur = 0, i = days.length - 1
+    if (!ok(days[i])) i--
+    while (i >= 0 && ok(days[i])) { cur++; i-- }
+    let long = 0, run = 0
+    days.forEach((x) => { run = ok(x) ? run + 1 : 0; long = Math.max(long, run) })
+    return { cur, long }
+  }
+  const plural = (n, w) => n + ' <small>' + w + (n === 1 ? '' : 's') + '</small>'
+
+  // 습관 목록
+  const hbBtns = [{ id: null, name: 'All habits', note: 'Shade shows how many', ico: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z' }, ...HABITS].map((h) => {
+    const st = el('span', { class: 'st' })
+    const b = el('button', { class: 'hb', type: 'button', 'aria-pressed': 'false', html: icon(h.ico) }, el('b', { text: h.name }), el('small', { text: h.note }), st)
+    b.addEventListener('click', () => { habit = h.id ? h : null; paint(); say(h.name + ' shown') })
+    $('#habits').append(el('li', {}, b))
+    return { h, b, st }
+  })
+
+  const M = () => MONTHS[mi]
+  const paintGrid = () => {
+    const cells = Array.from({ length: M().first - 1 }, () => el('span', { class: 'pad', 'aria-hidden': 'true' }))
+    for (let d = 1; d <= M().days; d++) {
+      const future = d > M().last, l = future ? 0 : level(d)
+      const b = el('button', { class: 'day' + (mi === 1 && d === 10 ? ' today' : '') + (!habit && d === selDay && !future ? ' sel' : ''), type: 'button', 'data-d': d, 'data-l': String(habit ? (l ? 4 : 0) : l), tabindex: d === focusDay ? '0' : '-1' }, String(d))
+      const dateText = M().name.split(' ')[0] + ' ' + d
+      if (future) { b.disabled = true; b.setAttribute('aria-label', dateText + ', upcoming') }
+      else if (habit) { b.setAttribute('aria-pressed', String(!!l)); b.setAttribute('aria-label', dateText + ', ' + habit.name); if (l) b.insertAdjacentHTML('beforeend', icon('M5 12.5l4.5 4.5L19 7.5', 'ico ck')) }
+      else b.setAttribute('aria-label', dateText + ', ' + l + ' of ' + HABITS.length + ' habits' + (d === selDay ? ', selected' : ''))
+      cells.push(b)
+    }
+    $('#grid').replaceChildren(...cells)
+  }
+  const paintStats = () => {
+    const days = M().last
+    if (habit) {
+      const s = streaks(habit), n = [...Array(days)].filter((_, i) => isDone(habit, i + 1)).length
+      setFig($('#s-cur'), plural(s.cur, 'day')); setFig($('#s-long'), plural(s.long, 'day'))
+      setFig($('#s-rate'), Math.round(n / days * 100) + '%')
+      $('#m-sub').textContent = habit.name + ' · ' + n + ' of ' + days + ' days'
+    } else {
+      const all = HABITS.map(streaks), best = Math.max(...all.map((s) => s.cur))
+      const perfect = [...Array(days)].filter((_, i) => HABITS.every((h) => isDone(h, i + 1))).length
+      const total = [...Array(days)].reduce((s, _, i) => s + HABITS.filter((h) => isDone(h, i + 1)).length, 0)
+      setFig($('#s-cur'), plural(best, 'day')); setFig($('#s-long'), plural(Math.max(...all.map((s) => s.long)), 'day'))
+      setFig($('#s-rate'), Math.round(total / (days * HABITS.length) * 100) + '%')
+      $('#m-sub').textContent = 'All habits · ' + perfect + (perfect === 1 ? ' perfect day' : ' perfect days')
+    }
+    $('#m-h').textContent = M().name
+    $('#s-cur-l').textContent = habit ? 'Current streak' : 'Best running streak'
+    $('#prev').disabled = mi === 0; $('#next').disabled = mi === MONTHS.length - 1
+    $('#hint').innerHTML = habit ? 'Press a day to tick or untick it. <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move, <kbd>Space</kbd> ticks.' : 'Press a day to edit it on the right. Pick a habit to tick days straight on the grid.'
+    hbBtns.forEach(({ h, b, st }) => {
+      b.setAttribute('aria-pressed', String((habit ? habit.id : null) === h.id))
+      if (h.id) { const s = streaks(h); st.innerHTML = icon(FLAME) + s.cur; b.setAttribute('aria-label', h.name + ', ' + s.cur + ' day streak') } else st.textContent = ''
+    })
+    $('#hb-n').textContent = HABITS.length + ' daily'
+  }
+  const paintDay = () => {
+    const live = selDay <= M().last
+    $('#d-h').textContent = live ? (mi === 1 && selDay === 10 ? 'Today, 10 December' : M().name.split(' ')[0] + ' ' + selDay) : 'Pick a day'
+    $('#ticks').replaceChildren(...(live ? HABITS.map((h) => {
+      const box = el('tobi-checkbox', {})
+      box.checked = isDone(h, selDay)
+      box.addEventListener('change', () => { toggle(h, selDay, box.checked); paintGrid(); paintStats() })
+      return el('li', {}, el('label', {}, box, el('span', { text: h.name })))
+    }) : []))
+  }
+  const toggle = (h, d, on) => {
+    const k = key(d)
+    on ??= !done[h.id].has(k)
+    on ? done[h.id].add(k) : done[h.id].delete(k)
+    const s = streaks(h)
+    say(h.name + (on ? ' done' : ' not done') + ' on ' + M().name.split(' ')[0] + ' ' + d + '. Streak ' + s.cur + ' days')
+  }
+  const paint = () => { paintGrid(); paintStats(); paintDay() }
+
+  $('#grid').addEventListener('click', (e) => {
+    const b = e.target.closest('.day')
+    if (!b || b.disabled) return
+    const d = +b.dataset.d
+    focusDay = d
+    if (habit) toggle(habit, d)
+    else { selDay = d; say(b.getAttribute('aria-label').replace(', selected', '') + ' selected') }
+    paint()
+    $('#grid [data-d="' + d + '"]').focus()
+  })
+  $('#grid').addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -99, End: 99 }[e.key]
+    if (step === undefined) return
+    e.preventDefault()
+    focusDay = Math.max(1, Math.min(M().last, focusDay + step))
+    $('#grid').querySelectorAll('.day').forEach((b) => b.setAttribute('tabindex', +b.dataset.d === focusDay ? '0' : '-1'))
+    $('#grid [data-d="' + focusDay + '"]').focus()
+  })
+  const go = (d) => { mi += d; focusDay = selDay = M().last; paint(); say(M().name) }
+  $('#prev').addEventListener('click', () => go(-1))
+  $('#next').addEventListener('click', () => go(1))
+  paint()
+</script>
+</body>
+</html>

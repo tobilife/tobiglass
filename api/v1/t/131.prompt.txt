@@ -1,0 +1,329 @@
+Port this tobiglass template into my project.
+
+Template: Product reviews (#131, Commerce)
+What it is: A rating summary whose distribution bars filter the list, with sorting, helpful votes that count and a write-a-review dialog that adds to the list.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 131 "Product reviews" · MIT · https://tobilife.github.io/tobiglass/templates/#131 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product reviews</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a0f1f,#fff);--soft:light-dark(rgb(42 15 31/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.54),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.16));--accent:light-dark(#8a2257,#ffb1d0);--fill:light-dark(#96285f,#a02e68);--star:light-dark(#c47400,#ffc24d);--dim:light-dark(rgb(42 15 31/.2),rgb(255 255 255/.24));--err:light-dark(#a11d1d,#ff9d9d);--bg:linear-gradient(160deg,light-dark(#fbecf2,#1c0a16),light-dark(#fff5de,#171005));--starmask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z'/%3E%3C/svg%3E")}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}.btn[disabled]{opacity:.5;cursor:default}
+  button,input,select,textarea{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(var(--w,1080px),calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  main{width:min(var(--w,1080px),calc(100% - 28px));margin:0 auto;padding:52px 0 88px}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:32px}}
+  @media (max-width:480px){.bar{gap:10px;padding-left:16px}.brand{font-size:15px;min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}}
+  .scene .m1{fill:light-dark(#ffc2d9,#7a1747)}.scene .m2{fill:light-dark(#ffe1a3,#6e4a0c)}.scene .m3{fill:light-dark(#dcc7ff,#3f1f7a)}
+  .scene .b1{fill:light-dark(#f7a9c6,#8a2858)}.scene .b2{fill:light-dark(#fcd78e,#8a6210)}.scene .b3{fill:light-dark(#cdb6f7,#4a3189)}
+  .scene .bo{fill:none;stroke:light-dark(rgb(122 55 85/.34),rgb(255 177 208/.3));stroke-width:2}
+  .scene .tx{fill:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.22))}
+  .scene .sp{fill:light-dark(#e3ab70,#a57714)}
+  .stars{display:inline-block;flex:none;width:calc(5*var(--s,16px));height:var(--s,16px);background:linear-gradient(90deg,var(--star) calc(var(--n)*20%),var(--dim) 0);-webkit-mask:var(--starmask) 0 0/var(--s,16px) 100% repeat-x;mask:var(--starmask) 0 0/var(--s,16px) 100% repeat-x}
+  .head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:28px}
+  .head>div{display:grid;gap:10px}
+  h1{font-size:clamp(33px,5.2vw,58px);line-height:1;letter-spacing:-.035em;max-width:14ch;text-wrap:balance}
+  .prod{position:relative;display:flex;align-items:center;gap:14px;padding:10px 20px 10px 10px;border-radius:24px;color:var(--ink);text-decoration:none}
+  .prod::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .prod .art{width:68px;height:68px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(155deg,light-dark(#e9f0e2,#2a3327),light-dark(#f8e9d8,#221a14))}
+  .prod .art svg{width:78%;height:78%}
+  .prod b{display:block;font-size:15px;letter-spacing:-.01em}.prod span{font-size:13px}
+  .prod .go{color:var(--accent);font-weight:600;transition:opacity .2s ease}.prod:hover .go{opacity:.65}
+  .cols{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:18px;align-items:start}
+  .sum{position:sticky;top:16px;padding:24px;border-radius:30px;display:grid;gap:18px}
+  .score{display:flex;align-items:center;gap:16px}
+  .score strong{font-size:64px;font-weight:800;letter-spacing:-.05em;line-height:1}
+  .score div{display:grid;gap:4px;font-size:13.5px}
+  .dists{display:grid;gap:4px;margin:0 -8px}
+  .dist{appearance:none;border:0;background:none;color:inherit;font-size:14px;display:grid;grid-template-columns:52px minmax(0,1fr) 38px;gap:10px;align-items:center;padding:7px 8px;border-radius:12px;cursor:pointer;text-align:left;transition:background-color .2s ease}
+  .dist:hover{background:light-dark(rgb(42 15 31/.06),rgb(255 255 255/.08))}
+  .dist[aria-pressed=true]{background:light-dark(rgb(150 40 95/.14),rgb(255 177 208/.18));font-weight:700}
+  .dist .track{height:8px;border-radius:99px;background:var(--dim);overflow:hidden}
+  .dist .track i{display:block;height:100%;border-radius:99px;background:var(--star);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .dist .c{text-align:right;color:var(--soft)}
+  .sum .btn{width:100%}
+  .tools{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;margin-bottom:12px;min-height:44px}
+  .sort{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+  select{appearance:none;border:0;height:40px;padding:0 34px 0 14px;border-radius:999px;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer;background:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.1)) no-repeat right 13px center/10px 6px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:5px 5px,5px 5px;background-position:right 17px center,right 12px center;box-shadow:inset 0 0 0 1px light-dark(rgb(42 15 31/.18),rgb(255 255 255/.22));transition:box-shadow .2s ease}
+  select:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  select option{color:#111;background:#fff}
+  .chip{appearance:none;border:0;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 12px;border-radius:999px;font-size:13px;font-weight:600;color:var(--ink);background:light-dark(rgb(150 40 95/.14),rgb(255 177 208/.18));cursor:pointer;transition:background-color .2s ease}
+  .chip:hover{background:light-dark(rgb(150 40 95/.24),rgb(255 177 208/.3))}
+  .list{display:grid;gap:12px}
+  .rev{padding:20px 22px;border-radius:26px;display:grid;gap:8px}
+  .rev.in{animation:rev-in .4s cubic-bezier(.2,.8,.2,1)}
+  @keyframes rev-in{from{opacity:0}}
+  .rtop{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+  .rev h3{font-size:17px;letter-spacing:-.01em;line-height:1.3}
+  .rev .text{font-size:15px;color:var(--soft)}
+  .rfoot{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap;margin-top:4px}
+  .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+  .ver{display:inline-flex;align-items:center;gap:4px;font-size:12.500px;font-weight:600;color:light-dark(#8a2257,#ffd0e3)}.ver svg{width:14px;height:14px;stroke-width:2.4}
+  .help{appearance:none;border:0;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:999px;font-size:13.500px;font-weight:600;color:var(--ink);background:none;box-shadow:inset 0 0 0 1px light-dark(rgb(42 15 31/.22),rgb(255 255 255/.26));cursor:pointer;transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+  .help svg{width:16px;height:16px}
+  .help:hover{background:light-dark(rgb(42 15 31/.06),rgb(255 255 255/.1))}
+  .help[aria-pressed=true]{background:var(--fill);color:#fff;box-shadow:none}
+  .none{padding:32px 20px;border-radius:26px;text-align:center}
+  tobi-dialog{--dialog-tint:light-dark(rgb(255 250 252/.84),rgb(40 14 30/.76));--dialog-width:480px;--dialog-padding:26px}
+  tobi-dialog h2{font-size:23px;letter-spacing:-.02em}
+  tobi-dialog form{display:grid;gap:14px;margin-top:16px}
+  .field{display:grid;gap:6px;font-weight:600;font-size:14px}
+  .field input,.field textarea{width:100%;border:0;border-radius:14px;padding:12px 14px;font-size:15px;color:var(--ink);background:light-dark(rgb(255 255 255/.8),rgb(0 0 0/.3));box-shadow:inset 0 0 0 1px light-dark(rgb(42 15 31/.22),rgb(255 255 255/.24));transition:box-shadow .2s ease}
+  .field textarea{min-height:104px;resize:vertical;line-height:1.45}
+  .field [aria-invalid]{box-shadow:inset 0 0 0 2px var(--err)}
+  .err{color:var(--err);font-size:13px;font-weight:600}
+  .rating{display:grid;gap:6px}
+  .legend{font-weight:600;font-size:14px}
+  /* 별점: tobi-radio 다섯 개, 별 자체가 선택을 보여 주므로 유리 점은 숨긴다 */
+  .rate{display:flex;gap:4px}
+  .rate tobi-radio{position:relative;border-radius:8px;padding:2px;transition:outline-color .15s ease}
+  .rate tobi-radio::part(box){display:none}
+  .rate tobi-radio span{display:block;width:34px;height:34px;background:var(--dim);-webkit-mask:var(--starmask) center/100% no-repeat;mask:var(--starmask) center/100% no-repeat;transition:background-color .15s ease}
+  .rate tobi-radio[checked] span,.rate tobi-radio:has(~tobi-radio[checked]) span{background:var(--star)}
+  .rate:hover tobi-radio span{background:var(--star)}.rate tobi-radio:hover~tobi-radio span{background:var(--dim)}
+  .rate tobi-radio:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  @media (forced-colors:active){.rate tobi-radio span{background:GrayText}.rate tobi-radio[checked] span,.rate tobi-radio:has(~tobi-radio[checked]) span{background:Highlight}}
+  .dlg-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.sum{position:static}}
+  @media (max-width:480px){.rev{padding:18px;border-radius:22px}.sum{padding:20px}.dlg-acts .btn{flex:1}.prod{width:100%}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="180" rx="420" ry="290"/><ellipse class="m2" cx="1380" cy="330" rx="390" ry="310"/><ellipse class="m3" cx="820" cy="930" rx="600" ry="210"/></g><g transform="translate(1090 110)"><path class="b1" d="M24 0h282a24 24 0 0 1 24 24v102a24 24 0 0 1-24 24H104l-34 34v-34H24a24 24 0 0 1-24-24V24A24 24 0 0 1 24 0z"/><rect class="tx" x="30" y="30" width="270" height="10" rx="5"/><rect class="tx" x="30" y="56" width="270" height="10" rx="5"/><rect class="tx" x="30" y="82" width="270" height="10" rx="5"/><rect class="tx" x="30" y="108" width="148.5" height="10" rx="5"/></g><g transform="translate(90 300)"><path class="b3" d="M24 0h202a24 24 0 0 1 24 24v76a24 24 0 0 1-24 24H180l34 34v-34H24a24 24 0 0 1-24-24V24A24 24 0 0 1 24 0z"/><rect class="tx" x="30" y="30" width="190" height="10" rx="5"/><rect class="tx" x="30" y="56" width="190" height="10" rx="5"/><rect class="tx" x="30" y="82" width="104.50" height="10" rx="5"/></g><g transform="translate(520 690)"><path class="b2" d="M24 0h252a24 24 0 0 1 24 24v76a24 24 0 0 1-24 24H104l-34 34v-34H24a24 24 0 0 1-24-24V24A24 24 0 0 1 24 0z"/><rect class="tx" x="30" y="30" width="240" height="10" rx="5"/><rect class="tx" x="30" y="56" width="240" height="10" rx="5"/><rect class="tx" x="30" y="82" width="132" height="10" rx="5"/></g><g transform="translate(1280 620)"><path class="b3" d="M24 0h182a24 24 0 0 1 24 24v50a24 24 0 0 1-24 24H160l34 34v-34H24a24 24 0 0 1-24-24V24A24 24 0 0 1 24 0z"/><rect class="tx" x="30" y="30" width="170" height="10" rx="5"/><rect class="tx" x="30" y="56" width="93.50" height="10" rx="5"/></g><rect class="bo" x="60" y="640" width="330" height="170" rx="26"/><rect class="bo" x="640" y="150" width="300" height="130" rx="26"/><rect class="bo" x="1010" y="820" width="260" height="120" rx="26"/><path class="sp" d="M600 290C605.6 318 612 324.4 640 330C612 335.6 605.6 342 600 370C594.4 342 588 335.6 560 330C588 324.4 594.4 318 600 290z"/><path class="sp" d="M990 470C994.2 491 999 495.8 1020 500C999 504.2 994.2 509 990 530C985.8 509 981 504.2 960 500C981 495.8 985.8 491 990 470z"/><path class="sp" d="M1500 106C1503.36 122.8 1507.2 126.64 1524 130C1507.2 133.36 1503.36 137.2 1500 154C1496.64 137.2 1492.8 133.36 1476 130C1492.8 126.64 1496.64 122.8 1500 106z"/><path class="sp" d="M260 846C264.76 869.8 270.2 875.24 294 880C270.2 884.76 264.76 890.2 260 914C255.24 890.2 249.8 884.76 226 880C249.8 875.24 255.24 869.8 260 846z"/><path class="sp" d="M1440 840C1445.6 868 1452 874.4 1480 880C1452 885.6 1445.6 892 1440 920C1434.4 892 1428 885.6 1400 880C1428 874.4 1434.4 868 1440 840z"/><path class="sp" d="M820 62C822.52 74.6 825.4 77.48 838 80C825.4 82.52 822.52 85.4 820 98C817.48 85.4 814.6 82.52 802 80C814.6 77.48 817.48 74.6 820 62z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M6 9h10v8a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3zM16 11h2a2 2 0 0 1 0 4h-2M9 5c0-1 1-1 1-2M13 5c0-1 1-1 1-2"/></svg><span>Halyard Goods</span></a>
+  <a class="link" href="#summary">Ratings</a>
+  <a class="link" href="#reviews">Reviews</a>
+  <a class="link" href="#care" data-toast="Opens care and descaling" data-toast-description="How to keep the matte finish looking new.">Care</a>
+  <button class="btn primary open" data-glass data-glass-press type="button">Write a review</button>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <div>
+      <p class="eyebrow">Customer reviews</p>
+      <h1>What <span class="num" id="total-h" data-count>1,284</span> owners say.</h1>
+    </div>
+    <a class="prod glass" data-glass data-glass-press data-tilt="5" href="#kettle" data-toast="Opens the Lowen pour-over kettle" data-toast-description="900 ml · matte sage · $78">
+      <span class="art"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><ellipse fill="rgb(0 0 0/.16)" cx="58" cy="102" rx="34" ry="5"/><path fill="none" stroke="#5d7a5f" stroke-width="6" stroke-linecap="round" d="M34 74C14 70 16 40 8 34"/><path fill="none" stroke="#3d2f28" stroke-width="7" stroke-linecap="round" d="M84 50h10a10 10 0 0 1 10 10v22"/><path fill="#7f9c80" d="M40 40h40l8 54a6 6 0 0 1-6 6H38a6 6 0 0 1-6-6z"/><rect fill="#5d7a5f" x="38" y="34" width="44" height="9" rx="4.5"/><circle fill="#3d2f28" cx="60" cy="29" r="5"/><rect fill="rgb(255 255 255/.5)" x="44" y="52" width="5" height="34" rx="2.5"/></svg></span>
+      <span><b>Lowen pour-over kettle</b><span class="muted">900 ml · matte sage</span><br><span class="go">View product</span></span>
+    </a>
+  </div>
+  <div class="cols">
+    <section class="sum glass" data-glass data-reveal id="summary" aria-labelledby="sum-h">
+      <h2 class="sr" id="sum-h">Rating summary</h2>
+      <div class="score">
+        <strong class="num" id="avg" data-count>4.5</strong>
+        <div><span class="stars" id="avg-stars" role="img" aria-label="4.5 out of 5 stars" style="--n:4.5;--s:20px"></span><span class="muted">from <span class="num" id="total">1,284</span> ratings</span></div>
+      </div>
+      <div class="dists" role="group" aria-label="Filter reviews by rating">
+        <button class="dist" type="button" aria-pressed="false" data-star="5"><span>5 stars</span><span class="track" aria-hidden="true"><i style="width:71%"></i></span><span class="c num">912</span></button>
+        <button class="dist" type="button" aria-pressed="false" data-star="4"><span>4 stars</span><span class="track" aria-hidden="true"><i style="width:18%"></i></span><span class="c num">231</span></button>
+        <button class="dist" type="button" aria-pressed="false" data-star="3"><span>3 stars</span><span class="track" aria-hidden="true"><i style="width:6.5%"></i></span><span class="c num">84</span></button>
+        <button class="dist" type="button" aria-pressed="false" data-star="2"><span>2 stars</span><span class="track" aria-hidden="true"><i style="width:2.6%"></i></span><span class="c num">34</span></button>
+        <button class="dist" type="button" aria-pressed="false" data-star="1"><span>1 star</span><span class="track" aria-hidden="true"><i style="width:1.8%"></i></span><span class="c num">23</span></button>
+      </div>
+      <button class="btn primary open" data-glass data-glass-press type="button" id="write"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.500l4 4"/></svg>Write a review</button>
+    </section>
+    <section id="reviews" aria-labelledby="rev-h">
+      <div class="tools" data-reveal>
+        <div><h2 class="sr" id="rev-h">Reviews</h2><span class="muted" id="shown" aria-live="polite">Showing 8 recent reviews</span> <button class="chip" type="button" id="clear" hidden><span id="clear-label">5 stars</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:14px;height:14px"><path d="M6 6l12 12M18 6L6 18"/></svg><span class="sr">Clear filter</span></button></div>
+        <label class="sort">Sort by <select id="sort"><option value="helpful">Most helpful</option><option value="newest">Newest</option><option value="high">Highest rated</option><option value="low">Lowest rated</option></select></label>
+      </div>
+      <div class="list" id="list" data-reveal-stagger="60">
+        <article class="rev glass" data-glass data-rating="5" data-date="2026-12-02" data-helpful="48"><div class="rtop"><span class="stars" role="img" aria-label="5 out of 5 stars" style="--n:5"></span><time class="muted" datetime="2026-12-02">2 Dec 2026</time></div><h3>Pours like a much pricier kettle</h3><p class="text">The spout gives a thin, steady stream and the handle stays balanced even when it is full. Three months of daily pour-overs and the finish still looks new.</p><div class="rfoot"><span class="who"><b>Imre S.</b><span class="ver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Verified buyer</span></span><button class="help" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7c1.6 0 2.5 1.2 2.2 2.800L12.5 10H18a2 2 0 0 1 2 2.400l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>Helpful <span class="n num">48</span></button></div></article>
+        <article class="rev glass" data-glass data-rating="4" data-date="2026-11-28" data-helpful="31"><div class="rtop"><span class="stars" role="img" aria-label="4 out of 5 stars" style="--n:4"></span><time class="muted" datetime="2026-11-28">28 Nov 2026</time></div><h3>Lovely kettle, the lid runs hot</h3><p class="text">Heats fast on gas and the built-in thermometer is accurate to a degree against my probe. Use a cloth for the lid knob, though. It gets properly hot.</p><div class="rfoot"><span class="who"><b>Odalys R.</b><span class="ver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Verified buyer</span></span><button class="help" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7c1.6 0 2.5 1.2 2.2 2.800L12.5 10H18a2 2 0 0 1 2 2.400l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>Helpful <span class="n num">31</span></button></div></article>
+        <article class="rev glass" data-glass data-rating="5" data-date="2026-11-19" data-helpful="27"><div class="rtop"><span class="stars" role="img" aria-label="5 out of 5 stars" style="--n:5"></span><time class="muted" datetime="2026-11-19">19 Nov 2026</time></div><h3>A gooseneck that does not dribble</h3><p class="text">My last two kettles ran water down the neck every time I slowed the pour. This one cuts off cleanly. The 900 ml size is right for two large cups.</p><div class="rfoot"><span class="who"><b>Tamsin W.</b><span class="ver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Verified buyer</span></span><button class="help" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7c1.6 0 2.5 1.2 2.2 2.800L12.5 10H18a2 2 0 0 1 2 2.400l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>Helpful <span class="n num">27</span></button></div></article>
+        <article class="rev glass" data-glass data-rating="2" data-date="2026-11-11" data-helpful="19"><div class="rtop"><span class="stars" role="img" aria-label="2 out of 5 stars" style="--n:2"></span><time class="muted" datetime="2026-11-11">11 Nov 2026</time></div><h3>Base scratched within a month</h3><p class="text">It pours well, but the base marked badly on my cast-iron hob grate after a few weeks. For the price I expected a tougher finish underneath.</p><div class="rfoot"><span class="who"><b>Corbin H.</b><span class="ver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Verified buyer</span></span><button class="help" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7c1.6 0 2.5 1.2 2.2 2.800L12.5 10H18a2 2 0 0 1 2 2.400l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>Helpful <span class="n num">19</span></button></div></article>
+        <article class="rev glass" data-glass data-rating="3" data-date="2026-10-24" data-helpful="22"><div class="rtop"><span class="stars" role="img" aria-label="3 out of 5 stars" style="--n:3"></span><time class="muted" datetime="2026-10-24">24 Oct 2026</time></div><h3>Good kettle, slow on induction</h3><p class="text">Nicely made and comfortable to hold. On my induction hob it takes nearly seven minutes to reach 93 degrees, which is slower than the old one.</p><div class="rfoot"><span class="who"><b>Leif A.</b><span class="ver" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Verified buyer</span></span><button class="help" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7c1.6 0 2.5 1.2 2.2 2.800L12.5 10H18a2 2 0 0 1 2 2.400l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>Helpful <span class="n num">22</span></button></div></article>
+        <article class="rev glass" data-glass data-rating="5" data-date="2026-11-03" data-helpful="12"><div class="rtop"><span class="stars" role="img" aria-label="5 out of 5 stars" style="--n:5"></span><time class="muted" datetime="2026-11-03">3 Nov 2026</time></div><h3>Bought a second for the office</h3><p class="text">Simple, sturdy and easy to descale. The matte sage colour matches the photos. The whole team uses it now and nobody has scalded themselves yet.</p><div class="rfoot"><span class="who"><b>Yusra K.</b><span class="ver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Verified buyer</span></span><button class="help" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7c1.6 0 2.5 1.2 2.2 2.800L12.5 10H18a2 2 0 0 1 2 2.400l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>Helpful <span class="n num">12</span></button></div></article>
+        <article class="rev glass" data-glass data-rating="4" data-date="2026-10-09" data-helpful="9"><div class="rtop"><span class="stars" role="img" aria-label="4 out of 5 stars" style="--n:4"></span><time class="muted" datetime="2026-10-09">9 Oct 2026</time></div><h3>The thermometer is the best part</h3><p class="text">I stopped guessing water temperature for green tea. One star off because the lid fit is a little loose and rattles at a rolling boil.</p><div class="rfoot"><span class="who"><b>Priyanka D.</b><span class="ver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Verified buyer</span></span><button class="help" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7c1.6 0 2.5 1.2 2.2 2.800L12.5 10H18a2 2 0 0 1 2 2.400l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>Helpful <span class="n num">9</span></button></div></article>
+        <article class="rev glass" data-glass data-rating="1" data-date="2026-09-30" data-helpful="6"><div class="rtop"><span class="stars" role="img" aria-label="1 out of 5 stars" style="--n:1"></span><time class="muted" datetime="2026-09-30">30 Sep 2026</time></div><h3>Arrived with a dent in the spout</h3><p class="text">The box was fine but the spout was bent at the tip, so the stream sprays sideways. Support sent a replacement label within a day, to be fair.</p><div class="rfoot"><span class="who"><b>Marek O.</b><span class="ver"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg>Verified buyer</span></span><button class="help" type="button" aria-pressed="false"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 11v9H4v-9zM7 11l4-7c1.6 0 2.5 1.2 2.2 2.800L12.5 10H18a2 2 0 0 1 2 2.400l-1.2 6A2 2 0 0 1 16.8 20H7"/></svg>Helpful <span class="n num">6</span></button></div></article>
+      </div>
+      <div class="none glass" data-glass id="none" hidden><p class="muted">No recent reviews with that rating.</p></div>
+    </section>
+  </div>
+</main>
+<tobi-dialog id="dialog" label="Write a review">
+  <h2>Review the Lowen kettle</h2>
+  <p class="muted">Posted under your first name and initial.</p>
+  <form id="form" novalidate>
+    <div class="rating">
+      <span class="legend" id="rating-l">Your rating</span>
+      <tobi-radio-group class="rate" id="rating" name="rating" orientation="horizontal" aria-labelledby="rating-l" aria-describedby="e-rating">
+        <tobi-radio value="1"><span aria-hidden="true"></span><b class="sr">1 star</b></tobi-radio>
+        <tobi-radio value="2"><span aria-hidden="true"></span><b class="sr">2 stars</b></tobi-radio>
+        <tobi-radio value="3"><span aria-hidden="true"></span><b class="sr">3 stars</b></tobi-radio>
+        <tobi-radio value="4"><span aria-hidden="true"></span><b class="sr">4 stars</b></tobi-radio>
+        <tobi-radio value="5"><span aria-hidden="true"></span><b class="sr">5 stars</b></tobi-radio>
+      </tobi-radio-group>
+      <p class="err" id="e-rating" hidden>Choose a rating from 1 to 5 stars.</p>
+    </div>
+    <label class="field">Headline
+      <input id="f-title" maxlength="70" autocomplete="off" aria-describedby="e-title">
+      <span class="err" id="e-title" hidden>Add a short headline.</span>
+    </label>
+    <label class="field">Your review
+      <textarea id="f-text" maxlength="600" aria-describedby="e-text"></textarea>
+      <span class="err" id="e-text" hidden>Tell other buyers a little more: at least 20 characters.</span>
+    </label>
+    <label class="field">First name
+      <input id="f-name" autocomplete="given-name" aria-describedby="e-name">
+      <span class="err" id="e-name" hidden>Enter the name to show with your review.</span>
+    </label>
+    <div class="dlg-acts">
+      <button class="btn" data-glass data-glass-press type="button" data-close="cancel">Cancel</button>
+      <button class="btn primary" data-glass data-glass-press type="submit">Post review</button>
+    </div>
+  </form>
+</tobi-dialog>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const list = $('list'), dialog = $('dialog'), form = $('form'), sort = $('sort')
+  const counts = { 5: 912, 4: 231, 3: 84, 2: 34, 1: 23 }
+  const dists = [...document.querySelectorAll('.dist')]
+  let star = 0, opener = null
+  const cards = () => [...list.querySelectorAll('.rev')]
+  const enter = (card) => { card.classList.remove('in'); void card.offsetWidth; card.classList.add('in') }
+  // 순서: 정렬 기준에 맞춰 카드를 다시 붙인다. 걸러진 카드는 숨긴다
+  const render = () => {
+    const by = { helpful: (a, b) => b.dataset.helpful - a.dataset.helpful, newest: (a, b) => b.dataset.date.localeCompare(a.dataset.date), high: (a, b) => b.dataset.rating - a.dataset.rating || b.dataset.helpful - a.dataset.helpful, low: (a, b) => a.dataset.rating - b.dataset.rating || b.dataset.helpful - a.dataset.helpful }[sort.value]
+    const all = cards().sort(by)
+    let n = 0
+    for (const card of all) {
+      card.hidden = star > 0 && Number(card.dataset.rating) !== star
+      if (!card.hidden) { n++; enter(card) }
+      list.append(card)
+    }
+    for (const button of dists) button.setAttribute('aria-pressed', Number(button.dataset.star) === star)
+    $('shown').textContent = star ? 'Showing ' + n + ' of ' + all.length + ' recent reviews' : 'Showing ' + all.length + ' recent reviews'
+    $('clear').hidden = !star
+    $('clear-label').textContent = star + (star === 1 ? ' star' : ' stars')
+    $('none').hidden = n > 0
+  }
+  const totals = () => {
+    const total = Object.values(counts).reduce((a, b) => a + b, 0)
+    const avg = Object.entries(counts).reduce((a, [n, c]) => a + n * c, 0) / total
+    $('total').textContent = $('total-h').textContent = total.toLocaleString('en-US')
+    $('avg').textContent = avg.toFixed(1)
+    $('avg-stars').style.setProperty('--n', avg.toFixed(1))
+    $('avg-stars').setAttribute('aria-label', avg.toFixed(1) + ' out of 5 stars')
+    for (const button of dists) {
+      const c = counts[button.dataset.star]
+      button.querySelector('.c').textContent = c
+      button.querySelector('i').style.width = ((c / total) * 100).toFixed(1) + '%'
+    }
+  }
+  for (const button of dists) button.addEventListener('click', () => { star = star === Number(button.dataset.star) ? 0 : Number(button.dataset.star); render() })
+  $('clear').addEventListener('click', () => { const from = dists.find((b) => Number(b.dataset.star) === star); star = 0; render(); from.focus() })
+  sort.addEventListener('change', render)
+  // 도움이 됐어요: 누르면 세고, 다시 누르면 되돌린다
+  list.addEventListener('click', (event) => {
+    const button = event.target.closest('.help')
+    if (!button) return
+    const on = button.getAttribute('aria-pressed') !== 'true', card = button.closest('.rev')
+    button.setAttribute('aria-pressed', on)
+    card.dataset.helpful = Number(card.dataset.helpful) + (on ? 1 : -1)
+    button.querySelector('.n').textContent = card.dataset.helpful
+  })
+  for (const button of document.querySelectorAll('.open')) button.addEventListener('click', () => { opener = button; dialog.show() })
+  const fields = [
+    [() => $('rating').value, 'e-rating', $('rating')],
+    [() => $('f-title').value.trim().length > 2, 'e-title', $('f-title')],
+    [() => $('f-text').value.trim().length >= 20, 'e-text', $('f-text')],
+    [() => $('f-name').value.trim().length > 1, 'e-name', $('f-name')],
+  ]
+  const check = ([rule, error, input]) => {
+    const ok = Boolean(rule())
+    $(error).hidden = ok
+    ok ? input.removeAttribute('aria-invalid') : input.setAttribute('aria-invalid', 'true')
+    return ok
+  }
+  form.addEventListener('input', () => { for (const field of fields) if (!$(field[1]).hidden) check(field) })
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const bad = fields.filter((field) => !check(field))
+    // 별점 묶음은 자기 탭 정지(고른 별, 없으면 첫 별)로 초점을 보낸다
+    if (bad.length) { const first = bad[0][2]; return (first.querySelector('tobi-radio[tabindex="0"]') || first).focus() }
+    const n = Number($('rating').value), today = new Date()
+    // 첫 카드를 틀로 삼아 새 리뷰를 만든다. 글은 textContent 로만 넣는다
+    const card = cards()[0].cloneNode(true)
+    for (const name of ['data-reveal', 'data-revealed', 'data-reveal-delay', 'data-tobiglass', 'style']) card.removeAttribute(name)
+    card.dataset.rating = n
+    card.dataset.date = '9999-' + today.toISOString().slice(5, 10)
+    card.dataset.helpful = 0
+    const stars = card.querySelector('.stars'), time = card.querySelector('time')
+    stars.style.setProperty('--n', n)
+    stars.setAttribute('aria-label', n + ' out of 5 stars')
+    time.dateTime = today.toISOString().slice(0, 10)
+    time.textContent = 'Just now'
+    card.querySelector('h3').textContent = $('f-title').value.trim()
+    card.querySelector('.text').textContent = $('f-text').value.trim()
+    card.querySelector('.who b').textContent = $('f-name').value.trim() + ' (you)'
+    card.querySelector('.ver').hidden = true
+    card.querySelector('.help').setAttribute('aria-pressed', 'false')
+    card.querySelector('.n').textContent = 0
+    list.prepend(card)
+    counts[n]++
+    totals()
+    star = 0
+    sort.value = 'newest'
+    render()
+    dialog.close('posted')
+    form.reset()
+    card.querySelector('h3').tabIndex = -1
+    card.querySelector('h3').focus({ preventScroll: true })
+    card.scrollIntoView({ block: 'center' })
+    TobiGlass.toast('Review posted', { description: 'Thank you. Demo only: nothing was sent.', type: 'success' })
+  })
+  dialog.addEventListener('close', () => { if (dialog.returnValue !== 'posted' && opener) opener.focus() })
+</script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Newsletter archive</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#22161a,#f8eef0);--soft:light-dark(rgb(34 22 26/.68),rgb(248 238 240/.72));--tint:light-dark(rgb(255 253 250/.52),rgb(36 22 26/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 225 225/.14));--accent:light-dark(#a3262e,#ff9a9a);--solid:#a3262e;--blue:light-dark(#2a47a8,#9fb4ff);--rule:light-dark(rgb(34 22 26/.12),rgb(248 238 240/.13));--hover:light-dark(rgb(34 22 26/.06),rgb(248 238 240/.08));--bad:light-dark(#b3261e,#ffb4ab);--bg:linear-gradient(165deg,light-dark(#fbf5ee,#140c0e),light-dark(#eef2fa,#0b0f1d))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd0c8,#6a1a22)}.scene .m2{fill:light-dark(#c8d6f2,#1a2c66)}.scene .m3{fill:light-dark(#f4e6b8,#4a3c10)}
+  .scene .sr{fill:light-dark(#f0a4a4,#7a1e26)}.scene .sb{fill:light-dark(#a8b8ea,#233588)}
+  .scene .pm{fill:none;stroke:light-dark(rgb(34 22 26/.28),rgb(248 238 240/.2));stroke-width:4}
+  .scene .wv{fill:none;stroke:light-dark(rgb(34 22 26/.24),rgb(248 238 240/.17));stroke-width:5;stroke-linecap:round}
+  .scene .stamp{fill:light-dark(#fffaf2,#2a1c20)}.scene .perf{fill:none;stroke:light-dark(#fffaf2,#2a1c20);stroke-width:14;stroke-dasharray:0 20;stroke-linecap:round}
+  .scene .sin{fill:light-dark(#f09f91,#a2383b)}.scene .sleaf{fill:light-dark(#95c790,#2f6a3a)}
+  .scene .env{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.05));stroke:light-dark(rgb(34 22 26/.22),rgb(248 238 240/.18));stroke-width:3;stroke-linejoin:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,tobi-segmented:focus-within,tobi-checkbox:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit;color:inherit}
+  h1,h2,h3,p,ol,ul{margin:0}
+  ol,ul{padding:0;list-style:none}
+  .muted{color:var(--soft)}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .bar{position:sticky;top:14px;z-index:4;width:min(1080px,calc(100% - 28px));margin:14px auto 0;min-height:58px;padding:8px 8px 8px 18px;border-radius:30px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+  .brand{display:flex;align-items:center;gap:9px;font:italic 700 19px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:6px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;transition:background-color .2s}
+  .bar a.link:hover{background-color:var(--hover)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:50px 0 90px}
+  h1{font:700 clamp(38px,6.2vw,68px)/1 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.03em;max-width:15ch}
+  .lead{font-size:clamp(16px,1.9vw,18.5px);max-width:54ch;margin-top:16px}
+  .figs{display:flex;flex-wrap:wrap;gap:8px 30px;margin-top:22px}
+  .figs>span{font-size:14px;color:var(--soft)}
+  .figs strong{font:700 26px/1 ui-serif,Georgia,serif;color:var(--ink);margin-right:5px}
+
+  .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:36px;align-items:center}
+  .latest{position:relative;margin:0;border-radius:28px;padding:12px}
+  .latest::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .latest svg{display:block;width:100%;height:auto;border-radius:18px}
+  .latest figcaption{display:grid;gap:2px;padding:12px 8px 6px}
+  .latest small{font-size:12.5px;color:var(--accent);font-weight:600}
+  .latest b{font:700 20px/1.2 ui-serif,Georgia,serif}
+  .latest span{font-size:14px;color:var(--soft)}
+  .tools{margin-top:34px;border-radius:26px;padding:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .search{flex:1 1 260px;position:relative;display:flex;align-items:center}
+  .search .ic{position:absolute;left:14px;color:var(--soft)}
+  .search input{width:100%;height:44px;border:0;border-radius:999px;padding:0 16px 0 42px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);font-size:15px;transition:box-shadow .2s}
+  .search input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
+  .years{display:flex;flex-wrap:wrap;gap:6px}
+  .years button{appearance:none;border:0;height:38px;padding:0 14px;border-radius:999px;font-size:14px;font-weight:600;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background-color .2s,color .2s}
+  .years button:hover{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .years button[aria-pressed=true]{background:var(--solid);color:#fff;box-shadow:none}
+  .years small{font-size:12px;opacity:.75}
+  .status{font-size:14px;color:var(--soft);margin:14px 4px 0;min-height:21px}
+
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start;margin-top:8px}
+  .yr{margin-top:18px}
+  .yr h2{font:700 30px/1 ui-serif,Georgia,serif;letter-spacing:-.02em;display:flex;align-items:baseline;gap:10px;padding:0 4px 10px}
+  .yr h2 small{font:500 14px/1 ui-sans-serif,system-ui,sans-serif;color:var(--soft)}
+  .issues{display:grid;gap:8px}
+  .iss{border-radius:22px;padding:14px 14px 14px 18px;display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:14px;align-items:center;transition:box-shadow .4s}
+  .iss.flash{box-shadow:var(--glass-shadow),0 0 0 3px var(--accent)}
+  .no{font:700 13px/1.2 ui-sans-serif,system-ui,sans-serif;color:var(--accent)}
+  .no time{display:block;font-weight:500;color:var(--soft);margin-top:3px}
+  .iss h3{font:700 18px/1.25 ui-serif,Georgia,serif;letter-spacing:-.01em}
+  .iss p{font-size:14px;color:var(--soft);margin-top:2px}
+  .acts{display:flex;gap:4px}
+  .ib{appearance:none;border:0;background:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--soft);transition:background-color .2s,color .2s}
+  .ib:hover{background-color:var(--hover);color:var(--ink)}
+  .ib[aria-pressed=true]{color:var(--accent)}
+  .ib[aria-pressed=true] path{fill:currentColor}
+  mark{background:color-mix(in srgb,#ffc94a 60%,transparent);color:inherit;border-radius:3px;padding:0 1px}
+  .none{border-radius:24px;padding:28px;text-align:center;margin-top:18px;display:grid;gap:8px;justify-items:center}
+  .none .btn{height:40px;font-size:14px;margin-top:4px}
+
+  .side{display:grid;gap:16px;position:sticky;top:96px}
+  .card{border-radius:26px;padding:20px}
+  .card h2{font:700 20px/1.2 ui-serif,Georgia,serif}
+  .top3{display:grid;gap:4px;margin-top:10px;counter-reset:n}
+  .top3 button{appearance:none;border:0;background:none;width:100%;text-align:left;display:grid;grid-template-columns:28px 1fr;gap:8px;padding:9px 8px;border-radius:12px;cursor:pointer;transition:background-color .2s}
+  .top3 button:hover{background-color:var(--hover)}
+  .top3 button::before{counter-increment:n;content:counter(n);font:700 20px/1 ui-serif,Georgia,serif;color:var(--accent)}
+  .top3 b{display:block;font-size:14.5px;line-height:1.3}
+  .top3 small{font-size:12.5px;color:var(--soft)}
+  .saved{font-size:14px;color:var(--soft);margin-top:8px}
+
+  #subscribe{scroll-margin-top:96px}
+  .sub{margin-top:60px;border-radius:32px;padding:clamp(22px,4vw,40px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:center}
+  .sub h2{font:700 clamp(28px,3.6vw,40px)/1.05 ui-serif,Georgia,serif;letter-spacing:-.02em}
+  .sub p{margin-top:10px;max-width:44ch}
+  form{display:grid;gap:14px}
+  .field label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+  .field input{width:100%;height:48px;border:0;border-radius:14px;padding:0 16px;background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.06));box-shadow:inset 0 0 0 1px var(--rule);font-size:16px;transition:box-shadow .2s}
+  .field input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--accent)}
+  .field input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .err{font-size:13.5px;color:var(--bad);margin-top:6px;min-height:20px}
+  tobi-segmented{--segmented-bg:var(--hover)}
+  tobi-checkbox{--checkbox-on:var(--solid)}
+  .chk{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
+  .done{display:grid;gap:10px;justify-items:start;animation:rise .35s ease-out}
+  .done svg{width:48px;height:48px}
+  @keyframes rise{from{opacity:0;translate:0 10px}}
+
+  @media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.latest{max-width:420px}.cols{grid-template-columns:minmax(0,1fr)}.side{position:static;grid-template-columns:1fr 1fr}.sub{grid-template-columns:1fr}}
+  @media (max-width:640px){.bar a.link{display:none}main{padding-top:30px}.side{grid-template-columns:1fr}.iss{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:14px}.no{grid-column:1/-1;display:flex;gap:8px}.no time{margin:0}}
+  @media (max-width:360px){#freq>button{padding-inline:12px;font-size:13px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.done{animation:none}.brand,.bar a.link,.search input,.years button,.iss,.ib,.top3 button,.field input{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1320" cy="180" rx="460" ry="300"/><ellipse class="m2" cx="200" cy="760" rx="440" ry="300"/><ellipse class="m3" cx="880" cy="1000" rx="560" ry="180"/></g><g transform="rotate(-30 300 960)"><path class="sr" d="M-200 900h80l-40 70h-80z"/><path class="sb" d="M-80 900h80l-40 70h-80z"/><path class="sr" d="M40 900h80l-40 70h-80z"/><path class="sb" d="M160 900h80l-40 70h-80z"/><path class="sr" d="M280 900h80l-40 70h-80z"/><path class="sb" d="M400 900h80l-40 70h-80z"/><path class="sr" d="M520 900h80l-40 70h-80z"/><path class="sb" d="M640 900h80l-40 70h-80z"/><path class="sr" d="M760 900h80l-40 70h-80z"/></g><g transform="rotate(8 1380 330)"><rect class="stamp" x="1290" y="220" width="180" height="220"/><path class="perf" d="M1290 220h180v220h-180z"/><rect class="sin" x="1310" y="240" width="140" height="180" rx="2"/><path class="sleaf" d="M1380 400c-50-40-50-110 0-140 50 30 50 100 0 140z"/></g><circle class="pm" cx="1200" cy="300" r="90"/><circle class="pm" cx="1200" cy="300" r="70"/><path class="wv" d="M1290 260q30-16 60 0t60 0 60 0 60 0M1290 300q30-16 60 0t60 0 60 0 60 0M1290 340q30-16 60 0t60 0 60 0 60 0"/><g transform="rotate(-6 1300 760)"><rect class="env" x="1120" y="640" width="380" height="240" rx="10"/><path class="env" d="M1120 650l190 130 190-130" fill="none"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="bar glass" data-glass>
+  <a class="brand" href="#top" aria-label="Back Plot, back to top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#a3262e"/><path d="M13 20c-5-4-5-10 0-13 5 3 5 9 0 13zM13 20V11" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>Back Plot</a>
+  <a class="link" href="#archive">Archive</a>
+  <a class="link" href="#about" data-toast="Opens the about page" data-toast-description="Written by Fenna Doyle from plot 14, Weir Lane allotments.">About</a>
+  <a class="btn primary" data-glass data-glass-press href="#subscribe">Subscribe</a>
+</header>
+
+<main>
+  <div class="hero">
+    <div>
+      <h1 data-reveal>Every letter from the back plot</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="60">A long letter on the first Sunday of each month about growing food in a small, stubborn space. All of them are here, free to read, newest first.</p>
+      <p class="figs" data-reveal data-reveal-delay="120"><span><strong data-count>36</strong>issues</span><span><strong data-count>21k</strong>readers</span><span><strong data-count>3</strong>years of mud</span></p>
+    </div>
+    <figure class="latest glass" data-glass data-tilt="5" data-reveal="scale" data-reveal-delay="100">
+      <svg viewBox="0 0 320 150" role="img" aria-label="Drawing: three garlic bulbs and a trowel on dark soil."><rect width="320" height="150" fill="#4a3426"/><g fill="#5e4434"><circle cx="40" cy="30" r="4"/><circle cx="270" cy="120" r="5"/><circle cx="160" cy="20" r="3"/><circle cx="300" cy="40" r="4"/></g><g fill="#f4ece0" stroke="#d8c8b0" stroke-width="2"><path d="M70 120c-26 0-36-22-24-42 8-14 18-18 24-34 6 16 16 20 24 34 12 20 2 42-24 42z"/><path d="M140 124c-22 0-30-18-20-35 7-12 15-15 20-28 5 13 13 16 20 28 10 17 2 35-20 35z"/><path d="M200 120c-26 0-36-22-24-42 8-14 18-18 24-34 6 16 16 20 24 34 12 20 2 42-24 42z"/></g><path d="M70 50v66M140 66v54M200 50v66" stroke="#d8c8b0" stroke-width="2"/><path d="M240 60l50-30 8 12-50 30z" fill="#a8b0b8"/><path d="M238 58l-16 10 6 10 16-10z" fill="#7a5a3a"/></svg>
+      <figcaption><small>Latest letter · No. 36 · December 2026</small><b>Garlic in, before the ground turns</b><span>Twelve cloves, one bed and a race against the first hard frost.</span></figcaption>
+    </figure>
+  </div>
+
+  <div class="tools glass" data-glass id="archive" data-reveal data-reveal-delay="160">
+    <label class="search"><span class="vh">Search issues</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search titles and summaries" autocomplete="off"></label>
+    <div class="years" id="years" role="group" aria-label="Show issues from"></div>
+  </div>
+  <p class="status" id="status" aria-live="polite"></p>
+
+  <div class="cols">
+    <div id="list"></div>
+    <aside class="side">
+      <section class="card glass" data-glass aria-labelledby="mr-h" data-reveal>
+        <h2 id="mr-h">Most read</h2>
+        <ol class="top3" id="top3"></ol>
+      </section>
+      <section class="card glass" data-glass aria-labelledby="sv-h" data-reveal data-reveal-delay="80">
+        <h2 id="sv-h">Saved for later</h2>
+        <p class="saved" id="savedText">Press the bookmark on any issue to keep it here.</p>
+      </section>
+    </aside>
+  </div>
+
+  <section class="sub glass" data-glass id="subscribe" aria-labelledby="sub-h" data-reveal>
+    <div>
+      <h2 id="sub-h">Get the next letter</h2>
+      <p class="muted">One email on the first Sunday of the month, or a short digest of the season if you prefer. No adverts, and the unsubscribe link is at the top.</p>
+    </div>
+    <div id="formWrap">
+      <form id="form" novalidate>
+        <div class="field"><label for="email" id="emailL">Email address</label><input id="email" aria-labelledby="emailL" type="email" autocomplete="email" placeholder="you@example.org" aria-describedby="emailErr"><p class="err" id="emailErr" aria-live="polite"></p></div>
+        <tobi-segmented id="freq" value="monthly" aria-label="How often">
+          <button value="monthly" type="button">Every letter</button>
+          <button value="season" type="button">Seasonal digest</button>
+        </tobi-segmented>
+        <label class="chk"><tobi-checkbox id="swap"></tobi-checkbox>Also tell me about the spring seed swap</label>
+        <button class="btn primary" data-glass data-glass-press type="submit">Subscribe for free</button>
+      </form>
+    </div>
+    <div class="done" id="done" hidden>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#2f8a4a"/><path d="M14 25l7 7 13-15" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p id="doneText"></p>
+      <button class="btn" data-glass data-glass-press type="button" id="change">Use a different address</button>
+    </div>
+  </section>
+</main>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  // 해마다 12월부터 1월 순서로 [제목, 요약]
+  const RAW = {
+    2026: [['Garlic in, before the ground turns', 'Twelve cloves, one bed and a race against the first hard frost.'], ['Leaf mould is free', 'Bin bags, a fork and two years of patience: the cheapest compost there is.'], ['Saving seed from the best squash', 'How to keep next year’s plants without crossing them with the neighbour’s marrows.'], ['Forty green tomatoes', 'Chutney, frying and a brown paper bag on the windowsill, compared honestly.'], ['Watering less, on purpose', 'Deep and rare beats little and often. A summer of trying it.'], ['The pigeons always win', 'Netting, scarers and the one thing that has actually worked.'], ['Beans up every wall', 'Climbing beans in a yard with no beds at all.'], ['Hardening off without heartbreak', 'Seedlings, a cold frame and a fortnight of carrying trays in and out.'], ['Potatoes in bags, a fair test', 'Six bags, three varieties, one scale. The results surprised me.'], ['Sowing too early, again', 'Every March I start too soon. Here is the calendar that finally stopped me.'], ['A cold frame from two old windows', 'An afternoon, some reclaimed timber and a season gained at each end.'], ['The plan you will not follow', 'Why I draw a plot plan every January and why it is always wrong.']],
+    2025: [['Rhubarb forcing in a bucket', 'Pink stems in February from an upturned bucket and a bit of straw.'], ['Clearing beds without bare soil', 'Green manures and cardboard: putting the plot to bed properly.'], ['Apples from a tree you did not plant', 'Learning to prune a sixty-year-old tree that came with the plot.'], ['Chillies on a windowsill, ranked', 'Nine varieties, one south-facing sill and a lot of milk.'], ['The courgette glut letter', 'Four plants is three too many. Recipes, and a plea to your neighbours.'], ['Slugs: a truce', 'Beer traps, wool pellets and learning to live with some holes.'], ['Salad every day for six weeks', 'Cut-and-come-again leaves sown little and often in two window boxes.'], ['What a late frost taught me', 'The night I lost every bean, and the fleece that now lives in the shed.'], ['Peas, sticks and string', 'Hazel pea sticks from a hedge-laying day, and why they beat netting.'], ['Compost that actually rots', 'Greens, browns and turning: fixing the heap that sat there for a year.'], ['Seed catalogues and restraint', 'How to order twelve packets instead of forty.'], ['Year one on a shared plot', 'Splitting a full plot with two strangers who are now friends.']],
+    2024: [['Kale through the snow', 'The one crop that shrugs at December, and three ways to eat it.'], ['Mulch, explained', 'What to spread, when, and why bare soil is the enemy.'], ['Squash curing on the stairs', 'Keeping winter squash until March in a flat with no shed.'], ['The tomato blight year', 'Losing the lot in August and what I grow under cover now.'], ['Strawberries for nothing', 'Pegging down runners for a free bed of new plants.'], ['Herbs that come back', 'Perennial herbs for the edges of a plot: plant once, pick for years.'], ['Plot neighbours', 'The people of Weir Lane allotments and what they taught me in a year.'], ['Sowing by the moon (no)', 'A season-long test of folk advice, with a spreadsheet.'], ['First earlies', 'Chitting, planting and lifting the first potatoes of the year.'], ['Raised beds from pallets', 'Free wood, a saw and a weekend, and what I would do differently.'], ['Choosing the six crops', 'If you can only grow six things, grow these.'], ['Starting a plot with no money', 'Seeds from swaps, tools from skips and a first letter to nobody.']]
+  }
+  const ISS = []
+  let n = 36
+  for (const y of [2026, 2025, 2024]) RAW[y].forEach(([title, sum], k) => ISS.push({ n: n--, y, m: 11 - k, title, sum, min: 6 + ((title.length * 7) % 9) }))
+  const TOP = [33, 27, 14]
+  const saved = new Set()
+  let q = '', year = 'all'
+
+  const yb = $('years')
+  yb.innerHTML = [['all', 'All'], ...[2026, 2025, 2024].map((y) => [String(y), y])].map(([v, l]) => `<button type="button" data-y="${v}" aria-pressed="${v === year}">${l}</button>`).join('') + '<button type="button" data-y="saved" aria-pressed="false">Saved <small id="savedN">0</small></button>'
+  yb.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { year = b.dataset.y; render() } })
+  $('q').addEventListener('input', (e) => { q = e.target.value.trim(); render() })
+
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const hl = (s) => q ? esc(s).replace(new RegExp(esc(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), (m) => `<mark>${m}</mark>`) : esc(s)
+  const bm = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4.5-6 4.5z"/></svg>'
+  const rd = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h6a3 3 0 013 3v12a2.5 2.5 0 00-2.5-2.5H3zM21 5h-6a3 3 0 00-3 3v12a2.5 2.5 0 012.5-2.5H21z"/></svg>'
+
+  function render() {
+    yb.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.y === year))
+    const hits = ISS.filter((i) => (year === 'all' || (year === 'saved' ? saved.has(i.n) : String(i.y) === year)) && (!q || (i.title + ' ' + i.sum).toLowerCase().includes(q.toLowerCase())))
+    const by = {}
+    hits.forEach((i) => (by[i.y] ||= []).push(i))
+    $('list').innerHTML = Object.keys(by).sort((a, b) => b - a).map((y) => `<section class="yr" aria-labelledby="y${y}"><h2 id="y${y}">${y} <small>${by[y].length} ${by[y].length === 1 ? 'issue' : 'issues'}</small></h2><ol class="issues">${by[y].map((i) =>
+      `<li class="iss glass" data-glass id="i${i.n}"><p class="no">No. ${i.n}<time datetime="${i.y}-${String(i.m + 1).padStart(2, '0')}">${MON[i.m]} ${i.y}</time></p><div><h3>${hl(i.title)}</h3><p>${hl(i.sum)} · ${i.min} min</p></div><div class="acts"><button class="ib" type="button" data-read="${i.n}" aria-label="Read issue ${i.n}">${rd}</button><button class="ib" type="button" data-save="${i.n}" aria-pressed="${saved.has(i.n)}" aria-label="Save issue ${i.n} for later">${bm}</button></div></li>`).join('')}</ol></section>`).join('') ||
+      `<div class="none glass" data-glass><p><b>${year === 'saved' && !q ? 'Nothing saved yet' : 'No issue matches'}</b></p><p class="muted">${year === 'saved' && !q ? 'Press the bookmark on any issue to keep it here.' : `Nothing${year !== 'all' ? ' in ' + (year === 'saved' ? 'your saved issues' : year) : ''} mentions “${esc(q)}”.`}</p><button class="btn" data-glass data-glass-press type="button" id="reset">Show every issue</button></div>`
+    $('reset')?.addEventListener('click', () => { $('q').value = ''; q = ''; year = 'all'; render(); $('q').focus() })
+    $('status').textContent = q || year !== 'all' ? `${hits.length} of ${ISS.length} issues` : `${ISS.length} issues, newest first`
+    $('savedN').textContent = saved.size
+    $('savedText').textContent = saved.size ? `${saved.size} saved: ${[...saved].sort((a, b) => b - a).map((s) => 'No. ' + s).join(', ')}.` : 'Press the bookmark on any issue to keep it here.'
+  }
+  $('list').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-save]'), r = e.target.closest('[data-read]')
+    if (s) {
+      const k = +s.dataset.save, on = !saved.has(k)
+      on ? saved.add(k) : saved.delete(k)
+      render()
+      document.querySelector(`[data-save="${k}"]`)?.focus()
+      TobiGlass.toast(on ? `Issue ${k} saved for later` : `Issue ${k} removed from saved`)
+    } else if (r) {
+      const i = ISS.find((x) => x.n === +r.dataset.read)
+      TobiGlass.toast(`Opens No. ${i.n}: ${i.title}`, { description: `${MON[i.m]} ${i.y} · ${i.min} minute read in the web reader.` })
+    }
+  })
+  $('top3').innerHTML = TOP.map((k) => { const i = ISS.find((x) => x.n === k); return `<li><button type="button" data-go="${k}"><span><b>${i.title}</b><small>No. ${k} · ${MON[i.m]} ${i.y}</small></span></button></li>` }).join('')
+  $('top3').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-go]')
+    if (!b) return
+    if (!document.getElementById('i' + b.dataset.go)) { $('q').value = ''; q = ''; year = 'all'; render() }
+    const el = document.getElementById('i' + b.dataset.go)
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+    el.classList.remove('flash'); el.offsetWidth; el.classList.add('flash')
+    setTimeout(() => el.classList.remove('flash'), 1800)
+    el.querySelector('[data-read]').focus({ preventScroll: true })
+  })
+
+  // 구독 양식: 아무 데도 보내지 않고 화면에서만 확인한다
+  const email = $('email'), err = $('emailErr')
+  function check() {
+    const v = email.value.trim()
+    const msg = !v ? 'Enter your email address.' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? 'That does not look like an email address. Check for a missing @ or dot.' : ''
+    err.textContent = msg
+    email.setAttribute('aria-invalid', !!msg)
+    return !msg
+  }
+  email.addEventListener('blur', () => email.value && check())
+  email.addEventListener('input', () => email.getAttribute('aria-invalid') === 'true' && check())
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!check()) return email.focus()
+    const f = $('freq').value === 'season' ? 'a seasonal digest four times a year' : 'every letter, on the first Sunday of the month'
+    $('doneText').textContent = `Nearly there. We sent a confirmation link to ${email.value.trim()}. Once you press it, you will get ${f}${$('swap').checked ? ', plus the seed swap notice in March' : ''}.`
+    $('formWrap').hidden = true; $('done').hidden = false
+    $('change').focus()
+  })
+  $('change').addEventListener('click', () => { $('done').hidden = true; $('formWrap').hidden = false; email.select(); email.focus() })
+  render()
+</script>
+</body>
+</html>

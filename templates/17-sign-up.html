@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create your account</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--accent:light-dark(#1a6b34,#8be89a);--on-accent:light-dark(#fff,#06210f);--bg:linear-gradient(160deg,light-dark(#f6fbe4,#06180d),light-dark(#dcf5e6,#03110e))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.72;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  tobi-checkbox{--checkbox-on:#1a6b34}tobi-switch{--switch-on:#1a6b34}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 16px;border-radius:16px;width:100%;--glass-tint:var(--tint);--glass-bevel:8;--glass-depth:12;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{--glass-shadow:inset 0 0 0 2px #ff453a}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px}
+  .card{padding:32px;border-radius:32px;display:grid;gap:16px}
+  @media (max-width:480px){.card{padding:24px 20px;border-radius:28px}}
+  .scene .m1{fill:light-dark(#fff2a6,#3d5a0c)}.scene .m2{fill:light-dark(#a6ecd0,#0a5346)}
+  .scene .c1{fill:light-dark(#cdeba2,#2c6a1c)}.scene .c2{fill:light-dark(#9be0bb,#0e5647)}.scene .c3{fill:light-dark(#fce99b,#6c6410)}.scene .co{fill:none;stroke:light-dark(rgb(41 105 58/.35),rgb(180 255 190/.28));stroke-width:2}
+  main{min-height:100vh;width:min(1040px,calc(100% - 32px));margin:0 auto;padding:32px 0;display:grid;grid-template-columns:1fr minmax(0,440px);gap:56px;align-items:center}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand svg{width:30px;height:30px;color:var(--accent)}.brand path{stroke:var(--on-accent)}
+  .pitch{display:grid;gap:22px;align-content:center}
+  .pitch h2{font-size:clamp(34px,4.6vw,56px);line-height:1.02;letter-spacing:-.035em;text-wrap:balance}
+  .pitch ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:16px;font-weight:500}
+  .pitch li{display:flex;gap:12px;align-items:center}
+  .pitch li svg{flex:none;width:22px;height:22px;color:var(--accent)}
+  h1{font-size:26px;letter-spacing:-.02em}
+  .pw{position:relative}
+  .pw .input{padding-right:52px}
+  .peek{appearance:none;border:0;background:none;color:var(--soft);position:absolute;right:6px;top:6px;width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center}
+  .peek svg{width:20px;height:20px}
+  .peek[aria-pressed=true]{color:var(--accent)}
+  .meter{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+  .meter i{height:6px;border-radius:3px;background:light-dark(rgb(11 16 32/.16),rgb(255 255 255/.2))}
+  .meter[data-score="1"] i:nth-child(-n+1){background:light-dark(#d92d20,#ff6b5e)}
+  .meter[data-score="2"] i:nth-child(-n+2){background:light-dark(#c76a00,#ffb14a)}
+  .meter[data-score="3"] i:nth-child(-n+3){background:light-dark(#7a8f00,#d6e04a)}
+  .meter[data-score="4"] i{background:light-dark(#178a3c,#5fe07f)}
+  .strength{display:flex;justify-content:space-between;font-size:13px;font-weight:400}
+  .strength b{font-weight:700}
+  .reqs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:13px;font-weight:500;color:var(--soft)}
+  .reqs li{display:flex;align-items:center;gap:7px}
+  .reqs svg{flex:none;width:15px;height:15px}
+  .reqs .tick{opacity:0}
+  .reqs li.ok{color:var(--ink)}
+  .reqs li.ok svg{color:var(--accent)}
+  .reqs li.ok .tick{opacity:1}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+  .check tobi-checkbox{flex:none;margin-top:1px}
+  .foot{text-align:center;font-size:14px}
+  .btn{width:100%}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,440px);justify-content:center;gap:24px}.pitch h2{font-size:30px}.pitch ul{display:none}}
+  /* motion */
+  html{scroll-behavior:smooth}
+  .link,.brand:not([data-revealed=in]){transition:opacity .2s}.link:hover,.brand:hover{opacity:.72}
+  .peek{transition:color .2s,background-color .2s}.peek:hover{color:var(--ink);background-color:light-dark(rgb(11 16 32/.07),rgb(255 255 255/.1))}
+  .meter i{transition:background-color .3s}
+  .reqs li,.reqs svg{transition:color .25s}.reqs .tick{transition:opacity .25s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.link,.brand,.peek,.meter i,.reqs li,.reqs svg,.reqs .tick{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="1320" cy="780" rx="460" ry="320"/></g><g transform="rotate(-32 800 500)"><rect class="co" x="274" y="-324" width="196" height="54" rx="27"/><rect class="c3" x="123.7" y="-228" width="291" height="54" rx="27"/><rect class="co" x="444.7" y="-228" width="363" height="54" rx="27"/><rect class="c1" x="306.3" y="-132" width="242" height="54" rx="27"/><rect class="c3" x="58.9" y="-36" width="165" height="54" rx="27"/><rect class="c1" x="-76.3" y="60" width="289" height="54" rx="27"/><rect class="co" x="8.9" y="156" width="206" height="54" rx="27"/><rect class="c2" x="244.9" y="156" width="357" height="54" rx="27"/><rect class="co" x="973.9" y="156" width="185" height="54" rx="27"/><rect class="c3" x="1346.7" y="348" width="219" height="54" rx="27"/><rect class="c1" x="-237.7" y="444" width="160" height="54" rx="27"/><rect class="co" x="-47.7" y="444" width="192" height="54" rx="27"/><rect class="co" x="1127.5" y="540" width="293" height="54" rx="27"/><rect class="c3" x="1450.5" y="540" width="377" height="54" rx="27"/><rect class="c2" x="1424.5" y="636" width="383" height="54" rx="27"/><rect class="c2" x="192.9" y="732" width="365" height="54" rx="27"/><rect class="co" x="1089.9" y="732" width="384" height="54" rx="27"/><rect class="c1" x="1128.1" y="828" width="199" height="54" rx="27"/><rect class="c2" x="525.4" y="924" width="348" height="54" rx="27"/><rect class="c1" x="903.4" y="924" width="270" height="54" rx="27"/><rect class="co" x="1203.4" y="924" width="200" height="54" rx="27"/><rect class="co" x="1260.5" y="1020" width="395" height="54" rx="27"/><rect class="c1" x="773.8" y="1116" width="217" height="54" rx="27"/><rect class="c2" x="1020.8" y="1116" width="316" height="54" rx="27"/><rect class="c2" x="1056.4" y="1212" width="411" height="54" rx="27"/><rect class="c1" x="1039.8" y="1308" width="285" height="54" rx="27"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="pitch" aria-label="About Fernwick" data-reveal-stagger="80">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M16 25V13m0 6c-4 0-6-2-6-6 4 0 6 2 6 6Zm0-4c0-4 2-6 6-6 0 4-2 6-6 6Z" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Fernwick</a>
+    <h2>Plan the season before the first seed goes in.</h2>
+    <ul data-reveal-stagger="80" data-reveal-delay="200">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Bed layouts that know your frost dates</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Sowing reminders for every crop</li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Free for one garden, for as long as you like</li>
+    </ul>
+  </section>
+  <form class="card glass" data-glass data-reveal data-reveal-delay="120" novalidate id="form">
+    <div><h1>Create your account</h1><p class="muted">Two minutes, no card needed.</p></div>
+    <div class="field"><label for="name" id="l-name">Full name</label>
+      <input class="input" data-glass id="name" aria-labelledby="l-name" name="name" autocomplete="name" placeholder="Mira Okafor" required aria-describedby="e-name">
+      <p class="error" id="e-name"></p>
+    </div>
+    <div class="field"><label for="email" id="l-email">Email</label>
+      <input class="input" data-glass id="email" aria-labelledby="l-email" name="email" type="email" autocomplete="email" placeholder="mira@example.com" required aria-describedby="e-email">
+      <p class="error" id="e-email"></p>
+    </div>
+    <div class="field"><label for="password" id="l-password">Password</label>
+      <div class="pw">
+        <input class="input" data-glass id="password" aria-labelledby="l-password" name="password" type="password" autocomplete="new-password" required aria-describedby="strength reqs e-password">
+        <button class="peek" type="button" id="peek" aria-pressed="false" aria-label="Show password"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </div>
+      <div class="meter" id="meter" data-score="0" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+      <p class="strength muted" id="strength" aria-live="polite">Strength: <b id="strength-word">not set</b></p>
+      <ul class="reqs" id="reqs" aria-label="Password requirements">
+        <li data-req="len"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path class="tick" d="m4.8 8.3 2.2 2.2 4.2-4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>10 or more characters</li>
+        <li data-req="mix"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path class="tick" d="m4.8 8.3 2.2 2.2 4.2-4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Upper and lower case</li>
+        <li data-req="num"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path class="tick" d="m4.8 8.3 2.2 2.2 4.2-4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>A number</li>
+        <li data-req="sym"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path class="tick" d="m4.8 8.3 2.2 2.2 4.2-4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>A symbol</li>
+      </ul>
+      <p class="error" id="e-password"></p>
+    </div>
+    <div class="field">
+      <div class="check"><tobi-checkbox id="terms" name="terms" aria-labelledby="l-terms" aria-describedby="e-terms"></tobi-checkbox><span id="l-terms" style="font-weight:400">I agree to the <a class="link" href="#terms-of-use" data-toast="Opens the terms of use">Terms</a> and the <a class="link" href="#privacy" data-toast="Opens the privacy notice">Privacy notice</a>.</span></div>
+      <p class="error" id="e-terms"></p>
+    </div>
+    <button class="btn primary" data-glass data-glass-press type="submit">Create account</button>
+    <p class="foot muted">Already have an account? <a class="link" href="#sign-in" data-toast="Goes to the sign-in page">Sign in</a></p>
+  </form>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('form'), pw = form.elements.password, terms = document.getElementById('terms')
+  const tests = { len: (v) => v.length >= 10, mix: (v) => /[a-z]/.test(v) && /[A-Z]/.test(v), num: (v) => /\d/.test(v), sym: (v) => /[^A-Za-z0-9]/.test(v) }
+  const words = ['not set', 'weak', 'fair', 'good', 'strong']
+  // 강도: 충족한 조건의 수. 색만이 아니라 낱말로도 알려 준다
+  const score = (v) => (v ? Math.max(1, Object.values(tests).filter((t) => t(v)).length) : 0)
+  const rules = {
+    name: (v) => (v.trim().length > 1 ? '' : 'Enter your full name.'),
+    email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? '' : 'Enter an email address like name@example.com.'),
+    password: (v) => (!tests.len(v) ? 'Use at least 10 characters.' : score(v) < 3 ? 'Add another kind of character: a number, a symbol or mixed case.' : ''),
+  }
+  const mark = (el, msg) => {
+    document.getElementById('e-' + el.getAttribute('name')).textContent = msg
+    msg ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')
+    return !msg
+  }
+  const check = (el) => mark(el, el === terms ? (terms.checked ? '' : 'Accept the terms to continue.') : rules[el.name](el.value))
+  pw.addEventListener('input', () => {
+    const n = score(pw.value)
+    document.getElementById('meter').dataset.score = n
+    document.getElementById('strength-word').textContent = words[n]
+    for (const li of document.querySelectorAll('#reqs li')) li.classList.toggle('ok', tests[li.dataset.req](pw.value))
+  })
+  document.getElementById('peek').addEventListener('click', (e) => {
+    const show = pw.type === 'password'
+    pw.type = show ? 'text' : 'password'
+    e.currentTarget.setAttribute('aria-pressed', show)
+  })
+  // 한 번 틀린 필드는 고치는 동안 바로 다시 검사한다
+  form.addEventListener('input', (e) => { if (e.target.hasAttribute('aria-invalid')) check(e.target) })
+  form.addEventListener('focusout', (e) => { if (rules[e.target.name] && e.target.value) check(e.target) })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = [form.elements.name, form.elements.email, pw, terms].filter((el) => !check(el))
+    if (bad.length) return bad[0].focus()
+    TobiGlass.toast.success('Account created', { description: 'Demo only: nothing was sent. Welcome, ' + form.elements.name.value.trim().split(' ')[0] + '.' })
+  })
+</script>
+</body>
+</html>

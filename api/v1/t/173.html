@@ -1,0 +1,253 @@
+<!-- tobiglass template 173 "Webinar sign-up" · MIT · https://tobilife.github.io/tobiglass/templates/#173 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Webinar sign-up</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1e1026,#fff);--soft:light-dark(rgb(30 16 38/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.56),rgb(30 8 20/.48));--line:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.16));--rule:light-dark(rgb(30 16 38/.13),rgb(255 255 255/.15));--accent:light-dark(#b3193b,#ff9aae);--abtn:light-dark(#c21f45,#c42247);--hi:light-dark(#2b3a9e,#aab6ff);--ok:light-dark(#16794c,#6fe0a8);--card:light-dark(rgb(255 255 255/.74),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#fff2ef,#2a0a12),light-dark(#eef0ff,#0a0e2e));--bad:light-dark(#b3261e,#ffa198)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc4c9,#8a1530)}.scene .m2{fill:light-dark(#c9d1ff,#21318b)}.scene .m3{fill:light-dark(#ffe1c9,#5c2410)}
+  .scene .rg{fill:none;stroke:light-dark(rgb(146 72 78/.22),rgb(255 154 174/.22));stroke-width:2}
+  .scene .rd{fill:none;stroke:light-dark(rgb(53 68 126/.22),rgb(170 182 255/.24));stroke-width:2;stroke-dasharray:3 12;stroke-linecap:round}
+  .scene .em{fill:light-dark(#f09da7,#c45770)}.scene .eh{fill:light-dark(rgb(188 109 120/.18),rgb(247 133 156/.16))}
+  .scene .b1{fill:light-dark(rgb(188 109 120/.26),rgb(205 95 114/.34))}.scene .b2{fill:light-dark(rgb(87 104 166/.2),rgb(117 136 229/.3))}.scene .b3{fill:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ic.fl{fill:currentColor;stroke:none}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .top{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:18px 0 0;display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:-.01em;margin-right:auto;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand svg{color:var(--accent)}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:500;opacity:.78;border-radius:8px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:720px){.top nav{display:none}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tilt:hover::after{opacity:1}
+  .f{display:grid;gap:6px;min-width:0}
+  .f label{display:grid;gap:6px;font-size:13px;font-weight:600}
+  .f label small{font-size:12px;font-weight:500;color:var(--soft)}
+  .in{appearance:none;width:100%;min-width:0;font:inherit;font-size:15px;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;border:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .18s,background-color .18s}
+  .in::placeholder{color:var(--soft);opacity:.8}
+  textarea.in{height:auto;min-height:84px;padding:11px 14px;resize:vertical}
+  select.in{padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 20px,calc(100% - 15px) 20px;background-size:5px 5px;background-repeat:no-repeat}
+  select.in option{color:#111;background:#fff}
+  .in:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .in[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .in:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .er{font-size:13px;font-weight:600;color:var(--bad)}
+  .er:empty{display:none}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:52px 0 80px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:28px 40px;align-items:start}
+  .hero{display:grid;gap:18px;justify-items:start}
+  h1{font-size:clamp(36px,5.4vw,64px);line-height:1;letter-spacing:-.04em;text-wrap:balance;max-width:14ch}
+  .lead{font-size:clamp(16px,1.7vw,19px);max-width:50ch;text-wrap:pretty}
+  .live{display:inline-flex;align-items:center;gap:8px}
+  /* 라이브 점: 네 번 숨 쉬고 켜진 채로 멈춘다 */
+  .live i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.8s ease-in-out 4}
+  @keyframes pulse{50%{opacity:.25}}
+  .when{width:100%;border-radius:26px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:6px}
+  .when>div{padding:18px 20px;display:grid;gap:2px;align-content:start;min-width:0}
+  .when>div+div{border-left:1px solid var(--rule)}
+  .when .k{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  .when b{font-size:18px;letter-spacing:-.015em}
+  .when>div>span{font-size:14px}
+  .meter{height:6px;border-radius:99px;background:light-dark(rgb(30 16 38/.1),rgb(255 255 255/.14));overflow:hidden;margin-top:6px}
+  .meter i{display:block;height:100%;width:82.4%;border-radius:99px;background:var(--accent);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+  .facts{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px 30px}
+  .facts li{display:grid}
+  .facts strong{font-size:28px;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .facts span{font-size:14px;color:var(--soft)}
+  .seat{grid-column:2;grid-row:1/span 2;position:sticky;top:18px;border-radius:30px;padding:26px;display:grid;gap:14px;scroll-margin-top:18px;--glass-bevel:22;--glass-depth:38}
+  .seat h2{font-size:24px;letter-spacing:-.025em}
+  form{display:grid;gap:13px}
+  tobi-checkbox{--checkbox-on:var(--abtn);flex:none}
+  .f .opt{display:flex;align-items:flex-start;gap:10px;font-size:15px;font-weight:500;cursor:pointer}
+  form .btn{width:100%}
+  .fine{font-size:13px;text-align:center}
+  .done{display:grid;gap:12px;animation:rise .45s cubic-bezier(.2,.8,.2,1)}
+  .done h2{border-radius:8px}
+  .okc{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--ok);color:light-dark(#fff,#04200f)}
+  .tk{list-style:none;margin:0;padding:14px 16px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);display:grid;gap:8px;font-weight:500}
+  .tk li{display:flex;gap:10px;align-items:flex-start;overflow-wrap:anywhere}
+  .tk svg{color:var(--accent);margin-top:2px}
+  .done .row{display:flex;flex-wrap:wrap;gap:10px}
+  .done .row .btn{flex:1 1 auto}
+  @keyframes rise{from{opacity:0;translate:0 10px}}
+  .rest{grid-column:1;display:grid;gap:34px;margin-top:14px}
+  .sec{display:grid;gap:14px;scroll-margin-top:20px}
+  .sec>h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.03em}
+  .sps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .sp{border-radius:24px;padding:20px;display:grid;gap:4px;align-content:start;min-width:0}
+  .sp h3{font-size:17px;letter-spacing:-.01em;margin-top:10px;overflow-wrap:anywhere}
+  .role{font-size:13px;font-weight:600;color:var(--accent)}
+  .sp .muted{font-size:14px;margin-top:4px}
+  .av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;background:#c21f45;box-shadow:0 0 0 3px var(--line)}
+  .av.b{background:#2b3a9e}.av.c{background:#8a5200}
+  .agenda{list-style:none;margin:0;padding:8px 24px;border-radius:26px}
+  .agenda li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;padding:16px 0}
+  .agenda li+li{border-top:1px solid var(--rule)}
+  .agenda time{font-weight:700;font-variant-numeric:tabular-nums;color:var(--accent)}
+  .agenda h3{font-size:17px;letter-spacing:-.01em}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}.seat{grid-column:1;grid-row:auto;position:static}.rest{margin-top:0}}
+  @media (max-width:600px){main{padding-top:32px}.when,.sps{grid-template-columns:minmax(0,1fr)}.when>div+div{border-left:0;border-top:1px solid var(--rule)}.when>div{padding:14px 20px}.seat{padding:20px;border-radius:26px}.agenda{padding:4px 18px}.agenda li{grid-template-columns:52px minmax(0,1fr);gap:12px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.tilt::after,.in,.meter i{transition:none}.live i,.done{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="1380" cy="420" rx="440" ry="360"/><ellipse class="m3" cx="700" cy="980" rx="640" ry="200"/></g><circle class="rg" cx="1340" cy="170" r="138"/><circle class="rd" cx="1340" cy="170" r="294"/><circle class="rg" cx="1340" cy="170" r="450"/><circle class="eh" cx="1340" cy="170" r="82"/><circle class="em" cx="1340" cy="170" r="30"/><rect class="b1" x="10" y="940" width="22" height="80" rx="11"/><rect class="b3" x="80" y="907.1" width="22" height="112.9" rx="11"/><rect class="b2" x="150" y="859.9" width="22" height="160.1" rx="11"/><rect class="b1" x="220" y="779.1" width="22" height="240.9" rx="11"/><rect class="b3" x="290" y="809.2" width="22" height="210.8" rx="11"/><rect class="b2" x="360" y="902" width="22" height="118" rx="11"/><rect class="b1" x="430" y="825.2" width="22" height="194.8" rx="11"/><rect class="b3" x="500" y="933" width="22" height="87" rx="11"/><rect class="b2" x="570" y="821.2" width="22" height="198.8" rx="11"/><rect class="b1" x="640" y="908.6" width="22" height="111.4" rx="11"/><rect class="b3" x="710" y="843.5" width="22" height="176.5" rx="11"/><rect class="b2" x="780" y="773.3" width="22" height="246.7" rx="11"/><rect class="b1" x="850" y="843.8" width="22" height="176.2" rx="11"/><rect class="b3" x="920" y="858.8" width="22" height="161.2" rx="11"/><rect class="b2" x="990" y="928.7" width="22" height="91.3" rx="11"/><rect class="b1" x="1060" y="811.8" width="22" height="208.2" rx="11"/><rect class="b3" x="1130" y="858.6" width="22" height="161.4" rx="11"/><rect class="b2" x="1200" y="853.7" width="22" height="166.3" rx="11"/><rect class="b1" x="1270" y="871.5" width="22" height="148.5" rx="11"/><rect class="b3" x="1340" y="848.9" width="22" height="171.1" rx="11"/><rect class="b2" x="1410" y="755.3" width="22" height="264.7" rx="11"/><rect class="b1" x="1480" y="913.7" width="22" height="106.3" rx="11"/><rect class="b3" x="1550" y="938.1" width="22" height="81.9" rx="11"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<svg class="sr" aria-hidden="true"><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol></svg>
+<header class="top">
+  <a class="brand" href="#top"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10.5l5-3v9l-5-3"/></svg>Loomhouse Live</a>
+  <nav aria-label="Main"><a href="#speakers">Speakers</a><a href="#agenda">Agenda</a></nav>
+  <a class="btn primary sm" data-glass data-glass-press href="#seat">Save my seat</a>
+</header>
+<main>
+  <section class="hero" aria-labelledby="h" data-reveal-stagger="70">
+    <span class="eyebrow live"><i></i>Live webinar · Free</span>
+    <h1 id="h">Price your handmade work without guessing.</h1>
+    <p class="lead muted">One hour, three makers and a spreadsheet you can keep. Leave with a price for your best seller and a reason for it.</p>
+    <div class="when glass" data-glass>
+      <div><span class="k"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-calendar"/></svg>Date</span><b>Thu 21 January 2027</b><span class="muted" id="togo">Six weeks away</span></div>
+      <div><span class="k"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Time</span><b>17:00 to 18:00 GMT</b><span class="muted" id="local">Shown in your time zone below</span></div>
+      <div><span class="k"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3c2 .8 3.5 2.8 3.5 5.7"/></svg>Seats</span><b><span id="taken">412</span> of 500 taken</b><div class="meter" aria-hidden="true"><i id="bar"></i></div></div>
+    </div>
+    <ul class="facts">
+      <li><strong data-count>3,900</strong><span>makers joined last season</span></li>
+      <li><strong data-count>92%</strong><span>stayed to the last minute</span></li>
+      <li><strong data-count>60 min</strong><span>and a recording after</span></li>
+    </ul>
+  </section>
+  <aside class="seat glass" data-glass id="seat" aria-labelledby="seat-h">
+    <h2 id="seat-h" tabindex="-1">Save your seat</h2>
+    <form id="form" novalidate aria-labelledby="seat-h">
+      <div class="f"><label>First name<input class="in" id="first" name="first" type="text" autocomplete="given-name" required aria-describedby="first-er" data-need="Enter your first name"></label><p class="er" id="first-er" aria-live="polite"></p></div>
+      <div class="f"><label>Email<input class="in" id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-er" data-need="Enter your email so we can send the link"></label><p class="er" id="email-er" aria-live="polite"></p></div>
+      <div class="f"><label>What do you make?<select class="in" id="craft" name="craft" required aria-describedby="craft-er" data-need="Choose the closest match"><option value="">Choose one</option><option>Ceramics</option><option>Textiles and knitwear</option><option>Leather goods</option><option>Jewellery</option><option>Woodwork</option><option>Something else</option></select></label><p class="er" id="craft-er" aria-live="polite"></p></div>
+      <div class="f"><label><span>A question for the speakers <small>Optional</small></span><textarea class="in" id="ask" name="ask" placeholder="For example: how do I raise prices for returning customers?"></textarea></label></div>
+      <div class="f"><label class="opt"><tobi-checkbox id="rec" name="rec" checked></tobi-checkbox><span>Email me the recording afterwards</span></label></div>
+      <button class="btn primary" data-glass data-glass-press type="submit">Save my seat <svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      <p class="fine muted">One reminder the day before. Nothing else.</p>
+    </form>
+    <div class="done" id="done" role="status" hidden>
+      <span class="okc"><svg class="ic" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <h2 id="done-h" tabindex="-1">You’re in.</h2>
+      <ul class="tk">
+        <li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-calendar"/></svg><span>Thursday 21 January 2027, <span id="done-time">17:00 GMT</span></span></li>
+        <li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg><span id="done-mail"></span></li>
+        <li id="done-ask-li"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span id="done-ask"></span></li>
+      </ul>
+      <div class="row">
+        <button class="btn primary" data-glass data-glass-press type="button" id="cal"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-calendar"/></svg>Add to calendar</button>
+        <button class="btn" data-glass data-glass-press type="button" id="again">Register someone else</button>
+      </div>
+    </div>
+  </aside>
+  <div class="rest">
+    <section class="sec" id="speakers" aria-labelledby="sp-h">
+      <h2 id="sp-h" data-reveal>Who is talking</h2>
+      <div class="sps" data-reveal-stagger="80">
+        <article class="sp glass tilt" data-glass data-tilt="5"><span class="av a">IV</span><h3>Ilse Varga</h3><p class="role">Ceramicist, Kiln &amp; Quay</p><p class="muted">Tripled the price of her best-selling mug and still sold out.</p></article>
+        <article class="sp glass tilt" data-glass data-tilt="5"><span class="av b">DA</span><h3>Devraj Anand</h3><p class="role">Pricing lead, Loomhouse</p><p class="muted">Has read four thousand maker price lists so you don’t have to.</p></article>
+        <article class="sp glass tilt" data-glass data-tilt="5"><span class="av c">MO</span><h3>Mabel Okonkwo</h3><p class="role">Leatherworker, Saddle &amp; Awl</p><p class="muted">Sells wholesale and direct without undercutting herself.</p></article>
+      </div>
+    </section>
+    <section class="sec" id="agenda" aria-labelledby="ag-h">
+      <h2 id="ag-h" data-reveal>The hour, minute by minute</h2>
+      <ol class="agenda glass" data-glass data-reveal>
+        <li><time>17:00</time><div><h3>The one number that matters</h3><p class="muted">Your real hourly rate, worked out live with a volunteer’s numbers.</p></div></li>
+        <li><time>17:10</time><div><h3>Materials, time and the margin nobody adds</h3><p class="muted">Ilse walks through the costing sheet she uses for every new glaze.</p></div></li>
+        <li><time>17:30</time><div><h3>Three price tests for this weekend</h3><p class="muted">Devraj on raising a price without losing your regulars.</p></div></li>
+        <li><time>17:45</time><div><h3>Your questions</h3><p class="muted">Send one with your sign-up. The most common ones go first.</p></div></li>
+      </ol>
+    </section>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 검증: 필드마다 오류 문장을 바로 아래에 쓰고 aria-invalid 를 맞춘다
+  function check(el) {
+    const v = el.value.trim()
+    let msg = ''
+    if (el.required && !v) msg = el.dataset.need || 'This field is required'
+    else if (v && el.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) msg = 'Enter an email like name@company.com'
+    document.getElementById(el.id + '-er').textContent = msg
+    el.setAttribute('aria-invalid', msg ? 'true' : 'false')
+    return !msg
+  }
+  function watch(form) {
+    for (const el of form.querySelectorAll('.in[required]')) {
+      el.addEventListener('blur', () => el.value.trim() && check(el))
+      el.addEventListener('input', () => el.getAttribute('aria-invalid') === 'true' && check(el))
+    }
+  }
+
+  // 시작 시각은 UTC 로 두고, 보는 사람의 시간대로 바꿔 보여 준다
+  const start = new Date('2027-01-21T17:00:00Z')
+  const mine = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }).format(start)
+  $('local').textContent = 'Your time: ' + mine
+  const days = Math.ceil((start - Date.now()) / 864e5)
+  $('togo').textContent = days > 1 ? days + ' days to go' : days === 1 ? 'Tomorrow' : days === 0 ? 'Today' : 'Watch the recording'
+
+  const form = $('form'), done = $('done')
+  let taken = 412
+  const seats = (n) => {
+    taken = n
+    $('taken').textContent = taken
+    $('bar').style.width = taken / 5 + '%'
+  }
+  // 일정에 넣기: 실제 페이지라면 .ics 파일을 내려받는다
+  const addToCalendar = () => TobiGlass.toast('Added to your calendar', { type: 'success', description: 'A real page would download loomhouse-pricing.ics for ' + mine + '.' })
+  watch(form)
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = [...form.querySelectorAll('.in[required]')].filter((el) => !check(el))
+    if (bad.length) return bad[0].focus()
+    const ask = $('ask').value.trim()
+    $('done-h').textContent = 'You’re in, ' + $('first').value.trim() + '.'
+    $('done-time').textContent = '17:00 GMT (' + mine + ')'
+    $('done-mail').textContent = 'The join link goes to ' + $('email').value.trim() + ($('rec').checked ? ', and the recording after.' : '. No recording email.')
+    $('done-ask').textContent = 'Your question is in the queue: “' + ask + '”'
+    $('done-ask-li').hidden = !ask
+    seats(taken + 1)
+    $('seat-h').hidden = form.hidden = true
+    done.hidden = false
+    $('done-h').focus()
+    TobiGlass.toast('You’re registered', { type: 'success', description: 'Thu 21 January, 17:00 GMT', action: { label: 'Add to calendar', onClick: addToCalendar } })
+  })
+  $('cal').addEventListener('click', addToCalendar)
+  $('again').addEventListener('click', () => {
+    form.reset()
+    $('rec').checked = true
+    for (const el of form.querySelectorAll('.in')) el.removeAttribute('aria-invalid')
+    done.hidden = true
+    $('seat-h').hidden = form.hidden = false
+    $('first').focus()
+  })
+</script>
+</body>
+</html>

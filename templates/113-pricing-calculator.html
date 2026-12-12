@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pricing calculator</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10231a,#fff);--soft:light-dark(rgb(16 35 26/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(8 28 18/.46));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.16));--rule:light-dark(rgb(16 35 26/.13),rgb(255 255 255/.14));--accent:light-dark(#0c6b43,#74e6b0);--abtn:light-dark(#0c6b43,#0f8553);--warm:light-dark(#914b06,#ffc46b);--bg:linear-gradient(160deg,light-dark(#f1faef,#06170f),light-dark(#fff5dd,#1b1305))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bdecc9,#0c4a2e)}.scene .m2{fill:light-dark(#ffe2a6,#6b4208)}.scene .m3{fill:light-dark(#d5f2ea,#0a3d44)}
+  .scene .rod{stroke:light-dark(rgb(16 35 26/.22),rgb(255 255 255/.2));stroke-width:3}
+  .scene .post{fill:none;stroke:light-dark(rgb(16 35 26/.16),rgb(255 255 255/.14));stroke-width:2}
+  .scene .b1{fill:light-dark(#8fd8a8,#17764a)}.scene .b2{fill:light-dark(#f9d28a,#a86a10)}.scene .b3{fill:light-dark(#ffffff,#1d4a5a)}
+  .scene .bead{stroke:light-dark(rgb(16 35 26/.2),rgb(255 255 255/.26));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0c6b43,#048150) 92%,transparent);--glass-solid:light-dark(#0c6b43,#048150);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,dl,dd{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  main{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:72px 0 80px;display:grid;gap:22px}
+  .top{display:grid;gap:14px;justify-items:center;text-align:center;margin-bottom:18px}
+  h1{font-size:clamp(34px,5.6vw,62px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance;max-width:17ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:54ch;text-wrap:pretty}
+  .calc{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:18px;align-items:start}
+  .panel{border-radius:28px;padding:28px;display:grid;gap:26px;min-width:0}
+  .field{display:grid;gap:12px}
+  .field .hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .field .hd span{font-weight:600}
+  .field output{font-size:26px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .field output small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .scale{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+  tobi-slider{display:block;width:100%;--slider-width:100%;--slider-fill:var(--accent);--slider-rail:rgb(120 130 124/.35)}
+  tobi-segmented{--segmented-bg:var(--tint);max-width:100%}
+  .presets{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;border:0;font:inherit;font-size:13px;font-weight:600;color:var(--ink);padding:8px 14px;border-radius:999px;cursor:pointer;background:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.09));box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .18s,box-shadow .18s}
+  .chip:hover{background:light-dark(#fff,rgb(255 255 255/.16))}
+  .chip[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--accent)}
+  .bill{position:sticky;top:20px;gap:18px}
+  .bill .plan{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .bill .plan b{font-size:20px;letter-spacing:-.02em}
+  .tag{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#fff;background:light-dark(#0c6b43,#048150);padding:4px 9px;border-radius:999px}
+  .total{font-size:clamp(46px,7vw,68px);font-weight:750;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums;transition:opacity .18s}
+  .total small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .total.tick{opacity:.55}
+  .lines{display:grid;font-size:14px}
+  .lines div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--rule)}
+  .lines dt{color:var(--soft)}
+  .lines dd{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+  .lines .save dd{color:var(--accent)}
+  .bill .btn{width:100%}
+  .fine{font-size:13px;text-align:center}
+  .fine a{color:var(--accent);font-weight:600;border-radius:6px;transition:opacity .18s}
+  .fine a:hover{opacity:.7}
+  .plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:10px}
+  .pl{position:relative;border-radius:24px;padding:22px;display:grid;gap:6px;align-content:start;min-width:0;transition:opacity .25s}
+  .pl::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .pl:hover::after{opacity:1}
+  .pl::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px var(--accent);opacity:0;transition:opacity .25s}
+  .pl.best::before{opacity:1}
+  /* 맞지 않는 요금제는 opacity 대신 흐린 글자색으로 */
+  .pl.nofit h3,.pl.nofit .per{color:var(--soft)}
+  .pl h3{font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:26px}
+  .pl .tag{display:none}.pl.best .tag{display:inline-block}
+  .pl .per{font-size:28px;font-weight:700;letter-spacing:-.03em}
+  .pl .per small{font-size:13px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .pl ul{list-style:none;margin:4px 0 6px;padding:0;display:grid;gap:4px;font-size:14px;color:var(--soft)}
+  .pl .yours{padding-top:10px;border-top:1px solid var(--rule);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  .pl.nofit .yours{color:var(--warm)}
+  .proof{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px 34px;justify-content:center;font-size:14px}
+  .proof b{font-size:18px;letter-spacing:-.02em;margin-right:6px}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.chip,.total,.pl,.pl::after,.pl::before,.fine a{transition:none}}
+  @media (max-width:860px){.calc{grid-template-columns:minmax(0,1fr)}.bill{position:static}.plans{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){main{padding-top:48px}.panel{padding:20px;border-radius:24px}}
+  @media (max-width:360px){tobi-segmented>button{white-space:normal;padding-inline:12px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="1380" cy="760" rx="460" ry="320"/><ellipse class="m3" cx="900" cy="380" rx="360" ry="200"/></g><path class="post" d="M540 -10V1010M1060 -10V1010"/><path class="rod" d="M-10 110H1610"/><ellipse class="bead b1" cx="70" cy="110" rx="25" ry="42"/><ellipse class="bead b1" cx="124" cy="110" rx="25" ry="42"/><ellipse class="bead b1" cx="1530" cy="110" rx="25" ry="42"/><path class="rod" d="M-10 270H1610"/><ellipse class="bead b2" cx="70" cy="270" rx="25" ry="42"/><ellipse class="bead b2" cx="1530" cy="270" rx="25" ry="42"/><ellipse class="bead b2" cx="1476" cy="270" rx="25" ry="42"/><path class="rod" d="M-10 430H1610"/><ellipse class="bead b3" cx="70" cy="430" rx="25" ry="42"/><ellipse class="bead b3" cx="124" cy="430" rx="25" ry="42"/><ellipse class="bead b3" cx="1530" cy="430" rx="25" ry="42"/><path class="rod" d="M-10 590H1610"/><ellipse class="bead b1" cx="70" cy="590" rx="25" ry="42"/><ellipse class="bead b1" cx="1530" cy="590" rx="25" ry="42"/><ellipse class="bead b1" cx="1476" cy="590" rx="25" ry="42"/><path class="rod" d="M-10 750H1610"/><ellipse class="bead b2" cx="70" cy="750" rx="25" ry="42"/><ellipse class="bead b2" cx="124" cy="750" rx="25" ry="42"/><ellipse class="bead b2" cx="1530" cy="750" rx="25" ry="42"/><ellipse class="bead b2" cx="1476" cy="750" rx="25" ry="42"/><path class="rod" d="M-10 910H1610"/><ellipse class="bead b3" cx="70" cy="910" rx="25" ry="42"/><ellipse class="bead b3" cx="1530" cy="910" rx="25" ry="42"/><ellipse class="bead b3" cx="1476" cy="910" rx="25" ry="42"/><ellipse class="bead b3" cx="1422" cy="910" rx="25" ry="42"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger="80">
+    <span class="eyebrow">Relay Desk pricing</span>
+    <h1>Work out your bill before you sign up.</h1>
+    <p class="lead muted">Pay per agent, with a monthly pool of conversations included. Drag the two sliders and we will name the plan that costs you least.</p>
+  </header>
+  <div class="calc">
+    <section class="panel glass" data-glass data-reveal aria-labelledby="h-size">
+      <h2 id="h-size" style="font-size:20px;letter-spacing:-.02em">Your team</h2>
+      <div class="field">
+        <div class="hd"><span id="l-seats">Agents who answer customers</span><output id="o-seats" for="seats">12 <small>seats</small></output></div>
+        <tobi-slider id="seats" name="seats" min="1" max="120" step="1" value="12" aria-labelledby="l-seats"></tobi-slider>
+        <div class="scale" aria-hidden="true"><span>1</span><span>30</span><span>60</span><span>90</span><span>120</span></div>
+      </div>
+      <div class="field">
+        <div class="hd"><span id="l-use">Conversations a month</span><output id="o-use" for="use">8,000</output></div>
+        <tobi-slider id="use" name="use" min="1" max="150" step="1" value="8" aria-labelledby="l-use"></tobi-slider>
+        <div class="scale" aria-hidden="true"><span>1k</span><span>50k</span><span>100k</span><span>150k</span></div>
+      </div>
+      <div class="field">
+        <span id="l-bill" style="font-weight:600">Billing</span>
+        <tobi-segmented id="billing" name="billing" value="yearly" aria-labelledby="l-bill"><button value="monthly">Monthly</button><button value="yearly">Yearly, 2 months free</button></tobi-segmented>
+      </div>
+      <div class="field">
+        <span id="l-pre" style="font-weight:600">Or start from a team like yours</span>
+        <div class="presets" role="group" aria-labelledby="l-pre">
+          <button class="chip" type="button" data-seats="3" data-use="1" aria-pressed="false">Small shop</button>
+          <button class="chip" type="button" data-seats="12" data-use="8" aria-pressed="true">Growing team</button>
+          <button class="chip" type="button" data-seats="34" data-use="52" aria-pressed="false">Busy season</button>
+          <button class="chip" type="button" data-seats="80" data-use="120" aria-pressed="false">Support floor</button>
+        </div>
+      </div>
+    </section>
+    <section class="panel bill glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="h-bill">
+      <h2 id="h-bill" class="eyebrow">Your estimate</h2>
+      <p class="plan" aria-live="polite"><b id="r-plan">Team plan</b><span class="tag">Best fit</span></p>
+      <p class="total"><span id="r-total">$190</span> <small id="r-per">/ month</small></p>
+      <p class="muted" id="r-note" style="font-size:14px;margin-top:-8px">Billed as $2,280 once a year.</p>
+      <dl class="lines">
+        <div><dt id="r-seatl">12 seats × $19</dt><dd id="r-seat">$228</dd></div>
+        <div><dt>Conversations included</dt><dd id="r-inc">20,000</dd></div>
+        <div><dt id="r-extral">Extra conversations</dt><dd id="r-extra">$0</dd></div>
+        <div class="save"><dt>Yearly saving</dt><dd id="r-save">−$456 a year</dd></div>
+      </dl>
+      <a class="btn primary" id="r-cta" data-glass data-glass-press href="#start" data-toast="Starts a 14-day trial on Team" data-toast-description="12 seats, billed yearly. No card needed until day 14.">Start a 14-day trial</a>
+      <p class="fine muted"><a href="#email" id="r-mail" data-toast="Emails this estimate to you" data-toast-description="Team plan, 12 seats, 8,000 conversations, yearly.">Email me this estimate</a></p>
+    </section>
+  </div>
+  <section class="plans" aria-label="All plans, priced for your team" data-reveal-stagger="90">
+    <article class="pl glass" data-glass data-tilt="4" data-plan="starter"><h3>Starter <span class="tag">Best fit</span></h3><p class="per">$12 <small>per seat / month</small></p><ul><li>Up to 5 seats</li><li>2,000 conversations included</li><li>$6 per extra 1,000</li></ul><p class="yours">—</p></article>
+    <article class="pl glass" data-glass data-tilt="4" data-plan="team"><h3>Team <span class="tag">Best fit</span></h3><p class="per">$19 <small>per seat / month</small></p><ul><li>Up to 50 seats</li><li>20,000 conversations included</li><li>$4 per extra 1,000</li></ul><p class="yours">—</p></article>
+    <article class="pl glass" data-glass data-tilt="4" data-plan="scale"><h3>Scale <span class="tag">Best fit</span></h3><p class="per">$29 <small>per seat / month</small></p><ul><li>Unlimited seats</li><li>100,000 conversations included</li><li>$2 per extra 1,000</li></ul><p class="yours">—</p></article>
+  </section>
+  <ul class="proof muted" data-reveal>
+    <li><b data-count>4,200</b>teams priced this way</li>
+    <li><b data-count>14</b>day trial on every plan</li>
+    <li><b data-count>$0</b>setup or exit fees</li>
+  </ul>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const plans = [
+    { id: 'starter', name: 'Starter', seat: 12, max: 5, inc: 2, over: 6 },
+    { id: 'team', name: 'Team', seat: 19, max: 50, inc: 20, over: 4 },
+    { id: 'scale', name: 'Scale', seat: 29, max: Infinity, inc: 100, over: 2 },
+  ]
+  const money = (n) => '$' + Math.round(n).toLocaleString('en-US')
+  const seats = $('seats'), use = $('use'), billing = $('billing'), total = $('r-total')
+  const chips = [...document.querySelectorAll('.chip')]
+
+  function calc() {
+    const s = Number(seats.value), k = Number(use.value), yearly = billing.value === 'yearly'
+    for (const p of plans) {
+      p.fits = s <= p.max
+      p.extra = Math.max(0, k - p.inc)
+      p.month = s * p.seat + p.extra * p.over
+    }
+    const best = plans.filter((p) => p.fits).sort((a, b) => a.month - b.month)[0]
+    const shown = yearly ? (best.month * 10) / 12 : best.month
+
+    $('o-seats').innerHTML = `${s} <small>${s === 1 ? 'seat' : 'seats'}</small>`
+    $('o-use').textContent = (k * 1000).toLocaleString('en-US')
+    $('r-plan').textContent = best.name + ' plan'
+    if (total.textContent !== money(shown)) {
+      total.textContent = money(shown)
+      const big = total.parentElement
+      big.classList.add('tick')
+      requestAnimationFrame(() => requestAnimationFrame(() => big.classList.remove('tick')))
+    }
+    $('r-note').textContent = yearly ? `Billed as ${money(best.month * 10)} once a year.` : 'Billed monthly. Cancel any time.'
+    $('r-seatl').textContent = `${s} ${s === 1 ? 'seat' : 'seats'} × $${best.seat}`
+    $('r-seat').textContent = money(s * best.seat)
+    $('r-inc').textContent = (best.inc * 1000).toLocaleString('en-US')
+    $('r-extral').textContent = best.extra ? `${best.extra}k extra × $${best.over}` : 'Extra conversations'
+    $('r-extra').textContent = money(best.extra * best.over)
+    $('r-save').textContent = yearly ? `−${money(best.month * 2)} a year` : `Switch to yearly, save ${money(best.month * 2)}`
+    const what = `${best.name} plan, ${s} ${s === 1 ? 'seat' : 'seats'}, ${(k * 1000).toLocaleString('en-US')} conversations, ${yearly ? 'yearly' : 'monthly'}.`
+    $('r-cta').dataset.toast = 'Starts a 14-day trial on ' + best.name
+    $('r-cta').dataset.toastDescription = `${s} ${s === 1 ? 'seat' : 'seats'}, billed ${yearly ? 'yearly' : 'monthly'}. No card needed until day 14.`
+    $('r-mail').dataset.toastDescription = what
+
+    for (const p of plans) {
+      const card = document.querySelector(`[data-plan=${p.id}]`)
+      card.classList.toggle('best', p === best)
+      card.classList.toggle('nofit', !p.fits)
+      card.querySelector('.yours').textContent = p.fits ? `Your bill: ${money(yearly ? (p.month * 10) / 12 : p.month)} / month` : `Too small: ${p.max} seats at most`
+    }
+    for (const c of chips) c.setAttribute('aria-pressed', String(Number(c.dataset.seats) === s && Number(c.dataset.use) === k))
+  }
+
+  seats.addEventListener('input', calc)
+  use.addEventListener('input', calc)
+  billing.addEventListener('change', calc)
+  for (const c of chips)
+    c.addEventListener('click', () => {
+      seats.value = c.dataset.seats
+      use.value = c.dataset.use
+      calc()
+    })
+  calc()
+</script>
+</body>
+</html>

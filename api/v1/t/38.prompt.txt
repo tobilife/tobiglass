@@ -1,0 +1,229 @@
+Port this tobiglass template into my project.
+
+Template: Empty state (#38, Feedback)
+What it is: A first-run projects screen: an inline illustration, one primary action that names a project in a dialog, and three ways to start.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 38 "Empty state" · MIT · https://tobilife.github.io/tobiglass/templates/#38 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empty state</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0c1c2c,#fff);--soft:light-dark(rgb(12 28 44/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(6 16 28/.4));--line:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.15));--accent:light-dark(#0b6bcb,#5cb2ff);--accent-ink:light-dark(#0a5cb0,#8ccaff);--rule:light-dark(rgb(12 28 44/.12),rgb(255 255 255/.14));--bg:linear-gradient(160deg,light-dark(#e8f5ff,#061422),light-dark(#fffbe4,#171404))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe2ff,#0d3f73)}.scene .m2{fill:light-dark(#fff0a3,#5c4c06)}.scene .m3{fill:light-dark(#e3d4ff,#33205f)}
+  .scene .dz{fill:light-dark(rgb(255 255 255/.34),rgb(255 255 255/.03));stroke:light-dark(rgb(66 110 166/.5),rgb(140 202 255/.5));stroke-width:3;stroke-dasharray:16 13;stroke-linecap:round}
+  .scene .s1{fill:light-dark(#8fcaff,#1f64b1)}.scene .s2{fill:light-dark(#f7e395,#997e0d)}.scene .s3{fill:light-dark(#ffb39a,#a8452a)}.scene .s4{fill:light-dark(#c9b6fc,#5947a1)}
+  .scene .plus{fill:none;stroke:light-dark(rgb(12 28 44/.34),rgb(255 255 255/.42));stroke-width:4;stroke-linecap:round}
+  .scene .grip{fill:light-dark(#ffffff,#0c1c2c);stroke:light-dark(#8bbbf7,#4a86b7);stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#1163ba,#0b6bcb) 92%,transparent);--glass-solid:light-dark(#1163ba,#0b6bcb);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,h2:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}.btn{font-weight:600;line-height:1}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .bar{margin:16px auto 0;width:min(1000px,calc(100% - 32px));height:58px;padding:0 10px 0 20px;border-radius:999px;display:flex;align-items:center;gap:6px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em;margin-right:auto}
+  .brand svg{width:22px;height:22px;fill:var(--accent-ink)}
+  .bar a{color:var(--soft);text-decoration:none;font-weight:500;padding:8px 14px;border-radius:999px}
+  .bar a:hover{color:var(--ink)}
+  .bar a[aria-current=page]{color:var(--ink);font-weight:600;background:rgb(127 127 127/.16)}
+  .me{width:38px;height:38px;border-radius:50%;flex:none;margin-left:8px;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(135deg,#0b6bcb,#7a55e0)}
+
+  main{width:min(1000px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,7vh,72px) 0 80px}
+  .hero{max-width:640px;margin:0 auto;border-radius:40px;padding:36px 36px 40px;text-align:center}
+  .art{display:block;width:min(280px,80%);height:auto;margin:0 auto 12px;overflow:visible}
+  .art .sheet{fill:light-dark(#fff,#16283c);stroke:light-dark(rgb(12 28 44/.16),rgb(255 255 255/.2));stroke-width:1.5}
+  .art .slot{fill:light-dark(rgb(11 107 203/.06),rgb(140 202 255/.08));stroke:var(--accent-ink);stroke-width:2;stroke-dasharray:7 6;stroke-linecap:round}
+  .art .bar1{fill:light-dark(rgb(12 28 44/.14),rgb(255 255 255/.2))}
+  .art .dot1{fill:#ffcf3f}.art .dot2{fill:#ff8f6b}.art .dot3{fill:#9b7bf0}
+  .art .add{fill:light-dark(#0b6bcb,#2f8be6)}.art .cross{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round}
+  .art .spark{fill:none;stroke:light-dark(#d39a00,#ffd95a);stroke-width:2.4;stroke-linecap:round}
+  h1{font-size:clamp(30px,5.4vw,44px);line-height:1.06;letter-spacing:-.03em;text-wrap:balance}
+  .lead{font-size:17px;max-width:42ch;margin:12px auto 26px;text-wrap:pretty}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .hint{font-size:13px;margin-top:18px}
+  kbd{font:600 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;padding:3px 6px;border-radius:6px;background:rgb(127 127 127/.18)}
+  .ways{margin-top:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .way{border-radius:26px;padding:20px;color:var(--ink);text-decoration:none;display:grid;gap:4px;align-content:start}
+  .way .ic{width:24px;height:24px;color:var(--accent-ink);margin-bottom:10px}
+  .way h2{font-size:16px;letter-spacing:-.01em}
+  .way p{font-size:14px}
+  .way:hover h2{text-decoration:underline}
+
+  #projects h2{font-size:28px;letter-spacing:-.02em;margin-bottom:14px;border-radius:6px;width:fit-content}
+  #projects ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  #projects li{border-radius:24px;padding:16px 20px;display:flex;align-items:center;gap:14px}
+  #projects li .sw{width:42px;height:42px;border-radius:13px;flex:none;background:linear-gradient(140deg,#0b6bcb,#ffcf3f)}
+  #projects li b{display:block;font-size:16px;overflow-wrap:anywhere}
+
+  tobi-dialog{color:var(--ink);--dialog-width:440px;--dialog-tint:light-dark(rgb(250 252 255/.78),rgb(12 24 38/.7));--dialog-scrim:light-dark(rgb(10 40 80/.24),rgb(0 0 0/.5))}
+  tobi-dialog::part(panel){box-shadow:inset 0 0 0 1px var(--line)}
+  tobi-dialog h2{font-size:22px;letter-spacing:-.02em}
+  tobi-dialog p{font-size:14px;color:var(--soft);margin-top:4px}
+  tobi-dialog label{display:block;font-weight:600;font-size:14px;margin:20px 0 6px}
+  tobi-dialog input{display:block;margin-top:6px;font-weight:400;width:100%;height:48px;padding:0 14px;border-radius:14px;border:1px solid var(--rule);background:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.08));color:inherit;font-size:16px}
+  tobi-dialog input:focus-visible{outline-offset:0}
+  .err{color:light-dark(#b3261a,#ff9c8f)!important;font-weight:600;min-height:1.5em}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+  tobi-dialog .btn{--glass-tint:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.12))}
+  tobi-dialog .btn.primary{--glass-tint:color-mix(in srgb,light-dark(#1163ba,#0b6bcb) 92%,transparent);--glass-solid:light-dark(#1163ba,#0b6bcb)}
+  [hidden]{display:none!important}
+  @media (max-width:720px){.bar a:not([aria-current]){display:none}.hero{padding:26px 20px 30px;border-radius:32px}.ways{grid-template-columns:1fr}.row .btn{width:100%}}
+  html{scroll-behavior:smooth}
+  .bar a{transition:color .2s,background-color .2s}
+  .way h2{transition:color .2s}.way:hover h2{color:var(--accent-ink)}
+  #projects li{transition:box-shadow .2s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar a,.way h2,#projects li{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="460" ry="320"/><ellipse class="m2" cx="1320" cy="760" rx="460" ry="320"/><ellipse class="m3" cx="1250" cy="140" rx="280" ry="180"/></g><circle class="s1" cx="1520" cy="1010" r="270"/><circle class="s2" cx="60" cy="40" r="190"/><g transform="rotate(-9 300 690)"><rect class="dz" x="110" y="550" width="380" height="280" rx="40"/><rect class="s1" x="150" y="590" width="130" height="130" rx="28"/><rect class="grip" x="100" y="540" width="20" height="20" rx="4"/><rect class="grip" x="480" y="540" width="20" height="20" rx="4"/><rect class="grip" x="100" y="820" width="20" height="20" rx="4"/><rect class="grip" x="480" y="820" width="20" height="20" rx="4"/></g><circle class="dz" cx="1330" cy="270" r="180"/><circle class="s2" cx="1420" cy="350" r="76"/><circle class="dz" cx="420" cy="230" r="112"/><circle class="s3" cx="476" cy="300" r="36"/><g transform="rotate(11 1190 740)"><rect class="dz" x="1040" y="590" width="300" height="300" rx="44"/><path class="s4" d="M1190 650l90 160h-180z"/></g><rect class="dz" x="640" y="70" width="330" height="130" rx="65"/><circle class="s4" cx="705" cy="135" r="38"/><rect class="dz" x="610" y="800" width="270" height="130" rx="30" transform="rotate(-5 745 865)"/><rect class="s3" x="800" y="822" width="56" height="56" rx="14" transform="rotate(-5 745 865)"/><path class="plus" d="M1040 400v44M1018 422h44M250 430v44M228 452h44M930 610v44M908 632h44M1520 560v44M1498 582h44M560 520v44M538 542h44M1110 90v44M1088 112h44M80 900v44M58 922h44"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="bar glass" data-glass data-reveal="down">
+  <div class="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM17 13a4 4 0 110 8 4 4 0 010-8z"/></svg>Tessel</div>
+  <nav aria-label="Main">
+    <a href="#projects" aria-current="page">Projects</a>
+    <a href="#templates" data-toast="Opens the template gallery" data-toast-description="Sprint board, content calendar and 22 more.">Templates</a>
+    <a href="#team" data-toast="Opens your team" data-toast-description="Only you so far. Invite up to five people.">Team</a>
+  </nav>
+  <div class="me" role="img" aria-label="Signed in as Halima Osei">HO</div>
+</header>
+
+<main>
+  <section class="hero glass" data-glass data-reveal="scale" id="empty" aria-labelledby="empty-title">
+    <svg class="art" viewBox="0 0 280 170" aria-hidden="true">
+      <rect class="sheet" x="26" y="34" width="118" height="92" rx="14" transform="rotate(-10 85 80)"/>
+      <rect class="sheet" x="140" y="30" width="118" height="92" rx="14" transform="rotate(8 199 76)"/>
+      <rect class="sheet" x="66" y="42" width="148" height="110" rx="16"/>
+      <circle class="dot1" cx="84" cy="60" r="5"/><circle class="dot2" cx="100" cy="60" r="5"/><circle class="dot3" cx="116" cy="60" r="5"/>
+      <rect class="bar1" x="150" y="56" width="48" height="8" rx="4"/>
+      <rect class="slot" x="80" y="76" width="120" height="62" rx="10"/>
+      <circle class="add" cx="140" cy="107" r="17"/><path class="cross" d="M140 99v16M132 107h16"/>
+      <path class="spark" d="M236 14v14M229 21h14M40 136v10M35 141h10M256 132v8M252 136h8"/>
+    </svg>
+    <h1 id="empty-title">No projects yet</h1>
+    <p class="lead muted">A project holds a board, its files and the people working on it. Create your first one and invite the team when you are ready.</p>
+    <div class="row">
+      <button class="btn primary" id="create" data-glass data-glass-press aria-haspopup="dialog"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create a project</button>
+      <a class="btn" data-glass data-glass-press href="#import">Import from a file</a>
+    </div>
+    <p class="hint muted">Or press <kbd>N</kbd> anywhere on this page.</p>
+  </section>
+
+  <section id="projects" aria-labelledby="projects-title" hidden>
+    <h2 id="projects-title" tabindex="-1">Projects</h2>
+    <ul id="project-list"></ul>
+  </section>
+
+  <div class="ways" data-reveal-stagger="80" data-reveal-delay="150">
+    <a class="way glass" data-glass data-glass-press data-tilt="5" href="#templates"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M17 14v6M14 17h6"/></svg><h2>Start from a template</h2><p class="muted">Sprint board, content calendar, launch checklist and 21 more.</p></a>
+    <a class="way glass" data-glass data-glass-press data-tilt="5" href="#invite"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg><h2>Invite your team</h2><p class="muted">Up to five people on the free plan. No card needed.</p></a>
+    <a class="way glass" data-glass data-glass-press data-tilt="5" href="#guide"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v14"/></svg><h2>Read the five-minute guide</h2><p class="muted">Boards, cards and automations, with one worked example.</p></a>
+  </div>
+</main>
+
+<tobi-dialog id="dialog" label="Create a project">
+  <form id="form" novalidate>
+    <h2>Name your project</h2>
+    <p>You can rename it later in the project settings.</p>
+    <label>Project name
+      <input id="name" name="name" type="text" maxlength="60" autocomplete="off" placeholder="Website refresh" aria-describedby="name-error" required>
+    </label>
+    <p class="err" id="name-error" role="alert"></p>
+    <div class="actions">
+      <button class="btn" type="button" data-glass data-close="cancel">Cancel</button>
+      <button class="btn primary" type="submit" data-glass>Create project</button>
+    </div>
+  </form>
+</tobi-dialog>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const dialog = document.getElementById('dialog'), form = document.getElementById('form'), field = document.getElementById('name')
+  const error = document.getElementById('name-error'), create = document.getElementById('create')
+
+  function open() {
+    form.reset()
+    error.textContent = ''
+    field.removeAttribute('aria-invalid')
+    dialog.show()
+    field.focus()
+  }
+  create.addEventListener('click', open)
+  // 단축키는 글을 쓰는 중이 아닐 때만
+  document.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() !== 'n' || e.ctrlKey || e.metaKey || e.altKey || dialog.open || e.target.closest('input,textarea,select,[contenteditable]')) return
+    e.preventDefault()
+    open()
+  })
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const name = field.value.trim()
+    if (!name) {
+      error.textContent = 'Give the project a name.'
+      field.setAttribute('aria-invalid', 'true')
+      return field.focus()
+    }
+    dialog.close('create')
+    // 빈 화면을 치우고 첫 프로젝트를 보여 준다
+    const item = document.createElement('li')
+    item.className = 'glass'
+    item.setAttribute('data-glass', '')
+    item.setAttribute('data-reveal', '')
+    const swatch = document.createElement('span'), text = document.createElement('div'), title = document.createElement('b'), meta = document.createElement('span')
+    swatch.className = 'sw'
+    meta.className = 'muted'
+    title.textContent = name
+    meta.textContent = 'Created just now · 0 cards'
+    text.append(title, meta)
+    item.append(swatch, text)
+    document.getElementById('project-list').append(item)
+    document.getElementById('empty').hidden = true
+    document.getElementById('projects').hidden = false
+    document.getElementById('projects-title').focus()
+    TobiGlass.toast.success('Project created', { description: name })
+  })
+  field.addEventListener('input', () => {
+    error.textContent = ''
+    field.removeAttribute('aria-invalid')
+  })
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue !== 'create') create.focus()
+  })
+
+  for (const link of document.querySelectorAll('a[href="#import"],.way')) link.addEventListener('click', (e) => {
+    e.preventDefault()
+    TobiGlass.toast(link.querySelector('h2')?.textContent ?? link.textContent, { description: 'Nothing opened: this is a template.' })
+  })
+</script>
+</body>
+</html>

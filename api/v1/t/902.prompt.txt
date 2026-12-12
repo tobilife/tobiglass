@@ -1,0 +1,301 @@
+Port this tobiglass template into my project.
+
+Template: Desktop (#902, Desktop)
+What it is: A glass desktop: a menu bar, windows you drag and bring forward, a tide widget, and a dock that opens, closes and marks running apps.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 902 "Desktop" · MIT · https://tobilife.github.io/tobiglass/templates/#902 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desktop</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.58),rgb(10 14 32/.5));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12));--well:light-dark(rgb(11 16 32/.06),rgb(255 255 255/.08));--accent:light-dark(#0a5bd6,#7cb4ff);--fill:light-dark(#085be5,#1271c8);--danger:light-dark(#b42318,#ff8a80);--ok:light-dark(#11734a,#6ee7a8);--bg:linear-gradient(170deg,light-dark(#e9f3fb,#06121f),light-dark(#d6e8f5,#030914))}
+  /* data-theme 이 시스템 설정보다 앞선다 */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* 잔잔한 바탕: 바다 물결 띠 몇 줄 */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.14),rgb(3 6 14/.38));pointer-events:none}
+  .scene .grain{opacity:.14;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe0f7,#0f3a5c)}.scene .m2{fill:light-dark(#cde9e4,#0c4a4a)}.scene .m3{fill:light-dark(#dcd7f7,#2a2a66)}
+  .scene .w1{fill:light-dark(rgb(255 255 255/.5),rgb(120 190 255/.07))}.scene .w2{fill:light-dark(rgb(118 170 214/.2),rgb(70 150 220/.12))}.scene .w3{fill:light-dark(rgb(90 150 200/.18),rgb(40 110 180/.14))}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.1));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);min-height:44px;padding:0 20px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35);transition:box-shadow .2s,background-color .2s}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .win{position:relative;border-radius:20px;display:flex;flex-direction:column;min-width:0}
+  .win.lifted{--glass-shadow:inset 0 0 0 1px var(--line),0 30px 70px -24px rgb(0 0 0/.5)}
+  .bar{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border-bottom:1px solid var(--rule);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:20px 20px 0 0}
+  .bar:focus-visible{outline-offset:-3px}
+  .win.lifted .bar{cursor:grabbing}
+  .bar h2,.bar h3{flex:1;min-width:0;font-size:14px;font-weight:650;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lights{display:flex;flex:none}
+  .lights button{width:24px;height:24px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:50%}
+  .lights button::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 .5px rgb(0 0 0/.3)}
+  .lights .close{--c:#ff5f57}.lights .min{--c:#febc2e}.lights .zoom{--c:#28c840}
+  .lights button:focus-visible{outline-offset:0}
+  .lights+*{margin-inline-end:72px}
+
+  .menubar{position:sticky;top:0;z-index:20;min-height:44px;padding:0 12px;display:flex;align-items:center;gap:2px;border-radius:0 0 18px 18px;width:min(1180px,100%);margin:0 auto}
+  .brand{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:var(--ink)}
+  .brand .ico{width:20px;height:20px;stroke-width:2.2}
+  .menubar .app{font-weight:700;padding:0 8px;white-space:nowrap}
+  .menubar .menu{min-height:44px;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer;font-size:14px;transition:background-color .2s}
+  .menubar .menu:hover{background:var(--well)}
+  .menubar .end{margin-left:auto;display:flex;align-items:center;gap:2px}
+  .menubar .icon{width:44px;height:44px;border:0;border-radius:12px;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;transition:background-color .2s}
+  .menubar .icon:hover{background:var(--well)}
+  .menubar time{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;padding:0 6px}
+  @media (max-width:640px){.menubar .menu{display:none}}
+
+  .desk{position:relative;width:min(1180px,calc(100% - 32px));margin:18px auto 0;padding-bottom:120px;min-height:calc(100vh - 62px);display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 250px;gap:18px;align-items:start}
+  @media (max-width:980px){.desk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.widgets{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
+  @media (max-width:680px){.desk{grid-template-columns:minmax(0,1fr)}}
+  .win.front{z-index:5}
+  /* 넓은 화면에서는 창이 겹친다: 누른 창이 앞으로 오는 게 보이게 */
+  @media (width>980px){#w-tides{margin-top:72px;margin-inline-start:-96px}}
+  .pane{padding:16px 18px 18px}
+  .notes ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .notes li label{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 6px;border-radius:12px;cursor:pointer}
+  .notes li label:hover{background:var(--well)}
+  .notes li span{min-width:0}
+  .notes .done span{text-decoration:line-through;color:var(--soft)}
+  .notes form{display:flex;gap:8px;margin-top:10px}
+  .notes input{flex:1;min-width:0;height:44px;border:0;border-radius:12px;padding:0 12px;background:var(--well);color:var(--ink)}
+  .notes input::placeholder{color:var(--soft)}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:10px 6px;border-bottom:1px solid var(--rule)}
+  th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);font-weight:700}
+  tr:last-child td{border-bottom:0}
+  .hi{color:var(--accent);font-weight:700}
+  .widgets{display:grid;gap:18px}
+  .widget{border-radius:24px;padding:16px 18px}
+  .widget h2{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+  .big{font-size:40px;font-weight:700;letter-spacing:-.03em;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+  .curve{display:block;width:100%;height:70px;margin-top:8px}
+  .curve .tide{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round}
+  .curve .now{fill:var(--accent)}
+  .curve .base{stroke:var(--rule);stroke-width:1}
+
+  /* 독: 아래 가운데 붙은 유리 선반. 이름표는 손이나 초점이 오면 위에 뜬다 */
+  .dock{position:fixed;left:50%;bottom:14px;z-index:30;translate:-50% 0;display:flex;align-items:flex-end;gap:6px;padding:6px;border-radius:24px;max-width:calc(100% - 16px)}
+  .dock button{position:relative;width:52px;height:52px;padding:2px;border:0;border-radius:14px;background:none;cursor:pointer;display:grid;place-items:center;flex:none}
+  .dock .tile{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;color:#fff;background:var(--c)}
+  .dock .tile .ico{width:24px;height:24px;stroke-width:2}
+  .dock .name{position:absolute;bottom:calc(100% + 8px);padding:5px 10px;border-radius:8px;background:var(--ink);color:light-dark(#fff,#0b1020);font-size:12px;font-weight:600;white-space:nowrap;visibility:hidden}
+  .dock button:hover .name,.dock button:focus-visible .name{visibility:visible}
+  .dock button[data-running]::after{content:"";position:absolute;bottom:-3px;width:5px;height:5px;border-radius:50%;background:var(--ink)}
+  .dock .sep{align-self:stretch;width:1px;margin:6px 2px;background:var(--rule)}
+  @media (max-width:400px){.dock button{width:46px;height:46px}.dock .tile{width:40px;height:40px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+  <defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-noise"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0"/></filter></defs>
+  <g filter="url(#scene-blur)"><ellipse class="m1" cx="1200" cy="160" rx="480" ry="240"/><ellipse class="m2" cx="260" cy="420" rx="380" ry="260"/><ellipse class="m3" cx="900" cy="900" rx="560" ry="200"/></g>
+  <path class="w1" d="M0 420C260 380 460 470 760 430S1260 360 1600 410V1000H0Z"/><path class="w2" d="M0 600C300 560 520 640 820 600S1300 540 1600 590V1000H0Z"/><path class="w3" d="M0 790C280 760 600 820 880 790S1340 740 1600 780V1000H0Z"/>
+  <rect class="grain" width="1600" height="1000" filter="url(#scene-noise)"/>
+</svg></div>
+<header class="menubar glass" data-glass>
+  <a class="brand" href="#top" aria-label="Back to top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M3 19c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M7 11l5-7 5 7"/></svg></a>
+  <span class="app" id="app">Notes</span>
+  <button class="menu" type="button" data-toast="Opens the File menu">File</button>
+  <button class="menu" type="button" data-toast="Opens the Edit menu">Edit</button>
+  <button class="menu" type="button" data-toast="Opens the Window menu">Window</button>
+  <div class="end">
+    <button class="icon" type="button" aria-label="Wi-Fi: Harbour Guest" data-toast="Connected to Harbour Guest" data-toast-description="Signal is strong."><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/></svg></button>
+    <time datetime="2026-12-15T09:41">Tue 9:41</time>
+  </div>
+</header>
+
+<main class="desk" id="desk">
+  <h1 class="sr">Gull Harbour desktop</h1>
+  <section class="win glass notes front" data-glass id="w-notes" data-app="Notes" aria-labelledby="notes-h">
+    <div class="bar" tabindex="0" role="group" aria-roledescription="movable title bar" aria-label="Move the Notes window" aria-describedby="hint">
+      <div class="lights" role="group" aria-label="Notes window"><button class="close" type="button" aria-label="Close Notes"></button><button class="min" type="button" aria-label="Minimize Notes"></button><button class="zoom" type="button" aria-label="Zoom Notes"></button></div>
+      <h2 id="notes-h">Notes</h2>
+    </div>
+    <div class="pane" data-reveal>
+      <ul id="list">
+        <li><label><tobi-checkbox name="t1" checked aria-label="Check the mooring lines"></tobi-checkbox><span>Check the mooring lines</span></label></li>
+        <li><label><tobi-checkbox name="t2" aria-label="Order a new fender"></tobi-checkbox><span>Order a new fender</span></label></li>
+        <li><label><tobi-checkbox name="t3" aria-label="Sail out on the 11:20 high tide"></tobi-checkbox><span>Sail out on the 11:20 high tide</span></label></li>
+      </ul>
+      <form id="add"><input name="task" aria-label="New note" placeholder="Add a note" autocomplete="off"><button class="btn" data-glass data-glass-press type="submit">Add</button></form>
+    </div>
+  </section>
+
+  <section class="win glass" data-glass id="w-tides" data-app="Tides" aria-labelledby="tides-h">
+    <div class="bar" tabindex="0" role="group" aria-roledescription="movable title bar" aria-label="Move the Tides window" aria-describedby="hint">
+      <div class="lights" role="group" aria-label="Tides window"><button class="close" type="button" aria-label="Close Tides"></button><button class="min" type="button" aria-label="Minimize Tides"></button><button class="zoom" type="button" aria-label="Zoom Tides"></button></div>
+      <h2 id="tides-h">Tides · Gull Harbour</h2>
+    </div>
+    <div class="pane" data-reveal>
+      <table>
+        <thead><tr><th scope="col">Tide</th><th scope="col">Time</th><th scope="col">Height</th></tr></thead>
+        <tbody>
+          <tr><td>Low</td><td>05:02</td><td>0.6 m</td></tr>
+          <tr><td class="hi">High</td><td class="hi">11:20</td><td class="hi">3.9 m</td></tr>
+          <tr><td>Low</td><td>17:31</td><td>0.8 m</td></tr>
+          <tr><td>High</td><td>23:44</td><td>3.7 m</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="widgets" data-reveal-stagger="90">
+    <article class="widget glass" data-glass aria-labelledby="tide-h">
+      <h2 id="tide-h">Next high tide</h2>
+      <p class="big">11:20</p>
+      <p class="muted">3.9 m, in 1 h 39 min</p>
+      <svg class="curve" viewBox="0 0 200 70" aria-hidden="true" focusable="false"><line class="base" x1="0" y1="62" x2="200" y2="62"/><path class="tide" d="M0 52C30 52 40 10 70 10S110 58 140 58 180 14 200 14"/><circle class="now" cx="44" cy="30" r="5"/></svg>
+    </article>
+    <article class="widget glass" data-glass aria-labelledby="wind-h">
+      <h2 id="wind-h">Wind</h2>
+      <p class="big">14 kn</p>
+      <p class="muted">From the south-west, gusts to 19</p>
+    </article>
+  </div>
+  <span id="hint" hidden>Arrow keys move the window. Hold Shift to move it further.</span>
+</main>
+
+<nav class="dock glass" data-glass aria-label="Dock">
+  <button type="button" data-open="w-notes" data-running aria-label="Notes, open"><span class="tile" style="--c:#b7791f"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/></svg></span><span class="name" aria-hidden="true">Notes</span></button>
+  <button type="button" data-open="w-tides" data-running aria-label="Tides, open"><span class="tile" style="--c:#0a6fa8"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M3 19c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M12 3v8"/></svg></span><span class="name" aria-hidden="true">Tides</span></button>
+  <button type="button" aria-label="Mail" data-toast="Opens Mail" data-toast-description="3 new messages from the harbour office."><span class="tile" style="--c:#1d5fd1"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 6l9 7 9-7"/></svg></span><span class="name" aria-hidden="true">Mail</span></button>
+  <button type="button" aria-label="Charts" data-toast="Opens Charts" data-toast-description="Sea charts for the coast."><span class="tile" style="--c:#16754a"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg></span><span class="name" aria-hidden="true">Charts</span></button>
+  <span class="sep" aria-hidden="true"></span>
+  <button type="button" aria-label="Trash" data-toast="Opens the Trash" data-toast-description="The Trash is empty."><span class="tile" style="--c:#4b5363"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></span><span class="name" aria-hidden="true">Trash</span></button>
+</nav>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  function movable(win, onMove) {
+    const bar = win.querySelector('.bar'), at = { x: 0, y: 0 }
+    const moveTo = (x, y) => {
+      const d = win.parentElement.getBoundingClientRect(), w = win.getBoundingClientRect()
+      const left = d.left - (w.left - at.x), top = d.top - (w.top - at.y)
+      const nx = Math.round(Math.min(Math.max(x, left), left + Math.max(0, d.width - w.width)))
+      const ny = Math.round(Math.min(Math.max(y, top), top + Math.max(0, d.height - w.height)))
+      onMove?.(nx - at.x, ny - at.y)
+      at.x = nx
+      at.y = ny
+      win.style.translate = nx + 'px ' + ny + 'px'
+    }
+    let grab = null
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button,a,input')) return
+      grab = { id: e.pointerId, x: e.clientX - at.x, y: e.clientY - at.y }
+      bar.setPointerCapture(e.pointerId)
+      win.classList.add('lifted')
+    })
+    bar.addEventListener('pointermove', (e) => { if (grab && grab.id === e.pointerId) moveTo(e.clientX - grab.x, e.clientY - grab.y) })
+    const drop = (e) => { if (grab && grab.id === e.pointerId) { grab = null; win.classList.remove('lifted') } }
+    bar.addEventListener('pointerup', drop)
+    bar.addEventListener('pointercancel', drop)
+    bar.addEventListener('keydown', (e) => {
+      if (e.target !== bar) return
+      const step = e.shiftKey ? 64 : 16
+      const by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key]
+      if (!by) return
+      e.preventDefault()
+      moveTo(at.x + by[0], at.y + by[1])
+    })
+    return { reset: () => { at.x = at.y = 0; win.style.translate = '' } }
+  }
+
+  const app = document.getElementById('app')
+  const wins = [...document.querySelectorAll('.win')]
+  const dockFor = (id) => document.querySelector(`.dock [data-open="${id}"]`)
+  // 누른 창이 맨 앞으로 오고, 메뉴 막대가 그 앱의 이름을 보인다
+  function front(win) {
+    for (const w of wins) w.classList.toggle('front', w === win)
+    app.textContent = win.dataset.app
+  }
+  for (const win of wins) {
+    const place = movable(win)
+    win.addEventListener('pointerdown', () => front(win))
+    win.addEventListener('focusin', () => front(win))
+    const [close, min, zoom] = win.querySelectorAll('.lights button')
+    close.addEventListener('click', () => {
+      win.hidden = true
+      const item = dockFor(win.id)
+      item.removeAttribute('data-running')
+      item.setAttribute('aria-label', win.dataset.app)
+      place.reset()
+      // 창과 함께 단추가 사라지니 초점은 독의 그 앱으로 간다
+      item.focus()
+      TobiGlass.toast(win.dataset.app + ' closed', { description: 'Open it again from the dock.' })
+    })
+    min.addEventListener('click', () => {
+      win.hidden = true
+      dockFor(win.id).focus()
+      TobiGlass.toast(win.dataset.app + ' is in the dock', { description: 'It keeps running; press its icon to bring it back.' })
+    })
+    zoom.addEventListener('click', () => {
+      place.reset()
+      front(win)
+      TobiGlass.toast(win.dataset.app + ' back in place', { description: 'Zoom fills the screen in the real app.' })
+    })
+  }
+  for (const button of document.querySelectorAll('.dock [data-open]')) {
+    button.addEventListener('click', () => {
+      const win = document.getElementById(button.dataset.open)
+      win.hidden = false
+      button.setAttribute('data-running', '')
+      button.setAttribute('aria-label', win.dataset.app + ', open')
+      front(win)
+      win.querySelector('.bar').focus()
+    })
+  }
+
+  // 메모 더하기와 지우기
+  const list = document.getElementById('list')
+  const sync = (box) => box.closest('li').classList.toggle('done', box.checked)
+  list.addEventListener('change', (e) => sync(e.target))
+  list.querySelectorAll('tobi-checkbox').forEach(sync)
+  let n = 3
+  document.getElementById('add').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const input = e.target.elements.task, text = input.value.trim()
+    if (!text) return TobiGlass.toast.warning('Write the note first')
+    const li = document.createElement('li'), label = document.createElement('label'), box = document.createElement('tobi-checkbox'), span = document.createElement('span')
+    box.setAttribute('name', 't' + ++n)
+    box.setAttribute('aria-label', text)
+    span.textContent = text
+    label.append(box, span)
+    li.append(label)
+    list.append(li)
+    input.value = ''
+    TobiGlass.toast.success('Note added')
+  })
+</script>
+</body>
+</html>

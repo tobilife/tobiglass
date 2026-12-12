@@ -1,0 +1,206 @@
+<!-- tobiglass template 905 "Tank monitor" · MIT · https://tobilife.github.io/tobiglass/templates/#905 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tank monitor</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.58),rgb(10 14 32/.5));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12));--well:light-dark(rgb(11 16 32/.06),rgb(255 255 255/.08));--accent:light-dark(#0a5bd6,#7cb4ff);--fill:light-dark(#085be5,#1271c8);--danger:light-dark(#b42318,#ff8a80);--ok:light-dark(#11734a,#6ee7a8);--bg:linear-gradient(170deg,light-dark(#e9f3fb,#06121f),light-dark(#d6e8f5,#030914))}
+  /* data-theme 이 시스템 설정보다 앞선다 */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* 잔잔한 바탕: 바다 물결 띠 몇 줄 */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.14),rgb(3 6 14/.38));pointer-events:none}
+  .scene .grain{opacity:.14;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe0f7,#0f3a5c)}.scene .m2{fill:light-dark(#cde9e4,#0c4a4a)}.scene .m3{fill:light-dark(#dcd7f7,#2a2a66)}
+  .scene .w1{fill:light-dark(rgb(255 255 255/.5),rgb(120 190 255/.07))}.scene .w2{fill:light-dark(rgb(118 170 214/.2),rgb(70 150 220/.12))}.scene .w3{fill:light-dark(rgb(90 150 200/.18),rgb(40 110 180/.14))}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.1));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);min-height:44px;padding:0 20px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35);transition:box-shadow .2s,background-color .2s}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .wrap{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vh,64px) 0 64px}
+  header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px}
+  h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.02em;line-height:1.1}
+  header p{color:var(--soft);margin-top:6px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;margin-top:28px}
+  .w{border-radius:26px;padding:18px 20px 20px;min-width:0;display:flex;flex-direction:column;gap:10px}
+  .w.big{grid-column:span 2;grid-row:span 2}
+  @media (max-width:560px){.w.big{grid-column:auto;grid-row:auto}}
+  .w h2{font-size:13px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;color:var(--soft);display:flex;align-items:center;gap:8px}
+  .num{font-size:40px;font-weight:650;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
+  .num small{font-size:16px;font-weight:600;color:var(--soft);margin-inline-start:2px}
+  .note{font-size:13px;color:var(--soft)}
+  .tank{position:relative;flex:1;min-height:240px;border-radius:20px;overflow:hidden;background:var(--well);box-shadow:inset 0 0 0 1px var(--rule)}
+  .tank svg{position:absolute;inset:0;width:100%;height:100%}
+  .tank .water{fill:light-dark(#3d9fd6,#1f6fae);opacity:.85}
+  .tank .back{fill:light-dark(#8ccbef,#164f80);opacity:.6}
+  .tank .plant{fill:none;stroke:light-dark(#1f8a5b,#3fbf86);stroke-width:4;stroke-linecap:round}
+  .tank .sand{fill:light-dark(#e7d6b0,#6b5a3c)}
+  .tank .level{position:absolute;inset-inline-start:14px;top:12px;padding:6px 12px;border-radius:999px;font-weight:650;font-variant-numeric:tabular-nums;background:light-dark(rgb(255 255 255/.85),rgb(6 12 26/.75))}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .bar{height:8px;border-radius:99px;background:var(--well);overflow:hidden}
+  .bar i{display:block;height:100%;width:var(--v);border-radius:inherit;background:var(--c,var(--fill));transition:width .4s}
+  .scale{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+  .ok{color:var(--ok);font-weight:650}
+  .warn{color:var(--danger);font-weight:650}
+  ol.feed{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  ol.feed li{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+  ol.feed li.done span:first-child{text-decoration:line-through;color:var(--soft)}
+  label.line{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+  .sun{display:flex;gap:4px;align-items:end;height:44px}
+  .sun i{flex:1;border-radius:4px 4px 0 0;background:var(--c,var(--well));height:var(--h)}
+  @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+  <defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-noise"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0"/></filter></defs>
+  <g filter="url(#scene-blur)"><ellipse class="m1" cx="420" cy="260" rx="440" ry="260"/><ellipse class="m2" cx="1240" cy="640" rx="460" ry="300"/><ellipse class="m3" cx="1300" cy="120" rx="280" ry="180"/></g>
+  <path class="w3" d="M0 860C300 830 560 900 860 860S1340 800 1600 850V1000H0Z"/><g class="ln"><path d="M140 1000C120 860 190 760 150 620S170 420 150 320"/><path d="M220 1000C250 880 190 780 240 660"/><path d="M1440 1000C1420 880 1480 800 1450 680S1470 520 1440 440"/></g><g class="w1"><circle cx="700" cy="300" r="16"/><circle cx="740" cy="220" r="10"/><circle cx="690" cy="160" r="7"/><circle cx="1060" cy="420" r="14"/><circle cx="1090" cy="340" r="8"/></g>
+  <rect class="grain" width="1600" height="1000" filter="url(#scene-noise)"/>
+</svg></div>
+<main class="wrap">
+  <header data-reveal>
+    <div><h1>Living room tank</h1><p>120 litres · freshwater · <span id="checked">checked a minute ago</span></p></div>
+    <button class="btn" type="button" id="refresh" data-glass data-glass-press>Refresh readings</button>
+  </header>
+  <div class="grid">
+    <section class="w big glass" data-glass aria-labelledby="h-level">
+      <h2 id="h-level">Water level</h2>
+      <div class="tank">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <path class="back" id="back" d=""/>
+          <path class="water" id="water" d=""/>
+          <path class="plant" vector-effect="non-scaling-stroke" d="M18 100C16 86 22 78 18 64M24 100C27 88 22 80 27 70M80 100C78 90 84 84 80 74"/>
+          <path class="sand" d="M0 94C30 90 60 96 100 92V100H0Z"/>
+        </svg>
+        <span class="level" id="level-out">92%</span>
+      </div>
+      <div class="row">
+        <button class="btn" type="button" id="top-up" data-glass data-glass-press>Top up</button>
+        <button class="btn" type="button" id="change" data-glass data-glass-press>Change 20%</button>
+      </div>
+      <p class="note" id="level-note">Evaporation takes about 1% a day. Top up below 85%.</p>
+    </section>
+    <section class="w glass" data-glass aria-labelledby="h-temp">
+      <h2 id="h-temp">Temperature</h2>
+      <p class="num" id="temp">25.4<small>°C</small></p>
+      <div class="bar" role="meter" aria-labelledby="h-temp" aria-valuemin="20" aria-valuemax="30" aria-valuenow="25.4" aria-valuetext="25.4 degrees, in range" id="temp-m"><i style="--v:54%;--c:var(--ok)"></i></div>
+      <div class="scale"><span>20°</span><span>Target 24–27°</span><span>30°</span></div>
+    </section>
+    <section class="w glass" data-glass aria-labelledby="h-ph">
+      <h2 id="h-ph">pH</h2>
+      <p class="num" id="ph">7.2</p>
+      <div class="bar" role="meter" aria-labelledby="h-ph" aria-valuemin="6" aria-valuemax="8.5" aria-valuenow="7.2" aria-valuetext="7.2, in range" id="ph-m"><i style="--v:48%;--c:var(--ok)"></i></div>
+      <p class="note"><span class="ok" id="ph-state">In range</span> for tetras and corydoras</p>
+    </section>
+    <section class="w glass" data-glass aria-labelledby="h-feed">
+      <h2 id="h-feed">Feeding</h2>
+      <ol class="feed" id="feed">
+        <li class="done"><span>Morning flakes</span><span>08:00</span></li>
+        <li><span>Evening pellets</span><span>19:00</span></li>
+      </ol>
+      <button class="btn primary" type="button" id="feed-now" data-glass data-glass-press>Feed now</button>
+    </section>
+    <section class="w glass" data-glass aria-labelledby="h-light">
+      <h2 id="h-light">Light</h2>
+      <div class="sun" aria-hidden="true"><i style="--h:6%;"></i><i style="--h:6%;"></i><i style="--h:6%;"></i><i style="--h:6%;"></i><i style="--h:6%;"></i><i style="--h:6%;"></i><i style="--h:10%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:30%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:60%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:85%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:100%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:100%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:100%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:100%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:100%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:100%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:90%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:70%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:40%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:20%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:6%;--c:light-dark(#f4b400,#f6c544)"></i><i style="--h:6%;"></i><i style="--h:6%;"></i><i style="--h:6%;"></i></div>
+      <p class="note">On 06:00 to 21:00, full from 10:00</p>
+      <label class="line"><span>Moonlight after dark</span><tobi-switch id="moon"></tobi-switch></label>
+    </section>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)')
+  const water = document.getElementById('water'), back = document.getElementById('back'), out = document.getElementById('level-out')
+  // 물높이 스프링: 수위가 바뀌면 수면이 출렁이다 멈춘다
+  let level = 92, shown = 92, speed = 0, tilt = 0, tiltSpeed = 0, running = false
+  const surface = (y, a, o) => `M0 ${(y + a + o).toFixed(2)}C35 ${(y - a).toFixed(2)} 65 ${(y + a).toFixed(2)} 100 ${(y - a + o).toFixed(2)}V100H0Z`
+  const draw = () => {
+    const y = 100 - shown
+    water.setAttribute('d', surface(y, tilt, 0))
+    back.setAttribute('d', surface(y - 1.5, -tilt * 0.7, 1))
+  }
+  const step = () => {
+    speed += (level - shown) * 0.04; speed *= 0.86; shown += speed
+    tiltSpeed += -tilt * 0.08; tiltSpeed *= 0.94; tilt += tiltSpeed
+    draw()
+    if (Math.abs(level - shown) < 0.02 && Math.abs(speed) < 0.02 && Math.abs(tilt) < 0.02 && Math.abs(tiltSpeed) < 0.02) {
+      shown = level; tilt = 0; draw(); running = false; return
+    }
+    requestAnimationFrame(step)
+  }
+  const setLevel = (next) => {
+    const before = level
+    level = Math.max(40, Math.min(100, next))
+    out.textContent = Math.round(level) + '%'
+    if (reduce.matches) { shown = level; tilt = 0; draw(); return }
+    tiltSpeed += Math.sign(level - before || 1) * 2.4
+    if (!running) { running = true; requestAnimationFrame(step) }
+  }
+  draw()
+  document.getElementById('top-up').addEventListener('click', () => {
+    if (level >= 100) return TobiGlass.toast('The tank is already full')
+    setLevel(100)
+    TobiGlass.toast.success('Topped up to 100%')
+  })
+  document.getElementById('change').addEventListener('click', () => {
+    if (level <= 60) return TobiGlass.toast.warning('Too low to drain', { description: 'Top up before you change more water.' })
+    setLevel(level - 20)
+    TobiGlass.toast('Drained 20%', { description: 'Refill with conditioned water at the same temperature.', action: { label: 'Refill', onClick: () => setLevel(100) } })
+  })
+
+  // 읽기 새로고침: 온도와 pH 가 조금씩 흔들린다
+  const show = (id, value, min, max, lo, hi, unit) => {
+    const meter = document.getElementById(id + '-m'), fine = value >= lo && value <= hi
+    meter.setAttribute('aria-valuenow', value)
+    meter.setAttribute('aria-valuetext', value + unit + (fine ? ', in range' : ', out of range'))
+    meter.firstElementChild.style.setProperty('--v', ((value - min) / (max - min)) * 100 + '%')
+    meter.firstElementChild.style.setProperty('--c', fine ? 'var(--ok)' : 'var(--danger)')
+    return fine
+  }
+  document.getElementById('refresh').addEventListener('click', () => {
+    const t = +(23.6 + Math.random() * 3.8).toFixed(1), p = +(6.6 + Math.random() * 1.2).toFixed(1)
+    document.getElementById('temp').firstChild.textContent = t.toFixed(1)
+    document.getElementById('ph').textContent = p.toFixed(1)
+    show('temp', t, 20, 30, 24, 27, ' degrees')
+    const fine = show('ph', p, 6, 8.5, 6.8, 7.6, '')
+    const state = document.getElementById('ph-state')
+    state.textContent = fine ? 'In range' : 'Out of range'
+    state.className = fine ? 'ok' : 'warn'
+    setLevel(level - 0.6)
+    document.getElementById('checked').textContent = 'checked just now'
+    TobiGlass.toast('Readings updated', { description: t.toFixed(1) + ' °C · pH ' + p.toFixed(1) })
+  })
+
+  const feed = document.getElementById('feed')
+  document.getElementById('feed-now').addEventListener('click', (e) => {
+    const next = feed.querySelector('li:not(.done)')
+    if (!next) return TobiGlass.toast('Both meals are done today', { description: 'Overfeeding clouds the water.' })
+    next.classList.add('done')
+    TobiGlass.toast.success(next.firstElementChild.textContent + ' given')
+    if (!feed.querySelector('li:not(.done)')) e.currentTarget.textContent = 'Fed for today'
+  })
+  document.getElementById('moon').addEventListener('change', (e) =>
+    TobiGlass.toast(e.target.checked ? 'Moonlight on from 21:00' : 'Moonlight off'),
+  )
+</script>
+</body>
+</html>

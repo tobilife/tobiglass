@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unit converter</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d1009,#fff);--soft:light-dark(rgb(29 16 9/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.54),rgb(22 12 6/.56));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#c2410c,#c9480f);--hi:light-dark(#9a3412,#ffb38a);--bad:light-dark(#b42318,#ffb4a8);--rule:light-dark(rgb(29 16 9/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#fff3ea,#1a0d05),light-dark(#e9f8fb,#04141a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#b33e12,#c64509) 92%,transparent);--glass-solid:light-dark(#b33e12,#c64509);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:20px 0 56px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .bar{min-height:60px;border-radius:30px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  select.inp{padding-right:8px}
+  select.inp option{color:#111;background:#fff}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card > header{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+  .card h2{font-size:20px;letter-spacing:-.02em}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative;min-width:0}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);overflow-wrap:anywhere}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px;overflow-wrap:anywhere}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.card{padding:18px 16px;border-radius:28px}.tiles{gap:10px}.tile{padding:14px 12px;border-radius:22px}.tile strong{font-size:21px}.tile strong small{font-size:12px}.tile h2,.tile h3{font-size:12px;letter-spacing:.03em}.tile p{font-size:12px}}
+  .scene .m1{fill:light-dark(#ffcdab,#7a3208)}.scene .m2{fill:light-dark(#aee8f2,#084556)}.scene .m3{fill:light-dark(#e1f0a6,#434d08)}
+  .scene .ru{fill:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.06));stroke:light-dark(rgb(137 68 48/.4),rgb(255 190 150/.32));stroke-width:2}
+  .scene .ru.c{fill:light-dark(rgb(160 230 242/.6),rgb(20 110 130/.35))}
+  .scene .tk{fill:none;stroke:light-dark(rgb(137 68 48/.5),rgb(255 190 150/.4));stroke-width:2;stroke-linecap:round}
+  .scene .ou{fill:none;stroke:light-dark(rgb(8 100 120/.45),rgb(150 225 240/.36));stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  .scene .lq{fill:light-dark(#feb98b,#9a3f0e)}
+  .cols{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+  .conv{padding:24px;border-radius:34px}
+  .conv h1{font-size:clamp(24px,3.4vw,30px);letter-spacing:-.035em;line-height:1.15}
+  .tabs{margin:14px 0 6px;overflow-x:auto;padding:2px;scrollbar-width:none}
+  tobi-segmented{--segmented-ring:var(--hi);font-size:14px;font-weight:600}
+  tobi-segmented button{padding:8px 14px}
+  .fld{display:grid;gap:6px;margin-top:12px}
+  .fld > label{font-size:13px;font-weight:650;color:var(--soft)}
+  .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+  .pair .inp{height:54px}
+  .num{font-size:22px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .num[aria-invalid=true]{border-color:var(--bad)}
+  .mid{display:flex;align-items:center;gap:12px;margin:12px 0 -4px}
+  .mid::before,.mid::after{content:"";flex:1;height:1px;background:var(--rule)}
+  .mid .ib{width:42px;height:42px;background:var(--well);border:1px solid var(--rule)}
+  .mid .ib:hover{border-color:var(--soft);background:var(--well)}
+  .mid .ib .ico{width:19px;height:19px;transition:rotate .3s}
+  .mid .ib.flip .ico{rotate:180deg}
+  .err{color:var(--bad);font-size:13.5px;font-weight:600;margin-top:10px}
+  .res{margin-top:18px;padding-top:16px;border-top:1px solid var(--rule);display:grid;gap:2px}
+  #res{font-size:clamp(20px,2.8vw,26px);font-weight:650;letter-spacing:-.025em;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  #rule{font-size:13.5px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .tbl{padding:22px 22px 12px}
+  .tbl p{font-size:13.5px;margin-top:2px}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:9px 6px 9px 0;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+  thead th{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:650}
+  tbody tr{transition:background-color .18s}
+  tbody tr:hover{background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05))}
+  td:last-child,th:last-child{text-align:right;padding-right:0;width:1%;white-space:nowrap;overflow-wrap:normal}
+  .side{display:grid;gap:16px;min-width:0}
+  @media (prefers-reduced-motion:reduce){.mid .ib .ico,tbody tr{transition:none}}
+  @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.bar .when{display:none}.conv{padding:18px 16px;border-radius:28px}tobi-segmented{font-size:13px}tobi-segmented button{padding:8px 9px}.pair{grid-template-columns:minmax(0,1fr)}.tbl{padding:18px 16px 8px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1280" cy="220" rx="460" ry="320"/><ellipse class="m2" cx="300" cy="300" rx="460" ry="320"/><ellipse class="m3" cx="900" cy="920" rx="520" ry="200"/></g><g transform="translate(-40 240) rotate(-7)"><rect class="ru" width="1180" height="84" rx="12"/><path class="tk" d="M20 0v14M40 0v14M60 0v14M80 0v14M100 0v34M120 0v14M140 0v14M160 0v14M180 0v14M200 0v34M220 0v14M240 0v14M260 0v14M280 0v14M300 0v34M320 0v14M340 0v14M360 0v14M380 0v14M400 0v34M420 0v14M440 0v14M460 0v14M480 0v14M500 0v34M520 0v14M540 0v14M560 0v14M580 0v14M600 0v34M620 0v14M640 0v14M660 0v14M680 0v14M700 0v34M720 0v14M740 0v14M760 0v14M780 0v14M800 0v34M820 0v14M840 0v14M860 0v14M880 0v14M900 0v34M920 0v14M940 0v14M960 0v14M980 0v14M1000 0v34M1020 0v14M1040 0v14M1060 0v14M1080 0v14M1100 0v34M1120 0v14M1140 0v14M1160 0v14"/></g><g transform="translate(1500 -60) rotate(97)"><rect class="ru" width="1100" height="84" rx="12"/><path class="tk" d="M20 0v14M40 0v14M60 0v14M80 0v14M100 0v34M120 0v14M140 0v14M160 0v14M180 0v14M200 0v34M220 0v14M240 0v14M260 0v14M280 0v14M300 0v34M320 0v14M340 0v14M360 0v14M380 0v14M400 0v34M420 0v14M440 0v14M460 0v14M480 0v14M500 0v34M520 0v14M540 0v14M560 0v14M580 0v14M600 0v34M620 0v14M640 0v14M660 0v14M680 0v14M700 0v34M720 0v14M740 0v14M760 0v14M780 0v14M800 0v34M820 0v14M840 0v14M860 0v14M880 0v14M900 0v34M920 0v14M940 0v14M960 0v14M980 0v14M1000 0v34M1020 0v14M1040 0v14M1060 0v14M1080 0v14"/></g><g transform="translate(1120 900) rotate(-4)"><path class="ru c" d="M-250 0A250 250 0 0 1 250 0z"/><path class="ou" d="M-160 0A160 160 0 0 1 160 0M0 0V-160"/><path class="tk" d="M-200 0L-240 0M-216.8 -22.8L-238.7 -25.1M-213.2 -45.3L-234.8 -49.9M-207.3 -67.4L-228.3 -74.2M-199.2 -88.7L-219.3 -97.6M-173.2 -100L-207.8 -120M-176.4 -128.1L-194.2 -141.1M-162 -145.9L-178.4 -160.6M-145.9 -162L-160.6 -178.4M-128.1 -176.4L-141.1 -194.2M-100 -173.2L-120 -207.8M-88.7 -199.2L-97.6 -219.3M-67.4 -207.3L-74.2 -228.3M-45.3 -213.2L-49.9 -234.8M-22.8 -216.8L-25.1 -238.7M0 -200L0 -240M22.8 -216.8L25.1 -238.7M45.3 -213.2L49.9 -234.8M67.4 -207.3L74.2 -228.3M88.7 -199.2L97.6 -219.3M100 -173.2L120 -207.8M128.1 -176.4L141.1 -194.2M145.9 -162L160.6 -178.4M162 -145.9L178.4 -160.6M176.4 -128.1L194.2 -141.1M173.2 -100L207.8 -120M199.2 -88.7L219.3 -97.6M207.3 -67.4L228.3 -74.2M213.2 -45.3L234.8 -49.9M216.8 -22.8L238.7 -25.1M200 0L240 0"/></g><g transform="translate(150 930) rotate(-3)"><path class="ru c" d="M0 0V-400L400 0z"/><path class="ou" d="M64 -64V-244L244 -64z"/></g><g transform="translate(700 600)"><path class="lq" d="M-58 -10H58V72a24 24 0 0 1 -24 24H-34a24 24 0 0 1 -24 -24z"/><path class="ou" d="M-78 -130H78M-58 -130V72a24 24 0 0 0 24 24H34a24 24 0 0 0 24 -24V-130M-58 -90h30M-58 -50h44M-58 -10h30M-58 30h44"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 15.5l12-12 5 5-12 12zM8 11l2 2M11 8l2 2M14 5l2 2"/></svg>Plumbline</a>
+    <span class="when muted">Exact factors, worked out on this page</span>
+    <button class="btn" data-glass data-glass-press type="button" id="copy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>Copy result</button>
+  </header>
+  <div class="cols">
+    <main class="conv glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="conv-h">
+      <h1 id="conv-h">Convert a measurement</h1>
+      <div class="tabs"><tobi-segmented id="cat" value="length" aria-label="Kind of measurement"><button value="length">Length</button><button value="mass">Mass</button><button value="temperature">Temperature</button><button value="volume">Volume</button></tobi-segmented></div>
+      <div class="fld"><label for="a" id="a-l">From</label><div class="pair"><input class="inp num" id="a" inputmode="decimal" autocomplete="off" aria-labelledby="a-l" aria-describedby="err"><select class="inp" id="ua" aria-label="From unit"></select></div></div>
+      <div class="mid"><button class="ib" type="button" id="swap" aria-label="Swap the two units"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg></button></div>
+      <div class="fld"><label for="b" id="b-l">To</label><div class="pair"><input class="inp num" id="b" inputmode="decimal" autocomplete="off" aria-labelledby="b-l" aria-describedby="err"><select class="inp" id="ub" aria-label="To unit"></select></div></div>
+      <p class="err" id="err" role="alert" hidden></p>
+      <div class="res"><output id="res" aria-live="polite"></output><p class="muted" id="rule"></p></div>
+    </main>
+    <div class="side">
+      <section class="card glass tbl" data-glass data-reveal data-reveal-delay="140" aria-labelledby="tbl-h">
+        <h2 id="tbl-h">Common conversions</h2>
+        <p class="muted" id="tbl-p"></p>
+        <table aria-labelledby="tbl-h"><thead><tr><th scope="col" id="th-a"></th><th scope="col" id="th-b"></th><th scope="col"><span class="sr">Use this value</span></th></tr></thead><tbody id="rows"></tbody></table>
+      </section>
+      <div class="tiles" data-reveal-stagger="80" data-reveal-delay="200">
+        <section class="tile glass" data-glass data-tilt="5"><h2>Kinds</h2><strong data-count>4</strong><p class="muted">of measurement</p></section>
+        <section class="tile glass" data-glass data-tilt="5"><h2>Units</h2><strong data-count>28</strong><p class="muted">metric and imperial</p></section>
+        <section class="tile glass" data-glass data-tilt="5"><h2>Digits</h2><strong data-count>6</strong><p class="muted">significant figures</p></section>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  // Text always goes in as text. The html key is only for the constant icon strings below.
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const copyText = (text, what) => { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); TobiGlass.toast.success('Copied ' + what, { description: 'It is on your clipboard. Nothing left this page.' }) }
+  // Factors to the base unit of each kind (metre, kilogram, litre). US customary volumes.
+  const KINDS = {
+    length: { units: { mm: ['Millimetres', 0.001], cm: ['Centimetres', 0.01], m: ['Metres', 1], km: ['Kilometres', 1000], in: ['Inches', 0.0254], ft: ['Feet', 0.3048], yd: ['Yards', 0.9144], mi: ['Miles', 1609.344], nmi: ['Nautical miles', 1852] }, vals: [1, 5, 10, 21.1, 42.2, 100] },
+    mass: { units: { mg: ['Milligrams', 1e-6], g: ['Grams', 0.001], kg: ['Kilograms', 1], t: ['Tonnes', 1000], oz: ['Ounces', 0.028349523125], lb: ['Pounds', 0.45359237], st: ['Stone', 6.35029318] }, vals: [1, 5, 10, 25, 70, 100] },
+    temperature: { units: { '°C': ['Celsius'], '°F': ['Fahrenheit'], K: ['Kelvin'] }, vals: [-40, 0, 21, 37, 100, 180] },
+    volume: { units: { mL: ['Millilitres', 0.001], L: ['Litres', 1], 'm³': ['Cubic metres', 1000], tsp: ['Teaspoons', 0.00492892159375], tbsp: ['Tablespoons', 0.01478676478125], 'fl oz': ['Fluid ounces', 0.0295735295625], cup: ['Cups', 0.2365882365], pt: ['Pints', 0.473176473], gal: ['Gallons', 3.785411784] }, vals: [1, 2, 5, 10, 20, 50] },
+  }
+  const FORMULA = { '°C>°F': '°F = °C × 9/5 + 32', '°F>°C': '°C = (°F − 32) × 5/9', '°C>K': 'K = °C + 273.15', 'K>°C': '°C = K − 273.15', '°F>K': 'K = (°F − 32) × 5/9 + 273.15', 'K>°F': '°F = (K − 273.15) × 9/5 + 32' }
+  const state = { length: { from: 'km', to: 'mi', a: '5', b: '', src: 'a' }, mass: { from: 'kg', to: 'lb', a: '70', b: '', src: 'a' }, temperature: { from: '°C', to: '°F', a: '21', b: '', src: 'a' }, volume: { from: 'L', to: 'gal', a: '10', b: '', src: 'a' } }
+  let kind = 'length'
+  const a = $('#a'), b = $('#b'), ua = $('#ua'), ub = $('#ub'), err = $('#err')
+  const toK = (v, u) => u === 'K' ? v : u === '°C' ? v + 273.15 : (v - 32) * 5 / 9 + 273.15
+  const fromK = (k, u) => u === 'K' ? k : u === '°C' ? k - 273.15 : (k - 273.15) * 9 / 5 + 32
+  const convert = (v, from, to) => kind === 'temperature' ? fromK(toK(v, from), to) : v * KINDS[kind].units[from][1] / KINDS[kind].units[to][1]
+  const fmt = (n) => {
+    if (!Number.isFinite(n)) return ''
+    const size = Math.abs(n)
+    if (size < 1e-12) return '0'
+    if (size >= 1e9 || size < 1e-4) return n.toExponential(5).replace(/\.?0+e/, 'e')
+    return String(Number(n.toPrecision(6)))
+  }
+  const nice = (n) => fmt(n).replace('-', '−')
+  const parse = (text) => { const t = text.trim().replace(/\s/g, '').replace('−', '-').replace(/^(-?\d*),(\d+)$/, '$1.$2'); return /^-?(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(t) ? Number(t) : NaN }
+
+  const recalc = () => {
+    const s = state[kind], fromA = s.src === 'a'
+    const v = parse(fromA ? s.a : s.b)
+    let problem = ''
+    if ((fromA ? s.a : s.b).trim() === '') problem = ' '
+    else if (Number.isNaN(v)) problem = 'Enter a number, for example 12.5.'
+    else if (kind === 'temperature' && toK(v, fromA ? s.from : s.to) < -1e-9) problem = 'That is below absolute zero (−273.15 °C).'
+    const result = problem ? '' : fmt(fromA ? convert(v, s.from, s.to) : convert(v, s.to, s.from))
+    if (fromA) s.b = result; else s.a = result
+    return problem.trim()
+  }
+  const paint = (keepTyping) => {
+    const s = state[kind], problem = recalc()
+    if (keepTyping !== 'a') a.value = s.a
+    if (keepTyping !== 'b') b.value = s.b
+    a.setAttribute('aria-invalid', String(Boolean(problem) && s.src === 'a'))
+    b.setAttribute('aria-invalid', String(Boolean(problem) && s.src === 'b'))
+    err.hidden = !problem
+    err.textContent = problem
+    const ok = s.a !== '' && s.b !== '' && !problem
+    $('#res').textContent = ok ? nice(parse(s.a)) + ' ' + s.from + ' = ' + nice(parse(s.b)) + ' ' + s.to : 'Type a value to convert'
+    $('#rule').textContent = kind === 'temperature' ? (FORMULA[s.from + '>' + s.to] || 'Same unit on both sides') : '1 ' + s.from + ' = ' + nice(convert(1, s.from, s.to)) + ' ' + s.to
+    $('#copy').disabled = !ok
+  }
+  const paintTable = () => {
+    const s = state[kind], units = KINDS[kind].units
+    $('#th-a').textContent = units[s.from][0]
+    $('#th-b').textContent = units[s.to][0]
+    $('#tbl-p').textContent = 'From ' + units[s.from][0].toLowerCase() + ' to ' + units[s.to][0].toLowerCase() + '. Press Use to put a row in the converter.'
+    $('#rows').replaceChildren(...KINDS[kind].vals.map((v) => {
+      const use = el('button', { class: 'link', type: 'button', 'aria-label': 'Use ' + nice(v) + ' ' + s.from, text: 'Use' })
+      use.addEventListener('click', () => { s.a = fmt(v); s.src = 'a'; paint(); a.focus() })
+      return el('tr', {}, el('th', { scope: 'row', text: nice(v) + ' ' + s.from }), el('td', { text: nice(convert(v, s.from, s.to)) + ' ' + s.to }), el('td', {}, use))
+    }))
+  }
+  const paintUnits = () => {
+    const s = state[kind], units = KINDS[kind].units
+    for (const [select, chosen] of [[ua, s.from], [ub, s.to]]) {
+      select.replaceChildren(...Object.keys(units).map((u) => el('option', { value: u, text: units[u][0] + ' (' + u + ')' })))
+      select.value = chosen
+    }
+  }
+  a.addEventListener('input', () => { state[kind].a = a.value; state[kind].src = 'a'; paint('a') })
+  b.addEventListener('input', () => { state[kind].b = b.value; state[kind].src = 'b'; paint('b') })
+  for (const [select, key] of [[ua, 'from'], [ub, 'to']]) select.addEventListener('change', () => { const s = state[kind]; s[key] = select.value; if (s.a.trim() !== '' && !Number.isNaN(parse(s.a))) s.src = 'a'; paint(); paintTable() })
+  $('#swap').addEventListener('click', () => {
+    const s = state[kind]
+    ;[s.from, s.to] = [s.to, s.from]
+    if (s.src === 'b') { s.a = s.b; s.src = 'a' }
+    $('#swap').classList.toggle('flip')
+    paintUnits(); paint(); paintTable()
+  })
+  $('#cat').addEventListener('change', () => { kind = $('#cat').value; paintUnits(); paint(); paintTable() })
+  $('#copy').addEventListener('click', () => copyText($('#res').textContent, $('#res').textContent))
+  paintUnits(); paint(); paintTable()
+</script>
+</body>
+</html>

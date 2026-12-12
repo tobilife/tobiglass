@@ -1,0 +1,286 @@
+<!-- tobiglass template 229 "Meal planner" · MIT · https://tobilife.github.io/tobiglass/templates/#229 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meal planner</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1c1430,#fff);--soft:light-dark(rgb(28 20 48/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 253 246/.52),rgb(22 14 38/.55));--line:light-dark(rgb(255 255 255/.58),rgb(255 255 255/.16));--accent:light-dark(#5b33b0,#6a43c4);--hi:light-dark(#4a2799,#c9b2ff);--mus:light-dark(#7e5706,#ffcf5c);--rule:light-dark(rgb(28 20 48/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--k1:light-dark(#e7a92a,#c78a12);--k2:light-dark(#6f9d3a,#86b851);--k3:light-dark(#d06a3b,#e68456);--bg:linear-gradient(160deg,light-dark(#fffaf0,#120b1f),light-dark(#f4efff,#1a1206))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffe1a0,#5c3c05)}.scene .m2{fill:light-dark(#dccbff,#341c78)}.scene .m3{fill:light-dark(#ffd0bd,#5a1f10)}
+  .scene .gs{fill:light-dark(rgb(215 174 105/.16),rgb(255 207 94/.065))}
+  .scene .cloth{fill:url(#scene-g)}
+  .scene .pl{fill:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.06));stroke:light-dark(rgb(86 72 135/.22),rgb(201 178 255/.24));stroke-width:3}
+  .scene .pl2{fill:none;stroke:light-dark(rgb(86 72 135/.18),rgb(201 178 255/.18));stroke-width:2}
+  .scene .cut{fill:light-dark(rgb(86 72 135/.3),rgb(201 178 255/.26))}
+  .scene .fd1{fill:light-dark(#e5bc76,#a7700d)}.scene .fd2{fill:light-dark(#a4c47f,#3d6a1a)}.scene .fd3{fill:light-dark(#eda381,#963a1c)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:24px 0 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:18px;align-items:start}
+  .intro{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;padding:4px 4px 6px}
+  .brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;border-radius:8px;margin-bottom:10px}
+  .brand .ico{color:var(--mus)}
+  .intro h1{font-size:clamp(30px,4.6vw,48px);letter-spacing:-.04em;line-height:1.02}
+  .intro p{margin-top:8px;font-size:16px}
+  .intro .row{display:flex;gap:10px;flex-wrap:wrap}
+  .intro .btn{height:42px;padding:0 18px;font-size:14px}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card h2{font-size:19px;letter-spacing:-.02em}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  /* plan */
+  .scroll{position:relative;overflow-x:auto;margin:14px -6px 0;padding:0 6px 6px}
+  table{border-collapse:separate;border-spacing:6px;width:100%;min-width:560px;table-layout:fixed}
+  th{font-size:13px;font-weight:650;color:var(--soft);text-align:left;padding:0 6px}
+  thead th{padding-bottom:2px}
+  col.dcol{width:70px}
+  th[scope=row]{vertical-align:middle;padding:0 4px}
+  th[scope=row] b{display:block;color:var(--ink);font-size:15px}
+  th[scope=row].today b{color:var(--hi)}
+  td{height:62px;padding:0;vertical-align:stretch}
+  thead td{height:auto}
+  .slot{height:100%;min-height:58px;border-radius:16px;display:flex;align-items:stretch;transition:background-color .2s,box-shadow .2s}
+  .slot.over,.slot.target{box-shadow:inset 0 0 0 2px var(--hi);background:color-mix(in srgb,var(--hi) 12%,transparent)}
+  .add{appearance:none;border:1.5px dashed var(--rule);background:transparent;font:inherit;font-size:13px;font-weight:600;color:var(--soft);width:100%;border-radius:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
+  .add:hover{background:rgb(120 120 128/.1);color:var(--ink);border-color:var(--soft)}
+  .filled{background:color-mix(in srgb,var(--c) 22%,var(--well));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+  .filled .nm{appearance:none;border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;line-height:1.25;color:var(--ink);text-align:left;flex:1;min-width:0;padding:8px 4px 8px 11px;cursor:grab;border-radius:16px;overflow-wrap:anywhere}
+  .filled .x{appearance:none;border:0;background:none;color:var(--soft);width:30px;flex:none;cursor:pointer;border-radius:0 16px 16px 0;display:grid;place-items:center}
+  .filled .x:hover{color:var(--ink);background:rgb(120 120 128/.14)}
+  .filled .x .ico{width:14px;height:14px}
+  .in{animation:in .35s}
+  @keyframes in{from{opacity:.2}}
+  .hint{font-size:13.5px;margin-top:10px;min-height:1.5em}
+  /* library */
+  .lib{position:sticky;top:16px;display:grid;gap:12px}
+  .meals{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .meal{appearance:none;border:0;font:inherit;color:var(--ink);text-align:left;width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--well);box-shadow:inset 0 0 0 1px var(--rule);cursor:grab}
+  .meal:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .meal[aria-pressed=true]{background:color-mix(in srgb,var(--hi) 16%,var(--well));box-shadow:inset 0 0 0 2px var(--hi)}
+  .meal i{width:10px;height:10px;border-radius:50%;background:var(--c);grid-row:1/3}
+  .meal b{font-weight:600;font-size:14.5px}
+  .meal small{grid-column:2;font-size:12.5px;color:var(--soft)}
+  .meal span{grid-row:1/3;grid-column:3;font-size:12px;font-weight:650;color:var(--soft);font-variant-numeric:tabular-nums}
+  .tip{border-radius:28px;padding:18px 20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;align-items:center;position:relative}
+  .tip::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tip:hover::after{opacity:1}
+  .tip strong{grid-row:1/3;font-size:44px;font-weight:650;letter-spacing:-.04em;line-height:1;color:var(--mus)}
+  .tip p{font-size:13.5px}
+  /* shopping */
+  .shop{grid-column:1;scroll-margin-top:16px}
+  .shop .acts{display:flex;gap:8px;flex-wrap:wrap}
+  .shop .acts .btn{height:40px;padding:0 16px;font-size:14px}
+  .aisles{columns:2;column-gap:28px;margin-top:16px}
+  .aisle{break-inside:avoid;padding-bottom:12px}
+  .aisle h3{font-size:13.5px;font-weight:650;color:var(--hi);padding-bottom:4px}
+  .aisle ul{list-style:none;margin:0;padding:0}
+  .it{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 2px;border-top:1px solid var(--rule);cursor:pointer;transition:opacity .25s}
+  .it span{overflow-wrap:anywhere;transition:color .2s}
+  .it b{font-size:13.5px;font-weight:600;color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .it.done{opacity:.55}
+  .it.done span{text-decoration:line-through}
+  .it.new span{animation:in .6s}
+  tobi-checkbox{--checkbox-on:var(--accent)}
+  .empty{padding:18px 0 4px;font-size:14px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.slot,.it,.it span,.tip::after{transition:none}.in,.it.new span{animation:none}}
+  @media (max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.lib{position:static}.shop{grid-column:auto}}
+  @media (max-width:560px){.card{padding:18px 14px;border-radius:28px}.aisles{columns:1}table{min-width:470px}col.dcol{width:52px}.intro .row{width:100%}.intro .btn{flex:1 1 auto}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-g" width="120" height="120" patternUnits="userSpaceOnUse" patternTransform="rotate(-12)"><rect class="gs" width="60" height="120"/><rect class="gs" width="120" height="60"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="260" rx="480" ry="320"/><ellipse class="m2" cx="1320" cy="300" rx="440" ry="300"/><ellipse class="m3" cx="900" cy="920" rx="560" ry="200"/></g><rect class="cloth" width="1600" height="1000"/><circle class="pl" cx="330" cy="760" r="210"/><circle class="pl2" cx="330" cy="760" r="160"/><circle class="fd2" cx="290" cy="730" r="54"/><circle class="fd1" cx="370" cy="790" r="44"/><circle class="fd3" cx="360" cy="700" r="26"/><path class="cut" d="M590 580h14v360h-14zM574 580h6v110h-6zM614 580h6v110h-6zM574 690h46v14h-46z"/><circle class="pl" cx="1280" cy="380" r="240"/><circle class="pl2" cx="1280" cy="380" r="184"/><path class="fd1" d="M1200 330a80 80 0 0 1 160 0z"/><circle class="fd3" cx="1250" cy="430" r="38"/><circle class="fd2" cx="1330" cy="440" r="30"/><path class="cut" d="M960 230c30 0 40 50 40 100s-14 70-14 70v300h-22V400s-14-20-14-70 0-100 10-100z"/><circle class="pl" cx="1460" cy="900" r="120"/><circle class="pl2" cx="1460" cy="900" r="88"/><circle class="pl" cx="120" cy="120" r="110"/><circle class="pl2" cx="120" cy="120" r="78"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="intro" data-reveal="down">
+    <div>
+      <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3.5 12h17a8.5 8.5 0 0 1-17 0zM8 8.5c0-2 1.5-2 1.5-4M12 8.5c0-2 1.5-2 1.5-4M16 8.5c0-2 1.5-2 1.5-4"/></svg>Simmer</a>
+      <h1>Week of 14 December</h1>
+      <p class="muted" id="sum"></p>
+    </div>
+    <div class="row">
+      <a class="btn" data-glass data-glass-press href="#shop">Shopping list</a>
+      <button class="btn" data-glass data-glass-press type="button" id="clear">Clear week</button>
+    </div>
+  </header>
+
+  <main class="card glass" data-glass data-reveal data-reveal-delay="60" aria-labelledby="plan-h">
+    <div class="head"><h2 id="plan-h">The plan</h2><span class="muted" id="plan-n"></span></div>
+    <div class="scroll"><table id="plan" aria-labelledby="plan-h"><colgroup><col class="dcol"><col><col><col></colgroup><thead><tr><td></td><th scope="col">Breakfast</th><th scope="col">Lunch</th><th scope="col">Dinner</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="hint muted" id="hint" role="status"></p>
+  </main>
+
+  <aside class="lib" data-reveal data-reveal-delay="120">
+    <section class="card glass" data-glass aria-labelledby="lib-h">
+      <div class="head"><h2 id="lib-h">Meals</h2><span class="muted">drag or pick</span></div>
+      <ul class="meals" id="meals" style="margin-top:12px"></ul>
+    </section>
+    <div class="tip glass" data-glass data-tilt="5"><strong data-count>3</strong><p><b>lunches from one pot.</b> <span class="muted">Lentil soup keeps four days; cook it on Sunday.</span></p></div>
+  </aside>
+
+  <section class="card shop glass" data-glass data-reveal id="shop" aria-labelledby="shop-h">
+    <div class="head"><h2 id="shop-h">Shopping list</h2><span class="muted" id="shop-n"></span></div>
+    <div class="acts" style="margin-top:12px">
+      <button class="btn primary" data-glass data-glass-press type="button" id="copy"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>Copy what's left</button>
+      <button class="btn" data-glass data-glass-press type="button" id="untick">Untick all</button>
+    </div>
+    <div class="aisles" id="aisles"></div>
+    <p class="empty muted" id="shop-empty" hidden>Plan a meal and its ingredients appear here.</p>
+  </section>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else if (k === 'style') n.style.cssText = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const X = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  // Ingredients: [name, unit, aisle]; a meal lists [ingredient, amount]
+  const ING = { oats: ['Rolled oats', 'g', 'Pantry'], milk: ['Milk', 'ml', 'Dairy and eggs'], berries: ['Frozen berries', 'g', 'Produce'], eggs: ['Eggs', '', 'Dairy and eggs'], tomtin: ['Tins of chopped tomatoes', '', 'Pantry'], pepper: ['Red peppers', '', 'Produce'], feta: ['Feta', 'g', 'Dairy and eggs'], lentils: ['Red lentils', 'g', 'Pantry'], carrot: ['Carrots', '', 'Produce'], onion: ['Onions', '', 'Produce'], stock: ['Stock cubes', '', 'Pantry'], halloumi: ['Halloumi', 'g', 'Dairy and eggs'], wraps: ['Flatbread wraps', '', 'Bakery'], yog: ['Greek yoghurt', 'g', 'Dairy and eggs'], salmon: ['Salmon fillets', '', 'Fish and meat'], rice: ['Rice', 'g', 'Pantry'], miso: ['White miso', 'g', 'Pantry'], arborio: ['Risotto rice', 'g', 'Pantry'], mush: ['Mushrooms', 'g', 'Produce'], parm: ['Parmesan', 'g', 'Dairy and eggs'], chick: ['Tins of chickpeas', '', 'Pantry'], coco: ['Tins of coconut milk', '', 'Pantry'], spinach: ['Spinach', 'g', 'Produce'], banana: ['Bananas', '', 'Produce'], flour: ['Plain flour', 'g', 'Pantry'], cherry: ['Cherry tomatoes', 'g', 'Produce'], cuke: ['Cucumber', '', 'Produce'], olives: ['Jars of olives', '', 'Pantry'], bread: ['Sourdough loaf', '', 'Bakery'] }
+  const AISLES = ['Produce', 'Dairy and eggs', 'Fish and meat', 'Bakery', 'Pantry']
+  const MEALS = {
+    oats: { name: 'Overnight oats', kind: 'Breakfast', mins: 5, c: 'var(--k1)', ing: [['oats', 80], ['milk', 200], ['berries', 100]] },
+    pancakes: { name: 'Banana pancakes', kind: 'Breakfast', mins: 20, c: 'var(--k1)', ing: [['banana', 2], ['eggs', 2], ['flour', 100], ['milk', 150]] },
+    shak: { name: 'Shakshuka', kind: 'Brunch', mins: 30, c: 'var(--k3)', ing: [['eggs', 4], ['tomtin', 1], ['pepper', 2], ['feta', 50], ['bread', 1]] },
+    soup: { name: 'Lentil soup', kind: 'Lunch', mins: 40, c: 'var(--k2)', ing: [['lentils', 150], ['carrot', 2], ['onion', 1], ['stock', 1]] },
+    wraps: { name: 'Halloumi wraps', kind: 'Lunch', mins: 15, c: 'var(--k2)', ing: [['halloumi', 225], ['wraps', 4], ['pepper', 1], ['yog', 100]] },
+    salad: { name: 'Greek salad bowl', kind: 'Lunch', mins: 10, c: 'var(--k2)', ing: [['cherry', 250], ['cuke', 1], ['feta', 100], ['olives', 1]] },
+    salmon: { name: 'Miso salmon and rice', kind: 'Dinner', mins: 25, c: 'var(--k3)', ing: [['salmon', 2], ['rice', 150], ['miso', 30], ['spinach', 100]] },
+    risotto: { name: 'Mushroom risotto', kind: 'Dinner', mins: 35, c: 'var(--k3)', ing: [['arborio', 200], ['mush', 250], ['onion', 1], ['parm', 40], ['stock', 1]] },
+    curry: { name: 'Chickpea curry', kind: 'Dinner', mins: 30, c: 'var(--k3)', ing: [['chick', 2], ['coco', 1], ['spinach', 100], ['onion', 1], ['rice', 150]] }
+  }
+  const DAYS = [['Mon', '14'], ['Tue', '15'], ['Wed', '16'], ['Thu', '17'], ['Fri', '18'], ['Sat', '19'], ['Sun', '20']]
+  const SLOTS = ['Breakfast', 'Lunch', 'Dinner']
+  const FULL = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' }
+  let plan = [['oats', 'soup', 'salmon'], ['oats', 'soup', null], ['oats', 'soup', 'curry'], [null, 'wraps', null], ['oats', null, 'risotto'], ['pancakes', 'salad', null], ['shak', null, 'curry']]
+  const ticked = new Set()
+  let picked = null, target = null, prevKeys = new Set()
+  const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches
+  const say = (t) => { $('#hint').textContent = t }
+  const where = (d, s) => FULL[DAYS[d][0]] + ' ' + SLOTS[s].toLowerCase()
+
+  // Library
+  const libBtns = {}
+  Object.entries(MEALS).forEach(([id, m]) => {
+    const b = el('button', { class: 'meal', type: 'button', draggable: 'true', 'aria-pressed': 'false', style: '--c:' + m.c }, el('i'), el('b', { text: m.name }), el('span', { text: m.mins + ' min' }), el('small', { text: m.kind + ' · ' + m.ing.length + ' ingredients' }))
+    b.addEventListener('click', () => {
+      if (target) { place(target[0], target[1], id); const t = target; target = null; paintPlan(); focusSlot(t[0], t[1]); return }
+      picked = picked === id ? null : id
+      paintLib(); paintPlan()
+      say(picked ? m.name + ' picked. Press a slot to place it; press it again to stop.' : 'Nothing picked')
+    })
+    b.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', 'meal:' + id); e.dataTransfer.effectAllowed = 'copy' })
+    libBtns[id] = b
+    $('#meals').append(el('li', {}, b))
+  })
+  const paintLib = () => Object.entries(libBtns).forEach(([id, b]) => b.setAttribute('aria-pressed', picked === id))
+
+  const place = (d, s, id) => { const was = plan[d][s]; plan[d][s] = id; say(MEALS[id].name + ' set for ' + where(d, s) + (was && was !== id ? ', replacing ' + MEALS[was].name : '')); paintShop() }
+  const focusSlot = (d, s) => { const n = $('#rows').children[d].children[s + 1].querySelector('button'); if (n) n.focus() }
+  const slotPress = (d, s) => {
+    if (picked) { place(d, s, picked); paintPlan(true, d, s); focusSlot(d, s); return }
+    target = target && target[0] === d && target[1] === s ? null : [d, s]
+    paintPlan()
+    if (target) { say('Choose a meal for ' + where(d, s) + '.'); libBtns[Object.keys(MEALS)[0]].focus({ preventScroll: innerWidth < 900 }) } else say('')
+  }
+
+  const paintPlan = (flash, fd, fs) => {
+    $('#rows').replaceChildren(...DAYS.map(([wd, n], d) => el('tr', {}, el('th', { scope: 'row' }, el('b', { text: wd }), el('span', { class: 'muted', text: n + ' Dec' })), ...SLOTS.map((_, s) => {
+      const id = plan[d][s], m = id && MEALS[id]
+      const slot = el('div', { class: 'slot' + (m ? ' filled' : '') + (target && target[0] === d && target[1] === s ? ' target' : '') + (flash && fd === d && fs === s ? ' in' : ''), style: m ? '--c:' + m.c : '' })
+      if (m) {
+        const nm = el('button', { class: 'nm', type: 'button', draggable: 'true', text: m.name, 'aria-label': where(d, s) + ': ' + m.name + (picked ? '. Press to replace with ' + MEALS[picked].name : '. Press to choose another meal') })
+        const x = el('button', { class: 'x', type: 'button', html: X, 'aria-label': 'Remove ' + m.name + ' from ' + where(d, s) })
+        nm.addEventListener('click', () => slotPress(d, s))
+        nm.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', 'slot:' + d + ':' + s); e.dataTransfer.effectAllowed = 'move' })
+        x.addEventListener('click', () => {
+          plan[d][s] = null; paintPlan(); paintShop(); focusSlot(d, s)
+          TobiGlass.toast(m.name + ' removed', { description: 'From ' + where(d, s) + '.', action: { label: 'Undo', onClick: () => { plan[d][s] = id; paintPlan(); paintShop() } } })
+        })
+        slot.append(nm, x)
+      } else {
+        const add = el('button', { class: 'add', type: 'button', 'aria-label': (picked ? 'Place ' + MEALS[picked].name + ' on ' : 'Add a meal to ') + where(d, s), html: '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:15px;height:15px"><path d="M12 5v14M5 12h14"/></svg>' })
+        add.append('Add')
+        add.addEventListener('click', () => slotPress(d, s))
+        slot.append(add)
+      }
+      slot.addEventListener('dragover', (e) => { e.preventDefault(); slot.classList.add('over') })
+      slot.addEventListener('dragleave', () => slot.classList.remove('over'))
+      slot.addEventListener('drop', (e) => {
+        e.preventDefault(); slot.classList.remove('over')
+        const [kind, a, b] = e.dataTransfer.getData('text/plain').split(':')
+        if (kind === 'meal' && MEALS[a]) place(d, s, a)
+        if (kind === 'slot') { const fromD = +a, fromS = +b, moving = plan[fromD][fromS]; if (!moving || (fromD === d && fromS === s)) return; plan[fromD][fromS] = plan[d][s]; plan[d][s] = moving; say(MEALS[moving].name + ' moved to ' + where(d, s)); paintShop() }
+        paintPlan(true, d, s)
+      })
+      return el('td', {}, slot)
+    }))))
+    const n = plan.flat().filter(Boolean).length
+    $('#plan-n').textContent = n + ' of 21 planned'
+    const dinners = plan.filter((r) => r[2]).length
+    $('#sum').textContent = n ? dinners + ' dinners and ' + (n - dinners) + ' other meals planned. ' + (21 - n) + ' slots still open.' : 'An empty week. Drag meals in or pick one and press a slot.'
+    $('#clear').disabled = n === 0
+  }
+
+  // Shopping list: sum each ingredient over every planned meal
+  const paintShop = () => {
+    const tot = {}
+    plan.flat().filter(Boolean).forEach((id) => MEALS[id].ing.forEach(([k, q]) => { tot[k] = (tot[k] || 0) + q }))
+    const keys = Object.keys(tot)
+    $('#aisles').replaceChildren(...AISLES.map((a) => {
+      const ks = keys.filter((k) => ING[k][2] === a).sort((x, y) => ING[x][0].localeCompare(ING[y][0]))
+      if (!ks.length) return ''
+      return el('section', { class: 'aisle' }, el('h3', { text: a }), el('ul', {}, ...ks.map((k) => {
+        const [name, unit] = ING[k], q = tot[k]
+        const box = el('tobi-checkbox', { 'aria-label': name })
+        if (ticked.has(k)) box.setAttribute('checked', '')
+        const row = el('label', { class: 'it' + (ticked.has(k) ? ' done' : '') + (prevKeys.size && !prevKeys.has(k) ? ' new' : '') }, box, el('span', { text: name }), el('b', { text: unit ? (unit === 'g' && q >= 1000 ? (q / 1000) + ' kg' : unit === 'ml' && q >= 1000 ? (q / 1000) + ' l' : q + ' ' + unit) : '× ' + q }))
+        box.addEventListener('change', () => { if (box.checked) ticked.add(k); else ticked.delete(k); row.classList.toggle('done', box.checked); countShop() })
+        return el('li', {}, row)
+      })))
+    }))
+    prevKeys = new Set(keys)
+    $('#shop-empty').hidden = keys.length > 0
+    countShop()
+  }
+  const countShop = () => {
+    const n = $$('#aisles .it').length, t = $$('#aisles .it.done').length
+    $('#shop-n').textContent = n + ' items' + (t ? ' · ' + t + ' in the basket' : '')
+    $('#untick').disabled = t === 0
+    $('#copy').disabled = n === t
+  }
+
+  $('#copy').addEventListener('click', () => {
+    const lines = $$('#aisles .it:not(.done)').map((r) => r.querySelector('span').textContent + ' ' + r.querySelector('b').textContent)
+    if (navigator.clipboard) navigator.clipboard.writeText(lines.join('\n')).catch(() => {})
+    TobiGlass.toast.success('Copied ' + lines.length + ' items', { description: 'Paste them into your notes or a message.' })
+  })
+  $('#untick').addEventListener('click', () => { ticked.clear(); paintShop() })
+  $('#clear').addEventListener('click', () => {
+    const saved = plan.map((r) => [...r])
+    plan = plan.map(() => [null, null, null]); target = null
+    paintPlan(); paintShop()
+    TobiGlass.toast('Week cleared', { action: { label: 'Undo', onClick: () => { plan = saved; paintPlan(); paintShop() } } })
+  })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (picked || target)) { picked = null; target = null; paintLib(); paintPlan(); say('Picking cancelled') } })
+  paintPlan(); paintShop()
+</script>
+</body>
+</html>

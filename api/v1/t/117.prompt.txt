@@ -1,0 +1,247 @@
+Port this tobiglass template into my project.
+
+Template: Press kit (#117, Marketing)
+What it is: Company boilerplate in three lengths with a copy button, colour swatches that copy their hex, logo tiles with download buttons, key facts and a press contact.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 117 "Press kit" · MIT · https://tobilife.github.io/tobiglass/templates/#117 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Press kit</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1f2a44,#fff);--soft:light-dark(rgb(31 42 68/.74),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(18 20 26/.5));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--rule:light-dark(rgb(31 42 68/.14),rgb(255 255 255/.14));--accent:light-dark(#b4260b,#ff9f89);--abtn:light-dark(#b5270c,#fd8c74);--card:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.08));--bg:linear-gradient(165deg,light-dark(#faf6ee,#15120d),light-dark(#edf4f6,#091419))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd9cf,#5c1d10)}.scene .m2{fill:light-dark(#cfe9ee,#0d3a48)}.scene .m3{fill:light-dark(#f7e7b8,#4a3a0c)}
+  .scene .ov circle{opacity:.62}
+  .scene .cy{fill:light-dark(#aee3ee,#0e4a5c)}.scene .mg{fill:light-dark(#ffc2cf,#6e1a3a)}.scene .yl{fill:light-dark(#fbe9a0,#5a4a0a)}
+  .scene .dot{fill:light-dark(rgb(31 42 68/.26),rgb(255 255 255/.26))}
+  .scene .reg{fill:none;stroke:light-dark(rgb(31 42 68/.4),rgb(255 255 255/.4));stroke-width:1.5}
+  .scene .trim{fill:none;stroke:light-dark(rgb(31 42 68/.2),rgb(255 255 255/.2));stroke-width:1.5;stroke-dasharray:6 8}
+  .scene .sw1{fill:light-dark(#8fd8e6,#157a94)}.scene .sw2{fill:light-dark(#f7a4b5,#a43c5e)}.scene .sw3{fill:light-dark(#edd98b,#9a7d14)}.scene .sw4{fill:light-dark(#a8b7d9,#e9edf5)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#bf3219,#cc3e24) 92%,transparent);--glass-solid:light-dark(#bf3219,#cc3e24);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:72px 0 80px;display:grid;gap:22px}
+  .top{display:grid;gap:16px;justify-items:start;margin-bottom:8px}
+  .mark{display:inline-flex;align-items:center;gap:10px;font-size:18px;font-weight:700;letter-spacing:-.02em;color:inherit;text-decoration:none;border-radius:8px}
+  .mark svg{color:var(--abtn)}
+  h1{font-size:clamp(36px,6vw,68px);line-height:1;letter-spacing:-.04em;text-wrap:balance;max-width:14ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:56ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+  .facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .fact{border-radius:22px;padding:18px 20px;display:grid;gap:2px;min-width:0}
+  .fact b{font-size:clamp(24px,3.4vw,34px);letter-spacing:-.035em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact span{font-size:14px;color:var(--soft)}
+  .sec{border-radius:30px;padding:28px;display:grid;gap:18px;scroll-margin-top:24px}
+  .sec .hd{display:flex;align-items:center;gap:12px 18px;flex-wrap:wrap}
+  .sec h2{font-size:clamp(21px,2.6vw,26px);letter-spacing:-.025em;margin-right:auto}
+  tobi-segmented{--segmented-bg:var(--tint);max-width:100%}
+  .copy{font-size:clamp(16px,1.7vw,18px);line-height:1.6;padding:20px 22px;border-radius:18px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);text-wrap:pretty;transition:opacity .25s}
+  .copy.swap{opacity:.25}
+  .under{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .under span{font-size:13px;color:var(--soft);margin-right:auto;font-variant-numeric:tabular-nums}
+  .sm{height:40px;padding:0 18px;font-size:14px}
+  .sw{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .swatch{appearance:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;padding:8px 8px 12px;border-radius:20px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);display:grid;gap:8px}
+  .swatch:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+  .swatch i{display:grid;place-items:center;height:88px;border-radius:13px;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.1);color:var(--on)}
+  .swatch i svg{opacity:0;scale:.6;transition:opacity .2s,scale .2s}
+  .swatch.done i svg{opacity:1;scale:1}
+  .swatch b{padding:0 6px;font-size:15px}
+  .swatch code{padding:0 6px;font:13px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--soft)}
+  .logos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  .logo{position:relative;border-radius:24px;padding:10px 10px 14px;display:grid;gap:10px;min-width:0}
+  .logo::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .logo:hover::after{opacity:1}
+  .logo .art{height:132px;border-radius:16px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgb(0 0 0/.08)}
+  .logo .art svg{max-width:78%;height:auto}
+  .logo h3{font-size:15px;padding:0 6px}
+  .logo p{font-size:13px;color:var(--soft);padding:0 6px;margin-top:-8px}
+  .logo .row{gap:6px;padding:0 4px}
+  .dl{appearance:none;border:0;font:inherit;font-size:13px;font-weight:700;color:var(--ink);height:32px;padding:0 12px;border-radius:999px;cursor:pointer;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);display:inline-flex;align-items:center;gap:6px}
+  .dl:hover{background:light-dark(#b5270c,#b94f3a);color:#fff}
+  .two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:18px}
+  .rules{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:14px}
+  .rules li{display:flex;gap:10px;align-items:flex-start}
+  .rules svg{margin-top:2px;color:light-dark(#18734a,#6fe0a8)}
+  .rules .no svg{color:var(--accent)}
+  .contact .who{display:flex;align-items:center;gap:14px}
+  .contact .who i{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff;background:linear-gradient(140deg,#1f2a44,var(--abtn))}
+  .contact b{display:block}
+  .mail{font:14px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.copy,.swatch i svg,.logo::after{transition:none}}
+  @media (max-width:900px){.logos{grid-template-columns:repeat(2,minmax(0,1fr))}.sw{grid-template-columns:repeat(3,minmax(0,1fr))}.two{grid-template-columns:minmax(0,1fr)}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){main{padding-top:44px}.sec{padding:20px;border-radius:24px}.sw{grid-template-columns:repeat(2,minmax(0,1fr))}.swatch i{height:64px}.logo .art{height:104px}.copy{padding:16px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="220" cy="760" rx="460" ry="300"/><ellipse class="m3" cx="700" cy="300" rx="320" ry="180"/></g><rect class="trim" x="60" y="60" width="1480" height="880"/><g class="ov"><circle class="cy" cx="1150" cy="330" r="210"/><circle class="mg" cx="1330" cy="330" r="210"/><circle class="yl" cx="1240" cy="490" r="210"/></g><path class="dot" d="M86.8 594a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0M120.6 594a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M154.5 594a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M188.7 594a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M18.5 628a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M51.9 628a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0M85.4 628a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M119.1 628a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M153.1 628a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M187.2 628a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0M221.6 628a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M256.1 628a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0M290.8 628a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0M-15.9 662a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0M17.3 662a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0M50.5 662a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M84 662a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M117.7 662a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0M151.6 662a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0M185.8 662a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0M220.2 662a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0 -7.6 0M254.8 662a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M289.6 662a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M324.5 662a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M-49.9 696a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0M-16.9 696a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M16.1 696a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M49.2 696a4.8 4.8 0 1 0 9.6 0a4.8 4.8 0 1 0 -9.6 0M82.6 696a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M116.2 696a5.8 5.8 0 1 0 11.6 0a5.8 5.8 0 1 0 -11.6 0M150.1 696a5.9 5.9 0 1 0 11.8 0a5.9 5.9 0 1 0 -11.8 0M184.3 696a5.7 5.7 0 1 0 11.4 0a5.7 5.7 0 1 0 -11.4 0M218.8 696a5.2 5.2 0 1 0 10.4 0a5.2 5.2 0 1 0 -10.4 0M253.5 696a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0M288.4 696a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M323.4 696a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M358.5 696a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M-83.5 730a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M-50.7 730a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0M-17.9 730a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M15 730a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M48 730a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M81.2 730a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0 -13.6 0M114.8 730a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0 -14.4 0M148.6 730a7.4 7.4 0 1 0 14.8 0a7.4 7.4 0 1 0 -14.8 0M182.9 730a7.1 7.1 0 1 0 14.2 0a7.1 7.1 0 1 0 -14.2 0M217.5 730a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0M252.3 730a5.7 5.7 0 1 0 11.4 0a5.7 5.7 0 1 0 -11.4 0M287.3 730a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0 -9.4 0M322.5 730a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M357.7 730a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M-84.1 764a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0M-51.5 764a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M-18.8 764a4.8 4.8 0 1 0 9.6 0a4.8 4.8 0 1 0 -9.6 0M14 764a6 6 0 1 0 12 0a6 6 0 1 0 -12 0M46.9 764a7.1 7.1 0 1 0 14.2 0a7.1 7.1 0 1 0 -14.2 0M80 764a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M113.3 764a8.7 8.7 0 1 0 17.4 0a8.7 8.7 0 1 0 -17.4 0M147.2 764a8.8 8.8 0 1 0 17.6 0a8.8 8.8 0 1 0 -17.6 0M181.5 764a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M216.3 764a7.7 7.7 0 1 0 15.4 0a7.7 7.7 0 1 0 -15.4 0M251.3 764a6.7 6.7 0 1 0 13.4 0a6.7 6.7 0 1 0 -13.4 0M286.4 764a5.6 5.6 0 1 0 11.2 0a5.6 5.6 0 1 0 -11.2 0M321.7 764a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0M357 764a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M392.4 764a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M-117.2 798a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0M-84.6 798a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M-52 798a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M-19.4 798a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M13.2 798a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0 -13.6 0M46 798a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M78.8 798a9.2 9.2 0 1 0 18.4 0a9.2 9.2 0 1 0 -18.4 0M111.9 798a10.1 10.1 0 1 0 20.2 0a10.1 10.1 0 1 0 -20.2 0M145.7 798a10.3 10.3 0 1 0 20.6 0a10.3 10.3 0 1 0 -20.6 0M180.2 798a9.8 9.8 0 1 0 19.6 0a9.8 9.8 0 1 0 -19.6 0M215.2 798a8.8 8.8 0 1 0 17.6 0a8.8 8.8 0 1 0 -17.6 0M250.4 798a7.6 7.6 0 1 0 15.2 0a7.6 7.6 0 1 0 -15.2 0M285.7 798a6.3 6.3 0 1 0 12.6 0a6.3 6.3 0 1 0 -12.6 0M321.1 798a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0M356.5 798a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M391.9 798a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0M-117.4 832a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M-84.9 832a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M-52.3 832a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0M-19.8 832a5.8 5.8 0 1 0 11.6 0a5.8 5.8 0 1 0 -11.6 0M12.8 832a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0 -14.4 0M45.3 832a8.7 8.7 0 1 0 17.4 0a8.7 8.7 0 1 0 -17.4 0M77.9 832a10.1 10.1 0 1 0 20.2 0a10.1 10.1 0 1 0 -20.2 0M110.7 832a11.3 11.3 0 1 0 22.6 0a11.3 11.3 0 1 0 -22.6 0M144.2 832a11.8 11.8 0 1 0 23.6 0a11.8 11.8 0 1 0 -23.6 0M179.1 832a10.9 10.9 0 1 0 21.8 0a10.9 10.9 0 1 0 -21.8 0M214.4 832a9.6 9.6 0 1 0 19.2 0a9.6 9.6 0 1 0 -19.2 0M249.8 832a8.2 8.2 0 1 0 16.4 0a8.2 8.2 0 1 0 -16.4 0M285.3 832a6.7 6.7 0 1 0 13.4 0a6.7 6.7 0 1 0 -13.4 0M320.7 832a5.3 5.3 0 1 0 10.6 0a5.3 5.3 0 1 0 -10.6 0M356.2 832a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0 -7.6 0M391.6 832a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M-117.5 866a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M-84.9 866a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M-52.4 866a4.4 4.4 0 1 0 8.8 0a4.4 4.4 0 1 0 -8.8 0M-19.9 866a5.9 5.9 0 1 0 11.8 0a5.9 5.9 0 1 0 -11.8 0M12.6 866a7.4 7.4 0 1 0 14.8 0a7.4 7.4 0 1 0 -14.8 0M45.2 866a8.8 8.8 0 1 0 17.6 0a8.8 8.8 0 1 0 -17.6 0M77.7 866a10.3 10.3 0 1 0 20.6 0a10.3 10.3 0 1 0 -20.6 0M110.2 866a11.8 11.8 0 1 0 23.6 0a11.8 11.8 0 1 0 -23.6 0M143.4 866a12.6 12.6 0 1 0 25.2 0a12.6 12.6 0 1 0 -25.2 0M178.8 866a11.2 11.2 0 1 0 22.4 0a11.2 11.2 0 1 0 -22.4 0M214.2 866a9.8 9.8 0 1 0 19.6 0a9.8 9.8 0 1 0 -19.6 0M249.7 866a8.3 8.3 0 1 0 16.6 0a8.3 8.3 0 1 0 -16.6 0M285.2 866a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0 -13.6 0M320.6 866a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M356.1 866a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M391.6 866a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M-117.3 900a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M-84.8 900a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0M-52.2 900a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0 -8.4 0M-19.7 900a5.7 5.7 0 1 0 11.4 0a5.7 5.7 0 1 0 -11.4 0M12.9 900a7.1 7.1 0 1 0 14.2 0a7.1 7.1 0 1 0 -14.2 0M45.5 900a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M78.2 900a9.8 9.8 0 1 0 19.6 0a9.8 9.8 0 1 0 -19.6 0M111.1 900a10.9 10.9 0 1 0 21.8 0a10.9 10.9 0 1 0 -21.8 0M144.8 900a11.2 11.2 0 1 0 22.4 0a11.2 11.2 0 1 0 -22.4 0M179.5 900a10.5 10.5 0 1 0 21 0a10.5 10.5 0 1 0 -21 0M214.6 900a9.4 9.4 0 1 0 18.8 0a9.4 9.4 0 1 0 -18.8 0M250 900a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M285.4 900a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0M320.8 900a5.2 5.2 0 1 0 10.4 0a5.2 5.2 0 1 0 -10.4 0M356.3 900a3.7 3.7 0 1 0 7.4 0a3.7 3.7 0 1 0 -7.4 0M391.7 900a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M-84.4 934a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M-51.8 934a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0 -7.6 0M-19.2 934a5.2 5.2 0 1 0 10.4 0a5.2 5.2 0 1 0 -10.4 0M13.5 934a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0M46.3 934a7.7 7.7 0 1 0 15.4 0a7.7 7.7 0 1 0 -15.4 0M79.2 934a8.8 8.8 0 1 0 17.6 0a8.8 8.8 0 1 0 -17.6 0M112.4 934a9.6 9.6 0 1 0 19.2 0a9.6 9.6 0 1 0 -19.2 0M146.2 934a9.8 9.8 0 1 0 19.6 0a9.8 9.8 0 1 0 -19.6 0M180.6 934a9.4 9.4 0 1 0 18.8 0a9.4 9.4 0 1 0 -18.8 0M215.5 934a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0 -17 0M250.7 934a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0M285.9 934a6.1 6.1 0 1 0 12.2 0a6.1 6.1 0 1 0 -12.2 0M321.3 934a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0 -9.4 0M356.6 934a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0M392 934a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M-83.9 968a1.9 1.9 0 1 0 3.8 0a1.9 1.9 0 1 0 -3.8 0M-51.2 968a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M-18.5 968a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0 -9 0M14.3 968a5.7 5.7 0 1 0 11.4 0a5.7 5.7 0 1 0 -11.4 0M47.3 968a6.7 6.7 0 1 0 13.4 0a6.7 6.7 0 1 0 -13.4 0M80.4 968a7.6 7.6 0 1 0 15.2 0a7.6 7.6 0 1 0 -15.2 0M113.8 968a8.2 8.2 0 1 0 16.4 0a8.2 8.2 0 1 0 -16.4 0M147.7 968a8.3 8.3 0 1 0 16.6 0a8.3 8.3 0 1 0 -16.6 0M182 968a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M216.7 968a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0M251.6 968a6.4 6.4 0 1 0 12.8 0a6.4 6.4 0 1 0 -12.8 0M286.7 968a5.3 5.3 0 1 0 10.6 0a5.3 5.3 0 1 0 -10.6 0M321.9 968a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0M357.2 968a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0M392.6 968a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M-83.2 1002a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0M-50.4 1002a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M-17.6 1002a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M15.3 1002a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0 -9.4 0M48.4 1002a5.6 5.6 0 1 0 11.2 0a5.6 5.6 0 1 0 -11.2 0M81.7 1002a6.3 6.3 0 1 0 12.6 0a6.3 6.3 0 1 0 -12.6 0M115.3 1002a6.7 6.7 0 1 0 13.4 0a6.7 6.7 0 1 0 -13.4 0M149.2 1002a6.8 6.8 0 1 0 13.6 0a6.8 6.8 0 1 0 -13.6 0M183.4 1002a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0M217.9 1002a6.1 6.1 0 1 0 12.2 0a6.1 6.1 0 1 0 -12.2 0M252.7 1002a5.3 5.3 0 1 0 10.6 0a5.3 5.3 0 1 0 -10.6 0M287.7 1002a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0M322.8 1002a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M358 1002a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M-49.5 1036a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M-16.6 1036a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M16.5 1036a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M49.7 1036a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0M83.1 1036a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0M116.7 1036a5.3 5.3 0 1 0 10.6 0a5.3 5.3 0 1 0 -10.6 0M150.6 1036a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M184.8 1036a5.2 5.2 0 1 0 10.4 0a5.2 5.2 0 1 0 -10.4 0M219.3 1036a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0 -9.4 0M253.9 1036a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0M288.8 1036a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M323.8 1036a2.2 2.2 0 1 0 4.4 0a2.2 2.2 0 1 0 -4.4 0M-15.5 1070a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M17.7 1070a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M51 1070a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M84.5 1070a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M118.2 1070a3.8 3.8 0 1 0 7.6 0a3.8 3.8 0 1 0 -7.6 0M152.1 1070a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M186.3 1070a3.7 3.7 0 1 0 7.4 0a3.7 3.7 0 1 0 -7.4 0M220.6 1070a3.4 3.4 0 1 0 6.8 0a3.4 3.4 0 1 0 -6.8 0M255.2 1070a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0M290 1070a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M52.4 1104a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M85.9 1104a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0M119.6 1104a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M153.6 1104a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M187.7 1104a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M222 1104a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M256.6 1104a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1388.5 614a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M1422.2 614a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M1456.2 614a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M1490.5 614a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M1320.5 648a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M1353.5 648a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M1386.7 648a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0M1420.3 648a3.7 3.7 0 1 0 7.4 0a3.7 3.7 0 1 0 -7.4 0M1454.3 648a3.7 3.7 0 1 0 7.4 0a3.7 3.7 0 1 0 -7.4 0M1488.8 648a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M1523.5 648a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M1558.6 648a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1286.5 682a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M1319.1 682a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M1351.9 682a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0M1385 682a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M1418.5 682a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0M1452.5 682a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0M1487 682a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M1522 682a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M1557.2 682a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0M1592.6 682a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1285.5 716a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M1317.9 716a4.1 4.1 0 1 0 8.2 0a4.1 4.1 0 1 0 -8.2 0M1350.5 716a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0M1383.3 716a6.7 6.7 0 1 0 13.4 0a6.7 6.7 0 1 0 -13.4 0M1416.7 716a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0M1450.7 716a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0M1485.4 716a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0M1520.6 716a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M1556 716a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M1591.6 716a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M1252.5 750a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M1284.7 750a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0M1317 750a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M1349.3 750a6.7 6.7 0 1 0 13.4 0a6.7 6.7 0 1 0 -13.4 0M1381.9 750a8.1 8.1 0 1 0 16.2 0a8.1 8.1 0 1 0 -16.2 0M1414.9 750a9.1 9.1 0 1 0 18.2 0a9.1 9.1 0 1 0 -18.2 0M1448.9 750a9.1 9.1 0 1 0 18.2 0a9.1 9.1 0 1 0 -18.2 0M1483.9 750a8.1 8.1 0 1 0 16.2 0a8.1 8.1 0 1 0 -16.2 0M1519.4 750a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0M1555.1 750a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0M1590.8 750a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M1626.6 750a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1252.2 784a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M1284.3 784a3.7 3.7 0 1 0 7.4 0a3.7 3.7 0 1 0 -7.4 0M1316.5 784a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0M1348.7 784a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0M1380.9 784a9.1 9.1 0 1 0 18.2 0a9.1 9.1 0 1 0 -18.2 0M1413.2 784a10.8 10.8 0 1 0 21.6 0a10.8 10.8 0 1 0 -21.6 0M1447.3 784a10.7 10.7 0 1 0 21.4 0a10.7 10.7 0 1 0 -21.4 0M1483 784a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1518.8 784a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0 -14.4 0M1554.6 784a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M1590.4 784a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M1626.3 784a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M1252.2 818a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M1284.3 818a3.7 3.7 0 1 0 7.4 0a3.7 3.7 0 1 0 -7.4 0M1316.5 818a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0 -11 0M1348.7 818a7.3 7.3 0 1 0 14.6 0a7.3 7.3 0 1 0 -14.6 0M1380.9 818a9.1 9.1 0 1 0 18.2 0a9.1 9.1 0 1 0 -18.2 0M1413.3 818a10.7 10.7 0 1 0 21.4 0a10.7 10.7 0 1 0 -21.4 0M1447.4 818a10.6 10.6 0 1 0 21.2 0a10.6 10.6 0 1 0 -21.2 0M1483 818a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1518.8 818a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0 -14.4 0M1554.6 818a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M1590.5 818a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M1626.3 818a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M1252.5 852a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M1284.8 852a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M1317 852a5 5 0 1 0 10 0a5 5 0 1 0 -10 0M1349.4 852a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0M1381.9 852a8.1 8.1 0 1 0 16.2 0a8.1 8.1 0 1 0 -16.2 0M1415 852a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1449 852a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1484 852a8 8 0 1 0 16 0a8 8 0 1 0 -16 0M1519.5 852a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0M1555.1 852a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0M1590.9 852a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0M1626.6 852a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1285.5 886a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M1318 886a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M1350.6 886a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M1383.4 886a6.6 6.6 0 1 0 13.2 0a6.6 6.6 0 1 0 -13.2 0M1416.8 886a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0 -14.4 0M1450.8 886a7.2 7.2 0 1 0 14.4 0a7.2 7.2 0 1 0 -14.4 0M1485.5 886a6.5 6.5 0 1 0 13 0a6.5 6.5 0 1 0 -13 0M1520.6 886a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M1556.1 886a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M1591.6 886a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M1286.6 920a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1319.2 920a2.8 2.8 0 1 0 5.6 0a2.8 2.8 0 1 0 -5.6 0M1352 920a4 4 0 1 0 8 0a4 4 0 1 0 -8 0M1385.1 920a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0M1418.6 920a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M1452.6 920a5.4 5.4 0 1 0 10.8 0a5.4 5.4 0 1 0 -10.8 0M1487.1 920a4.9 4.9 0 1 0 9.8 0a4.9 4.9 0 1 0 -9.8 0M1522.1 920a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M1557.3 920a2.7 2.7 0 1 0 5.4 0a2.7 2.7 0 1 0 -5.4 0M1592.6 920a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1320.6 954a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1353.6 954a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M1386.8 954a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M1420.4 954a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M1454.5 954a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M1488.9 954a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0M1523.6 954a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0 -4.8 0M1558.6 954a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1388.6 988a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M1422.3 988a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M1456.3 988a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0M1490.6 988a1.4 1.4 0 1 0 2.8 0a1.4 1.4 0 1 0 -2.8 0M669.9 14a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0M703.7 14a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M738.2 14a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M635.1 48a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M667.7 48a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0M701.3 48a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0 -9.4 0M736.1 48a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M771.7 48a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M601.9 82a2.1 2.1 0 1 0 4.2 0a2.1 2.1 0 1 0 -4.2 0M633.7 82a4.3 4.3 0 1 0 8.6 0a4.3 4.3 0 1 0 -8.6 0M665.7 82a6.3 6.3 0 1 0 12.6 0a6.3 6.3 0 1 0 -12.6 0M699 82a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M734.4 82a5.6 5.6 0 1 0 11.2 0a5.6 5.6 0 1 0 -11.2 0M770.5 82a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M806.7 82a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M601.7 116a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M633.3 116a4.7 4.7 0 1 0 9.4 0a4.7 4.7 0 1 0 -9.4 0M665 116a7 7 0 1 0 14 0a7 7 0 1 0 -14 0M697.6 116a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0M733.8 116a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0M770.1 116a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M806.5 116a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0M602.2 150a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M634.1 150a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M666.4 150a5.6 5.6 0 1 0 11.2 0a5.6 5.6 0 1 0 -11.2 0M699.8 150a6.2 6.2 0 1 0 12.4 0a6.2 6.2 0 1 0 -12.4 0M734.9 150a5.1 5.1 0 1 0 10.2 0a5.1 5.1 0 1 0 -10.2 0M770.8 150a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M635.7 184a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M668.5 184a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0M702.1 184a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M736.8 184a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M772.2 184a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M670.7 218a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0 -2.6 0M704.5 218a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0 -3 0"/><g class="reg"><circle cx="60" cy="60" r="18"/><path d="M30 60h60M60 30v60"/><circle cx="1540" cy="60" r="18"/><path d="M1510 60h60M1540 30v60"/><circle cx="60" cy="940" r="18"/><path d="M30 940h60M60 910v60"/><circle cx="1540" cy="940" r="18"/><path d="M1510 940h60M1540 910v60"/><circle cx="800" cy="60" r="18"/><path d="M770 60h60M800 30v60"/></g><rect class="sw1" x="700" y="900" width="60" height="60"/><rect class="sw2" x="760" y="900" width="60" height="60"/><rect class="sw3" x="820" y="900" width="60" height="60"/><rect class="sw4" x="880" y="900" width="60" height="60"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger="80">
+    <a class="mark" href="#top" aria-label="Quillon, back to top"><svg viewBox="0 0 40 40" width="30" height="30" aria-hidden="true" focusable="false"><circle cx="20" cy="20" r="18" fill="currentColor"/><path d="M11 29L27 9c2 6-1 13-9 15l-3 5z" fill="#fff"/></svg>Quillon</a>
+    <span class="eyebrow">Press kit · Updated 2 December 2026</span>
+    <h1>Everything you need to write about Quillon.</h1>
+    <p class="lead muted">Approved wording, logos and colours. Use them without asking; if you need a photo, a figure or a founder on the phone, the press desk answers within a working day.</p>
+    <div class="row">
+      <a class="btn primary" data-glass data-glass-press href="#zip" data-toast="Downloads the full kit" data-toast-type="success" data-toast-description="quillon-press-kit.zip, 14 files, 6.2 MB."><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v11m-5-5l5 5 5-5M5 20h14"/></svg>Download everything</a>
+      <a class="btn" data-glass data-glass-press href="#logos">Jump to logos</a>
+    </div>
+  </header>
+  <div class="facts" data-reveal-stagger="70">
+    <div class="fact glass" data-glass><b>2019</b><span>founded in Ghent</span></div>
+    <div class="fact glass" data-glass><b data-count>2.4M</b><span>people write in it monthly</span></div>
+    <div class="fact glass" data-glass><b data-count>41</b><span>staff, fully independent</span></div>
+    <div class="fact glass" data-glass><b data-count>18</b><span>languages</span></div>
+  </div>
+  <section class="sec glass" id="about" data-glass data-reveal aria-labelledby="h-about">
+    <div class="hd">
+      <h2 id="h-about">About Quillon</h2>
+      <tobi-segmented id="len" value="short" aria-label="Length of the description"><button value="line">One line</button><button value="short">Short</button><button value="long">Long</button></tobi-segmented>
+    </div>
+    <p class="copy" id="copy" aria-live="polite"></p>
+    <div class="under"><span id="words"></span><button class="btn sm" type="button" id="copy-btn" data-glass data-glass-press><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2.500"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy text</span></button></div>
+  </section>
+  <section class="sec glass" id="colours" data-glass data-reveal aria-labelledby="h-col">
+    <div class="hd"><h2 id="h-col">Colours</h2><span class="muted" style="font-size:14px">Press a swatch to copy its hex value.</span></div>
+    <ul class="sw" data-reveal-stagger="60">
+      <li><button class="swatch" type="button" data-hex="#1F2A44" style="--c:#1f2a44;--on:#fff" aria-label="Copy Ink, #1F2A44"><i></i><b>Ink</b><code>#1F2A44</code></button></li>
+      <li><button class="swatch" type="button" data-hex="#E2452B" style="--c:#e2452b;--on:#fff" aria-label="Copy Vermilion, #E2452B"><i></i><b>Vermilion</b><code>#E2452B</code></button></li>
+      <li><button class="swatch" type="button" data-hex="#F6F1E7" style="--c:#f6f1e7;--on:#1f2a44" aria-label="Copy Paper, #F6F1E7"><i></i><b>Paper</b><code>#F6F1E7</code></button></li>
+      <li><button class="swatch" type="button" data-hex="#7C9A84" style="--c:#7c9a84;--on:#fff" aria-label="Copy Sage, #7C9A84"><i></i><b>Sage</b><code>#7C9A84</code></button></li>
+      <li><button class="swatch" type="button" data-hex="#C79A3B" style="--c:#c79a3b;--on:#1f2a44" aria-label="Copy Brass, #C79A3B"><i></i><b>Brass</b><code>#C79A3B</code></button></li>
+    </ul>
+  </section>
+  <section class="sec" id="logos" style="padding:0" aria-labelledby="h-logos">
+    <div class="hd" data-reveal><h2 id="h-logos">Logos</h2><span class="muted" style="font-size:14px">Vector for print, PNG at 2× for screens.</span></div>
+    <div class="logos" data-reveal-stagger="80">
+      <article class="logo glass" data-glass data-tilt="5" data-name="Wordmark on paper"><div class="art" style="background:#f6f1e7"><svg viewBox="0 0 190 44" width="190" height="44" role="img" aria-label="Quillon wordmark, ink on paper"><circle cx="22" cy="22" r="20" fill="#e2452b"/><path d="M12 32L30 10c2 7-1 14-10 17l-3 5z" fill="#f6f1e7"/><text x="54" y="31" font-family="ui-sans-serif,system-ui,sans-serif" font-size="27" font-weight="700" letter-spacing="-1" fill="#1f2a44">Quillon</text></svg></div><h3>Wordmark on paper</h3><p>Main use</p><div class="row"><button class="dl" type="button" data-kind="SVG">SVG</button><button class="dl" type="button" data-kind="PNG">PNG</button></div></article>
+      <article class="logo glass" data-glass data-tilt="5" data-name="Wordmark on ink"><div class="art" style="background:#1f2a44"><svg viewBox="0 0 190 44" width="190" height="44" role="img" aria-label="Quillon wordmark, paper on ink"><circle cx="22" cy="22" r="20" fill="#e2452b"/><path d="M12 32L30 10c2 7-1 14-10 17l-3 5z" fill="#1f2a44"/><text x="54" y="31" font-family="ui-sans-serif,system-ui,sans-serif" font-size="27" font-weight="700" letter-spacing="-1" fill="#f6f1e7">Quillon</text></svg></div><h3>Wordmark on ink</h3><p>Dark backgrounds</p><div class="row"><button class="dl" type="button" data-kind="SVG">SVG</button><button class="dl" type="button" data-kind="PNG">PNG</button></div></article>
+      <article class="logo glass" data-glass data-tilt="5" data-name="Nib mark"><div class="art" style="background:#e2452b"><svg viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Quillon nib mark on vermilion"><circle cx="32" cy="32" r="30" fill="#f6f1e7"/><path d="M17 48L44 13c3 11-2 22-15 26l-4 9z" fill="#e2452b"/></svg></div><h3>Nib mark</h3><p>Avatars, app icons</p><div class="row"><button class="dl" type="button" data-kind="SVG">SVG</button><button class="dl" type="button" data-kind="PNG">PNG</button></div></article>
+      <article class="logo glass" data-glass data-name="One-colour mark"><div class="art" style="background:#fff"><svg viewBox="0 0 190 44" width="190" height="44" role="img" aria-label="Quillon wordmark in one colour"><circle cx="22" cy="22" r="19" fill="none" stroke="#111" stroke-width="2.500"/><path d="M12 32L30 10c2 7-1 14-10 17l-3 5z" fill="#111"/><text x="54" y="31" font-family="ui-sans-serif,system-ui,sans-serif" font-size="27" font-weight="700" letter-spacing="-1" fill="#111">Quillon</text></svg></div><h3>One colour</h3><p>Fax, stamps, engraving</p><div class="row"><button class="dl" type="button" data-kind="SVG">SVG</button><button class="dl" type="button" data-kind="PNG">PNG</button></div></article>
+    </div>
+  </section>
+  <div class="two">
+    <section class="sec glass" data-glass data-reveal aria-labelledby="h-rules">
+      <h2 id="h-rules">Using the mark</h2>
+      <ul class="rules">
+        <li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Keep clear space around it equal to the height of the nib.</li>
+        <li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>Write the name as Quillon: one word, capital Q, never all caps.</li>
+        <li class="no"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>Do not recolour, tilt, outline or add effects to the nib.</li>
+        <li class="no"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>Do not place it beside another logo in a way that suggests a partnership.</li>
+      </ul>
+    </section>
+    <section class="sec contact glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="h-contact">
+      <h2 id="h-contact">Press desk</h2>
+      <p class="who"><i aria-hidden="true">MD</i><span><b>Marit Deschamps</b><span class="muted">Head of Communications</span></span></p>
+      <p class="mail" id="mail">press@quillon.example</p>
+      <div class="row">
+        <button class="btn sm" type="button" id="mail-btn" data-glass data-glass-press>Copy address</button>
+        <a class="btn sm" data-glass data-glass-press href="#interview" data-toast="Opens the interview request form" data-toast-description="Outlet, deadline and topic. Replies within one working day.">Request an interview</a>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const texts = {
+    line: 'Quillon is a quiet writing app for long documents, made by an independent team in Ghent.',
+    short: 'Quillon is a writing app for people who work on long documents: books, theses, reports and scripts. It keeps a whole manuscript in one calm window, works offline, and stores everything as plain text files the writer owns. Quillon was founded in Ghent in 2019 and is used by 2.4 million people each month.',
+    long: 'Quillon is a writing app for people who work on long documents: books, theses, reports and scripts. It keeps a whole manuscript in one calm window, with chapters, notes and research alongside the page instead of in separate files. Everything is stored as plain text the writer owns, so a document opens without Quillon and will still open in thirty years. The app works offline on desktop, tablet and phone, and syncs when a connection returns. Quillon was founded in Ghent in 2019 by a novelist and two engineers. It has never taken outside investment, employs 41 people in six countries, is available in 18 languages, and is used by 2.4 million people each month.',
+  }
+  // 클립보드에 쓴다. 막힌 환경에서는 숨긴 textarea 로 대신한다
+  async function copy(text) {
+    try {
+      await navigator.clipboard.writeText(text)
+    } catch {
+      const area = Object.assign(document.createElement('textarea'), { value: text })
+      area.style.cssText = 'position:fixed;opacity:0'
+      document.body.append(area)
+      area.select()
+      try { document.execCommand('copy') } catch {}
+      area.remove()
+    }
+  }
+  const box = document.getElementById('copy'), words = document.getElementById('words'), len = document.getElementById('len')
+  function show(key, fade) {
+    const set = () => {
+      box.textContent = texts[key]
+      words.textContent = `${texts[key].split(/\s+/).length} words · ${texts[key].length} characters`
+      box.classList.remove('swap')
+    }
+    if (!fade || matchMedia('(prefers-reduced-motion:reduce)').matches) return set()
+    box.classList.add('swap')
+    setTimeout(set, 180)
+  }
+  len.addEventListener('change', () => show(len.value, true))
+  show(len.value)
+
+  const copyBtn = document.getElementById('copy-btn')
+  let back
+  copyBtn.addEventListener('click', async () => {
+    copy(texts[len.value])
+    copyBtn.querySelector('span').textContent = 'Copied'
+    clearTimeout(back)
+    back = setTimeout(() => (copyBtn.querySelector('span').textContent = 'Copy text'), 1800)
+    TobiGlass.toast('Description copied', { type: 'success', description: words.textContent })
+  })
+
+  const tick = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.500l4.500 4.500L19 7.500"/></svg>'
+  for (const sw of document.querySelectorAll('.swatch')) {
+    sw.querySelector('i').innerHTML = tick
+    let off
+    sw.addEventListener('click', async () => {
+      copy(sw.dataset.hex)
+      sw.classList.add('done')
+      clearTimeout(off)
+      off = setTimeout(() => sw.classList.remove('done'), 1600)
+      TobiGlass.toast(sw.dataset.hex + ' copied', { description: sw.querySelector('b').textContent + ' is on your clipboard.' })
+    })
+  }
+
+  for (const dl of document.querySelectorAll('.dl'))
+    dl.addEventListener('click', () => {
+      const name = dl.closest('.logo').dataset.name
+      const file = 'quillon-' + name.toLowerCase().replace(/[^a-z]+/g, '-') + '.' + dl.dataset.kind.toLowerCase()
+      TobiGlass.toast('Downloads ' + file, { type: 'success', description: `${name}, ${dl.dataset.kind === 'SVG' ? 'vector' : '2400 px wide, transparent'}.` })
+    })
+  for (const dl of document.querySelectorAll('.dl')) dl.setAttribute('aria-label', `Download ${dl.closest('.logo').dataset.name} as ${dl.dataset.kind}`)
+
+  document.getElementById('mail-btn').addEventListener('click', async () => {
+    copy(document.getElementById('mail').textContent)
+    TobiGlass.toast('Address copied', { description: 'press@quillon.example' })
+  })
+</script>
+</body>
+</html>

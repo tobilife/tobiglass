@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scheduled maintenance</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10232a,#fff);--soft:light-dark(rgb(16 35 42/.7),rgb(255 255 255/.75));--tint:light-dark(rgb(255 255 255/.58),rgb(6 22 28/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#00677c,#7fd6e8);--solid:#0d7387;--amber:#d08a12;--rule:light-dark(rgb(16 35 42/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(16 35 42/.05),rgb(255 255 255/.07));--field:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.28));--bg:linear-gradient(165deg,light-dark(#f8efdc,#16100a),light-dark(#e2eff1,#061418))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f6d9a4,#5a3a0a)}.scene .m2{fill:light-dark(#b9e0e6,#0c4450)}.scene .m3{fill:light-dark(#f3c9b4,#4a1e10)}
+  .scene .scaf{fill:none;stroke:light-dark(rgb(16 35 42/.3),rgb(255 255 255/.22));stroke-width:7}
+  .scene .brace{fill:none;stroke:light-dark(rgb(16 35 42/.16),rgb(255 255 255/.12));stroke-width:4}
+  .scene .plank{fill:light-dark(rgb(223 173 109/.55),rgb(207 139 27/.45))}
+  .scene .mast{fill:none;stroke:light-dark(#70c6db,#228fa2);stroke-width:6;stroke-linejoin:round;opacity:.75}
+  .scene .lat{fill:none;stroke:light-dark(rgb(112 198 219/.55),rgb(79 179 198/.45));stroke-width:3}
+  .scene .weight{fill:light-dark(rgb(16 35 42/.3),rgb(255 255 255/.16))}
+  .scene .cable{stroke:light-dark(rgb(16 35 42/.4),rgb(255 255 255/.35));stroke-width:3}
+  .scene .load{fill:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.08));stroke:light-dark(#ffffff,rgb(255 255 255/.3));stroke-width:3}
+  .scene .bar0{fill:light-dark(#ffffff,rgb(255 255 255/.12))}.scene .haz{fill:light-dark(rgb(223 173 109/.85),rgb(174 113 0/.6))}
+  .scene .leg{stroke:light-dark(rgb(16 35 42/.35),rgb(255 255 255/.25));stroke-width:10}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#016e82,#0d7387) 92%,transparent);--glass-solid:light-dark(#016e82,#0d7387);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [tabindex="-1"]:focus{outline:none}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .brand{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:22px 0 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand a{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:16px;border-radius:10px}
+  .brand svg{width:30px;height:30px}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:36px 0 80px}
+  .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:center}
+  .tag{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:650;color:light-dark(#8a5600,#ffcf7a)}
+  /* 점검 중 표시 점: 네 번 숨 쉬고 켜진 채로 멈춘다 */
+  .tag i{width:9px;height:9px;border-radius:50%;background:var(--amber);animation:pulse 1.6s ease-in-out 4}
+  @keyframes pulse{50%{opacity:.35}}
+  h1{font-size:clamp(34px,6vw,62px);line-height:.98;letter-spacing:-.045em;margin-top:12px;text-wrap:balance}
+  .hero p.lead{margin-top:14px;font-size:16.5px;color:var(--soft);max-width:50ch}
+  .win{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:20px;font-size:14.5px}
+  .win b{font-variant-numeric:tabular-nums}
+  tobi-segmented{--segmented-bg:light-dark(rgb(16 35 42/.05),rgb(0 0 0/.3));--segmented-ring:var(--accent);font-size:13.5px;font-weight:600;max-width:100%}
+  .clock{position:relative;border-radius:32px;padding:26px 26px 22px}
+  .clock::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .clock h2{font-size:15px;font-weight:600;color:var(--soft)}
+  .digits{display:flex;gap:10px;margin-top:12px}
+  .digits div{flex:1;min-width:0;text-align:center;padding:14px 4px 10px;border-radius:20px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule)}
+  .digits b{display:block;font-size:clamp(34px,6vw,54px);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .digits span{font-size:12.5px;color:var(--soft)}
+  .prog{margin-top:18px}
+  .prog .row{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+  .prog .row b{font-variant-numeric:tabular-nums}
+  .track{height:8px;border-radius:9px;background:var(--rule);margin-top:8px;overflow:hidden}
+  .track i{display:block;height:100%;background:repeating-linear-gradient(135deg,var(--solid) 0 10px,color-mix(in srgb,var(--solid) 75%,#fff) 10px 20px);transform-origin:left;transition:transform .5s}
+
+  .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;margin-top:28px;align-items:start}
+  .card{border-radius:28px;padding:22px 24px}
+  .card>h2{font-size:19px;letter-spacing:-.015em}
+  .card>h2+p{font-size:14px;color:var(--soft);margin-top:2px}
+  .aff{list-style:none;margin:14px 0 0;padding:0}
+  .aff li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--rule)}
+  .aff .k{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--hover);color:var(--accent)}
+  .aff small{display:block;color:var(--soft);font-size:13px}
+  .pill{font-size:12.5px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+  .p-off{color:light-dark(#b3261a,#ffa598);background:light-dark(rgb(207 58 45/.12),rgb(207 58 45/.2))}
+  .p-ro{color:light-dark(#8a5600,#ffcf7a);background:light-dark(rgb(208 138 18/.14),rgb(208 138 18/.22))}
+  .p-ok{color:light-dark(#17703c,#86e0a8);background:light-dark(rgb(28 138 74/.12),rgb(28 138 74/.22))}
+  .steps{list-style:none;margin:14px 0 0;padding:0;font-size:14.5px}
+  .steps li{position:relative;padding:0 0 16px 32px}
+  .steps li::before{content:"";position:absolute;left:0;top:2px;width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--rule)}
+  .steps li::after{content:"";position:absolute;left:9.5px;top:26px;bottom:2px;width:1px;background:var(--rule)}
+  .steps li:last-child::after{display:none}
+  .steps .ck{position:absolute;left:0;top:2px;z-index:1;width:20px;height:20px;padding:3px;border-radius:50%;background:var(--solid);color:#fff;stroke-width:2.6}
+  .steps li.now::before{box-shadow:inset 0 0 0 6px var(--amber)}
+  .steps small{display:block;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+  .sub{margin-top:18px;border-radius:30px;padding:26px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:20px 28px;align-items:start}
+  .sub h2{font-size:22px;letter-spacing:-.02em}
+  .sub>div>p{margin-top:6px;color:var(--soft);font-size:14.5px}
+  form{display:grid;gap:12px}
+  .line{display:flex;flex-wrap:wrap;gap:10px}
+  .line input{flex:1 1 220px;min-width:0;height:46px;border:0;border-radius:14px;padding:0 14px;color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s}
+  .line input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .line input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261a,#ffa598)}
+  .err{color:light-dark(#b3261a,#ffa598);font-size:13.5px;font-weight:600}
+  .how{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px;color:var(--soft)}
+  .subd{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:var(--hover);animation:in .25s ease-out}
+  .subd .ic{color:light-dark(#17703c,#86e0a8);margin-top:2px}
+  .subd p{font-size:14.5px}
+  @keyframes in{from{opacity:0;translate:0 -6px}}
+  .link{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:14px;padding:8px 10px;border-radius:10px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  .help{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:18px;justify-content:center;font-size:14px;color:var(--soft)}
+  @media (prefers-reduced-motion:reduce){.tag i{animation:none}.subd{animation:none}.track i,.line input,.link{transition:none}}
+  @media (max-width:860px){.hero,.grid,.sub{grid-template-columns:1fr}}
+  @media (max-width:560px){.card,.clock,.sub{padding:20px 18px}.digits{gap:6px}.digits div{border-radius:16px}}
+  @media (max-width:360px){#how>button{white-space:normal;padding-inline:12px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="240" rx="480" ry="320"/><ellipse class="m2" cx="1280" cy="640" rx="480" ry="330"/><ellipse class="m3" cx="1300" cy="100" rx="320" ry="180"/></g><path class="scaf" d="M80 560V1000M210 560V1000M340 560V1000M470 560V1000M600 560V1000M60 600H620M60 720H620M60 840H620M60 960H620"/><path class="brace" d="M210 600L80 720M80 720L210 840M210 840L80 960M210 600L340 720M340 720L210 840M210 840L340 960M470 600L340 720M340 720L470 840M470 840L340 960M470 600L600 720M600 720L470 840M470 840L600 960"/><rect class="plank" x="60" y="588" width="560" height="12" rx="3"/><rect class="plank" x="60" y="828" width="560" height="12" rx="3"/><path class="mast" d="M1300 1000V150M1360 1000V150M1000 150H1360M1000 190H1300M1360 150H1560M1360 190H1560M1330 150V70L1000 150M1330 70L1560 150"/><path class="lat" d="M1300 1000L1360 940M1360 1000L1300 940M1300 940L1360 880M1360 940L1300 880M1300 880L1360 820M1360 880L1300 820M1300 820L1360 760M1360 820L1300 760M1300 760L1360 700M1360 760L1300 700M1300 700L1360 640M1360 700L1300 640M1300 640L1360 580M1360 640L1300 580M1300 580L1360 520M1360 580L1300 520M1300 520L1360 460M1360 520L1300 460M1300 460L1360 400M1360 460L1300 400M1300 400L1360 340M1360 400L1300 340M1300 340L1360 280M1360 340L1300 280M1300 280L1360 220M1360 280L1300 220M1300 220L1360 160M1360 220L1300 160M1000 150L1025 190L1050 150M1050 150L1075 190L1100 150M1100 150L1125 190L1150 150M1150 150L1175 190L1200 150M1200 150L1225 190L1250 150M1250 150L1275 190L1300 150"/><rect class="weight" x="1460" y="190" width="90" height="60" rx="6"/><path class="cable" d="M1100 190V420"/><rect class="load" x="1040" y="420" width="120" height="70" rx="8"/><g transform="translate(1200 880)"><rect class="bar0" width="520" height="70" rx="10"/><path class="haz" d="M20 0l40 70h40L60 0zM120 0l40 70h40L160 0zM220 0l40 70h40L260 0zM320 0l40 70h40L360 0zM420 0l40 70h40L460 0z"/><path class="leg" d="M60 70v100M460 70v100"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="brand">
+  <a href="#top"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#0d7387"/><path d="M6 19c3-3 6 3 9 0s6 3 9 0M6 13c3-3 6 3 9 0s6 3 9 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>Tidewell Ferries</a>
+  <button class="link" type="button" data-toast="Opens the Tidewell status page" data-toast-description="Live updates on every service, including this maintenance.">Status page</button>
+</header>
+
+<main>
+  <div class="hero">
+    <div data-reveal>
+      <p class="tag" role="status"><i aria-hidden="true"></i><span id="tag">Maintenance in progress</span></p>
+      <h1 id="title" tabindex="-1">Bookings are closed while we upgrade</h1>
+      <p class="lead">We are moving to a faster booking system. Ferries sail as normal and every ticket you already hold is valid. Online booking reopens when the clock runs out.</p>
+      <div class="win">
+        <span>Window: <b id="win">…</b></span>
+        <tobi-segmented id="tz" value="local" aria-label="Time zone for times on this page"><button value="local">My time</button><button value="utc">UTC</button></tobi-segmented>
+      </div>
+    </div>
+    <section class="clock glass" data-glass data-tilt="4" data-reveal="left" data-reveal-delay="120" aria-labelledby="clock-h">
+      <h2 id="clock-h">Back online in</h2>
+      <div class="digits" role="timer" aria-label="Time left" id="digits">
+        <div><b id="hh">01</b><span>hours</span></div>
+        <div><b id="mm">23</b><span>minutes</span></div>
+        <div><b id="ss">40</b><span>seconds</span></div>
+      </div>
+      <div class="prog">
+        <div class="row"><span>Work done</span><b data-count>60%</b></div>
+        <div class="track" aria-hidden="true"><i style="transform:scaleX(.6)"></i></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="grid">
+    <section class="card glass" data-glass data-reveal aria-labelledby="aff-h">
+      <h2 id="aff-h">What is affected</h2>
+      <p>Everything else works as usual.</p>
+      <ul class="aff" data-reveal-stagger="60">
+        <li><span class="k" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 8h16v4a2 2 0 000 4v0H4v0a2 2 0 000-4zM10 8v8" /></svg></span><span>New bookings<small>Website and app</small></span><span class="pill p-off">Unavailable</span></li>
+        <li><span class="k" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0114-5.3M20 12a8 8 0 01-14 5.3M18 3v4h-4M6 21v-4h4"/></svg></span><span>Changing or cancelling a trip<small>Call the ferry desk instead</small></span><span class="pill p-off">Unavailable</span></li>
+        <li><span class="k" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/></svg></span><span>Your account<small>View trips and receipts, no edits</small></span><span class="pill p-ro">Read-only</span></li>
+        <li><span class="k" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 8h3v3H8zM13 13h3v3h-3zM13 8h3M8 16h3"/></svg></span><span>Boarding passes and QR codes<small>Saved passes scan at the terminal</small></span><span class="pill p-ok">Working</span></li>
+        <li><span class="k" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 17h18l-2 3H5zM6 17V9h12v8M9 9V5h6v4"/></svg></span><span>Sailings and timetables<small>All routes run to schedule</small></span><span class="pill p-ok">Working</span></li>
+      </ul>
+    </section>
+    <section class="card glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="st-h">
+      <h2 id="st-h">Progress</h2>
+      <p>Updated by the platform team as each step ends.</p>
+      <ol class="steps" id="steps">
+        <li class="done"><svg class="ic ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Bookings paused safely<small data-t="-155">…</small></li>
+        <li class="done"><svg class="ic ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Data copied to the new system<small data-t="-96">…</small></li>
+        <li class="done"><svg class="ic ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Fares and seat maps checked<small data-t="-31">…</small></li>
+        <li class="now">Testing payments end to end<small>Now</small></li>
+        <li>Reopening bookings<small id="reopen">…</small></li>
+      </ol>
+    </section>
+  </div>
+
+  <section class="sub glass" data-glass data-reveal aria-labelledby="sub-h" id="subscribe">
+    <div><h2 id="sub-h">Get told when we are back</h2><p>One email, or every update if you are curious. We delete the address afterwards.</p></div>
+    <form id="form" novalidate>
+      <div class="line">
+        <label class="vh" for="mail" id="mail-l">Email address</label>
+        <input id="mail" type="email" autocomplete="email" placeholder="you@example.com" aria-labelledby="mail-l" aria-describedby="mail-err">
+        <button class="btn primary" data-glass data-glass-press type="submit">Notify me</button>
+      </div>
+      <p class="err" id="mail-err" hidden>Enter an email address like name@example.com.</p>
+      <div class="how"><span id="how-l">Send</span><tobi-segmented id="how" value="end" aria-labelledby="how-l"><button value="end">Only when it ends</button><button value="all">Every update</button></tobi-segmented></div>
+    </form>
+    <div class="subd" id="done" role="status" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg><div><p id="done-p"></p><button class="link" type="button" id="undo">Unsubscribe</button></div></div>
+  </section>
+
+  <p class="help">Travelling today and need to change a trip? <button class="link" type="button" data-toast="Calls the ferry desk on 0800 555 0193" data-toast-description="Open 06:00 to 22:00, every day.">Call the ferry desk</button></p>
+</main>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // the window started 2 h 36 min ago and ends 1 h 23 min 40 s from now
+  const t0 = Date.now(), end = t0 + (83 * 60 + 40) * 1000, start = end - 4 * 3600 * 1000
+  let utc = false
+  const time = (ms) => new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: utc ? 'UTC' : undefined }) + (utc ? ' UTC' : '')
+
+  function times() {
+    $('win').textContent = `${time(start)} – ${time(end)}`
+    for (const s of document.querySelectorAll('[data-t]')) s.textContent = 'Finished at ' + time(t0 + s.dataset.t * 60000)
+    $('reopen').textContent = 'Planned for ' + time(end)
+  }
+  function tick() {
+    const left = Math.max(0, Math.round((end - Date.now()) / 1000))
+    $('hh').textContent = String(Math.floor(left / 3600)).padStart(2, '0')
+    $('mm').textContent = String(Math.floor(left / 60) % 60).padStart(2, '0')
+    $('ss').textContent = String(left % 60).padStart(2, '0')
+    if (left === 0 && !document.body.dataset.over) {
+      document.body.dataset.over = '1'
+      $('tag').textContent = 'Maintenance finished'
+      $('title').textContent = 'Bookings are open again'
+      $('clock-h').textContent = 'Finished'
+    }
+  }
+  $('tz').addEventListener('change', (e) => { utc = e.target.value === 'utc'; times() })
+
+  const form = $('form'), mail = $('mail')
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim())
+    mail.setAttribute('aria-invalid', String(!ok))
+    $('mail-err').hidden = ok
+    if (!ok) return mail.focus()
+    const all = $('how').value === 'all'
+    $('done-p').textContent = `Subscribed ${mail.value.trim()}. ${all ? 'You will get each progress update and a final email' : 'You will get one email'} when bookings reopen, planned for ${time(end)}.`
+    form.hidden = true
+    $('done').hidden = false
+    $('undo').focus()
+  })
+  mail.addEventListener('input', () => { if (mail.getAttribute('aria-invalid') === 'true' && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail.value.trim())) { mail.setAttribute('aria-invalid', 'false'); $('mail-err').hidden = true } })
+  $('undo').addEventListener('click', () => {
+    $('done').hidden = true
+    form.hidden = false
+    mail.focus()
+    TobiGlass.toast('Unsubscribed', { description: 'We will not email you about this maintenance.' })
+  })
+
+  times()
+  tick()
+  setInterval(tick, 1000)
+</script>
+</body>
+</html>

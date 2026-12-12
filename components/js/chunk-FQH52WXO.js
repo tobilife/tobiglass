@@ -1,0 +1,1 @@
+import{Od as o}from"./chunk-XEKGSMCN.js";import{a as n}from"./chunk-ISDLYSWG.js";import{b as r}from"./chunk-SQE76S5B.js";var t=r(n(),1);var c=t.createContext(null),l=t.createContext(!1);function i(){let e=t.useContext(c),a=t.useContext(l);return e?o(e,()=>e.api.internal.scopeIn(a)):void 0}export{c as a,i as b};

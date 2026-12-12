@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Size guide</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#14153a,#fff);--soft:light-dark(rgb(20 21 58/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.16));--accent:light-dark(#3a3cae,#b6b9ff);--fill:light-dark(#4244c0,#4a4cc8);--err:light-dark(#a82020,#ff9d9d);--bg:linear-gradient(160deg,light-dark(#eceefb,#0a0c24),light-dark(#fbf2e8,#1a1110))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}.btn[disabled]{opacity:.5;cursor:default}
+  button,input,select,textarea{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(var(--w,1080px),calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  main{width:min(var(--w,1080px),calc(100% - 28px));margin:0 auto;padding:52px 0 88px}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:32px}}
+  @media (max-width:480px){.bar{gap:10px;padding-left:16px}.brand{font-size:15px;min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}}
+  .scene .m1{fill:light-dark(#c3c8ff,#2a2e8b)}.scene .m2{fill:light-dark(#ffe2b8,#6b4312)}.scene .m3{fill:light-dark(#ffcfd6,#6a1f3a)}
+  .scene .pt{fill:none;stroke:light-dark(rgb(65 74 134/.42),rgb(182 185 255/.34));stroke-width:2;stroke-dasharray:12 9}
+  .scene .tape{fill:light-dark(#fde094,#6e540c)}.scene .tk{stroke:light-dark(#ceb47a,#231a02);stroke-width:2}
+  .scene .bt{fill:light-dark(#f4a7b4,#8a2b48)}.scene .bt2{fill:light-dark(#abb1f7,#363e95)}.scene .hole{fill:light-dark(#ffffff,#0c0f27);opacity:.75}
+  .scene .x{stroke:light-dark(rgb(20 21 58/.4),rgb(255 255 255/.4));stroke-width:2;stroke-linecap:round}
+  .head{display:grid;gap:10px;margin-bottom:28px}
+  h1{font-size:clamp(33px,5.2vw,58px);line-height:1;letter-spacing:-.035em;max-width:16ch;text-wrap:balance}
+  .head .muted{max-width:56ch}
+  .cols{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}
+  .card{padding:24px;border-radius:30px}
+  .card h2{font-size:21px;letter-spacing:-.02em}
+  .finder{display:grid;gap:16px}
+  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .field{display:grid;gap:6px;font-weight:600;font-size:14px}
+  .box{display:flex;align-items:center;height:48px;padding:0 14px;border-radius:15px;background:light-dark(rgb(255 255 255/.68),rgb(0 0 0/.26));box-shadow:inset 0 0 0 1px light-dark(rgb(20 21 58/.2),rgb(255 255 255/.22));transition:box-shadow .2s ease}
+  .box:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+  .box input{flex:1;min-width:0;width:100%;border:0;background:none;color:inherit;font-size:17px;font-weight:600;outline:0;appearance:textfield;-moz-appearance:textfield}
+  .box input::-webkit-inner-spin-button{appearance:none}
+  .box .u{color:var(--soft);font-weight:500}
+  .box:has([aria-invalid]){box-shadow:inset 0 0 0 2px var(--err)}
+  .err{color:var(--err);font-size:13px;font-weight:600}
+  .finder .btn{width:100%}
+  .result{border-radius:20px;padding:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;background:light-dark(rgb(66 68 192/.1),rgb(182 185 255/.12));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 36%,transparent)}
+  .result .big{grid-row:1/3;min-width:74px;font-size:46px;font-weight:800;letter-spacing:-.04em;line-height:1;text-align:center;color:var(--accent)}
+  .result strong{font-size:15px}.result p{font-size:13.5px;color:var(--soft)}
+  .result.pop{animation:pop .35s cubic-bezier(.2,.8,.2,1)}
+  @keyframes pop{from{opacity:.2}}
+  .thead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  tobi-segmented{--segmented-bg:light-dark(rgb(20 21 58/.08),rgb(255 255 255/.1))}
+  .scroll{overflow-x:auto;margin:0 -8px;padding:0 8px}
+  table{width:100%;border-collapse:separate;border-spacing:0 4px;font-size:15px}
+  caption{text-align:left;color:var(--soft);font-size:13px;padding-bottom:8px}
+  th,td{padding:11px 12px;text-align:left;white-space:nowrap}
+  thead th{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);font-weight:700;padding-block:4px}
+  tbody th{font-size:16px;font-weight:800;border-radius:13px 0 0 13px}
+  tbody td:last-child{border-radius:0 13px 13px 0}
+  tbody th,tbody td{transition:background-color .3s ease,color .3s ease}
+  tbody tr:hover>*{background:light-dark(rgb(20 21 58/.05),rgb(255 255 255/.06))}
+  tbody tr.fit>*{background:var(--fill);color:#fff}
+  .pick{display:none;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-left:8px}
+  tr.fit .pick{display:inline}
+  .tfoot{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:16px}
+  .tfoot p{font-size:13.5px;flex:1 1 220px}
+  .notes{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .note{position:relative;padding:22px;border-radius:26px;display:grid;gap:8px;align-content:start}
+  .note::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .note svg{width:30px;height:30px;color:var(--accent);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .note h3{font-size:17px;letter-spacing:-.01em}
+  .note p{font-size:14.5px}
+  .how{margin-top:18px;display:grid;grid-template-columns:200px minmax(0,1fr);gap:26px;align-items:center;scroll-margin-top:16px}
+  .how svg{width:100%;height:auto;display:block}
+  .how .body{fill:light-dark(rgb(20 21 58/.1),rgb(255 255 255/.12));stroke:light-dark(rgb(20 21 58/.4),rgb(255 255 255/.45));stroke-width:1.5}
+  .how .ml{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:5 4;fill:none}
+  .how .mk{fill:var(--fill)}.how text{fill:#fff;font:700 11px ui-sans-serif,system-ui,sans-serif;text-anchor:middle}
+  .how ol{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:12px;counter-reset:s}
+  .how li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;counter-increment:s}
+  .how li::before{content:counter(s);width:26px;height:26px;border-radius:50%;background:var(--fill);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+  .how li span{font-size:14.5px;color:var(--soft)}.how li b{color:var(--ink)}
+  a.txt{color:var(--accent);font-weight:600;border-radius:6px;transition:opacity .2s ease}a.txt:hover{opacity:.7}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.notes{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){.card{padding:18px;border-radius:26px}.how{grid-template-columns:minmax(0,1fr)}.how svg{max-width:170px;margin:0 auto}th,td{padding:10px 9px}.tfoot .btn{flex:1 1 auto}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="430" ry="300"/><ellipse class="m2" cx="1360" cy="420" rx="380" ry="320"/><ellipse class="m3" cx="700" cy="960" rx="560" ry="210"/></g><path class="pt" d="M-40 420C200 300 380 520 620 430S980 180 1220 300S1500 620 1680 520"/><path class="pt" d="M60 1040C120 820 320 700 520 760S800 960 980 1040"/><path class="pt" d="M1040 -40C1060 120 1180 220 1340 200S1560 60 1640 80"/><path class="pt" d="M1180 1040C1200 880 1320 780 1480 800"/><g transform="rotate(-14 800 640)"><rect class="tape" x="-200" y="610" width="2000" height="58" rx="4"/><path class="tk" d="M-190 610v30M-160 610v16M-130 610v16M-100 610v16M-70 610v16M-40 610v30M-10 610v16M20 610v16M50 610v16M80 610v16M110 610v30M140 610v16M170 610v16M200 610v16M230 610v16M260 610v30M290 610v16M320 610v16M350 610v16M380 610v16M410 610v30M440 610v16M470 610v16M500 610v16M530 610v16M560 610v30M590 610v16M620 610v16M650 610v16M680 610v16M710 610v30M740 610v16M770 610v16M800 610v16M830 610v16M860 610v30M890 610v16M920 610v16M950 610v16M980 610v16M1010 610v30M1040 610v16M1070 610v16M1100 610v16M1130 610v16M1160 610v30M1190 610v16M1220 610v16M1250 610v16M1280 610v16M1310 610v30M1340 610v16M1370 610v16M1400 610v16M1430 610v16M1460 610v30M1490 610v16M1520 610v16M1550 610v16M1580 610v16M1610 610v30M1640 610v16M1670 610v16M1700 610v16M1730 610v16M1760 610v30M1790 610v16"/></g><g transform="translate(1330 210)"><circle class="bt" r="70"/><path class="hole" d="M-25.2 -16.8a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0M8.4 -16.8a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0M-25.2 16.8a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0M8.4 16.8a8.4 8.4 0 1 0 16.8 0a8.4 8.4 0 1 0 -16.8 0"/></g><g transform="translate(210 250)"><circle class="bt2" r="46"/><path class="hole" d="M-16.56 -11.04a5.52 5.52 0 1 0 11.04 0a5.52 5.52 0 1 0 -11.04 0M5.52 -11.04a5.52 5.52 0 1 0 11.04 0a5.52 5.52 0 1 0 -11.04 0M-16.56 11.04a5.52 5.52 0 1 0 11.04 0a5.52 5.52 0 1 0 -11.04 0M5.52 11.04a5.52 5.52 0 1 0 11.04 0a5.52 5.52 0 1 0 -11.04 0"/></g><g transform="translate(1470 860)"><circle class="bt2" r="54"/><path class="hole" d="M-19.44 -12.96a6.48 6.48 0 1 0 12.96 0a6.48 6.48 0 1 0 -12.96 0M6.48 -12.96a6.48 6.48 0 1 0 12.96 0a6.48 6.48 0 1 0 -12.96 0M-19.44 12.96a6.48 6.48 0 1 0 12.96 0a6.48 6.48 0 1 0 -12.96 0M6.48 12.96a6.48 6.48 0 1 0 12.96 0a6.48 6.48 0 1 0 -12.96 0"/></g><g transform="translate(560 900)"><circle class="bt" r="34"/><path class="hole" d="M-12.24 -8.16a4.08 4.08 0 1 0 8.16 0a4.08 4.08 0 1 0 -8.16 0M4.08 -8.16a4.08 4.08 0 1 0 8.16 0a4.08 4.08 0 1 0 -8.16 0M-12.24 8.16a4.08 4.08 0 1 0 8.16 0a4.08 4.08 0 1 0 -8.16 0M4.08 8.16a4.08 4.08 0 1 0 8.16 0a4.08 4.08 0 1 0 -8.16 0"/></g><path class="x" d="M411 121l18 18M429 121l-18 18"/><path class="x" d="M971 111l18 18M989 111l-18 18"/><path class="x" d="M141 611l18 18M159 611l-18 18"/><path class="x" d="M1491 471l18 18M1509 471l-18 18"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M3 19l6-12 4 7 2-3 6 8z"/></svg><span>Corrie Outdoor</span></a>
+  <a class="link" href="#finder">Find my size</a>
+  <a class="link" href="#chart">Size chart</a>
+  <a class="link" href="#measure">How to measure</a>
+  <a class="btn" data-glass data-glass-press href="#jacket" data-toast="Goes back to the Wren trail jacket" data-toast-description="Your size choice is carried over.">Back to jacket</a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <p class="eyebrow">Size guide · Wren trail jacket</p>
+    <h1>Two measurements, one size that fits.</h1>
+    <p class="muted"><b class="num" data-count>94%</b> of customers keep the size this guide suggests. Measure over a light base layer, tape level and snug but not tight.</p>
+  </div>
+  <div class="cols">
+    <form class="card finder glass" data-glass data-reveal id="finder" novalidate aria-labelledby="finder-h">
+      <h2 id="finder-h">Find my size</h2>
+      <div class="fields">
+        <label class="field">Chest
+          <span class="box"><input id="chest" type="number" inputmode="decimal" step="any" value="98" required aria-describedby="e-chest"><span class="u" data-unit>cm</span></span>
+        </label>
+        <label class="field">Waist
+          <span class="box"><input id="waist" type="number" inputmode="decimal" step="any" value="89" required aria-describedby="e-waist"><span class="u" data-unit>cm</span></span>
+        </label>
+      </div>
+      <p class="err" id="e-chest" hidden></p>
+      <p class="err" id="e-waist" hidden></p>
+      <button class="btn primary" data-glass data-glass-press type="submit">Find my size</button>
+      <div class="result" id="result" role="status">
+        <span class="big" id="r-size">L</span>
+        <strong id="r-title">We suggest L</strong>
+        <p id="r-why">Your chest is an M and your waist is an L. Take the larger so the hem closes comfortably.</p>
+      </div>
+    </form>
+    <section class="card glass" data-glass data-reveal data-reveal-delay="90" id="chart" aria-labelledby="chart-h">
+      <div class="thead">
+        <h2 id="chart-h">Size chart</h2>
+        <tobi-segmented id="unit" value="cm" aria-label="Units">
+          <button value="cm">cm</button>
+          <button value="in">inches</button>
+        </tobi-segmented>
+      </div>
+      <div class="scroll" tabindex="0" role="region" aria-labelledby="chart-h">
+        <table class="num">
+          <caption>Body measurements in <span data-unit-long>centimetres</span>, not garment measurements.</caption>
+          <thead><tr><th scope="col">Size</th><th scope="col">Chest</th><th scope="col">Waist</th><th scope="col">Hip</th><th scope="col">Sleeve</th></tr></thead>
+          <tbody id="rows">
+            <tr data-size="XS"><th scope="row">XS<span class="pick">Your size</span></th><td data-lo="84" data-hi="89">84–89</td><td data-lo="70" data-hi="75">70–75</td><td data-lo="86" data-hi="91">86–91</td><td data-lo="81">81</td></tr>
+            <tr data-size="S"><th scope="row">S<span class="pick">Your size</span></th><td data-lo="90" data-hi="95">90–95</td><td data-lo="76" data-hi="81">76–81</td><td data-lo="92" data-hi="97">92–97</td><td data-lo="83">83</td></tr>
+            <tr data-size="M"><th scope="row">M<span class="pick">Your size</span></th><td data-lo="96" data-hi="101">96–101</td><td data-lo="82" data-hi="87">82–87</td><td data-lo="98" data-hi="103">98–103</td><td data-lo="85">85</td></tr>
+            <tr data-size="L" class="fit"><th scope="row">L<span class="pick">Your size</span></th><td data-lo="102" data-hi="107">102–107</td><td data-lo="88" data-hi="93">88–93</td><td data-lo="104" data-hi="109">104–109</td><td data-lo="87">87</td></tr>
+            <tr data-size="XL"><th scope="row">XL<span class="pick">Your size</span></th><td data-lo="108" data-hi="115">108–115</td><td data-lo="94" data-hi="101">94–101</td><td data-lo="110" data-hi="117">110–117</td><td data-lo="89">89</td></tr>
+            <tr data-size="XXL"><th scope="row">XXL<span class="pick">Your size</span></th><td data-lo="116" data-hi="123">116–123</td><td data-lo="102" data-hi="109">102–109</td><td data-lo="118" data-hi="125">118–125</td><td data-lo="91">91</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tfoot">
+        <p class="muted">Tall fit adds 4 cm to the sleeve and 5 cm to the body in sizes M to XXL.</p>
+        <button class="btn primary" data-glass data-glass-press type="button" id="add">Add size L to bag</button>
+      </div>
+    </section>
+  </div>
+  <div class="notes" data-reveal-stagger="80">
+    <article class="note glass" data-glass data-tilt="5">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.500l8 4.5 8-4.5M12 12v9"/></svg>
+      <h3>Cut for layers</h3>
+      <p class="muted">Regular fit with room for a fleece underneath. If you only wear it over a tee, the size below will sit closer.</p>
+    </article>
+    <article class="note glass" data-glass data-tilt="5">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>
+      <h3>Between two sizes</h3>
+      <p class="muted">Go up. The hem drawcord and cuff tabs take in up to 6 cm, but nothing lets a tight chest out.</p>
+    </article>
+    <article class="note glass" data-glass data-tilt="5">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19L19 5M14 5h5v5M5 14v5h5"/></svg>
+      <h3>Sleeves run long</h3>
+      <p class="muted">Sleeves are cut 2 cm longer than our fleeces so your wrists stay covered when you reach for a hold.</p>
+    </article>
+  </div>
+  <section class="how card glass" data-glass data-reveal id="measure" aria-labelledby="measure-h">
+    <svg viewBox="0 0 200 220" role="img" aria-label="Drawing of a torso with the chest line marked 1 and the waist line marked 2."><path class="body" d="M72 14c8 8 48 8 56 0l34 14 26 60-24 10-14-30v138H50V68L36 98 12 88l26-60z"/><path class="ml" d="M50 84h100"/><path class="ml" d="M50 142h100"/><circle class="mk" cx="100" cy="84" r="11"/><text x="100" y="88">1</text><circle class="mk" cx="100" cy="142" r="11"/><text x="100" y="146">2</text></svg>
+    <div>
+      <h2 id="measure-h">How to measure</h2>
+      <ol>
+        <li><span><b>Chest.</b> Around the fullest part, under the arms and across the shoulder blades, with your arms relaxed.</span></li>
+        <li><span><b>Waist.</b> Around your natural waist, the narrowest point, usually just above the navel. Breathe out first.</span></li>
+      </ol>
+      <p class="muted" style="margin-top:14px;font-size:14.5px">No tape measure? <a class="txt" href="#fitter" data-toast="Opens a chat with a fitter" data-toast-description="Weekdays 9 to 6. Have a jacket that fits you to hand.">Ask a fitter</a> or go back to <a class="txt" href="#finder">find my size</a>.</p>
+    </div>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const SIZES = [['XS',84,89,70,75],['S',90,95,76,81],['M',96,101,82,87],['L',102,107,88,93],['XL',108,115,94,101],['XXL',116,123,102,109]] // 이름, 가슴 최소·최대, 허리 최소·최대 (cm)
+  const $ = (id) => document.getElementById(id)
+  const unit = $('unit'), chest = $('chest'), waist = $('waist'), result = $('result')
+  let now = 'cm', pick = 'L'
+  const half = (cm) => (Math.round((cm / 2.54) * 2) / 2).toString()
+  const shown = (cm) => (now === 'cm' ? String(cm) : half(cm))
+  // 표와 입력칸을 고른 단위로 다시 쓴다
+  unit.addEventListener('change', () => {
+    const next = unit.value || 'cm'
+    if (next === now) return
+    for (const input of [chest, waist]) if (input.value) input.value = next === 'in' ? half(Number(input.value)) : Math.round(Number(input.value) * 2.54)
+    now = next
+    for (const cell of document.querySelectorAll('#rows td')) cell.textContent = shown(cell.dataset.lo) + (cell.dataset.hi ? '–' + shown(cell.dataset.hi) : '')
+    for (const el of document.querySelectorAll('[data-unit]')) el.textContent = now
+    document.querySelector('[data-unit-long]').textContent = now === 'cm' ? 'centimetres' : 'inches'
+  })
+  const index = (cm, lo, hi) => SIZES.findIndex((size) => cm <= size[hi] + 0.5)
+  const check = (input, label, lo, hi) => {
+    const cm = Number(input.value) * (now === 'cm' ? 1 : 2.54), error = $(input.getAttribute('aria-describedby'))
+    const min = SIZES[0][lo], max = SIZES[SIZES.length - 1][hi]
+    const bad = !input.value || !(cm > 0) ? 'Enter your ' + label + ' in ' + (now === 'cm' ? 'centimetres' : 'inches') + '.' : cm < min - 4 || cm > max + 0.5 ? label[0].toUpperCase() + label.slice(1) + ': this jacket covers ' + shown(min) + ' to ' + shown(max) + ' ' + now + '.' : ''
+    error.textContent = bad
+    error.hidden = !bad
+    bad ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid')
+    return bad ? -1 : index(cm, lo, hi)
+  }
+  const find = (focus) => {
+    const c = check(chest, 'chest', 1, 2), w = check(waist, 'waist', 3, 4)
+    if (c < 0 || w < 0) { if (focus) (c < 0 ? chest : waist).focus(); return }
+    const best = Math.max(c, w)
+    pick = SIZES[best][0]
+    $('r-size').textContent = pick
+    $('r-title').textContent = 'We suggest ' + pick
+    $('r-why').textContent = c === w ? 'Chest and waist both sit inside ' + pick + '. Regular fit, with room for a mid layer.' : 'Your chest is ' + SIZES[c][0] + ' and your waist is ' + SIZES[w][0] + '. Take the larger so the ' + (c > w ? 'shoulders move freely; the hem cord takes in the rest.' : 'hem closes comfortably.')
+    for (const row of document.querySelectorAll('#rows tr')) row.classList.toggle('fit', row.dataset.size === pick)
+    $('add').textContent = 'Add size ' + pick + ' to bag'
+    result.classList.remove('pop')
+    void result.offsetWidth
+    result.classList.add('pop')
+  }
+  $('finder').addEventListener('submit', (event) => { event.preventDefault(); find(true) })
+  for (const input of [chest, waist]) input.addEventListener('input', () => { if (input.hasAttribute('aria-invalid')) find(false) })
+  $('add').addEventListener('click', () => TobiGlass.toast('Wren trail jacket, size ' + pick + ', added to your bag', { description: 'Demo only: nothing was ordered.', type: 'success' }))
+</script>
+</body>
+</html>

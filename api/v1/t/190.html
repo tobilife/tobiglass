@@ -1,0 +1,297 @@
+<!-- tobiglass template 190 "Box plots" · MIT · https://tobilife.github.io/tobiglass/templates/#190 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Box plots</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0d1530,#eef2ff);--soft:light-dark(rgb(13 21 48/.75),rgb(238 242 255/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(9 14 34/.46));--panel:light-dark(rgb(255 255 255/.82),rgb(8 12 30/.78));--line:light-dark(rgb(255 255 255/.78),rgb(200 215 255/.16));--rule:light-dark(rgb(13 21 48/.14),rgb(238 242 255/.15));--accent:light-dark(#944a09,#ffb45e);--primary:#a04e00;--bg:linear-gradient(155deg,light-dark(#e4e9f7,#070c1f),light-dark(#fdeedc,#1d1106));--a:light-dark(#2b4fb5,#8fb0ff);--b:light-dark(#b85300,#ffad52)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+  .top>div:first-child{flex:1 1 420px;min-width:0}
+  .top p.muted{font-size:16.5px;max-width:58ch}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-content:start}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel h2{font-size:18px;letter-spacing:-.01em}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;min-width:0}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .fact{position:relative;border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;align-content:start;--glass-tint:var(--panel);--glass-blur:12;transition:box-shadow .25s}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .fact>span{font-size:13.5px}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  /* the pointer highlight sits on an overlay, so the glass tint stays */
+  .fact::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .fact:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:10px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  details .tablewrap{margin-top:10px}
+  .plot{position:relative;min-width:0;border-radius:12px;touch-action:pan-y}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot:focus-visible{outline-width:3px;outline-offset:3px}
+  .plot text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.title{font-weight:600}
+  .plot text.strong{fill:var(--ink);font-weight:650}
+  .plot .grid{stroke:var(--rule);stroke-width:1;fill:none}
+  .plot .zero{stroke:light-dark(rgb(20 20 30/.5),rgb(245 245 255/.5));stroke-width:1;fill:none}
+  .readout{font-size:14px;min-height:3em}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:14px}
+  .legend li{display:inline-flex;align-items:center;gap:7px}
+  .legend svg{width:26px;height:14px;flex:none}
+  .sw{--switch-on:var(--primary);display:inline-flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+  @media (max-width:680px){.facts{grid-template-columns:minmax(0,1fr);gap:14px}.btn{padding:0 18px}.readout{min-height:4.5em}}
+  @media (prefers-reduced-motion:reduce){.btn,.fact,.fact::after,tbody tr,summary{transition:none}}
+  .scene .m1{fill:light-dark(#b9c8f5,#152a78)}.scene .m2{fill:light-dark(#fbd3a4,#6b3606)}.scene .m3{fill:light-dark(#d9d3f7,#2a2068)}
+  .scene .s1{fill:light-dark(#d3ddfa,#16286a)}.scene .s2{fill:light-dark(#fde2c2,#5a2f08)}.scene .s3{fill:light-dark(#e6e2fb,#251e5c)}
+  .scene .ed{stroke:light-dark(rgb(255 255 255/.95),rgb(200 215 255/.22));stroke-width:2}
+  .scene .ln{fill:none;stroke:light-dark(rgb(13 21 48/.3),rgb(238 242 255/.3));stroke-width:2}
+  .scene .med{fill:none;stroke:light-dark(rgb(13 21 48/.4),rgb(238 242 255/.45));stroke-width:3}
+  .scene .out{fill:none;stroke:light-dark(#e5a973,#b86a1a);stroke-width:2.5}
+  .plot .wh{stroke:var(--ink);stroke-width:1.5}
+  .plot .box{fill:color-mix(in srgb,var(--a) 30%,transparent);stroke:var(--a);stroke-width:2}
+  .plot .md{stroke:var(--ink);stroke-width:3.5;stroke-linecap:round}
+  .plot .ol{fill:var(--panel);stroke:var(--b);stroke-width:2.2}
+  .plot .pt{fill:var(--a);opacity:.5}
+  .plot g.pts{transition:opacity .3s}
+  .plot g.pts.off{opacity:0}
+  .plot .rowbg{fill:transparent}
+  .plot .rowbg.hot{fill:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .plot text.nm{fill:var(--ink);font-weight:600;font-size:13px}
+  .plot text.mv{fill:var(--ink);font-weight:700;paint-order:stroke;stroke:light-dark(#fff,#0a0f24);stroke-width:4px;stroke-linejoin:round}
+  .plot .in{animation:grow .4s both}
+  @keyframes grow{from{opacity:0}}
+  .ctl{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .sortby{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0;font-weight:600;font-size:14px}
+  tbody tr.hot{background-color:color-mix(in srgb,var(--accent) 14%,transparent)}
+  @media (prefers-reduced-motion:reduce){.plot g.pts{transition:none}.plot .in{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="760" rx="480" ry="320"/><ellipse class="m2" cx="1300" cy="260" rx="460" ry="300"/><ellipse class="m3" cx="820" cy="140" rx="300" ry="160"/></g><path class="ln" d="M150 520V960M116 520h68M116 960h68"/><rect class="s1 ed" x="88" y="640" width="124" height="210" rx="18"/><path class="med" d="M88 759h124"/><path class="ln" d="M350 420V900M316 420h68M316 900h68"/><rect class="s2 ed" x="288" y="560" width="124" height="200" rx="18"/><path class="med" d="M288 674h124"/><path class="ln" d="M550 600V980M516 600h68M516 980h68"/><rect class="s3 ed" x="488" y="700" width="124" height="180" rx="18"/><path class="med" d="M488 804h124"/><path class="ln" d="M1080 80V560M1046 80h68M1046 560h68"/><rect class="s2 ed" x="1018" y="190" width="124" height="210" rx="18"/><path class="med" d="M1018 309h124"/><path class="ln" d="M1280 40V460M1246 40h68M1246 460h68"/><rect class="s1 ed" x="1218" y="130" width="124" height="170" rx="18"/><path class="med" d="M1218 229h124"/><path class="ln" d="M1480 120V620M1446 120h68M1446 620h68"/><rect class="s3 ed" x="1418" y="240" width="124" height="230" rx="18"/><path class="med" d="M1418 369h124"/><circle class="out" cx="1080" cy="640" r="11"/><circle class="out" cx="1280" cy="560" r="11"/><circle class="out" cx="1280" cy="620" r="11"/><circle class="out" cx="1480" cy="720" r="11"/><circle class="out" cx="1180" cy="760" r="11"/><circle class="out" cx="1390" cy="860" r="11"/><circle class="out" cx="150" cy="440" r="11"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Brightwater Help Desk · week 49</p>
+      <h1>How long until someone answers?</h1>
+      <p class="muted">First-reply time for 180 tickets across five teams. The box holds the middle half of each team's replies, the line inside is the median, and hollow rings are the tickets that waited far longer than the rest.</p>
+    </div>
+    <div class="acts">
+      <a class="btn" data-glass data-glass-press href="#data">See the summary</a>
+      <button class="btn primary" data-glass data-glass-press type="button" data-toast="Downloads first-reply-week-49.csv" data-toast-description="180 rows: ticket, team and minutes to first reply.">Export CSV</button>
+    </div>
+  </header>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="chart-title">
+    <div class="bar">
+      <h2 id="chart-title">First-reply time by team</h2>
+      <ul class="legend" aria-label="How to read a box">
+        <li><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7h24M1 3v8M25 3v8" stroke="var(--ink)" stroke-width="1.5"/><rect x="7" y="2" width="12" height="10" fill="var(--panel)" stroke="var(--a)" stroke-width="2"/><path d="M12 2v10" stroke="var(--ink)" stroke-width="3"/></svg>Whiskers, middle half, median</li>
+        <li><svg viewBox="0 0 26 14" aria-hidden="true"><circle cx="13" cy="7" r="4.5" fill="none" stroke="var(--b)" stroke-width="2.2"/></svg>Outlier, hollow ring</li>
+      </ul>
+    </div>
+    <div class="ctl">
+      <div class="sortby"><span class="muted" id="sort-l">Order</span><tobi-segmented id="sort" value="fast" aria-labelledby="sort-l">
+        <button value="fast">Fastest</button>
+        <button value="slow">Slowest</button>
+        <button value="name">A to Z</button>
+      </tobi-segmented></div>
+      <label class="sw"><tobi-switch id="points"></tobi-switch>Show every ticket</label>
+    </div>
+    <div class="plot" id="plot" tabindex="0" role="group" aria-label="Box plots. Use the up and down arrow keys to read each team.">
+      <svg id="chart" role="img" aria-label="Box plots of first-reply time per team."></svg>
+    </div>
+    <p class="readout muted" id="readout" aria-live="polite">Hover a team, or focus the chart and press the arrow keys, to read its median, middle half, whiskers and outliers.</p>
+    <div class="tablewrap" id="data" tabindex="0" role="region" aria-label="First-reply time per team, data table">
+      <table>
+        <caption class="sr">First-reply time per team, in minutes</caption>
+        <thead><tr><th scope="col">Team</th><th scope="col">Tickets</th><th scope="col">Median</th><th scope="col">Middle half</th><th scope="col">Whiskers</th><th scope="col">Outliers</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="src muted">Source: Brightwater Help Desk, tickets opened 30 November to 6 December 2026. Whiskers reach the furthest ticket within 1.5 times the box length; anything beyond is an outlier. Sample data.</p>
+  </section>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Fastest median</span><b id="f-fast"></b><span class="muted" id="f-fastsub"></span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Slowest median</span><b id="f-slow"></b><span class="muted" id="f-slowsub"></span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Outlier tickets</span><b id="f-out"></b><span class="muted" id="f-outsub"></span></div>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const say = (text) => { byId('readout').textContent = text }
+  // 씨앗이 고정된 난수로 팀마다 36개의 응답 시간을 만든다 (오른쪽으로 긴 분포)
+  let seed = 4906
+  const rand = () => {
+    seed = seed + 0x6D2B79F5 | 0
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed)
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t
+    return ((t ^ t >>> 14) >>> 0) / 4294967296
+  }
+  const quant = (v, q) => { const p = (v.length - 1) * q, lo = Math.floor(p); return v[lo] + (v[Math.min(v.length - 1, lo + 1)] - v[lo]) * (p - lo) }
+  const TEAMS = [['Billing', 22, .42], ['Onboarding', 34, .5], ['Technical', 47, .55], ['Returns', 15, .4], ['Enterprise', 27, .34]].map(([name, mid, spread]) => {
+    const v = Array.from({ length: 36 }, () => {
+      const z = (rand() + rand() + rand() + rand() - 2) / .577
+      return Math.max(2, Math.round(mid * Math.exp(spread * z) * (rand() < .07 ? 2.6 : 1)))
+    }).sort((p, q) => p - q)
+    const q1 = quant(v, .25), med = quant(v, .5), q3 = quant(v, .75), reach = 1.5 * (q3 - q1)
+    const inside = v.filter((n) => n >= q1 - reach && n <= q3 + reach)
+    return { name, v, q1, med, q3, lo: inside[0], hi: inside[inside.length - 1], out: v.filter((n) => n < q1 - reach || n > q3 + reach), jit: v.map(() => rand() - .5) }
+  })
+  const XMAX = Math.ceil(Math.max(...TEAMS.map((t) => t.v[t.v.length - 1])) / 30) * 30
+  const svg = byId('chart'), plot = byId('plot'), sort = byId('sort'), points = byId('points'), rows = byId('rows')
+  const r1 = (n) => String(+n.toFixed(1))
+  let order = [], at = -1, geo = null
+  const describe = (t) => t.name + ': median ' + r1(t.med) + ' minutes; the middle half of replies took ' + r1(t.q1) + ' to ' + r1(t.q3) + '; whiskers ' + t.lo + ' to ' + t.hi + '; ' +
+    (t.out.length ? t.out.length + (t.out.length === 1 ? ' outlier at ' : ' outliers at ') + t.out.join(', ') + ' minutes.' : 'no outliers.')
+  function draw(fresh) {
+    const W = Math.max(260, plot.clientWidth), small = W < 480, band = small ? 50 : 58
+    const left = small ? 82 : 100, right = 16, top = 8, H = top + order.length * band + 46, pw = W - left - right
+    const x = (m) => left + m / XMAX * pw
+    geo = { top, band }
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.style.height = H + 'px'
+    svg.replaceChildren()
+    const tick = XMAX / pw > .55 ? 60 : 30
+    for (let t = 0; t <= XMAX; t += tick) {
+      svg.append(el('line', { class: t ? 'grid' : 'zero', x1: x(t), x2: x(t), y1: top, y2: top + order.length * band }))
+      svg.append(el('text', { x: x(t), y: top + order.length * band + 18, 'text-anchor': 'middle' }, t))
+    }
+    svg.append(el('text', { class: 'title', x: left + pw / 2, y: H - 4, 'text-anchor': 'middle' }, 'Minutes to first reply'))
+    const g = el('g', { class: fresh === true ? 'in' : '' })
+    order.forEach((t, i) => {
+      const cy = top + i * band + band / 2, h = small ? 20 : 24
+      g.append(el('rect', { class: 'rowbg' + (i === at ? ' hot' : ''), x: 0, y: cy - band / 2 + 2, width: W, height: band - 4, rx: 8 }))
+      g.append(el('text', { class: 'nm', x: left - 12, y: cy + 4, 'text-anchor': 'end' }, t.name))
+      g.append(el('path', { class: 'wh', d: 'M' + x(t.lo) + ' ' + cy + 'H' + x(t.q1) + 'M' + x(t.q3) + ' ' + cy + 'H' + x(t.hi) + 'M' + x(t.lo) + ' ' + (cy - 7) + 'v14M' + x(t.hi) + ' ' + (cy - 7) + 'v14' }))
+      g.append(el('rect', { class: 'box', x: x(t.q1), y: cy - h / 2, width: x(t.q3) - x(t.q1), height: h, rx: 4 }))
+      const pts = el('g', { class: 'pts' + (points.checked ? '' : ' off') })
+      t.v.forEach((n, k) => pts.append(el('circle', { class: 'pt', cx: x(n), cy: cy + t.jit[k] * (h - 6), r: 2.6 })))
+      g.append(pts)
+      g.append(el('line', { class: 'md', x1: x(t.med), x2: x(t.med), y1: cy - h / 2, y2: cy + h / 2 }))
+      for (const n of t.out) g.append(el('circle', { class: 'ol', cx: x(n), cy, r: 5 }))
+      if (i === at) g.append(el('text', { class: 'mv', x: x(t.med), y: cy - h / 2 - 5, 'text-anchor': 'middle' }, r1(t.med) + ' min'))
+    })
+    svg.append(g)
+    svg.setAttribute('aria-label', 'Box plots of minutes to first reply for five teams, on a scale from 0 to ' + XMAX + ' minutes. ' + order.map((t) => t.name + ' median ' + r1(t.med)).join(', ') + '. The table below gives every team in full.')
+  }
+  function render(fresh) {
+    order = [...TEAMS].sort((p, q) => sort.value === 'name' ? p.name.localeCompare(q.name) : sort.value === 'fast' ? p.med - q.med : q.med - p.med)
+    rows.replaceChildren(...order.map((t, i) => {
+      const row = tag('tr'), head = tag('th', '', t.name)
+      head.scope = 'row'
+      row.append(head, tag('td', '', t.v.length), tag('td', '', r1(t.med) + ' min'), tag('td', '', r1(t.q1) + ' to ' + r1(t.q3)), tag('td', '', t.lo + ' to ' + t.hi), tag('td', '', t.out.length ? t.out.join(', ') : 'none'))
+      row.addEventListener('mouseenter', () => point(i))
+      row.addEventListener('mouseleave', clear)
+      return row
+    }))
+    draw(fresh)
+  }
+  function point(i) {
+    at = Math.max(0, Math.min(order.length - 1, i))
+    draw()
+    ;[...rows.children].forEach((r, n) => r.classList.toggle('hot', n === at))
+    say(describe(order[at]) + ' Team ' + (at + 1) + ' of ' + order.length + '.')
+  }
+  function clear() {
+    if (at < 0) return
+    at = -1
+    draw()
+    for (const r of rows.children) r.classList.remove('hot')
+  }
+  plot.addEventListener('pointermove', (e) => {
+    const i = Math.floor((e.clientY - plot.getBoundingClientRect().top - geo.top) / geo.band)
+    if (i < 0 || i >= order.length) clear()
+    else if (i !== at) point(i)
+  })
+  plot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clear() })
+  plot.addEventListener('keydown', (e) => {
+    const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.key]
+    if (move) point(at < 0 ? (move > 0 ? 0 : order.length - 1) : at + move)
+    else if (e.key === 'Home') point(0)
+    else if (e.key === 'End') point(order.length - 1)
+    else if (e.key === 'Escape') clear()
+    else return
+    e.preventDefault()
+  })
+  plot.addEventListener('blur', clear)
+  sort.addEventListener('change', () => {
+    at = -1
+    render(true)
+    say({ fast: 'Fastest median first: ', slow: 'Slowest median first: ', name: 'Teams in alphabetical order: ' }[sort.value] + order.map((t) => t.name).join(', ') + '.')
+  })
+  points.addEventListener('change', () => {
+    for (const g of svg.querySelectorAll('.pts')) g.classList.toggle('off', !points.checked)
+    say(points.checked ? 'Every ticket is drawn as a small dot inside its row; outliers keep their hollow rings.' : 'Tickets hidden; boxes, whiskers and outliers remain.')
+  })
+  const byMed = [...TEAMS].sort((p, q) => p.med - q.med), fast = byMed[0], slow = byMed[byMed.length - 1], outs = TEAMS.flatMap((t) => t.out)
+  fig('f-fast', r1(fast.med) + ' min')
+  byId('f-fastsub').textContent = fast.name + ', three in four within ' + r1(fast.q3) + ' min'
+  fig('f-slow', r1(slow.med) + ' min')
+  byId('f-slowsub').textContent = slow.name + ', one in four over ' + r1(slow.q3) + ' min'
+  fig('f-out', String(outs.length))
+  byId('f-outsub').textContent = 'of ' + TEAMS.length * 36 + ' tickets; the longest wait was ' + Math.max(...outs) + ' min'
+  new ResizeObserver(() => draw()).observe(plot)
+  render()
+</script>
+</body>
+</html>

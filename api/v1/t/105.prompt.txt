@@ -1,0 +1,293 @@
+Port this tobiglass template into my project.
+
+Template: Two-step sign-in set-up (#105, Auth)
+What it is: Choose an authenticator app or text message, scan a drawn QR tile, confirm a six-digit code, then save recovery codes.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 105 "Two-step sign-in set-up" · MIT · https://tobilife.github.io/tobiglass/templates/#105 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set up two-step sign-in</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.46),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.58),rgb(0 0 0/.26));--accent:light-dark(#07696b,#7fe6dc);--on-accent:light-dark(#fff,#04201f);--bad:light-dark(#b00012,#ff8f88);--bg:linear-gradient(160deg,light-dark(#e9fbf6,#041a1c),light-dark(#e3eefb,#060d1d))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn.danger{color:#fff;--glass-tint:rgb(196 28 28/.88)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h1:focus,h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;justify-self:start}
+  .brand svg{width:30px;height:30px;color:var(--accent);flex:none}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small,.hint{font-weight:400;font-size:13px;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background-color .2s}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link,.text{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px;transition:opacity .2s}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;cursor:pointer;padding:4px 2px;text-decoration:underline}
+  .link:hover,.text:hover,.brand:hover{opacity:.72}
+  .card{padding:28px;border-radius:32px;display:grid;gap:18px;min-width:0}
+  @media (max-width:480px){.card{padding:22px 18px;border-radius:28px}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .tilt:hover::after{opacity:1}
+  @keyframes step-in{from{translate:0 14px}}
+  .step-in{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (prefers-reduced-motion:reduce){.step-in{animation:none}.input,.link,.text,.tilt::after{transition:none}}
+  .scene .m1{fill:light-dark(#9fe8dc,#0b5a5c)}.scene .m2{fill:light-dark(#b5d2ff,#16307a)}.scene .m3{fill:light-dark(#e6f7c8,#1f4a2a)}
+  .scene .d1{fill:light-dark(#c9f2ea,#0c3b40)}.scene .d2{fill:light-dark(#d3e3ff,#12235c)}.scene .d3{fill:light-dark(#f1fbd9,#27502c)}
+  .scene .ring{fill:none;stroke:light-dark(rgb(11 106 108/.4),rgb(127 230 220/.32));stroke-width:2}
+  .scene .tick{fill:none;stroke:light-dark(rgb(11 16 32/.4),rgb(255 255 255/.42));stroke-width:3;stroke-linecap:round}
+  .scene .hub{fill:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.07))}
+  .scene .hand{stroke:light-dark(#78c7c9,#1e938a);stroke-width:6;stroke-linecap:round}.scene .pin{fill:light-dark(#78c7c9,#1e938a)}
+  tobi-checkbox{--checkbox-on:#0b6a6c}
+  main{min-height:100vh;width:min(1060px,calc(100% - 32px));margin:0 auto;padding:40px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);gap:56px;align-items:center}
+  .pitch{display:grid;gap:18px;align-content:center}
+  .pitch h1{font-size:clamp(34px,4.8vw,58px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:46ch}
+  .facts{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .facts li{padding:16px 14px;border-radius:22px;display:grid;gap:2px}
+  .facts strong{font-size:30px;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .facts span{font-size:13px;line-height:1.3;color:var(--soft)}
+  .steps{list-style:none;margin:0;padding:0;display:flex;gap:8px;font-size:13px;font-weight:600;color:var(--soft)}
+  .steps li{flex:1;min-width:0;display:grid;gap:8px}
+  .steps li::before{content:"";height:5px;border-radius:3px;background:light-dark(rgb(11 16 32/.14),rgb(255 255 255/.18));transition:background-color .35s}
+  .steps li.done::before,.steps li[aria-current]::before{background:var(--accent)}
+  .steps li.done::before{opacity:.55}
+  .steps li[aria-current]{color:var(--ink)}
+  .panel{display:grid;gap:16px;min-width:0}
+  .panel h2{font-size:24px;line-height:1.15;letter-spacing:-.02em}
+  .opts{border:0;margin:0;padding:0;display:grid;gap:10px;min-width:0}
+  .opt{position:relative;display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;transition:background-color .2s,box-shadow .2s}
+  .opt:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  .opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--field))}
+  .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+  .opt .ico{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  .opt .ico svg{width:22px;height:22px}
+  .opt b{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+  .opt small{display:block;color:var(--soft);font-size:13px;line-height:1.4}
+  .tag{font-style:normal;font-size:12px;font-weight:700;letter-spacing:.04em;padding:2px 8px;border-radius:999px;color:var(--accent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .qrrow{display:grid;grid-template-columns:148px minmax(0,1fr);gap:16px;align-items:center}
+  .qr{width:148px;height:148px;padding:8px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--edge),0 10px 24px -14px rgb(0 0 0/.5)}
+  .qr svg{display:block;width:100%;height:100%}
+  .qrrow > div:last-child{display:grid;gap:8px;min-width:0}
+  .key{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-radius:12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);min-width:0}
+  .key code{flex:1;min-width:0;font:600 13px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhere}
+  .icon{appearance:none;border:0;background:none;color:var(--soft);width:36px;height:36px;border-radius:10px;cursor:pointer;display:grid;place-items:center;flex:none;transition:color .2s,background-color .2s}
+  .icon:hover{color:var(--ink);background-color:light-dark(rgb(11 16 32/.07),rgb(255 255 255/.1))}
+  .icon svg{width:18px;height:18px}
+  .send{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+  .code{font-size:22px;font-weight:600;letter-spacing:.32em;text-align:center;font-variant-numeric:tabular-nums}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .row .grow{flex:1 1 150px}
+  .codes{list-style:none;margin:0;padding:14px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;font:600 14px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;counter-reset:c}
+  .codes li{counter-increment:c;display:flex;gap:8px;white-space:nowrap}
+  .codes li::before{content:counter(c,decimal-leading-zero);color:var(--soft);font-weight:400}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+  .check tobi-checkbox{flex:none;margin-top:1px}
+  .check label{cursor:pointer}
+  .seal{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;color:var(--on-accent);background:var(--accent)}
+  .seal svg{width:30px;height:30px}
+  .sum{margin:0;display:grid;gap:0;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);padding:4px 14px}
+  .sum div{display:flex;justify-content:space-between;gap:12px;padding:10px 0}
+  .sum div + div{border-top:1px solid var(--edge)}
+  .sum dt{color:var(--soft)}.sum dd{margin:0;font-weight:600;text-align:right}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,520px);justify-content:center;gap:28px;padding:28px 0 48px}.lead{font-size:16px}}
+  @media (max-width:420px){.qrrow{grid-template-columns:minmax(0,1fr);justify-items:start}.codes{font-size:13px;gap:8px 10px;padding:12px}.facts strong{font-size:26px}}
+  @media (prefers-reduced-motion:reduce){.steps li::before,.opt,.icon{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1250" cy="160" rx="460" ry="300"/><ellipse class="m2" cx="220" cy="820" rx="480" ry="320"/><ellipse class="m3" cx="760" cy="420" rx="300" ry="200"/></g><circle class="ring" cx="1290" cy="250" r="352"/><circle class="d1" cx="1290" cy="250" r="330"/><path class="tick" d="M1610.0 250.0L1567.1 250.0M1608.2 283.4L1588.6 281.4M1603.0 316.5L1583.6 312.4M1594.3 348.9L1575.5 342.8M1582.3 380.2L1564.2 372.1M1567.1 410.0L1530.0 388.5M1548.9 438.1L1532.9 426.5M1527.8 464.1L1513.1 450.9M1504.1 487.8L1490.9 473.1M1478.1 508.9L1466.5 492.9M1450.0 527.1L1428.5 490.0M1420.2 542.3L1412.1 524.2M1388.9 554.3L1382.8 535.5M1356.5 563.0L1352.4 543.6M1323.4 568.2L1321.4 548.6M1290.0 570.0L1290.0 527.1M1256.6 568.2L1258.6 548.6M1223.5 563.0L1227.6 543.6M1191.1 554.3L1197.2 535.5M1159.8 542.3L1167.9 524.2M1130.0 527.1L1151.5 490.0M1101.9 508.9L1113.5 492.9M1075.9 487.8L1089.1 473.1M1052.2 464.1L1066.9 450.9M1031.1 438.1L1047.1 426.5M1012.9 410.0L1050.0 388.5M997.7 380.2L1015.8 372.1M985.7 348.9L1004.5 342.8M977.0 316.5L996.4 312.4M971.8 283.4L991.4 281.4M970.0 250.0L1012.9 250.0M971.8 216.6L991.4 218.6M977.0 183.5L996.4 187.6M985.7 151.1L1004.5 157.2M997.7 119.8L1015.8 127.9M1012.9 90.0L1050.0 111.4M1031.1 61.9L1047.1 73.5M1052.2 35.9L1066.9 49.1M1075.9 12.2L1089.1 26.9M1101.9 -8.9L1113.5 7.1M1130.0 -27.1L1151.4 10.0M1159.8 -42.3L1167.9 -24.2M1191.1 -54.3L1197.2 -35.5M1223.5 -63.0L1227.6 -43.6M1256.6 -68.2L1258.6 -48.6M1290.0 -70.0L1290.0 -27.1M1323.4 -68.2L1321.4 -48.6M1356.5 -63.0L1352.4 -43.6M1388.9 -54.3L1382.8 -35.5M1420.2 -42.3L1412.1 -24.2M1450.0 -27.1L1428.5 10.0M1478.1 -8.9L1466.5 7.1M1504.1 12.2L1490.9 26.9M1527.8 35.9L1513.1 49.1M1548.9 61.9L1532.9 73.5M1567.1 90.0L1530.0 111.4M1582.3 119.8L1564.2 127.9M1594.3 151.1L1575.5 157.2M1603.0 183.5L1583.6 187.6M1608.2 216.6L1588.6 218.6"/><circle class="hub" cx="1290" cy="250" r="139"/><circle class="ring" cx="1290" cy="250" r="123"/><path class="hand" d="M1290 250L1279.3 368.3"/><circle class="pin" cx="1290" cy="250" r="17"/><circle class="ring" cx="230" cy="900" r="402"/><circle class="d2" cx="230" cy="900" r="380"/><path class="tick" d="M600.0 900.0L550.6 900.0M598.9 929.0L576.1 927.2M595.4 957.9L572.9 954.3M589.8 986.4L567.6 981.1M581.9 1014.3L560.2 1007.3M571.8 1041.6L526.2 1022.7M559.7 1068.0L539.4 1057.6M545.5 1093.3L526.0 1081.4M529.3 1117.5L510.9 1104.1M511.4 1140.3L494.0 1125.5M491.6 1161.6L456.7 1126.7M470.3 1181.4L455.5 1164.0M447.5 1199.3L434.1 1180.9M423.3 1215.5L411.4 1196.0M398.0 1229.7L387.6 1209.4M371.6 1241.8L352.7 1196.2M344.3 1251.9L337.3 1230.2M316.4 1259.8L311.1 1237.6M287.9 1265.4L284.3 1242.9M259.0 1268.9L257.2 1246.1M230.0 1270.0L230.0 1220.6M201.0 1268.9L202.8 1246.1M172.1 1265.4L175.7 1242.9M143.6 1259.8L148.9 1237.6M115.7 1251.9L122.7 1230.2M88.4 1241.8L107.3 1196.2M62.0 1229.7L72.4 1209.4M36.7 1215.5L48.6 1196.0M12.5 1199.3L25.9 1180.9M-10.3 1181.4L4.5 1164.0M-31.6 1161.6L3.3 1126.7M-51.4 1140.3L-34.0 1125.5M-69.3 1117.5L-50.9 1104.1M-85.5 1093.3L-66.0 1081.4M-99.7 1068.0L-79.4 1057.6M-111.8 1041.6L-66.2 1022.7M-121.9 1014.3L-100.2 1007.3M-129.8 986.4L-107.6 981.1M-135.4 957.9L-112.9 954.3M-138.9 929.0L-116.1 927.2M-140.0 900.0L-90.6 900.0M-138.9 871.0L-116.1 872.8M-135.4 842.1L-112.9 845.7M-129.8 813.6L-107.6 818.9M-121.9 785.7L-100.2 792.7M-111.8 758.4L-66.2 777.3M-99.7 732.0L-79.4 742.4M-85.5 706.7L-66.0 718.6M-69.3 682.5L-50.9 695.9M-51.4 659.7L-34.0 674.5M-31.6 638.4L3.3 673.3M-10.3 618.6L4.5 636.0M12.5 600.7L25.9 619.1M36.7 584.5L48.6 604.0M62.0 570.3L72.4 590.6M88.4 558.2L107.3 603.8M115.7 548.1L122.7 569.8M143.6 540.2L148.9 562.4M172.1 534.6L175.7 557.1M201.0 531.1L202.8 553.9M230.0 530.0L230.0 579.4M259.0 531.1L257.2 553.9M287.9 534.6L284.3 557.1M316.4 540.2L311.1 562.4M344.3 548.1L337.3 569.8M371.6 558.2L352.7 603.8M398.0 570.3L387.6 590.6M423.3 584.5L411.4 604.0M447.5 600.7L434.1 619.1M470.3 618.6L455.5 636.0M491.6 638.4L456.7 673.3M511.4 659.7L494.0 674.5M529.3 682.5L510.9 695.9M545.5 706.7L526.0 718.6M559.7 732.0L539.4 742.4M571.8 758.4L526.2 777.3M581.9 785.7L560.2 792.7M589.8 813.6L567.6 818.9M595.4 842.1L572.9 845.7M598.9 871.0L576.1 872.8"/><circle class="hub" cx="230" cy="900" r="160"/><circle class="ring" cx="230" cy="900" r="144"/><path class="hand" d="M230 900L244.0 763.9"/><circle class="pin" cx="230" cy="900" r="19"/><circle class="ring" cx="120" cy="150" r="92"/><circle class="d3" cx="120" cy="150" r="70"/><path class="tick" d="M180.0 150.0L170.9 150.0M177.1 168.5L173.1 167.2M168.5 185.3L165.1 182.8M155.3 198.5L152.8 195.1M138.5 207.1L137.2 203.1M120.0 210.0L120.0 200.9M101.5 207.1L102.8 203.1M84.7 198.5L87.2 195.1M71.5 185.3L74.9 182.8M62.9 168.5L66.9 167.2M60.0 150.0L69.1 150.0M62.9 131.5L66.9 132.8M71.5 114.7L74.9 117.2M84.7 101.5L87.2 104.9M101.5 92.9L102.8 96.9M120.0 90.0L120.0 99.1M138.5 92.9L137.2 96.9M155.3 101.5L152.8 104.9M168.5 114.7L165.1 117.2M177.1 131.5L173.1 132.8"/><circle class="hub" cx="120" cy="150" r="29"/><path class="hand" d="M120 150L95.2 145.3"/><circle class="pin" cx="120" cy="150" r="8"/><circle class="ring" cx="1480" cy="880" r="172"/><circle class="d1" cx="1480" cy="880" r="150"/><path class="tick" d="M1620.0 880.0L1600.5 880.0M1618.3 901.9L1609.4 900.5M1613.1 923.3L1604.6 920.5M1604.7 943.6L1596.7 939.5M1593.3 962.3L1586.0 957.0M1579.0 979.0L1565.2 965.2M1562.3 993.3L1557.0 986.0M1543.6 1004.7L1539.5 996.7M1523.3 1013.1L1520.5 1004.6M1501.9 1018.3L1500.5 1009.4M1480.0 1020.0L1480.0 1000.5M1458.1 1018.3L1459.5 1009.4M1436.7 1013.1L1439.5 1004.6M1416.4 1004.7L1420.5 996.7M1397.7 993.3L1403.0 986.0M1381.0 979.0L1394.8 965.2M1366.7 962.3L1374.0 957.0M1355.3 943.6L1363.3 939.5M1346.9 923.3L1355.4 920.5M1341.7 901.9L1350.6 900.5M1340.0 880.0L1359.5 880.0M1341.7 858.1L1350.6 859.5M1346.9 836.7L1355.4 839.5M1355.3 816.4L1363.3 820.5M1366.7 797.7L1374.0 803.0M1381.0 781.0L1394.8 794.8M1397.7 766.7L1403.0 774.0M1416.4 755.3L1420.5 763.3M1436.7 746.9L1439.5 755.4M1458.1 741.7L1459.5 750.6M1480.0 740.0L1480.0 759.5M1501.9 741.7L1500.5 750.6M1523.3 746.9L1520.5 755.4M1543.6 755.3L1539.5 763.3M1562.3 766.7L1557.0 774.0M1579.0 781.0L1565.2 794.8M1593.3 797.7L1586.0 803.0M1604.7 816.4L1596.7 820.5M1613.1 836.7L1604.6 839.5M1618.3 858.1L1609.4 859.5"/><circle class="hub" cx="1480" cy="880" r="63"/><circle class="ring" cx="1480" cy="880" r="47"/><path class="hand" d="M1480 880L1449.2 924.3"/><circle class="pin" cx="1480" cy="880" r="8"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="pitch" data-reveal-stagger="80" aria-labelledby="pitch-h">
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M10 22c7 0 12-5 12-12-7 0-12 5-12 12Zm0 0 6-6" fill="none" stroke="var(--on-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Quillmark</a>
+    <p class="eyebrow">Account security</p>
+    <h1 id="pitch-h">Add a second lock to your account.</h1>
+    <p class="lead muted">After your password, Quillmark asks for a short code that only your phone can produce. Set-up takes about two minutes, and you can change the method later.</p>
+    <ul class="facts" data-reveal-stagger="70">
+      <li class="glass tilt" data-glass data-tilt="5"><strong data-count>30</strong><span>seconds each code lasts</span></li>
+      <li class="glass tilt" data-glass data-tilt="5"><strong data-count>6</strong><span>digits to type at sign-in</span></li>
+      <li class="glass tilt" data-glass data-tilt="5"><strong data-count>10</strong><span>recovery codes as a spare key</span></li>
+    </ul>
+  </section>
+  <section class="card glass" data-glass data-reveal data-reveal-delay="120" aria-label="Two-step sign-in set-up">
+    <ol class="steps" aria-label="Progress">
+      <li aria-current="step">1. Method</li>
+      <li>2. Confirm</li>
+      <li>3. Recovery</li>
+    </ol>
+    <form class="panel" id="p-method" novalidate>
+      <h2 tabindex="-1">How should we send your codes?</h2>
+      <fieldset class="opts"><legend class="vh">Verification method</legend>
+        <label class="opt"><input type="radio" name="method" value="app" checked><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.500" width="12" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9.500h4M9 13h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span><b>Authenticator app <em class="tag">Recommended</em></b><small>Works without signal. A new code appears every 30 seconds.</small></span></label>
+        <label class="opt"><input type="radio" name="method" value="sms"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-5l-5 4v-4a3 3 0 0 1-3-3Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8.500 10h.01M12 10h.01M15.500 10h.01" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/></svg></span><span><b>Text message</b><small>We send a code to your mobile each time you sign in. Needs signal.</small></span></label>
+      </fieldset>
+      <button class="btn primary" data-glass data-glass-press type="submit">Continue</button>
+      <p class="hint">Nothing leaves this page: the whole flow is a demo.</p>
+    </form>
+    <form class="panel" id="p-verify" novalidate hidden>
+      <h2 tabindex="-1" id="verify-h">Scan this code</h2>
+      <div id="v-app">
+        <div class="qrrow">
+          <div class="qr" role="img" aria-label="Sample QR code, drawn for this demo. It cannot be scanned."><svg viewBox="0 0 29 29" aria-hidden="true" shape-rendering="crispEdges"><rect width="29" height="29" fill="#fff"/><path d="M2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM15 2h1v1h-1zM17 2h1v1h-1zM20 2h1v1h-1zM21 2h1v1h-1zM22 2h1v1h-1zM23 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM11 3h1v1h-1zM16 3h1v1h-1zM20 3h1v1h-1zM26 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM23 4h1v1h-1zM24 4h1v1h-1zM26 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM11 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM23 5h1v1h-1zM24 5h1v1h-1zM26 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM11 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM10 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM18 7h1v1h-1zM20 7h1v1h-1zM26 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM23 8h1v1h-1zM24 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM10 9h1v1h-1zM11 9h1v1h-1zM13 9h1v1h-1zM16 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM21 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM6 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM16 11h1v1h-1zM23 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM26 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM7 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM16 12h1v1h-1zM21 12h1v1h-1zM24 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM4 13h1v1h-1zM5 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM14 13h1v1h-1zM15 13h1v1h-1zM18 13h1v1h-1zM20 13h1v1h-1zM24 13h1v1h-1zM25 13h1v1h-1zM3 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM22 14h1v1h-1zM23 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM2 15h1v1h-1zM4 15h1v1h-1zM6 15h1v1h-1zM7 15h1v1h-1zM12 15h1v1h-1zM13 15h1v1h-1zM14 15h1v1h-1zM15 15h1v1h-1zM16 15h1v1h-1zM17 15h1v1h-1zM21 15h1v1h-1zM24 15h1v1h-1zM26 15h1v1h-1zM2 16h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM8 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM12 16h1v1h-1zM15 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM18 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM23 16h1v1h-1zM24 16h1v1h-1zM26 16h1v1h-1zM2 17h1v1h-1zM3 17h1v1h-1zM5 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM21 17h1v1h-1zM24 17h1v1h-1zM25 17h1v1h-1zM2 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM13 18h1v1h-1zM14 18h1v1h-1zM16 18h1v1h-1zM18 18h1v1h-1zM19 18h1v1h-1zM20 18h1v1h-1zM21 18h1v1h-1zM22 18h1v1h-1zM23 18h1v1h-1zM24 18h1v1h-1zM12 19h1v1h-1zM13 19h1v1h-1zM14 19h1v1h-1zM15 19h1v1h-1zM16 19h1v1h-1zM17 19h1v1h-1zM18 19h1v1h-1zM22 19h1v1h-1zM25 19h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM10 20h1v1h-1zM11 20h1v1h-1zM12 20h1v1h-1zM14 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM20 20h1v1h-1zM22 20h1v1h-1zM24 20h1v1h-1zM2 21h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM14 21h1v1h-1zM17 21h1v1h-1zM18 21h1v1h-1zM22 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM2 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM8 22h1v1h-1zM11 22h1v1h-1zM16 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM22 22h1v1h-1zM23 22h1v1h-1zM26 22h1v1h-1zM2 23h1v1h-1zM4 23h1v1h-1zM5 23h1v1h-1zM6 23h1v1h-1zM8 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM14 23h1v1h-1zM15 23h1v1h-1zM16 23h1v1h-1zM19 23h1v1h-1zM23 23h1v1h-1zM24 23h1v1h-1zM25 23h1v1h-1zM2 24h1v1h-1zM4 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM11 24h1v1h-1zM12 24h1v1h-1zM15 24h1v1h-1zM19 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM2 25h1v1h-1zM8 25h1v1h-1zM11 25h1v1h-1zM12 25h1v1h-1zM13 25h1v1h-1zM14 25h1v1h-1zM16 25h1v1h-1zM19 25h1v1h-1zM20 25h1v1h-1zM21 25h1v1h-1zM24 25h1v1h-1zM25 25h1v1h-1zM26 25h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM5 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM12 26h1v1h-1zM19 26h1v1h-1zM20 26h1v1h-1zM21 26h1v1h-1zM24 26h1v1h-1zM26 26h1v1h-1z" fill="#0b1020"/></svg></div>
+          <div>
+            <p class="muted">In your authenticator app choose <b>Add account</b>, then point the camera at the square.</p>
+            <p class="hint" id="key-l">Cannot scan? Type this set-up key instead.</p>
+            <div class="key"><code id="secret" aria-labelledby="key-l">K7QW 3MZP X2RD 9HTN</code><button class="icon" type="button" id="copy-key" aria-label="Copy set-up key"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
+          </div>
+        </div>
+      </div>
+      <div id="v-sms" hidden>
+        <div class="field"><label for="phone" id="l-phone">Mobile number</label>
+          <div class="send"><input class="input" id="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+44 7700 900123" aria-labelledby="l-phone" aria-describedby="e-phone sent"><button class="btn" data-glass data-glass-press type="button" id="send">Send code</button></div>
+          <p class="error" id="e-phone" role="alert"></p>
+          <p class="hint" id="sent" role="status"></p>
+        </div>
+      </div>
+      <div class="field"><label for="code" id="l-code">6-digit code</label>
+        <input class="input code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-labelledby="l-code" aria-describedby="code-hint e-code">
+        <small id="code-hint">Demo: any six digits are accepted.</small>
+        <p class="error" id="e-code" role="alert"></p>
+      </div>
+      <div class="row"><button class="btn" data-glass data-glass-press type="button" data-go="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><button class="btn primary grow" data-glass data-glass-press type="submit">Verify code</button></div>
+    </form>
+    <form class="panel" id="p-codes" novalidate hidden>
+      <h2 tabindex="-1">Save your recovery codes</h2>
+      <p class="muted">Each code signs you in once if you lose your phone. Keep them somewhere other than this device.</p>
+      <ol class="codes" id="codes" aria-label="Recovery codes"></ol>
+      <div class="row">
+        <button class="btn" data-glass data-glass-press type="button" id="copy-codes"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>Copy</button>
+        <button class="btn" data-glass data-glass-press type="button" data-toast="Would download quillmark-recovery-codes.txt" data-toast-description="A plain text file with the ten codes above."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button>
+        <button class="text" type="button" id="regen">New codes</button>
+      </div>
+      <div><div class="check"><tobi-checkbox id="saved" aria-labelledby="l-saved" aria-describedby="e-saved"></tobi-checkbox><label for="saved" id="l-saved">I have saved these codes somewhere safe.</label></div>
+        <p class="error" id="e-saved" role="alert" style="margin-top:6px"></p></div>
+      <div class="row"><button class="btn" data-glass data-glass-press type="button" data-go="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><button class="btn primary grow" data-glass data-glass-press type="submit">Turn on</button></div>
+    </form>
+    <div class="panel" id="p-done" hidden>
+      <div class="seal" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 tabindex="-1">Two-step sign-in is on</h2>
+      <p class="muted">From your next sign-in, Quillmark asks for a code after your password.</p>
+      <dl class="sum">
+        <div><dt>Method</dt><dd id="d-method"></dd></div>
+        <div><dt>Recovery codes</dt><dd>10 unused</dd></div>
+        <div><dt>Turned on</dt><dd id="d-when"></dd></div>
+      </dl>
+      <div class="row"><a class="btn primary grow" data-glass data-glass-press href="#security" data-toast="Returns to account security settings">Done</a><button class="btn" data-glass data-glass-press type="button" id="restart">Set up again</button></div>
+    </div>
+    <p class="vh" id="live" role="status"></p>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const panels = ['p-method', 'p-verify', 'p-codes', 'p-done'].map($), marks = [...document.querySelectorAll('.steps li')]
+  const code = $('code'), phone = $('phone'), saved = $('saved')
+  let method = 'app', sent = false
+  const fail = (input, id, message) => { $(id).textContent = message; message ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid'); return !message }
+  function go(step) {
+    panels.forEach((panel, n) => { panel.hidden = n !== step; panel.classList.toggle('step-in', n === step) })
+    marks.forEach((mark, n) => { mark.classList.toggle('done', n < step); n === step ? mark.setAttribute('aria-current', 'step') : mark.removeAttribute('aria-current') })
+    $('live').textContent = ''
+    panels[step].querySelector('h2').focus()
+  }
+  function newCodes() {
+    const letters = 'abcdefghjkmnpqrstuvwxyz23456789', bytes = crypto.getRandomValues(new Uint8Array(80))
+    $('codes').replaceChildren(...Array.from({ length: 10 }, (_, row) => {
+      const li = document.createElement('li'), word = [...bytes.slice(row * 8, row * 8 + 8)].map((b) => letters[b % letters.length]).join('')
+      li.textContent = word.slice(0, 4) + '-' + word.slice(4)
+      return li
+    }))
+  }
+  // 복사가 막힌 브라우저에서도 무슨 일이 있었는지 알려 준다
+  function copy(text, what) {
+    const done = () => TobiGlass.toast.success(what + ' copied'), blocked = () => TobiGlass.toast(what + ' not copied', { type: 'warning', description: 'This browser blocked the clipboard. Select the text and copy it by hand.' })
+    navigator.clipboard ? navigator.clipboard.writeText(text).then(done, blocked) : blocked()
+  }
+  $('p-method').addEventListener('submit', (e) => {
+    e.preventDefault()
+    method = e.target.elements.method.value
+    $('v-app').hidden = method !== 'app'
+    $('v-sms').hidden = method !== 'sms'
+    $('verify-h').textContent = method === 'app' ? 'Scan this code' : 'Confirm your mobile'
+    $('l-code').textContent = method === 'app' ? '6-digit code from the app' : '6-digit code from the text'
+    go(1)
+  })
+  $('send').addEventListener('click', () => {
+    const digits = phone.value.replace(/\D/g, '')
+    if (!fail(phone, 'e-phone', digits.length >= 8 && digits.length <= 15 ? '' : 'Enter a mobile number with its country code, like +44 7700 900123.')) return phone.focus()
+    sent = true
+    $('sent').textContent = 'Code sent to the number ending ' + digits.slice(-3) + '. Demo: no text was really sent.'
+    $('send').textContent = 'Send again'
+    code.focus()
+  })
+  code.addEventListener('input', () => { code.value = code.value.replace(/\D/g, '').slice(0, 6); if (code.hasAttribute('aria-invalid')) fail(code, 'e-code', '') })
+  $('p-verify').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (method === 'sms' && !sent) { fail(phone, 'e-phone', 'Send a code to your mobile first.'); return phone.focus() }
+    if (!fail(code, 'e-code', /^\d{6}$/.test(code.value) ? '' : 'Enter all six digits of the code.')) return code.focus()
+    newCodes()
+    go(2)
+  })
+  $('copy-key').addEventListener('click', () => copy($('secret').textContent.replace(/ /g, ''), 'Set-up key'))
+  $('copy-codes').addEventListener('click', () => copy([...$('codes').children].map((li) => li.textContent).join('\n'), 'Recovery codes'))
+  $('regen').addEventListener('click', () => { newCodes(); saved.checked = false; $('live').textContent = 'Ten new recovery codes generated. The earlier ones no longer work.'; TobiGlass.toast('New codes generated', { description: 'The earlier ten no longer work.' }) })
+  saved.addEventListener('change', () => fail(saved, 'e-saved', ''))
+  $('p-codes').addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!fail(saved, 'e-saved', saved.checked ? '' : 'Tick the box once the codes are saved.')) return saved.focus()
+    $('d-method').textContent = method === 'app' ? 'Authenticator app' : 'Text to number ending ' + phone.value.replace(/\D/g, '').slice(-3)
+    $('d-when').textContent = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
+    go(3)
+    marks.forEach((mark) => { mark.classList.add('done'); mark.removeAttribute('aria-current') })
+    TobiGlass.toast.success('Two-step sign-in is on', { description: 'Demo only: nothing was sent.' })
+  })
+  for (const button of document.querySelectorAll('[data-go]')) button.addEventListener('click', () => go(+button.dataset.go))
+  $('restart').addEventListener('click', () => {
+    for (const form of document.querySelectorAll('form')) form.reset()
+    sent = false
+    $('sent').textContent = ''
+    $('send').textContent = 'Send code'
+    go(0)
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,204 @@
+Port this tobiglass template into my project.
+
+Template: Hero with app preview (#57, Marketing)
+What it is: A centred hero over a glass-framed product screen drawn in HTML and SVG: sidebar, stat tiles, a forecast chart and invoice rows.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 57 "Hero with app preview" · MIT · https://tobilife.github.io/tobiglass/templates/#57 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hero with app preview</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#06202b,#fff);--soft:light-dark(rgb(6 32 43/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.4),rgb(6 26 38/.34));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--rule:light-dark(rgb(6 32 43/.12),rgb(255 255 255/.14));--accent:light-dark(#046681,#63d5f7);--abtn:light-dark(#0a7594,#0b86aa);--bg:linear-gradient(160deg,light-dark(#eefbff,#041a26),light-dark(#e4f7ec,#03120f))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#a8e6f0,#0b4f6c)}.scene .m2{fill:light-dark(#b9f0d2,#0a4a3c)}.scene .m3{fill:light-dark(#dfe9ff,#1a2a66)}
+  .scene .ct{fill:none;stroke:light-dark(rgb(8 84 110/.2),rgb(140 225 255/.2));stroke-width:1.5}.scene .ct.b{stroke-width:2.5;stroke:light-dark(rgb(8 84 110/.3),rgb(140 225 255/.32))}
+  .scene .pk{fill:light-dark(rgb(255 255 255/.8),rgb(120 220 255/.3));stroke:light-dark(rgb(8 84 110/.4),rgb(52 140 168/.6));stroke-width:2}
+  .scene .mk{fill:light-dark(rgb(8 84 110/.4),rgb(65 140 158/.6))}
+  .scene .rt{fill:none;stroke:light-dark(#6bc5e8,#198eab);stroke-width:2.5;stroke-dasharray:2 11;stroke-linecap:round}.scene .pin{fill:light-dark(#6bc5e8,#198eab);stroke:light-dark(#ffffff,#062230);stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#136d89,#117a9b) 92%,transparent);--glass-solid:light-dark(#136d89,#117a9b);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  nav{position:sticky;top:16px;z-index:2;margin:16px auto 0;width:min(1040px,calc(100% - 32px));height:56px;padding:0 10px 0 20px;border-radius:999px;display:flex;align-items:center;gap:22px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-size:16px;font-weight:700;letter-spacing:-.01em;margin-right:auto}
+  .brand svg{color:var(--accent)}
+  nav a.link{color:var(--ink);text-decoration:none;font-weight:500;opacity:.8;border-radius:8px}
+  nav a.link:hover{opacity:1}
+  nav .btn{height:38px;padding:0 16px;font-size:14px}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:72px 0 80px}
+  .hero{text-align:center;display:grid;justify-items:center;gap:20px}
+  .pill{display:inline-flex;align-items:center;gap:8px;min-height:30px;padding:4px 14px 4px 6px;border-radius:999px;font-size:13px;font-weight:600;background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px var(--line)}
+  .pill b{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#fff;background:light-dark(#0a7594,#117a9b);padding:3px 8px;border-radius:999px}
+  h1{font-size:clamp(36px,6.6vw,76px);line-height:1;letter-spacing:-.04em;text-wrap:balance;max-width:15ch}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:54ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .fine{font-size:13px}
+  .frame{margin-top:52px;padding:10px;border-radius:30px;--glass-bevel:22;--glass-depth:40;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--line),0 40px 90px -30px rgb(0 0 0/.5)}
+  .win{border-radius:21px;overflow:hidden;background:light-dark(rgb(255 255 255/.84),rgb(9 18 28/.78));box-shadow:inset 0 0 0 1px light-dark(rgb(8 40 60/.1),rgb(255 255 255/.08))}
+  .bar{height:42px;display:flex;align-items:center;gap:7px;padding:0 16px;border-bottom:1px solid var(--rule)}
+  .bar i{width:10px;height:10px;border-radius:50%;background:light-dark(rgb(8 40 60/.18),rgb(255 255 255/.2))}
+  .url{margin:0 auto;font-size:12px;padding:4px 16px;border-radius:999px;background:light-dark(rgb(8 40 60/.06),rgb(255 255 255/.07));color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .app{display:grid;grid-template-columns:190px minmax(0,1fr);text-align:left}
+  .side{padding:18px 12px;border-right:1px solid var(--rule);display:grid;align-content:start;gap:4px;font-size:14px;font-weight:500}
+  .side span{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;color:var(--soft)}
+  .side span.on{color:var(--ink);background:light-dark(rgb(11 132 168/.12),rgb(99 213 247/.14))}
+  .side small{margin:14px 10px 4px;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+  .pane{padding:22px 24px 24px;display:grid;gap:18px;min-width:0}
+  .ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .ph h2{font-size:19px;letter-spacing:-.02em;margin-right:auto}
+  .chip{font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;background:light-dark(rgb(8 40 60/.07),rgb(255 255 255/.09))}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .stat{padding:14px 16px;border-radius:14px;background:light-dark(rgb(8 40 60/.05),rgb(255 255 255/.06));min-width:0}
+  .stat span{display:block;font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .stat b{font-size:clamp(18px,2.6vw,26px);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .stat em{font-style:normal;font-size:12px;font-weight:600;color:light-dark(#0b7a53,#5fe0a8)}
+  .stat em.dn{color:light-dark(#b4451b,#ffab7a)}
+  .chart{border-radius:14px;box-shadow:inset 0 0 0 1px var(--rule);padding:14px 14px 8px}
+  .chart svg{display:block;width:100%;height:auto}
+  .chart .g{stroke:var(--rule);stroke-width:1}.chart .a{fill:light-dark(rgb(11 132 168/.14),rgb(99 213 247/.14))}.chart .l{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.chart .f{fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:3 8;stroke-linecap:round}.chart .d{fill:var(--accent);stroke:light-dark(#fff,#0a1620);stroke-width:3}.chart text{font-size:12px;fill:var(--soft)}.chart .now{stroke:var(--soft);stroke-dasharray:3 4}
+  .rows{display:grid;font-size:14px}
+  .rows div{display:flex;align-items:center;gap:12px;padding:10px 2px;border-top:1px solid var(--rule)}
+  .rows i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  .rows i.w{background:light-dark(#d9730d,#ffab7a)}
+  .rows span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rows small{color:var(--soft);font-size:13px}
+  .rows b{font-variant-numeric:tabular-nums}
+  .trust{list-style:none;margin:34px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:center;font-size:14px;font-weight:500}
+  .trust li{display:flex;align-items:center;gap:8px}
+  .trust svg{color:var(--accent)}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  .brand{color:inherit;text-decoration:none;border-radius:8px}
+  nav a.link{transition:opacity .18s}
+  .frame,.sec{scroll-margin-top:92px}
+  .sec{margin-top:88px;display:grid;gap:22px}
+  .sec>header{display:grid;gap:10px;justify-items:center;text-align:center}
+  .sec h2{font-size:clamp(26px,3.6vw,40px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+  .sec>header p{max-width:56ch;text-wrap:pretty}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .card{position:relative;padding:22px;border-radius:24px;display:grid;gap:8px;align-content:start;min-width:0}
+  .card[data-tilt]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .card[data-tilt]:hover::after{opacity:1}
+  .card h3{font-size:17px;letter-spacing:-.01em}
+  .card .ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:var(--accent);background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px var(--line)}
+  .price{font-size:34px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .price small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .card ul{list-style:none;margin:4px 0 8px;padding:0;display:grid;gap:6px;font-size:14px}
+  .card li{display:flex;gap:8px;align-items:flex-start}
+  .card li svg{color:var(--accent);margin-top:2px}
+  .card .btn{height:42px;margin-top:auto}
+  .rows div{transition:background-color .18s}
+  .rows div:hover{background:light-dark(rgb(8 40 60/.05),rgb(255 255 255/.05))}
+  @media (prefers-reduced-motion:reduce){.card[data-tilt]::after,.rows div,nav a.link{transition:none}}
+  @media (max-width:760px){.cards{grid-template-columns:minmax(0,1fr)}.sec{margin-top:64px}}
+  @media (max-width:760px){nav a.link{display:none}main{padding-top:48px}.app{grid-template-columns:minmax(0,1fr)}.side{display:none}.pane{padding:16px 14px}.stats{gap:8px}.stat{padding:10px}.rows small,.chart text{display:none}.frame{padding:7px;border-radius:24px}.win{border-radius:18px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="220" cy="820" rx="460" ry="300"/><ellipse class="m3" cx="760" cy="420" rx="380" ry="200"/></g><path class="ct" d="M2130 250L2099 321L2046 386L1978 440L1902 484L1828 520L1761 551L1703 583L1652 618L1602 657L1549 696L1489 731L1420 757L1346 772L1270 773L1194 763L1122 746L1053 726L984 705L915 684L843 661L770 634L699 599L635 556L580 505L538 446L508 383L488 317L476 250L471 180L474 110L489 39L520 -27L570 -88L639 -136L724 -169L819 -184L915 -184L1005 -173L1083 -158L1151 -148L1211 -146L1270 -153L1331 -169L1400 -188L1476 -205L1560 -213L1646 -210L1731 -195L1813 -168L1891 -131L1962 -84L2027 -30L2080 31L2118 100L2136 174Z"/><path class="ct b" d="M2056 250L2032 316L1986 375L1925 426L1855 466L1785 499L1720 526L1664 553L1614 582L1567 614L1518 647L1464 677L1403 701L1338 715L1270 717L1202 710L1137 695L1075 677L1014 658L952 639L888 617L824 592L762 561L705 522L658 476L621 424L595 368L578 309L566 250L560 188L560 125L570 61L593 0L633 -57L691 -104L765 -137L850 -154L938 -156L1021 -146L1096 -131L1160 -118L1217 -111L1270 -112L1324 -121L1383 -133L1449 -144L1520 -150L1594 -147L1669 -135L1742 -113L1812 -83L1879 -44L1940 1L1993 55L2033 115L2056 181Z"/><path class="ct" d="M1976 250L1959 309L1922 364L1868 411L1805 448L1740 477L1679 501L1625 523L1577 546L1533 572L1488 599L1440 625L1387 646L1329 658L1270 661L1210 656L1152 644L1097 628L1043 611L988 594L933 575L876 552L822 524L773 489L733 448L701 402L679 353L665 302L655 250L649 196L647 140L653 83L669 27L701 -25L748 -69L812 -102L885 -120L964 -124L1040 -116L1109 -103L1169 -88L1221 -78L1270 -74L1317 -76L1368 -83L1424 -89L1484 -92L1547 -89L1611 -78L1674 -61L1736 -36L1796 -4L1853 33L1904 79L1945 131L1970 189Z"/><path class="ct" d="M1891 250L1881 302L1852 352L1807 394L1752 428L1693 454L1636 475L1586 493L1541 511L1500 532L1460 554L1417 575L1371 592L1321 603L1270 606L1218 602L1168 592L1120 579L1072 564L1025 549L977 532L928 512L882 487L840 457L805 422L779 382L761 339L749 295L741 250L736 203L734 155L736 106L748 56L772 9L810 -31L862 -63L925 -82L993 -88L1061 -83L1123 -71L1178 -56L1226 -44L1270 -37L1311 -35L1355 -37L1401 -39L1451 -39L1503 -35L1556 -26L1609 -11L1662 9L1715 34L1766 65L1814 103L1854 147L1881 197Z"/><path class="ct" d="M1802 250L1798 295L1777 339L1740 376L1694 407L1643 430L1592 447L1546 462L1505 477L1468 492L1432 509L1395 526L1355 539L1313 548L1270 551L1226 548L1183 540L1142 529L1102 517L1061 504L1020 490L979 473L940 452L904 426L875 395L854 361L840 325L831 288L825 250L821 211L819 170L820 129L828 86L845 44L875 7L916 -21L968 -40L1026 -47L1085 -45L1140 -35L1189 -22L1231 -10L1270 -1L1306 3L1342 5L1380 6L1420 9L1462 14L1505 22L1548 35L1592 52L1637 72L1681 97L1724 127L1761 163L1788 205Z"/><path class="ct b" d="M1710 250L1710 288L1696 324L1669 357L1631 383L1589 404L1545 419L1505 431L1469 442L1436 453L1405 466L1373 478L1340 488L1305 495L1270 497L1234 495L1199 488L1165 480L1131 470L1098 459L1064 448L1030 434L997 416L968 395L945 370L927 342L916 312L910 281L907 250L904 218L902 185L903 151L907 115L920 80L942 48L974 22L1015 4L1062 -3L1111 -3L1158 3L1200 14L1237 25L1270 35L1300 42L1330 46L1360 50L1392 54L1425 59L1458 68L1492 79L1526 92L1562 108L1599 127L1636 151L1669 179L1695 213Z"/><path class="ct" d="M1616 250L1620 280L1612 310L1592 336L1564 359L1530 376L1495 388L1462 398L1431 406L1404 414L1378 422L1352 431L1325 438L1298 443L1270 444L1241 442L1214 437L1187 430L1161 423L1135 415L1108 406L1081 395L1055 381L1031 365L1013 345L999 322L991 298L987 274L985 250L984 225L983 199L983 172L986 145L995 117L1010 90L1034 68L1065 52L1102 44L1140 43L1177 47L1212 55L1242 65L1270 73L1294 80L1318 86L1342 91L1366 96L1390 102L1414 110L1439 119L1465 129L1493 142L1521 156L1551 174L1578 195L1601 221Z"/><path class="ct" d="M1522 250L1528 272L1524 294L1511 315L1492 332L1468 345L1442 355L1416 362L1392 368L1371 374L1351 379L1331 384L1311 389L1290 392L1270 392L1249 390L1229 387L1209 382L1190 376L1171 370L1151 364L1131 356L1111 346L1094 334L1080 320L1070 303L1065 285L1062 267L1062 250L1062 231L1062 213L1062 194L1064 173L1069 152L1079 133L1095 116L1117 103L1143 95L1171 93L1199 95L1225 101L1249 108L1270 115L1288 121L1306 126L1323 131L1340 136L1357 142L1374 149L1391 156L1409 164L1428 173L1448 183L1470 196L1491 211L1509 229Z"/><path class="ct" d="M1430 250L1435 264L1434 278L1427 292L1416 304L1401 313L1384 320L1367 325L1351 328L1337 332L1323 335L1310 338L1296 340L1283 341L1270 341L1256 340L1243 337L1231 334L1219 330L1206 327L1194 323L1181 318L1168 312L1157 304L1147 295L1141 284L1137 273L1136 261L1136 250L1137 238L1137 226L1138 214L1139 201L1142 188L1148 175L1157 163L1171 154L1187 148L1205 146L1223 147L1240 150L1256 154L1270 159L1282 164L1294 168L1305 172L1316 176L1326 181L1336 186L1346 191L1356 196L1367 202L1380 209L1394 216L1408 225L1420 236Z"/><path class="pk" d="M1340 250L1343 256L1343 262L1341 269L1336 274L1330 279L1323 282L1315 284L1308 286L1301 288L1294 289L1288 290L1282 291L1276 291L1270 291L1264 290L1258 289L1252 287L1247 286L1241 284L1236 282L1230 280L1224 277L1219 274L1215 270L1212 265L1210 260L1209 255L1210 250L1210 244L1211 239L1211 234L1212 228L1213 222L1215 216L1219 211L1225 206L1232 203L1240 202L1248 202L1256 203L1263 205L1270 207L1275 209L1281 212L1286 214L1291 216L1295 218L1299 221L1303 224L1307 226L1312 229L1317 232L1323 235L1329 239L1335 244Z"/><path class="ct" d="M786 830L770 875L748 917L722 957L696 995L670 1033L643 1071L614 1110L579 1147L536 1180L486 1207L429 1225L369 1234L309 1236L250 1235L190 1234L129 1235L64 1237L-6 1239L-81 1236L-157 1223L-229 1198L-288 1160L-332 1111L-356 1054L-362 994L-352 935L-333 880L-306 830L-277 784L-245 743L-210 705L-174 672L-134 644L-94 618L-54 595L-17 571L17 544L50 511L87 472L131 429L184 385L249 348L324 323L402 315L479 325L549 352L607 392L654 440L690 491L718 542L742 591L763 639L779 687L790 735L793 782Z"/><path class="ct" d="M720 830L705 869L684 906L660 940L636 973L613 1005L590 1038L565 1072L535 1105L499 1135L455 1159L406 1174L354 1182L301 1184L250 1181L198 1178L146 1177L91 1177L32 1178L-32 1175L-97 1165L-160 1145L-214 1115L-255 1074L-281 1026L-290 975L-286 924L-272 875L-251 830L-225 788L-197 751L-165 718L-130 688L-92 664L-53 643L-15 625L20 608L52 588L83 563L114 532L151 496L195 458L249 425L312 400L380 389L448 393L510 413L564 445L607 485L641 529L667 573L688 617L706 660L719 703L727 746L728 788Z"/><path class="ct" d="M654 830L640 863L620 895L599 924L577 951L557 978L537 1006L516 1035L491 1063L461 1089L425 1110L383 1124L339 1131L294 1132L250 1128L206 1124L163 1121L117 1120L68 1119L15 1116L-39 1109L-93 1093L-140 1069L-177 1036L-202 997L-214 954L-214 911L-205 869L-189 830L-169 793L-144 760L-116 731L-85 705L-50 684L-13 668L21 654L55 642L85 628L112 610L139 587L169 558L205 527L249 498L301 475L358 462L416 463L471 476L518 500L558 532L588 569L613 607L632 645L647 682L658 720L663 757L662 794Z"/><path class="ct b" d="M588 830L575 858L557 884L538 907L519 929L501 951L485 974L468 997L448 1021L424 1043L394 1061L360 1073L324 1079L286 1080L250 1076L214 1072L179 1068L142 1065L103 1064L61 1061L16 1055L-27 1043L-67 1024L-99 998L-122 967L-134 933L-137 898L-132 863L-121 830L-106 799L-87 770L-63 745L-36 723L-6 706L26 692L58 682L88 674L115 665L139 653L162 637L186 616L215 591L249 567L291 547L337 534L385 532L431 540L471 558L506 582L533 611L555 642L572 674L585 705L594 737L598 768L596 799Z"/><path class="ct" d="M521 830L510 852L495 873L478 891L462 908L447 925L433 942L420 960L404 979L386 996L363 1011L337 1022L308 1027L278 1027L250 1025L222 1020L194 1016L166 1013L136 1011L104 1008L70 1003L35 994L4 980L-22 961L-41 937L-53 911L-57 883L-55 856L-48 830L-38 805L-24 781L-6 761L15 743L40 728L67 718L95 710L121 705L144 700L164 693L183 683L202 668L223 650L249 632L281 615L316 604L354 600L390 605L424 616L452 634L475 656L494 680L508 704L519 730L527 755L530 780L528 805Z"/><path class="ct" d="M452 830L443 846L431 861L418 875L405 887L393 899L383 911L373 924L362 938L348 950L332 962L313 970L292 974L271 975L250 973L229 969L209 965L189 962L168 960L145 957L121 954L96 947L73 938L54 924L39 908L29 889L24 869L24 849L28 830L34 811L44 793L56 777L72 764L91 753L111 745L133 740L153 737L172 734L188 731L202 725L216 716L231 704L249 691L272 679L297 670L324 667L350 668L375 675L397 687L415 702L430 719L442 737L451 755L457 774L459 793L458 811Z"/><path class="ct" d="M380 830L374 840L366 850L357 858L348 866L340 873L333 881L326 889L319 897L311 905L301 912L290 918L277 921L263 922L250 920L237 918L224 915L212 913L199 911L185 909L170 906L155 902L140 896L128 888L118 878L111 867L108 854L107 842L108 830L111 818L116 806L124 796L134 787L145 779L159 774L173 771L187 769L200 768L210 767L220 764L229 760L238 753L249 746L263 739L278 733L295 730L312 730L328 734L342 740L354 749L364 759L373 770L379 782L383 794L385 806L384 818Z"/><path class="pk" d="M305 830L303 834L299 838L295 842L291 845L287 848L284 851L281 854L278 857L275 861L271 864L266 866L261 868L255 868L250 868L244 866L239 865L234 864L228 863L223 862L217 861L211 859L205 857L200 854L195 850L193 845L191 840L190 835L190 830L191 824L193 820L196 815L200 811L205 808L210 805L216 804L223 803L228 803L233 803L237 803L241 801L245 799L250 796L255 793L261 791L268 789L275 789L281 790L288 793L293 796L298 800L301 804L304 809L306 814L307 819L307 825Z"/><path class="mk" d="M1010 420l9 -16l9 16z"/><path class="mk" d="M1500 560l9 -16l9 16z"/><path class="mk" d="M560 760l9 -16l9 16z"/><path class="mk" d="M120 470l9 -16l9 16z"/><path class="mk" d="M700 130l9 -16l9 16z"/><circle class="pin" cx="250" cy="830" r="9"/><circle class="pin" cx="1270" cy="250" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<nav class="glass" data-glass aria-label="Main">
+  <a class="brand" href="#top" aria-label="Marlow, back to top"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 18V7l5 6 4-8 4 8 5-6v11"/></svg>Marlow</a>
+  <a class="link" href="#product">Product</a>
+  <a class="link" href="#forecasts">Forecasts</a>
+  <a class="link" href="#pricing">Pricing</a>
+  <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Starts a 30-day trial" data-toast-description="In a real app this opens sign-up. No card needed.">Try it free</a>
+</nav>
+<main>
+  <header class="hero" data-reveal-stagger="90">
+    <span class="pill"><b>New</b>Forecasts now look 13 weeks ahead</span>
+    <h1>Know what the studio can afford before you say yes.</h1>
+    <p class="lead muted">Marlow reads your invoices and bills, then draws the next quarter of cash flow. Hire, quote and book with the numbers already in front of you.</p>
+    <div class="row">
+      <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Starts a 30-day trial" data-toast-description="In a real app this opens sign-up. No card needed.">Start a 30-day trial <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn" data-glass data-glass-press href="#product">See a sample studio</a>
+    </div>
+    <p class="fine muted">No card needed. Import a spreadsheet or connect your books in four minutes.</p>
+  </header>
+  <div class="frame glass" id="product" data-glass data-reveal="scale" data-reveal-delay="200" role="img" aria-label="Preview of the Marlow cash flow screen: runway of 7.4 months, a 13-week forecast chart and a list of upcoming invoices.">
+    <div class="win">
+      <div class="bar"><i></i><i></i><i></i><span class="url">marlow.example / cash-flow</span></div>
+      <div class="app">
+        <div class="side">
+          <span><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"/></svg>Overview</span>
+          <span class="on"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-6 4 3 4-7 5 5"/></svg>Cash flow</span>
+          <span><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>Invoices</span>
+          <span><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Bills</span>
+          <small>Planning</small>
+          <span><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M17 8v6M14 11h6"/></svg>Hiring plan</span>
+          <span><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16M4 12h10M4 19h13"/></svg>Scenarios</span>
+        </div>
+        <div class="pane">
+          <div class="ph"><h2>Cash flow</h2><span class="chip">Next 13 weeks</span><span class="chip">Fern &amp; Vale Studio</span></div>
+          <div class="stats">
+            <div class="stat"><span>Runway</span><b data-count>7.4 mo</b> <em>+0.6</em></div>
+            <div class="stat"><span>Coming in</span><b data-count>$84.2k</b> <em>+12%</em></div>
+            <div class="stat"><span>Going out</span><b data-count>$61.9k</b> <em class="dn">+4%</em></div>
+          </div>
+          <div class="chart"><svg viewBox="0 0 640 190" focusable="false"><path class="g" d="M0 30h640M0 80h640M0 130h640"/><path class="a" d="M0 132C60 120 90 96 140 102S230 70 290 76s70-30 110-26v112H0z"/><path class="l" d="M0 132C60 120 90 96 140 102S230 70 290 76s70-30 110-26"/><path class="f" d="M400 50c50 4 70 34 120 20s80-36 120-40"/><path class="now" d="M400 14v148"/><circle class="d" cx="400" cy="50" r="6"/><text x="408" y="24">Today</text><text x="0" y="182">Jan</text><text x="196" y="182">Feb</text><text x="392" y="182">Mar</text><text x="600" y="182">Apr</text></svg></div>
+          <div class="rows">
+            <div><i></i><span>Okafor Ceramics, brand refresh</span><small>Due 14 Mar</small><b>$18,400</b></div>
+            <div><i></i><span>Tidepool Hotel, signage</span><small>Due 21 Mar</small><b>$9,750</b></div>
+            <div><i class="w"></i><span>Larch Bakery, packaging</span><small>9 days late</small><b>$6,200</b></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <ul class="trust" data-reveal-stagger="90">
+    <li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>1,900 studios plan with Marlow</li>
+    <li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Read-only access to your books</li>
+    <li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Export everything, any time</li>
+  </ul>
+  <section class="sec" id="forecasts" aria-labelledby="h-forecasts">
+    <header data-reveal><span class="eyebrow">Forecasts</span><h2 id="h-forecasts">Thirteen weeks, redrawn every morning.</h2><p class="muted">Marlow rebuilds the forecast each night from what was sent, paid and promised, so the line you see is never last month’s guess.</p></header>
+    <div class="cards" data-reveal-stagger="90">
+      <article class="card glass" data-glass data-tilt="5"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 17l5-6 4 3 4-7 5 5"/></svg></span><h3>Late payers, priced in</h3><p class="muted">Each client’s real payment habits shift their invoices on the chart, not the due date printed on the PDF.</p></article>
+      <article class="card glass" data-glass data-tilt="5"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.500 20c.6-3.600 3.200-5.500 6.500-5.500s5.900 1.900 6.500 5.500M17 8v6M14 11h6"/></svg></span><h3>Try the hire first</h3><p class="muted">Add a salary or a contractor to a scenario and watch runway move before you post the role.</p></article>
+      <article class="card glass" data-glass data-tilt="5"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4v9M12 17v.5"/><path d="M10.300 3.900L2.800 17a2 2 0 0 0 1.700 3h15a2 2 0 0 0 1.700-3L13.700 3.900a2 2 0 0 0-3.400 0z"/></svg></span><h3>A warning with room to act</h3><p class="muted">If any week dips under your floor, Marlow says so up to a quarter ahead, with the invoices that would fix it.</p></article>
+    </div>
+  </section>
+  <section class="sec" id="pricing" aria-labelledby="h-pricing">
+    <header data-reveal><span class="eyebrow">Pricing</span><h2 id="h-pricing">One price per studio, not per seat.</h2><p class="muted">Every plan starts with the same 30-day trial. Cancel from settings whenever you like.</p></header>
+    <div class="cards" data-reveal-stagger="90">
+      <article class="card glass" data-glass><h3>Solo</h3><p class="price">$19 <small>/ month</small></p><ul><li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>One set of books</li><li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>13-week forecast</li><li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Late-invoice reminders</li></ul><a class="btn" data-glass data-glass-press href="#start" data-toast="Starts a 30-day trial of Solo" data-toast-description="In a real app this opens sign-up with the Solo plan chosen.">Choose Solo</a></article>
+      <article class="card glass" data-glass><h3>Studio</h3><p class="price">$49 <small>/ month</small></p><ul><li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Unlimited teammates</li><li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Hiring plan and scenarios</li><li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Weekly summary by email</li></ul><a class="btn primary" data-glass data-glass-press href="#start" data-toast="Starts a 30-day trial of Studio" data-toast-description="In a real app this opens sign-up with the Studio plan chosen.">Choose Studio</a></article>
+      <article class="card glass" data-glass><h3>Group</h3><p class="price">$129 <small>/ month</small></p><ul><li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Up to eight studios</li><li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Combined cash view</li><li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Accountant access</li></ul><a class="btn" data-glass data-glass-press href="#start" data-toast="Starts a 30-day trial of Group" data-toast-description="In a real app this opens sign-up with the Group plan chosen.">Choose Group</a></article>
+    </div>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+</body>
+</html>

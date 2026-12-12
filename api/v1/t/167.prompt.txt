@@ -1,0 +1,286 @@
+Port this tobiglass template into my project.
+
+Template: Colour picker (#167, App)
+What it is: Hue, saturation and lightness sliders with a live swatch, hex, RGB and HSL readouts to copy, contrast against black and white, and saved swatches.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 167 "Colour picker" · MIT · https://tobilife.github.io/tobiglass/templates/#167 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Colour picker</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#12121c,#fff);--soft:light-dark(rgb(18 18 28/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(14 14 22/.58));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#4338ca,#5b50e0);--hi:light-dark(#3730a3,#c7c2ff);--bad:light-dark(#b42318,#ffb4a8);--good:light-dark(#166534,#86efac);--rule:light-dark(rgb(18 18 28/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#f7f7fb,#0d0d14),light-dark(#f3f6f4,#0b100e))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:20px 0 56px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .bar{min-height:60px;border-radius:30px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  select.inp{padding-right:8px}
+  select.inp option{color:#111;background:#fff}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card > header{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+  .card h2{font-size:20px;letter-spacing:-.02em}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative;min-width:0}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);overflow-wrap:anywhere}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px;overflow-wrap:anywhere}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.card{padding:18px 16px;border-radius:28px}.tiles{gap:10px}.tile{padding:14px 12px;border-radius:22px}.tile strong{font-size:21px}.tile strong small{font-size:12px}.tile h2,.tile h3{font-size:12px;letter-spacing:.02em}.tile p{font-size:12px}}
+  .scene .m1{fill:light-dark(#ffd0dc,#4a1830)}.scene .m2{fill:light-dark(#cfe3ff,#172f5c)}.scene .m3{fill:light-dark(#fff0b8,#4a3e08)}
+  .scene .chip{stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14));stroke-width:2}
+  .scene .hub{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.05));stroke:light-dark(rgb(40 40 80/.25),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .pin{fill:light-dark(#ffffff,#1a1a26);stroke:light-dark(rgb(40 40 80/.4),rgb(255 255 255/.35));stroke-width:2.5}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+  .pick{padding:16px 16px 10px;border-radius:34px}
+  .swatch{border-radius:22px;min-height:220px;padding:18px 20px;display:grid;align-content:space-between;gap:20px;background:var(--c,#888);color:var(--on,#fff);box-shadow:inset 0 0 0 1px rgb(0 0 0/.1);transition:color .2s}
+  .swatch p{font-size:14px;font-weight:650;letter-spacing:.02em}
+  .swatch b{display:block;font-size:clamp(32px,5.4vw,46px);font-weight:650;letter-spacing:-.02em;line-height:1.1}
+  .swatch .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .swatch button{appearance:none;border:1.5px solid currentColor;background:none;color:inherit;font:inherit;font-size:13.5px;font-weight:650;height:36px;padding:0 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .swatch button:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+  .swatch button:focus-visible{outline-color:currentColor}
+  .swatch .ico{width:16px;height:16px}
+  .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;align-items:center;padding:13px 6px;border-top:1px solid var(--rule)}
+  .sl:first-of-type{border-top:0;margin-top:6px}
+  .sl span{font-weight:650}
+  .sl output{font-variant-numeric:tabular-nums;font-weight:650;color:var(--hi)}
+  .sl tobi-slider{grid-column:1/-1}
+  tobi-slider{--slider-width:100%;--slider-fill:transparent;--slider-ring:var(--hi)}
+  tobi-slider::part(rail){height:12px;margin-top:-6px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}
+  .har{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 6px 8px;border-top:1px solid var(--rule);font-size:13px}
+  .har button{appearance:none;border:0;width:38px;height:38px;border-radius:12px;cursor:pointer;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.14),0 0 0 2px var(--well)}
+  .har button:hover{box-shadow:inset 0 0 0 1px rgb(0 0 0/.14),0 0 0 2px var(--soft)}
+  .side{display:grid;gap:16px;min-width:0}
+  .card{padding:20px 22px}
+  .card h2{font-size:18px}
+  .val{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}
+  .val:first-of-type{margin-top:10px}
+  .val > span{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+  .val code,.val input{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+  .val input{height:38px;border-radius:10px;padding:0 10px}
+  .val input[aria-invalid=true]{border-color:var(--bad)}
+  .con{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--rule)}
+  .con:first-of-type{margin-top:10px}
+  .con i{grid-row:1/3;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-style:normal;font-weight:700;font-size:18px;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}
+  .con b{font-size:19px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .con span{grid-column:2;font-size:13px;color:var(--soft)}
+  .con em{grid-row:1/3;grid-column:3;font-style:normal;font-size:12.5px;font-weight:700;padding:5px 10px;border-radius:999px;background:var(--well);border:1px solid var(--rule);white-space:nowrap;transition:color .2s}
+  .con em.ok{color:var(--good)}.con em.no{color:var(--bad)}
+  #best{font-size:13.5px;margin-top:8px}
+  #saved{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+  #saved li{position:relative;transition:opacity .3s}
+  @starting-style{#saved li{opacity:0}}
+  #saved .use{appearance:none;border:0;width:100%;padding:0;background:none;color:var(--ink);font:600 11.5px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer;display:grid;gap:5px;border-radius:14px}
+  #saved .use i{display:block;height:52px;border-radius:14px;background:var(--c);box-shadow:inset 0 0 0 1px rgb(0 0 0/.14)}
+  #saved .rm{position:absolute;top:-5px;right:-5px;appearance:none;border:0;width:24px;height:24px;border-radius:50%;background:light-dark(#fff,#2a2a36);color:var(--ink);box-shadow:0 1px 4px rgb(0 0 0/.3);display:grid;place-items:center;cursor:pointer}
+  #saved .rm .ico{width:12px;height:12px}
+  #none{margin-top:10px;font-size:13.5px}
+  @media (prefers-reduced-motion:reduce){.swatch,.con em,#saved li{transition:none}}
+  @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.bar .t{display:none}.bar .btn{padding:0 13px}.pick{padding:10px 10px 6px;border-radius:28px}.swatch{min-height:180px;border-radius:18px;padding:16px}.card{padding:18px 16px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="260" rx="420" ry="280"/><ellipse class="m2" cx="1320" cy="760" rx="460" ry="300"/><ellipse class="m3" cx="860" cy="520" rx="360" ry="220"/></g><g transform="translate(1290 320)"><path style="fill:light-dark(hsl(0 82% 82%/1),hsl(0 55% 28%/1))" d="M4.7 -270A270 270 0 0 1 130.9 -236.1L82.4 -148.7A170 170 0 0 0 3 -170z"/><path style="fill:light-dark(hsl(30 82% 82%/1),hsl(30 55% 28%/1))" d="M139.1 -231.4A270 270 0 0 1 231.4 -139.1L145.7 -87.6A170 170 0 0 0 87.6 -145.7z"/><path style="fill:light-dark(hsl(60 82% 82%/1),hsl(60 55% 28%/1))" d="M236.1 -130.9A270 270 0 0 1 270 -4.7L170 -3A170 170 0 0 0 148.7 -82.4z"/><path style="fill:light-dark(hsl(90 82% 82%/1),hsl(90 55% 28%/1))" d="M270 4.7A270 270 0 0 1 236.1 130.9L148.7 82.4A170 170 0 0 0 170 3z"/><path style="fill:light-dark(hsl(120 82% 82%/1),hsl(120 55% 28%/1))" d="M231.4 139.1A270 270 0 0 1 139.1 231.4L87.6 145.7A170 170 0 0 0 145.7 87.6z"/><path style="fill:light-dark(hsl(150 82% 82%/1),hsl(150 55% 28%/1))" d="M130.9 236.1A270 270 0 0 1 4.7 270L3 170A170 170 0 0 0 82.4 148.7z"/><path style="fill:light-dark(hsl(180 82% 82%/1),hsl(180 55% 28%/1))" d="M-4.7 270A270 270 0 0 1 -130.9 236.1L-82.4 148.7A170 170 0 0 0 -3 170z"/><path style="fill:light-dark(hsl(210 82% 82%/1),hsl(210 55% 28%/1))" d="M-139.1 231.4A270 270 0 0 1 -231.4 139.1L-145.7 87.6A170 170 0 0 0 -87.6 145.7z"/><path style="fill:light-dark(hsl(240 82% 82%/1),hsl(240 55% 28%/1))" d="M-236.1 130.9A270 270 0 0 1 -270 4.7L-170 3A170 170 0 0 0 -148.7 82.4z"/><path style="fill:light-dark(hsl(270 82% 82%/1),hsl(270 55% 28%/1))" d="M-270 -4.7A270 270 0 0 1 -236.1 -130.9L-148.7 -82.4A170 170 0 0 0 -170 -3z"/><path style="fill:light-dark(hsl(300 82% 82%/1),hsl(300 55% 28%/1))" d="M-231.4 -139.1A270 270 0 0 1 -139.1 -231.4L-87.6 -145.7A170 170 0 0 0 -145.7 -87.6z"/><path style="fill:light-dark(hsl(330 82% 82%/1),hsl(330 55% 28%/1))" d="M-130.9 -236.1A270 270 0 0 1 -4.7 -270L-3 -170A170 170 0 0 0 -82.4 -148.7z"/><circle class="hub" r="150"/><circle class="pin" cx="0" cy="-220" r="20"/></g><g transform="translate(330 1010)"><g transform="rotate(-56)"><rect style="fill:light-dark(hsl(200 82% 82%/1),hsl(200 55% 28%/1))" class="chip" x="-52" y="-420" width="104" height="420" rx="16"/></g><g transform="rotate(-40)"><rect style="fill:light-dark(hsl(222 82% 82%/1),hsl(222 55% 28%/1))" class="chip" x="-52" y="-420" width="104" height="420" rx="16"/></g><g transform="rotate(-24)"><rect style="fill:light-dark(hsl(244 82% 82%/1),hsl(244 55% 28%/1))" class="chip" x="-52" y="-420" width="104" height="420" rx="16"/></g><g transform="rotate(-8)"><rect style="fill:light-dark(hsl(266 82% 82%/1),hsl(266 55% 28%/1))" class="chip" x="-52" y="-420" width="104" height="420" rx="16"/></g><g transform="rotate(8)"><rect style="fill:light-dark(hsl(288 82% 82%/1),hsl(288 55% 28%/1))" class="chip" x="-52" y="-420" width="104" height="420" rx="16"/></g><g transform="rotate(24)"><rect style="fill:light-dark(hsl(310 82% 82%/1),hsl(310 55% 28%/1))" class="chip" x="-52" y="-420" width="104" height="420" rx="16"/></g><g transform="rotate(40)"><rect style="fill:light-dark(hsl(332 82% 82%/1),hsl(332 55% 28%/1))" class="chip" x="-52" y="-420" width="104" height="420" rx="16"/></g><g transform="rotate(56)"><rect style="fill:light-dark(hsl(354 82% 82%/1),hsl(354 55% 28%/1))" class="chip" x="-52" y="-420" width="104" height="420" rx="16"/></g><circle class="pin" r="22"/></g><circle class="chip" style="fill:light-dark(hsl(250 30% 96%),hsl(250 30% 12%))" cx="110" cy="150" r="24"/><circle class="chip" style="fill:light-dark(hsl(250 30% 84%),hsl(250 30% 22%))" cx="234" cy="150" r="24"/><circle class="chip" style="fill:light-dark(hsl(250 30% 72%),hsl(250 30% 32%))" cx="358" cy="150" r="24"/><circle class="chip" style="fill:light-dark(hsl(250 30% 60%),hsl(250 30% 42%))" cx="482" cy="150" r="24"/><circle class="chip" style="fill:light-dark(hsl(250 30% 48%),hsl(250 30% 52%))" cx="606" cy="150" r="24"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5s6 6.2 6 10.5a6 6 0 0 1-12 0c0-4.300 6-10.500 6-10.500z"/></svg>Swatchbook</a>
+    <button class="btn" data-glass data-glass-press type="button" id="random" aria-label="Random colour"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19 12a7 7 0 1 1-2.05-4.95M19 5v4h-4"/></svg><span class="t">Random</span></button>
+    <button class="btn primary" data-glass data-glass-press type="button" id="save"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Save</button>
+  </header>
+  <div class="cols">
+    <main class="pick glass" data-glass data-reveal data-reveal-delay="80" aria-label="Colour">
+      <div class="swatch" id="swatch">
+        <div><p id="name"></p><b class="mono" id="big"></b></div>
+        <div class="acts"><button type="button" id="copy-big"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 9h10v11H9zM5 15V4h10"/></svg>Copy hex</button></div>
+      </div>
+      <div class="sl"><span id="h-l">Hue</span><output id="h-o"></output><tobi-slider id="h" min="0" max="360" step="1" value="172" aria-labelledby="h-l"></tobi-slider></div>
+      <div class="sl"><span id="s-l">Saturation</span><output id="s-o"></output><tobi-slider id="s" min="0" max="100" step="1" value="66" aria-labelledby="s-l"></tobi-slider></div>
+      <div class="sl"><span id="l-l">Lightness</span><output id="l-o"></output><tobi-slider id="l" min="0" max="100" step="1" value="34" aria-labelledby="l-l"></tobi-slider></div>
+      <div class="har" id="har"><span class="muted">Goes with</span></div>
+    </main>
+    <div class="side">
+      <section class="card glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="val-h">
+        <h2 id="val-h">Values</h2>
+        <div class="val"><span id="hex-l">Hex</span><input class="inp mono" id="hex" aria-labelledby="hex-l" aria-describedby="hex-e" maxlength="7" spellcheck="false" autocomplete="off"><button class="ib" type="button" data-copy="hex" aria-label="Copy the hex value"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 9h10v11H9zM5 15V4h10"/></svg></button></div>
+        <div class="val"><span>RGB</span><code class="mono" id="rgb"></code><button class="ib" type="button" data-copy="rgb" aria-label="Copy the RGB value"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 9h10v11H9zM5 15V4h10"/></svg></button></div>
+        <div class="val"><span>HSL</span><code class="mono" id="hsl"></code><button class="ib" type="button" data-copy="hsl" aria-label="Copy the HSL value"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 9h10v11H9zM5 15V4h10"/></svg></button></div>
+        <p class="muted" id="hex-e" hidden>Type three or six hex digits, such as #1d9a8c.</p>
+      </section>
+      <section class="card glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="con-h">
+        <h2 id="con-h">Contrast</h2>
+        <div class="con"><i style="color:#fff" aria-hidden="true">Aa</i><b id="c-w"></b><span>White text on this colour</span><em id="b-w"></em></div>
+        <div class="con"><i style="color:#000" aria-hidden="true">Aa</i><b id="c-k"></b><span>Black text on this colour</span><em id="b-k"></em></div>
+        <p class="muted" id="best" role="status"></p>
+      </section>
+    </div>
+  </div>
+  <div class="tiles" data-reveal-stagger="80">
+    <section class="tile glass" data-glass data-tilt="5"><h2>AA text</h2><strong><span data-count>4.5</span><small>:1</small></strong><p class="muted">body copy</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>AAA text</h2><strong><span data-count>7</span><small>:1</small></strong><p class="muted">the strict level</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>Large</h2><strong><span data-count>3</span><small>:1</small></strong><p class="muted">headings, icons</p></section>
+  </div>
+  <section class="card glass" data-glass data-reveal aria-labelledby="sv-h">
+    <header><h2 id="sv-h">Saved swatches</h2><span class="muted" id="sv-n"></span></header>
+    <ul id="saved"></ul>
+    <p class="muted" id="none" hidden>No swatches yet. Press Save to keep the colour above.</p>
+  </section>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  // Text always goes in as text. The html key is only for the constant icon strings below.
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const copyText = (text, what) => { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); TobiGlass.toast.success('Copied ' + what, { description: 'It is on your clipboard. Nothing left this page.' }) }
+  const X = svgIcon('M6 6l12 12M18 6L6 18')
+  const hsl2rgb = (h, s, l) => { s /= 100; l /= 100; const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = (n) => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))); return [f(0), f(8), f(4)] }
+  const rgb2hsl = ([r, g, b]) => { r /= 255; g /= 255; b /= 255; const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2; let h = 0; if (d) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4; return [Math.round(h * 60) % 360, Math.round(d ? d / (1 - Math.abs(2 * l - 1)) * 100 : 0), Math.round(l * 100)] }
+  const hexOf = (rgb) => '#' + rgb.map((v) => v.toString(16).padStart(2, '0')).join('')
+  const parseHex = (text) => { let t = text.trim().replace(/^#/, ''); if (/^[0-9a-f]{3}$/i.test(t)) t = t.replace(/./g, '$&$&'); return /^[0-9a-f]{6}$/i.test(t) ? [0, 2, 4].map((i) => parseInt(t.slice(i, i + 2), 16)) : null }
+  const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4) }); return 0.2126 * r + 0.7152 * g + 0.0722 * b }
+  const HUES = ['red', 'orange', 'yellow', 'lime', 'green', 'teal', 'cyan', 'azure', 'blue', 'violet', 'magenta', 'rose']
+  const nameOf = (h, s, l) => {
+    if (l < 6) return 'Black'
+    if (l > 96) return 'White'
+    const tone = l < 22 ? 'Very dark ' : l < 42 ? 'Deep ' : l < 62 ? '' : l < 82 ? 'Light ' : 'Pale '
+    const word = s < 8 ? 'grey' : (s < 35 ? 'muted ' : '') + HUES[Math.round(h / 30) % 12]
+    const text = tone + word
+    return text[0].toUpperCase() + text.slice(1)
+  }
+  let hsl = [172, 66, 34], rgb = hsl2rgb(...hsl)
+  let saved = ['#0f766e', '#f59e0b', '#be185d', '#1d4ed8', '#e7e5e4', '#1c1917']
+  const sliders = { h: $('#h'), s: $('#s'), l: $('#l') }
+  const OFFSETS = [[180, 'Complement'], [-30, 'Neighbour, 30° back'], [30, 'Neighbour, 30° on'], [120, 'Triad, 120° on'], [240, 'Triad, 240° on']]
+  const mates = OFFSETS.map(([, label]) => { const b = el('button', { type: 'button' }); $('#har').append(b); b.dataset.label = label; return b })
+  mates.forEach((b, i) => b.addEventListener('click', () => { setHsl([(hsl[0] + OFFSETS[i][0] + 360) % 360, hsl[1], hsl[2]]) }))
+
+  const paint = (from) => {
+    const [h, s, l] = hsl, hex = hexOf(rgb)
+    const white = 1.05 / (lum(rgb) + 0.05), black = (lum(rgb) + 0.05) / 0.05
+    const sw = $('#swatch')
+    sw.style.setProperty('--c', hex)
+    sw.style.setProperty('--on', white >= black ? '#fff' : '#000')
+    $('#big').textContent = hex
+    $('#name').textContent = nameOf(h, s, l)
+    if (from !== 'sliders') { sliders.h.value = h; sliders.s.value = s; sliders.l.value = l }
+    $('#h-o').textContent = h + '°'; $('#s-o').textContent = s + '%'; $('#l-o').textContent = l + '%'
+    sliders.h.setAttribute('aria-valuetext', h + ' degrees'); sliders.s.setAttribute('aria-valuetext', s + ' percent'); sliders.l.setAttribute('aria-valuetext', l + ' percent')
+    sliders.h.style.setProperty('--slider-rail', 'linear-gradient(90deg,' + [0, 60, 120, 180, 240, 300, 360].map((d) => 'hsl(' + d + ' ' + Math.max(s, 25) + '% ' + Math.min(Math.max(l, 30), 70) + '%)').join(',') + ')')
+    sliders.s.style.setProperty('--slider-rail', 'linear-gradient(90deg,hsl(' + h + ' 0% ' + l + '%),hsl(' + h + ' 100% ' + l + '%))')
+    sliders.l.style.setProperty('--slider-rail', 'linear-gradient(90deg,#000,hsl(' + h + ' ' + s + '% 50%),#fff)')
+    if (from !== 'hex') $('#hex').value = hex
+    $('#hex').setAttribute('aria-invalid', 'false'); $('#hex-e').hidden = true
+    $('#rgb').textContent = 'rgb(' + rgb.join(', ') + ')'
+    $('#hsl').textContent = 'hsl(' + h + ' ' + s + '% ' + l + '%)'
+    for (const [id, ratio] of [['w', white], ['k', black]]) {
+      $('#c-' + id).textContent = ratio.toFixed(2) + ':1'
+      const badge = $('#b-' + id), grade = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : ratio >= 3 ? 'Large only' : 'Fails'
+      badge.textContent = grade
+      badge.className = ratio >= 4.5 ? 'ok' : ratio >= 3 ? '' : 'no'
+      $$('.con i')[id === 'w' ? 0 : 1].style.setProperty('--c', hex)
+    }
+    $('#best').textContent = (white >= black ? 'White' : 'Black') + ' text reads best here' + (Math.max(white, black) >= 4.5 ? ', and passes for body copy.' : ', but only at large sizes.')
+    mates.forEach((b, i) => { const c = hexOf(hsl2rgb((h + OFFSETS[i][0] + 360) % 360, s, l)); b.style.setProperty('--c', c); b.setAttribute('aria-label', b.dataset.label + ': use ' + c) })
+  }
+  const setHsl = (next, from) => { hsl = next; rgb = hsl2rgb(...hsl); paint(from) }
+  const setRgb = (next, from) => { rgb = next; hsl = rgb2hsl(rgb); paint(from) }
+  for (const k in sliders) sliders[k].addEventListener('input', () => setHsl([Number(sliders.h.value), Number(sliders.s.value), Number(sliders.l.value)], 'sliders'))
+  $('#hex').addEventListener('input', () => {
+    const got = parseHex($('#hex').value)
+    if (got) return setRgb(got, 'hex')
+    $('#hex').setAttribute('aria-invalid', 'true'); $('#hex-e').hidden = false
+  })
+  $('#hex').addEventListener('blur', () => paint())
+  const copyOf = { hex: () => hexOf(rgb), rgb: () => $('#rgb').textContent, hsl: () => $('#hsl').textContent }
+  for (const b of $$('[data-copy]')) b.addEventListener('click', () => { const text = copyOf[b.dataset.copy](); copyText(text, text) })
+  $('#copy-big').addEventListener('click', () => copyText(hexOf(rgb), hexOf(rgb)))
+  $('#random').addEventListener('click', () => setHsl([Math.floor(Math.random() * 360), 35 + Math.floor(Math.random() * 60), 25 + Math.floor(Math.random() * 50)]))
+
+  const paintSaved = (fresh) => {
+    $('#saved').replaceChildren(...saved.map((hex) => {
+      const use = el('button', { class: 'use', type: 'button', 'aria-label': 'Use ' + hex }, el('i', { style: '--c:' + hex }), hex)
+      const rm = el('button', { class: 'rm', type: 'button', 'aria-label': 'Remove ' + hex, html: X })
+      use.addEventListener('click', () => setRgb(parseHex(hex)))
+      rm.addEventListener('click', () => {
+        const at = saved.indexOf(hex)
+        saved = saved.filter((c) => c !== hex)
+        paintSaved()
+        const next = $$('#saved .rm')[Math.min(at, saved.length - 1)]
+        ;(next || $('#save')).focus()
+        TobiGlass.toast(hex + ' removed', { action: { label: 'Undo', onClick: () => { if (!saved.includes(hex)) { saved.splice(Math.min(at, saved.length), 0, hex); paintSaved() } } } })
+      })
+      return el('li', {}, use, rm)
+    }))
+    $('#sv-n').textContent = saved.length + ' of 12'
+    $('#none').hidden = saved.length > 0
+  }
+  $('#save').addEventListener('click', () => {
+    const hex = hexOf(rgb)
+    if (saved.includes(hex)) return TobiGlass.toast(hex + ' is already saved')
+    if (saved.length >= 12) return TobiGlass.toast.warning('The book holds 12 swatches', { description: 'Remove one to make room.' })
+    saved.push(hex)
+    paintSaved()
+    TobiGlass.toast.success('Saved ' + hex)
+  })
+  paintSaved()
+  customElements.whenDefined('tobi-slider').then(() => paint())
+</script>
+</body>
+</html>

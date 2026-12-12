@@ -1,0 +1,333 @@
+Port this tobiglass template into my project.
+
+Template: Volunteer sign-up (#256, Forms)
+What it is: Sign up to volunteer: a week grid of mornings, afternoons and evenings you can paint with a pointer or keys, skill chips and roles that match live.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 256 "Volunteer sign-up" · MIT · https://tobilife.github.io/tobiglass/templates/#256 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Volunteer with Greenway Commons</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a0f22,#fff4fa);--soft:light-dark(rgb(42 15 34/.68),rgb(255 244 250/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(36 12 30/.4));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.15));--edge:light-dark(rgb(42 15 34/.16),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.62),rgb(0 0 0/.24));--accent:light-dark(#b0186b,#ff8cc6);--on-accent:light-dark(#fff,#3d0626);--sun:light-dark(#a16207,#ffd84d);--bad:light-dark(#b42318,#ff9b8f);--bg:linear-gradient(165deg,light-dark(#fff0f7,#1a0715),light-dark(#fff8e0,#151004))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc2df,#6e0f45)}.scene .m2{fill:light-dark(#ffe58a,#5c4306)}.scene .m3{fill:light-dark(#d9f2c9,#1f4a1a)}
+  .scene .rg1,.scene .rg2,.scene .rg3{fill:none;stroke-width:3}
+  .scene .rg1{stroke:light-dark(rgb(144 74 104/.4),rgb(250 145 197/.3))}.scene .rg2{stroke:light-dark(rgb(154 102 42/.4),rgb(251 217 100/.28))}.scene .rg3{stroke:light-dark(rgb(61 119 69/.35),rgb(152 229 142/.24))}
+  .scene .hl1{fill:light-dark(#f7d9e8,#3a0f2e)}.scene .hl2{fill:light-dark(#fbe9b8,#2b2108)}
+  .scene .lf{fill:light-dark(#97c789,#4f8f3e)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .hero{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:44px 0 30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:end}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;color:var(--ink);text-decoration:none;border-radius:8px;margin-bottom:26px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:30px;height:30px;color:var(--accent)}
+  .hero h1{font-size:clamp(36px,6vw,66px);line-height:.98;letter-spacing:-.045em;text-wrap:balance}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .hero p{font-size:17px;max-width:46ch;margin-top:16px}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .stat{position:relative;padding:20px;border-radius:26px;display:grid;gap:2px}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .stat:hover::after{opacity:1}
+  .stat strong{font-size:34px;letter-spacing:-.03em;line-height:1.05}
+  .stat span{font-size:13.5px;color:var(--soft)}
+  .wrap{width:min(1120px,calc(100% - 32px));margin:0 auto 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:22px;align-items:start}
+  form.card{padding:30px;border-radius:32px;display:grid;gap:28px;min-width:0}
+  section.part{display:grid;gap:14px;min-width:0}
+  .part > header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .part h2{font-size:20px;letter-spacing:-.02em}
+  .part h2 i{font-style:normal;color:var(--accent);margin-right:8px;font-variant-numeric:tabular-nums}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;font-size:15px;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .week{position:relative;overflow-x:auto;padding:2px}
+  .week table{border-collapse:separate;border-spacing:5px;width:100%;min-width:420px;table-layout:fixed;user-select:none;-webkit-user-select:none}
+  .week th{font-size:12.5px;font-weight:700;padding:0}
+  .week th button,.week td button{appearance:none;border:0;font:inherit;color:inherit;cursor:pointer;width:100%;border-radius:10px;transition:background-color .15s,color .15s,box-shadow .15s}
+  .week thead th button{height:30px;background:transparent;color:var(--soft)}
+  .week tbody th{width:92px;text-align:left}
+  .week tbody th button{height:44px;text-align:left;padding:0 8px;background:transparent;color:var(--soft);line-height:1.15}
+  .week tbody th small{display:block;font-weight:400;font-size:12px}
+  .week th button:hover{color:var(--ink);background:light-dark(rgb(42 15 34/.06),rgb(255 255 255/.08))}
+  .week td button{height:44px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);touch-action:none;display:grid;place-items:center}
+  .week td button svg{width:16px;height:16px;opacity:0;transition:opacity .15s}
+  .week td button:hover{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .week td button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .week td button[aria-pressed=true] svg{opacity:1}
+  .bar{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;font-size:13.5px}
+  .bar b{font-size:15px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;border:0;font:inherit;font-size:14px;font-weight:600;color:var(--ink);height:38px;padding:0 15px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:7px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:background-color .2s,color .2s,box-shadow .2s;animation:pop .25s ease-out}
+  @keyframes pop{from{opacity:0;scale:.9}}
+  .chip svg{width:14px;height:14px}
+  .chip .plus{display:block}.chip .ok{display:none}
+  .chip:hover{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .chip[aria-pressed=true] .plus{display:none}.chip[aria-pressed=true] .ok{display:block}
+  .own{display:flex;gap:8px;max-width:420px}
+  .own .btn{height:46px;flex:none}
+  .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:18px}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:6px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.72}
+  tobi-checkbox{--checkbox-on:var(--accent);flex:none}
+  .opt{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+  aside{position:sticky;top:18px;padding:22px;border-radius:28px;display:grid;gap:14px}
+  aside h2{font-size:16px}
+  .roles{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .role{padding:12px 14px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);display:grid;gap:4px;transition:box-shadow .3s,background-color .3s}
+  .role.fit{box-shadow:inset 0 0 0 2px var(--accent)}
+  /* 맞지 않는 자리는 opacity 대신 옅은 바탕과 흐린 제목으로: 글자 대비를 지킨다 */
+  .role.no{background:none}
+  .role.no b{color:var(--soft)}
+  .role header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .role b{font-size:14.5px}
+  .role em{font-style:normal;font-size:12px;font-weight:700;white-space:nowrap;color:var(--soft)}
+  .role.fit em{color:var(--accent)}
+  .role span{font-size:12.5px;color:var(--soft)}
+  .done{display:grid;gap:14px;justify-items:start;animation:pop .35s ease-out}
+  .done h2{font-size:28px;letter-spacing:-.03em}
+  .done ul{margin:0;padding-left:20px;display:grid;gap:4px}
+  @media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+  @media (max-width:560px){.hero{padding-top:28px}.brand{margin-bottom:16px}form.card{padding:22px 14px;border-radius:26px}.two{grid-template-columns:minmax(0,1fr)}.own{flex-direction:column}.week tbody th{width:74px}}
+  @media (prefers-reduced-motion:reduce){.chip,.done{animation:none}.input,.week th button,.week td button,.week td button svg,.chip,.text,.brand,.role,.stat::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="260" rx="420" ry="300"/><ellipse class="m2" cx="1320" cy="260" rx="440" ry="300"/><ellipse class="m3" cx="800" cy="860" rx="640" ry="220"/></g><circle class="rg1" cx="-60" cy="600" r="130"/><circle class="rg2" cx="30" cy="700" r="130"/><circle class="rg3" cx="-70" cy="790" r="130"/><circle class="rg1" cx="1380" cy="220" r="130"/><circle class="rg2" cx="1480" cy="330" r="130"/><circle class="rg3" cx="1300" cy="360" r="130"/><path class="hl1" d="M0 820C260 720 520 740 800 800S1340 760 1600 700V1000H0Z"/><path class="hl2" d="M0 900C300 830 600 880 900 860S1400 830 1600 870V1000H0Z"/><path class="lf" transform="translate(0.9 887.5) rotate(18)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(902.7 955.7) rotate(6)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(544.3 867.9) rotate(-32)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(581.1 872) rotate(45)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(1597.7 903.6) rotate(35)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(973.9 931.2) rotate(6)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(356 944.4) rotate(17)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(1217.4 954.4) rotate(-53)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(124.6 897.7) rotate(4)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(685.2 915) rotate(34)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(1012.4 856.2) rotate(16)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(592 876.7) rotate(-23)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(1467.7 938.7) rotate(-16)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(1502.5 915.6) rotate(31)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(494.2 908.4) rotate(-29)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(257.1 958.4) rotate(38)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(579.9 977.9) rotate(-9)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><path class="lf" transform="translate(1470.3 963.5) rotate(2)" d="M0 0C10-18 30-18 40 0C30 18 10 18 0 0Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="hero">
+  <div>
+    <a class="brand" href="#top" data-reveal="down"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="currentColor"/><path d="M16 24c0-6 0-9 6-13-1 6-3 9-6 13zm0 0c0-4-1-7-6-9 0 5 2 7 6 9z" fill="var(--on-accent)"/></svg>Greenway Commons</a>
+    <h1 data-reveal>Give us three hours. <em>We will give you a neighbourhood.</em></h1>
+    <p class="muted" data-reveal data-reveal-delay="80">Cook, drive, dig or tutor with the food bank and community garden on Mill Lane. Tell us when you are free and what you are good at; we match you to a role.</p>
+  </div>
+  <div class="stats" data-reveal-stagger="80">
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>340</strong><span>volunteers this year</span></div>
+    <div class="stat glass" data-glass data-tilt="5"><strong data-count>18,200</strong><span>meals shared in 2026</span></div>
+  </div>
+</header>
+<div class="wrap">
+  <form class="card glass" id="f" data-glass data-reveal novalidate aria-label="Volunteer sign-up">
+    <section class="part" aria-labelledby="p1">
+      <header><h2 id="p1"><i>1</i>About you</h2></header>
+      <div class="two">
+        <div class="field"><label id="l-name" for="name">Full name</label><input class="input" id="name" autocomplete="name" aria-labelledby="l-name" aria-describedby="e-name"><span class="error" id="e-name"></span></div>
+        <div class="field"><label id="l-mail" for="mail">Email</label><input class="input" id="mail" type="email" autocomplete="email" aria-labelledby="l-mail" aria-describedby="e-mail"><span class="error" id="e-mail"></span></div>
+      </div>
+      <label class="opt"><tobi-checkbox id="adult" checked></tobi-checkbox>I am 16 or older (younger volunteers join with a parent)</label>
+    </section>
+
+    <section class="part" aria-labelledby="p2">
+      <header><h2 id="p2"><i>2</i>When you are free</h2><span class="muted">Press or drag across the grid. Arrow keys move, Space toggles.</span></header>
+      <div class="week"><table id="week"><caption class="vh">Weekly availability. Each cell is a toggle button.</caption><thead><tr><td></td></tr></thead><tbody></tbody></table></div>
+      <div class="bar"><span id="hours" aria-live="polite"><b>0 shifts</b> chosen</span><button class="text" type="button" id="clear">Clear the grid</button></div>
+      <p class="error" id="e-week" role="alert"></p>
+    </section>
+
+    <section class="part" aria-labelledby="p3">
+      <header><h2 id="p3"><i>3</i>What you can do</h2><span class="muted">Choose any; nothing here is required.</span></header>
+      <div class="chips" id="chips" role="group" aria-labelledby="p3"></div>
+      <div class="own"><label class="vh" id="l-own" for="own-in">Add another skill</label><input class="input" id="own-in" aria-labelledby="l-own" placeholder="Another skill, like sign language" maxlength="30"><button class="btn" data-glass data-glass-press type="button" id="own-add">Add skill</button></div>
+    </section>
+
+    <div class="acts">
+      <button class="text" type="button" id="sample">Fill a sample sign-up</button>
+      <button class="btn primary" data-glass data-glass-press type="submit">Sign me up</button>
+    </div>
+  </form>
+
+  <aside class="glass" data-glass data-reveal data-reveal-delay="120" aria-labelledby="r-h">
+    <h2 id="r-h">Roles that fit you</h2>
+    <ul class="roles" id="roles" aria-live="polite"></ul>
+  </aside>
+</div>
+<p class="vh" id="live" role="status"></p>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], LONG = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+  const PARTS = [['Morning', '9 to 12'], ['Afternoon', '1 to 4'], ['Evening', '5 to 8']]
+  const SKILLS = ['Cooking', 'Driving licence', 'First aid', 'Gardening', 'Heavy lifting', 'Spanish', 'Polish', 'Tutoring', 'Admin', 'Carpentry', 'Event set-up']
+  const ROLES = [
+    { name: 'Kitchen shift', skills: ['Cooking', 'First aid'], when: [[0, 2], [2, 2], [4, 2]], note: 'Cook the evening meal for 60' },
+    { name: 'Delivery driver', skills: ['Driving licence', 'Heavy lifting'], when: [[1, 0], [3, 0], [5, 0]], note: 'Van provided; three drops an hour' },
+    { name: 'Garden crew', skills: ['Gardening', 'Carpentry', 'Heavy lifting'], when: [[5, 0], [5, 1], [6, 0]], note: 'Beds, compost and the new polytunnel' },
+    { name: 'Homework club', skills: ['Tutoring', 'Spanish', 'Polish'], when: [[0, 1], [1, 1], [2, 1], [3, 1]], note: 'Ages 8 to 14, after school' },
+    { name: 'Front desk', skills: ['Admin', 'Spanish', 'Polish'], when: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]], note: 'Welcome visitors and book slots' },
+  ]
+  const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  const week = $('week')
+  // 머리줄: 요일 단추는 그 요일 세 칸을 한꺼번에 켜고 끈다
+  week.tHead.rows[0].append(...DAYS.map((d, c) => { const th = document.createElement('th'); th.scope = 'col'; th.innerHTML = `<button type="button" data-col="${c}" aria-label="Toggle all of ${LONG[c]}">${d}</button>`; return th }))
+  week.tBodies[0].append(...PARTS.map(([p, t], r) => {
+    const tr = document.createElement('tr')
+    tr.innerHTML = `<th scope="row"><button type="button" data-row="${r}" aria-label="Toggle every ${p.toLowerCase()}">${p}<small>${t}</small></button></th>` + DAYS.map((d, c) => `<td><button type="button" class="cell" data-r="${r}" data-c="${c}" aria-pressed="false" aria-label="${LONG[c]} ${p.toLowerCase()}" tabindex="${r + c ? -1 : 0}">${tick}</button></td>`).join('')
+    return tr
+  }))
+  const cells = [...week.querySelectorAll('.cell')]
+  const cell = (r, c) => cells[r * 7 + c]
+  const on = (b) => b.getAttribute('aria-pressed') === 'true'
+  const set = (b, v) => b.setAttribute('aria-pressed', String(v))
+  // 끌어서 칠하기: 처음 누른 칸의 반대 상태로 지나가는 칸을 모두 맞춘다
+  let paint = null
+  week.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.cell'); if (!b || e.button !== 0) return
+    e.preventDefault()
+    paint = !on(b); set(b, paint); b.focus(); roam(b)
+    update()
+  })
+  // 터치는 누른 칸에 포인터가 묶이므로 좌표로 칸을 찾는다
+  week.addEventListener('pointermove', (e) => { if (paint === null) return; const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('.cell'); if (b && on(b) !== paint) { set(b, paint); update() } })
+  addEventListener('pointerup', () => { paint = null })
+  week.addEventListener('click', (e) => {
+    const h = e.target.closest('[data-col],[data-row]')
+    if (h) {
+      const list = h.dataset.col != null ? PARTS.map((_, r) => cell(r, +h.dataset.col)) : DAYS.map((_, c) => cell(+h.dataset.row, c))
+      const v = !list.every(on)
+      list.forEach((b) => set(b, v))
+      $('live').textContent = h.textContent.replace(/\d.*/, '') + (v ? ' selected.' : ' cleared.')
+      return update()
+    }
+    // 키보드나 보조기기에서 온 클릭(포인터 없이)
+    const b = e.target.closest('.cell')
+    if (b && e.detail === 0) { set(b, !on(b)); update() }
+  })
+  function roam(b) { cells.forEach((x) => (x.tabIndex = -1)); b.tabIndex = 0 }
+  week.addEventListener('keydown', (e) => {
+    const b = e.target.closest('.cell'); if (!b) return
+    let r = +b.dataset.r, c = +b.dataset.c
+    const k = e.key
+    if (k === 'ArrowRight') c = Math.min(6, c + 1); else if (k === 'ArrowLeft') c = Math.max(0, c - 1)
+    else if (k === 'ArrowDown') r = Math.min(2, r + 1); else if (k === 'ArrowUp') r = Math.max(0, r - 1)
+    else if (k === 'Home') c = 0; else if (k === 'End') c = 6
+    else return
+    e.preventDefault()
+    const n = cell(r, c); roam(n); n.focus()
+  })
+  $('clear').addEventListener('click', () => { cells.forEach((b) => set(b, false)); update(); $('live').textContent = 'Grid cleared.' })
+
+  function chip(name, pressed = false) {
+    const b = document.createElement('button')
+    b.type = 'button'; b.className = 'chip'; b.dataset.skill = name
+    b.setAttribute('aria-pressed', String(pressed))
+    b.innerHTML = '<svg class="plus" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><svg class="ok" viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span></span>'
+    b.lastChild.textContent = name
+    return b
+  }
+  $('chips').append(...SKILLS.map((s) => chip(s)))
+  $('chips').addEventListener('click', (e) => { const b = e.target.closest('.chip'); if (b) { set(b, !on(b)); update() } })
+  function addOwn() {
+    const v = $('own-in').value.trim().replace(/\s+/g, ' ')
+    if (!v) { $('live').textContent = 'Type a skill first.'; return $('own-in').focus() }
+    const have = [...$('chips').children].find((b) => b.dataset.skill.toLowerCase() === v.toLowerCase())
+    if (have) { set(have, true); $('live').textContent = v + ' is already in the list; selected it.' }
+    else { $('chips').append(chip(v, true)); $('live').textContent = v + ' added and selected.' }
+    $('own-in').value = ''
+    update()
+  }
+  $('own-add').addEventListener('click', addOwn)
+  $('own-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addOwn() } })
+
+  const picked = () => cells.filter(on).map((b) => [+b.dataset.r, +b.dataset.c])
+  const skills = () => [...$('chips').querySelectorAll('[aria-pressed=true]')].map((b) => b.dataset.skill)
+  // 역할 맞춤: 시간이 겹치는 칸 수와 기술이 겹치는 수로 점수를 낸다
+  function update() {
+    const slots = picked(), sk = skills()
+    const n = slots.length
+    $('hours').innerHTML = `<b>${n} ${n === 1 ? 'shift' : 'shifts'}</b> chosen, up to ${n * 3} hours a week`
+    if (n) $('e-week').textContent = ''
+    const scored = ROLES.map((r) => {
+      const t = r.when.filter(([a, b]) => slots.some(([x, y]) => x === b && y === a)).length
+      const s = r.skills.filter((x) => sk.includes(x)).length
+      return { ...r, t, s, score: (t ? 2 : 0) + s + t * 0.1 }
+    }).sort((a, b) => b.score - a.score)
+    $('roles').replaceChildren(...scored.map((r) => {
+      const li = document.createElement('li'), fit = r.t && r.s
+      li.className = 'role' + (fit ? ' fit' : !r.t && !r.s ? ' no' : '')
+      const label = fit ? 'Good fit' : r.t ? 'Your times work' : r.s ? 'Your skills fit' : 'Not yet'
+      const times = r.when.map(([c, p]) => DAYS[c] + ' ' + PARTS[p][0].toLowerCase()).join(', ')
+      li.innerHTML = '<header><b></b><em></em></header><span class="n"></span><span class="t"></span>'
+      li.querySelector('b').textContent = r.name
+      li.querySelector('em').textContent = label
+      li.querySelector('.n').textContent = r.note
+      li.querySelector('.t').textContent = 'Shifts: ' + times
+      return li
+    }))
+  }
+  const err = (id, msg) => { $(id).setAttribute('aria-invalid', String(!!msg)); $('e-' + id).textContent = msg; return !msg }
+  for (const id of ['name', 'mail']) $(id).addEventListener('input', () => { if ($(id).getAttribute('aria-invalid') === 'true') err(id, '') })
+  $('f').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const okN = err('name', $('name').value.trim().length > 1 ? '' : 'Enter your name.')
+    const m = $('mail').value.trim()
+    const okM = err('mail', !m ? 'Enter your email so we can send your rota.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) ? '' : 'Enter an email like name@example.com.')
+    const okW = picked().length > 0
+    $('e-week').textContent = okW ? '' : 'Choose at least one morning, afternoon or evening.'
+    if (!okN) return $('name').focus()
+    if (!okM) return $('mail').focus()
+    if (!okW) return cells[0].focus()
+    const top = [...$('roles').children][0].querySelector('b').textContent
+    const sat = new Date(); sat.setDate(sat.getDate() + ((6 - sat.getDay() + 7) % 7 || 7))
+    const done = document.createElement('div')
+    done.className = 'done'
+    done.innerHTML = '<h2 tabindex="-1"></h2><p class="muted"></p><ul></ul><button class="btn" data-glass data-glass-press type="button">Change my answers</button>'
+    done.querySelector('h2').textContent = 'Welcome aboard, ' + $('name').value.trim().split(/\s+/)[0]
+    done.querySelector('p').textContent = 'We will email ' + m + ' within two days. Demo only: nothing was sent.'
+    const items = ['Suggested first role: ' + top, picked().length + ' shifts a week, up to ' + picked().length * 3 + ' hours', 'Orientation: ' + sat.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }) + ', 10 am at the Mill Lane hall']
+    done.querySelector('ul').append(...items.map((t) => { const li = document.createElement('li'); li.textContent = t; return li }))
+    const form = $('f'), keep = [...form.children]
+    keep.forEach((n) => (n.hidden = true))
+    form.append(done)
+    done.querySelector('h2').focus()
+    done.querySelector('button').addEventListener('click', () => { done.remove(); keep.forEach((n) => (n.hidden = false)); $('name').focus() })
+    TobiGlass.toast.success('You are signed up', { description: 'Suggested role: ' + top + '.' })
+  })
+  $('sample').addEventListener('click', () => {
+    $('name').value = 'Nadia Kowalska'; $('mail').value = 'nadia.k@postbox.example'
+    cells.forEach((b) => set(b, false))
+    ;[[2, 0], [2, 2], [0, 5], [1, 5]].forEach(([r, c]) => set(cell(r, c), true))
+    for (const b of $('chips').children) set(b, ['Cooking', 'Polish', 'Gardening'].includes(b.dataset.skill))
+    for (const id of ['name', 'mail']) err(id, '')
+    update()
+    $('live').textContent = 'Sample sign-up filled in.'
+  })
+  update()
+</script>
+</body>
+</html>

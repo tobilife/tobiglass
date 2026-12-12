@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bento feature grid</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1f1a0c,#fff);--soft:light-dark(rgb(31 26 12/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(22 18 8/.5));--line:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.16));--rule:light-dark(rgb(31 26 12/.13),rgb(255 255 255/.14));--accent:light-dark(#83530d,#ffd35c);--abtn:light-dark(#9a6200,#a86c00);--hi:light-dark(#5b3fc4,#b7a6ff);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.08));--bg:linear-gradient(150deg,light-dark(#fff9e6,#181304),light-dark(#f2eeff,#0f0b22))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffe59a,#6e5206)}.scene .m2{fill:light-dark(#d9cfff,#33247e)}.scene .m3{fill:light-dark(#ffd3c2,#5c2414)}
+  .scene .q1{fill:light-dark(rgb(241 208 134/.36),rgb(190 140 10/.26))}.scene .q2{fill:light-dark(rgb(177 165 235/.3),rgb(100 93 185/.26))}.scene .q3{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.05))}.scene .q4{fill:light-dark(rgb(31 26 12/.05),rgb(255 255 255/.08))}
+  .scene .gr{fill:none;stroke:light-dark(rgb(31 26 12/.08),rgb(255 255 255/.07));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#8c5905,#9c650d) 92%,transparent);--glass-solid:light-dark(#8c5905,#9c650d);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:76px 0 80px;display:grid;gap:22px}
+  .top{display:grid;gap:16px;justify-items:center;text-align:center;margin-bottom:14px}
+  h1{font-size:clamp(36px,6vw,70px);line-height:1;letter-spacing:-.04em;text-wrap:balance;max-width:15ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:54ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .bento{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(196px,auto);gap:16px;scroll-margin-top:24px}
+  .tile{position:relative;border-radius:28px;padding:22px;display:flex;flex-direction:column;gap:6px;min-width:0}
+  .tile h2{font-size:18px;letter-spacing:-.015em}
+  .tile>p{font-size:14px;color:var(--soft);text-wrap:pretty}
+  .tile .demo{margin-top:auto;padding-top:14px}
+  .t-chart{grid-column:span 2;grid-row:span 2}
+  .t-tone,.t-size{grid-column:span 2}
+  .tile[data-tilt]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .tile[data-tilt]:hover::after{opacity:1}
+  tobi-segmented{--segmented-bg:var(--tint);max-width:100%}
+  tobi-switch{--switch-on:var(--abtn)}
+  tobi-checkbox{--checkbox-on:var(--abtn)}
+  tobi-slider{display:block;width:100%;--slider-width:100%;--slider-fill:var(--abtn);--slider-rail:rgb(128 124 110/.35)}
+  .hd{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .hd>div{flex:1 1 180px;display:grid;gap:6px}
+  .tile>p.big,.big{color:var(--ink);font-size:clamp(34px,4.6vw,52px);font-weight:750;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+  .big small{font-size:14px;font-weight:600;letter-spacing:0;color:light-dark(#18734a,#6fe0a8)}
+  .spark{display:block;width:100%;height:auto;margin-top:8px;overflow:visible}
+  .spark .g{stroke:var(--rule);stroke-width:1}
+  .spark .ar{fill:light-dark(rgb(154 98 0/.14),rgb(255 211 92/.14));transition:d .5s cubic-bezier(.2,.8,.2,1)}
+  .spark .li{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:d .5s cubic-bezier(.2,.8,.2,1)}
+  .spark .pt{fill:var(--accent);stroke:light-dark(#fff,#181304);stroke-width:3;transition:cy .5s cubic-bezier(.2,.8,.2,1)}
+  .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-top:6px}
+  .sw{display:flex;align-items:center;gap:12px;justify-content:space-between}
+  .sw label{font-weight:600;font-size:14px}
+  .moon{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);color:var(--soft);transition:background-color .3s,color .3s;margin-bottom:6px}
+  .t-quiet.on .moon{background:var(--hi);color:light-dark(#fff,#15102e)}
+  .step{display:flex;align-items:center;gap:10px}
+  .step button{appearance:none;border:0;font:inherit;color:var(--ink);cursor:pointer;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .step button:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--accent)}
+  .step button:disabled{opacity:.4;cursor:default}
+  .step output{flex:1;text-align:center;font-size:30px;font-weight:750;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+  .step output small{display:block;font-size:12px;font-weight:600;letter-spacing:0;color:var(--soft);margin-top:4px}
+  .subject{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);display:grid;gap:2px;transition:opacity .2s}
+  .subject.swap{opacity:.2}
+  .subject span{font-size:12px;color:var(--soft)}
+  .subject b{font-size:15px;letter-spacing:-.01em}
+  .meter{height:10px;border-radius:999px;background:light-dark(rgb(31 26 12/.1),rgb(255 255 255/.12));overflow:hidden;margin-top:12px}
+  .meter i{display:block;height:100%;width:60%;border-radius:999px;background:var(--hi);transition:width .3s}
+  .read{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--soft);margin-top:8px;font-variant-numeric:tabular-nums}
+  .read b{color:var(--ink)}
+  .checks{display:grid;gap:10px}
+  .checks label{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:500;cursor:pointer}
+  .done{font-size:13px;font-weight:700;color:var(--accent);margin-top:10px;font-variant-numeric:tabular-nums}
+  .t-stat{justify-content:flex-end}
+  .t-stat .big{font-size:clamp(48px,6vw,68px);color:var(--accent)}
+  .cta{border-radius:30px;padding:26px 30px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .cta div{flex:1 1 300px;display:grid;gap:4px}
+  .cta h2{font-size:22px;letter-spacing:-.02em}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.tile[data-tilt]::after,.spark .ar,.spark .li,.spark .pt,.moon,.subject,.meter i{transition:none}}
+  @media (max-width:980px){.bento{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:600px){main{padding-top:48px}.bento{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}.t-chart,.t-tone,.t-size{grid-column:auto;grid-row:auto}.tile{border-radius:24px;padding:20px}.cta{padding:22px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="700" rx="480" ry="340"/><ellipse class="m3" cx="1200" cy="120" rx="300" ry="160"/></g><path class="gr" d="M0 -60V1060M160 -60V1060M320 -60V1060M480 -60V1060M640 -60V1060M800 -60V1060M960 -60V1060M1120 -60V1060M1280 -60V1060M1440 -60V1060M1600 -60V1060M0 -60H1600M0 100H1600M0 260H1600M0 420H1600M0 580H1600M0 740H1600M0 900H1600M0 1060H1600"/><path class="q2" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(0 -60) rotate(90 80 80)"/><path class="q2" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(320 -60) rotate(270 80 80)"/><path class="q1" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(1280 -60) rotate(270 80 80)"/><circle class="q3" cx="240" cy="180" r="46"/><path class="q1" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(320 100) rotate(180 80 80)"/><path class="q3" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(1120 100) rotate(270 80 80)"/><path class="q2" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(1440 100) rotate(180 80 80)"/><circle class="q3" cx="80" cy="340" r="46"/><path class="q2" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(160 260) rotate(180 80 80)"/><path class="q1" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(1120 260) rotate(90 80 80)"/><path class="q1" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(1280 260) rotate(0 80 80)"/><path class="q3" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(0 420) rotate(270 80 80)"/><path class="q1" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(160 420) rotate(180 80 80)"/><path class="q1" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(320 420) rotate(270 80 80)"/><path class="q1" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(1280 420) rotate(0 80 80)"/><path class="q1" d="M0 0h160a80 80 0 0 1-160 0z" transform="translate(160 580) rotate(90 80 80)"/><path class="q3" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(1280 580) rotate(270 80 80)"/><path class="q3" d="M0 0h160a80 80 0 0 1-160 0z" transform="translate(0 740) rotate(0 80 80)"/><path class="q2" d="M0 0h160a80 80 0 0 1-160 0z" transform="translate(160 740) rotate(0 80 80)"/><path class="q2" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(320 740) rotate(0 80 80)"/><path class="q3" d="M0 160a160 160 0 0 1 160-160v80a80 80 0 0 0-80 80z" transform="translate(1440 740) rotate(90 80 80)"/><circle class="q3" cx="80" cy="980" r="46"/><path class="q2" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(320 900) rotate(270 80 80)"/><path class="q2" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(1120 900) rotate(180 80 80)"/><path class="q3" d="M0 0h160a160 160 0 0 1-160 160z" transform="translate(1440 900) rotate(90 80 80)"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger="80">
+    <span class="eyebrow">Postmark &amp; Vine</span>
+    <h1>A newsletter tool you can poke before you buy.</h1>
+    <p class="lead muted">Every tile below is the real control, not a screenshot of it. Flip the switches, drag the slider, and see what your Tuesday send would look like.</p>
+    <div class="row">
+      <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Opens sign-up" data-toast-description="Free up to 1,000 subscribers. No card needed.">Start free</a>
+      <a class="btn" data-glass data-glass-press href="#tiles">Play with the tiles</a>
+    </div>
+  </header>
+  <div class="bento" id="tiles" data-reveal-stagger="80">
+    <section class="tile t-chart glass" data-glass aria-labelledby="h-chart">
+      <div class="hd">
+        <div><h2 id="h-chart">Opens, as they happen</h2><p class="muted" style="font-size:14px">See a send land hour by hour, then zoom out to the quarter.</p></div>
+        <tobi-segmented id="range" value="30" aria-label="Chart range"><button value="7">7 days</button><button value="30">30 days</button><button value="90">90 days</button></tobi-segmented>
+      </div>
+      <div class="demo">
+        <p class="big"><span id="rate">41.8%</span> <small id="delta">+3.2 pts</small></p>
+        <svg class="spark" id="spark" viewBox="0 0 480 170" role="img" aria-labelledby="spark-t"><title id="spark-t">Open rate over the last 30 days</title><path class="g" d="M0 30h480M0 85h480M0 140h480"/><path class="ar"/><path class="li"/><circle class="pt" cx="474" cy="60" r="6"/></svg>
+        <div class="axis" aria-hidden="true"><span id="ax-a">30 days ago</span><span>Today</span></div>
+      </div>
+    </section>
+    <section class="tile t-quiet glass" data-glass aria-labelledby="h-quiet">
+      <span class="moon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg></span>
+      <h2 id="h-quiet">Quiet hours</h2>
+      <p id="quiet-text">Sends go out the moment you press the button.</p>
+      <div class="demo sw"><label for="quiet" id="l-quiet">Hold until 7 am</label><tobi-switch id="quiet" name="quiet" aria-labelledby="l-quiet"></tobi-switch></div>
+    </section>
+    <section class="tile t-test glass" data-glass aria-labelledby="h-test">
+      <h2 id="h-test">Subject line tests</h2>
+      <p id="test-text">Two versions go to 20% of the list; the winner goes to the rest.</p>
+      <div class="demo step" role="group" aria-label="Number of versions">
+        <button type="button" id="less" aria-label="One version fewer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+        <output id="versions" aria-live="polite">2<small>versions</small></output>
+        <button type="button" id="more" aria-label="One version more"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+      </div>
+    </section>
+    <section class="tile t-tone glass" data-glass aria-labelledby="h-tone">
+      <h2 id="h-tone">A second opinion on tone</h2>
+      <p>Rewrite a subject line three ways and keep the one that sounds like you.</p>
+      <div class="demo">
+        <tobi-segmented id="tone" value="warm" aria-label="Tone"><button value="plain">Plain</button><button value="warm">Warm</button><button value="bold">Bold</button></tobi-segmented>
+        <div class="subject" id="subject" aria-live="polite"><span>Subject</span><b id="subject-text">We saved you a seat at Thursday’s tasting</b></div>
+      </div>
+    </section>
+    <section class="tile t-stat glass" data-glass data-tilt="6" aria-label="Average open rate">
+      <p class="big" data-count>38%</p>
+      <h2>average open rate</h2>
+      <p>Across 21,000 lists last quarter, about twice the usual figure.</p>
+    </section>
+    <section class="tile t-size glass" data-glass aria-labelledby="h-size">
+      <h2 id="h-size">Know when a test means something</h2>
+      <p>Drag to the size of your list. We will tell you whether a winner is a result or a coin toss.</p>
+      <div class="demo">
+        <tobi-slider id="size" min="1" max="50" step="1" value="12" aria-label="Subscribers, in thousands"></tobi-slider>
+        <div class="meter" aria-hidden="true"><i id="conf-bar"></i></div>
+        <p class="read" aria-live="polite"><span><b id="size-out">12,000</b> subscribers</span><span><b id="conf-out">91%</b> confidence · <span id="conf-word">a real result</span></span></p>
+      </div>
+    </section>
+    <section class="tile t-check glass" data-glass aria-labelledby="h-check">
+      <h2 id="h-check">Pre-send checks</h2>
+      <div class="demo">
+        <div class="checks" id="checks">
+          <label><tobi-checkbox name="links" checked aria-label="Links all resolve"></tobi-checkbox>Links all resolve</label>
+          <label><tobi-checkbox name="alt" checked></tobi-checkbox>Images have alt text</label>
+          <label><tobi-checkbox name="plain"></tobi-checkbox>Plain-text version</label>
+        </div>
+        <p class="done" id="done" role="status">2 of 3 passed</p>
+      </div>
+    </section>
+  </div>
+  <section class="cta glass" data-glass data-reveal aria-labelledby="cta-h">
+    <div>
+      <h2 id="cta-h">Liked the tiles? The rest works the same way.</h2>
+      <p class="muted">Bring your list as a CSV. Your first send can go out this afternoon.</p>
+    </div>
+    <a class="btn" data-glass data-glass-press href="#tour" data-toast="Plays the four-minute product tour">Watch the tour</a>
+    <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Opens sign-up" data-toast-description="Free up to 1,000 subscribers. No card needed.">Start free <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+
+  // 차트: 범위마다 같은 개수의 점을 써서 d 가 부드럽게 바뀐다
+  const series = {
+    7: { rate: '44.1%', delta: '+1.4 pts', from: '7 days ago', y: [96, 88, 104, 74, 80, 58, 66, 50, 62, 44, 52, 46] },
+    30: { rate: '41.8%', delta: '+3.2 pts', from: '30 days ago', y: [120, 112, 124, 100, 106, 90, 96, 78, 84, 70, 74, 60] },
+    90: { rate: '38.6%', delta: '+6.9 pts', from: '90 days ago', y: [146, 138, 140, 126, 130, 112, 104, 108, 90, 84, 76, 68] },
+  }
+  const range = $('range'), spark = $('spark')
+  function draw() {
+    const s = series[range.value]
+    const pts = s.y.map((y, i) => [Math.round((i * 474) / (s.y.length - 1)), y])
+    const line = 'M' + pts.map((p) => p.join(' ')).join('L')
+    const li = spark.querySelector('.li'), ar = spark.querySelector('.ar'), pt = spark.querySelector('.pt')
+    const area = line + 'L474 170L0 170Z'
+    li.setAttribute('d', line)
+    ar.setAttribute('d', area)
+    li.style.d = `path("${line}")`
+    ar.style.d = `path("${area}")`
+    pt.style.cy = pts.at(-1)[1] + 'px'
+    pt.setAttribute('cy', pts.at(-1)[1])
+    $('rate').textContent = s.rate
+    $('delta').textContent = s.delta
+    $('ax-a').textContent = s.from
+    $('spark-t').textContent = `Open rate over the last ${range.value} days, now ${s.rate}`
+  }
+  range.addEventListener('change', draw)
+  draw()
+
+  const quiet = $('quiet')
+  quiet.addEventListener('change', () => {
+    quiet.closest('.tile').classList.toggle('on', quiet.checked)
+    $('quiet-text').textContent = quiet.checked ? 'Night sends wait for 7 am in each reader’s own time zone.' : 'Sends go out the moment you press the button.'
+  })
+
+  let versions = 2
+  const words = ['', 'One version goes to everyone. No test.', 'Two versions go to 20% of the list; the winner goes to the rest.', 'Three versions share 30% of the list; the winner goes to the rest.', 'Four versions share 40% of the list; the winner goes to the rest.', 'Five versions share half the list. You will want 20,000 readers for this.']
+  function setVersions(n) {
+    versions = Math.min(5, Math.max(1, n))
+    $('versions').firstChild.textContent = versions
+    $('versions').querySelector('small').textContent = versions === 1 ? 'version' : 'versions'
+    $('test-text').textContent = words[versions]
+    $('less').disabled = versions === 1
+    $('more').disabled = versions === 5
+  }
+  $('less').addEventListener('click', () => setVersions(versions - 1))
+  $('more').addEventListener('click', () => setVersions(versions + 1))
+
+  const subjects = { plain: 'Thursday tasting: 12 seats left', warm: 'We saved you a seat at Thursday’s tasting', bold: 'Twelve seats. One Thursday. Yours?' }
+  const tone = $('tone'), subject = $('subject')
+  tone.addEventListener('change', () => {
+    const set = () => {
+      $('subject-text').textContent = subjects[tone.value]
+      subject.classList.remove('swap')
+    }
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return set()
+    subject.classList.add('swap')
+    setTimeout(set, 160)
+  })
+
+  const size = $('size')
+  function confidence() {
+    const k = Number(size.value)
+    const c = Math.min(99, Math.round(50 + 49 * (1 - Math.exp(-k / 6.5))))
+    $('size-out').textContent = (k * 1000).toLocaleString('en-US')
+    $('conf-out').textContent = c + '%'
+    $('conf-bar').style.width = c + '%'
+    $('conf-word').textContent = c >= 95 ? 'safe to act on' : c >= 85 ? 'a real result' : c >= 70 ? 'a strong hint' : 'close to a coin toss'
+  }
+  size.addEventListener('input', confidence)
+  confidence()
+
+  const boxes = [...document.querySelectorAll('#checks tobi-checkbox')]
+  const tally = () => {
+    const n = boxes.filter((b) => b.checked).length
+    $('done').textContent = n === boxes.length ? 'All 3 passed. Ready to send.' : `${n} of ${boxes.length} passed`
+  }
+  for (const box of boxes) box.addEventListener('change', tally)
+  tally()
+</script>
+</body>
+</html>

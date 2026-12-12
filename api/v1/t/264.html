@@ -1,0 +1,334 @@
+<!-- tobiglass template 264 "Sofa configurator" · MIT · https://tobilife.github.io/tobiglass/templates/#264 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sofa configurator</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1a12,#f8f0ea);--soft:light-dark(rgb(42 26 18/.7),rgb(248 240 234/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#9e3f1a,#ffa784);--fill:light-dark(#2a1a12,#f2c9a8);--on-fill:light-dark(#fff,#2a1a12);--rule:light-dark(rgb(42 26 18/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(170deg,light-dark(#f7efe5,#150f0b),light-dark(#efdfd2,#1f100c))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f6cdb0,#5a2614)}.scene .m2{fill:light-dark(#e9dcc2,#3a2c18)}.scene .m3{fill:light-dark(#f3c9c0,#4a1a1e)}
+  .scene .plank{fill:light-dark(#ead6bf,#2c1e14);stroke:light-dark(rgb(120 70 30/.3),rgb(255 210 170/.14));stroke-width:2}
+  .scene .floor{fill:light-dark(#f0e2d0,#20160f)}
+  .scene .win{fill:light-dark(rgb(255 255 255/.55),rgb(255 200 160/.06));stroke:light-dark(rgb(120 70 30/.28),rgb(255 210 170/.2));stroke-width:3}
+  .scene .mul{fill:none;stroke:light-dark(rgb(120 70 30/.28),rgb(255 210 170/.2));stroke-width:3}
+  .scene .sun{fill:light-dark(rgb(255 236 200/.75),rgb(255 170 110/.08))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-fill);--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:var(--on-fill)}
+  .btn{white-space:nowrap;transition:opacity .2s ease}
+  button,input{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(1160px,calc(100% - 28px));min-height:58px;padding:9px 9px 9px 22px;border-radius:30px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:750;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:24px;height:24px;color:var(--accent)}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:light-dark(#9e3f1a,#aa5a39);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  @media (max-width:720px){.bar a.link{display:none}}
+  main{width:min(1160px,calc(100% - 28px));margin:0 auto;padding:34px 0 90px}
+  .layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+  .stagep{position:sticky;top:16px;padding:22px;border-radius:34px;display:grid;gap:16px}
+  .stagep h1{font-size:clamp(30px,4.4vw,50px);line-height:1;letter-spacing:-.04em}
+  .stage{position:relative;border-radius:24px;background:linear-gradient(180deg,light-dark(#fbf6f0,#2a201a) 0 74%,light-dark(#eadccb,#1d1510) 74%);aspect-ratio:640/340;overflow:hidden}
+  .stage::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .stage svg{position:absolute;inset:0;width:100%;height:100%}
+  #sofa *{transition:fill .35s ease}
+  .dim{stroke:var(--soft);stroke-width:1.5;fill:none}
+  .dimt{fill:var(--soft);font-size:13px;font-weight:700}
+  .sum{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+  .price{font-size:38px;font-weight:750;letter-spacing:-.04em;line-height:1;display:inline-block}
+  .lead{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+  .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .acts .primary{flex:1 1 180px}
+  .opts{padding:24px;border-radius:32px;display:grid;gap:22px}
+  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
+  legend{padding:0;font-size:14px;font-weight:650;margin-bottom:2px;display:flex;gap:8px;width:100%}
+  legend span{font-weight:400;color:var(--soft)}
+  .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .cards.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .card{position:relative;cursor:pointer}
+  .card input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .card>span{height:100%;display:grid;gap:4px;justify-items:center;text-align:center;padding:10px 6px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);font-size:13.5px;font-weight:650;line-height:1.25;transition:box-shadow .2s ease,background-color .2s ease}
+  .card small{font-weight:500;font-size:12px;color:var(--soft)}
+  .card svg{width:60px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+  .card:hover input:not(:checked)+span{background:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.12))}
+  .card input:checked+span{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.12))}
+  .card input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+  .fabrics{display:flex;flex-wrap:wrap;gap:10px}
+  .fab{position:relative;cursor:pointer}
+  .fab input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .fab span{display:block;width:46px;height:46px;border-radius:14px;background:var(--a);box-shadow:inset 0 0 0 1px rgb(0 0 0/.12),inset 0 -10px 0 var(--b);transition:box-shadow .2s ease}
+  .fab input:checked+span{box-shadow:inset 0 0 0 1px rgb(0 0 0/.12),inset 0 -10px 0 var(--b),0 0 0 3px light-dark(#fff,#150f0b),0 0 0 5px var(--accent)}
+  .fab input:focus-visible+span{outline:2px solid var(--accent);outline-offset:7px}
+  .fnote{font-size:13px}
+  tobi-segmented{--segmented-bg:light-dark(rgb(42 26 18/.08),rgb(255 255 255/.1));justify-self:start;max-width:100%}
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(14 14 44/.14))}
+  .stepper{display:inline-flex;align-items:center;height:44px;border-radius:999px;justify-self:start;box-shadow:inset 0 0 0 1px var(--rule);background:var(--field)}
+  .stepper button{appearance:none;border:0;background:none;color:inherit;width:44px;height:44px;border-radius:999px;cursor:pointer;display:grid;place-items:center;transition:background-color .2s ease}
+  .stepper button:hover{background:rgb(127 127 127/.18)}
+  .stepper output{min-width:28px;text-align:center;font-weight:700}
+  .row2{display:flex;flex-wrap:wrap;gap:16px 28px}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:650;font-size:14px;border-radius:6px;transition:color .2s ease,background-color .2s ease}
+  summary:hover{color:var(--accent)}
+  /* 가격 내역 펼침: 꺾쇠 줄은 <tobi-disclosure>의 것. 내역은 들여 쓰지 않고 글자색도 페이지의 것 */
+  tobi-disclosure{--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent)}
+  tobi-disclosure>details>summary{padding:4px 6px;margin-inline:-6px}
+  tobi-disclosure>details>:not(summary){color:inherit;line-height:inherit}
+  dl{margin:10px 0 0;display:grid;gap:6px;font-size:14px}
+  dl div{display:flex;justify-content:space-between;gap:12px}
+  dt{color:var(--soft)}dd{margin:0;font-weight:600}
+  .saved{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+  .saved li{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:8px 8px 8px 12px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);animation:in .3s ease}
+  .saved li span{flex:1;min-width:0}
+  .saved code{font:700 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace}
+  .saved .btn{height:34px;padding:0 12px;font-size:13px}
+  @keyframes in{from{opacity:0}}
+  .pop{animation:pop .4s cubic-bezier(.2,.7,.2,1)}
+  @keyframes pop{40%{scale:1.06}}
+  .perks{margin-top:56px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .perk{padding:22px;border-radius:26px;display:grid;gap:6px}
+  .perk b{font-size:32px;letter-spacing:-.04em;line-height:1.05;color:var(--accent)}
+  .perk h3{font-size:16px}
+  .perk p{font-size:14px}
+  @media (max-width:960px){.layout{grid-template-columns:minmax(0,1fr)}.stagep{position:static}}
+  @media (max-width:600px){.stagep,.opts{padding:16px;border-radius:26px}.cards.four{grid-template-columns:repeat(2,minmax(0,1fr))}.perks{grid-template-columns:minmax(0,1fr)}.price{font-size:32px}.bar{padding-left:16px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.brand,.bar a.link,#sofa *,.card>span,.fab span,.stepper button,summary{transition:none}.saved li,.pop{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-hb" width="80" height="80" patternUnits="userSpaceOnUse" patternTransform="scale(1 .55)"><path class="plank" d="M0 0l40 40v40L0 40zM40 40l40-40v40L40 80z"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="260" cy="300" rx="380" ry="240"/><ellipse class="m3" cx="800" cy="980" rx="620" ry="200"/></g><path class="win" d="M1210 560V250a130 130 0 0 1 260 0v310z"/><path class="mul" d="M1340 120v440M1210 350h260M1210 460h260"/><path class="sun" d="M1210 560h260l-120 140H1040z"/><rect class="floor" y="700" width="1600" height="300"/><rect y="700" width="1600" height="300" style="fill:url(#scene-hb)"/><path class="mul" d="M0 700h1600"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M2 12a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v5H2zM5 17v2M19 17v2"/></svg>Ashby Upholstery</a>
+  <a class="link" href="#sofas" data-toast="Opens all sofas" data-toast-description="Eleven frames, all made to order.">Sofas</a>
+  <a class="link" href="#swatches" data-toast="Opens fabric swatches" data-toast-description="Up to eight free, posted in two days.">Swatches</a>
+  <a class="btn" data-glass data-glass-press href="#bag" id="bag">Bag <span class="count num" id="count">0</span></a>
+</header>
+<main>
+  <div class="layout">
+    <section class="stagep glass" data-glass data-reveal aria-labelledby="t">
+      <div><h1 id="t">The Wren sofa</h1><p class="muted" style="margin-top:8px">Kiln-dried beech frame, pocket springs, made in our Ashby workshop to your choices.</p></div>
+      <div class="stage" data-tilt="3">
+        <svg viewBox="0 0 640 340" role="img" aria-labelledby="desc"><title id="desc">Front view of the sofa</title><g id="sofa"></g><g id="dims"><path class="dim" id="dim-l" d=""/><text class="dimt num" id="dim-t" x="320" y="330" text-anchor="middle"></text></g></svg>
+      </div>
+      <div class="sum">
+        <div><span class="price num" id="price" aria-live="polite">$1,790</span><p class="lead"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 6.5h11v9.5h-11zM13.5 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span id="lead">Made and delivered in 8–10 weeks</span></p></div>
+        <div class="acts" style="flex:1 1 260px;justify-content:flex-end">
+          <button class="btn" data-glass data-glass-press type="button" id="save">Save design</button>
+          <button class="btn primary" data-glass data-glass-press type="button" id="add">Add to bag</button>
+        </div>
+      </div>
+      <ul class="saved" id="saved" aria-label="Saved designs"></ul>
+    </section>
+    <form class="opts glass" data-glass data-reveal data-reveal-delay="80" id="form" aria-label="Sofa options">
+      <fieldset>
+        <legend>Size <span id="size-l">3-seat</span></legend>
+        <div class="cards">
+          <label class="card"><input type="radio" name="size" value="2" data-label="2-seat" data-price="1490"><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M12 8h36v14H12zM6 12h6v14H6zM48 12h6v14h-6z"/></svg>2-seat<small>178 cm</small></span></label>
+          <label class="card"><input type="radio" name="size" value="3" data-label="3-seat" data-price="1790" checked><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M8 8h44v14H8zM2 12h6v14H2zM52 12h6v14h-6z"/></svg>3-seat<small>214 cm</small></span></label>
+          <label class="card"><input type="radio" name="size" value="c" data-label="3-seat with chaise" data-price="2240"><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M8 8h30v14H8zM2 12h6v14H2zM38 16h20v10H38z"/></svg>With chaise<small>268 cm</small></span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Fabric <span id="fab-l">Boucle, oat</span></legend>
+        <div class="fabrics">
+          <label class="fab"><input type="radio" name="fab" value="oat" aria-label="Boucle, oat" data-label="Boucle, oat" data-a="#e4d9c6" data-b="#c9bba3" data-add="0" data-weeks="0" checked><span style="--a:#e4d9c6;--b:#c9bba3"></span></label>
+          <label class="fab"><input type="radio" name="fab" value="clay" aria-label="Washed linen, clay" data-label="Washed linen, clay" data-a="#c98b6b" data-b="#a86d50" data-add="0" data-weeks="0"><span style="--a:#c98b6b;--b:#a86d50"></span></label>
+          <label class="fab"><input type="radio" name="fab" value="moss" aria-label="Cotton velvet, moss, plus 180 dollars" data-label="Cotton velvet, moss" data-a="#6a7d4f" data-b="#4c5c38" data-add="180" data-weeks="0"><span style="--a:#6a7d4f;--b:#4c5c38"></span></label>
+          <label class="fab"><input type="radio" name="fab" value="navy" aria-label="Wool twill, navy, plus 240 dollars" data-label="Wool twill, navy" data-a="#3a4d74" data-b="#283757" data-add="240" data-weeks="1"><span style="--a:#3a4d74;--b:#283757"></span></label>
+          <label class="fab"><input type="radio" name="fab" value="tan" aria-label="Aniline leather, tan, plus 640 dollars" data-label="Aniline leather, tan" data-a="#b5743e" data-b="#8a5428" data-add="640" data-weeks="3"><span style="--a:#b5743e;--b:#8a5428"></span></label>
+        </div>
+        <p class="fnote muted" id="fab-n">Included in the price. Removable, washable covers.</p>
+      </fieldset>
+      <fieldset>
+        <legend>Arms <span id="arm-l">Slim track</span></legend>
+        <div class="cards">
+          <label class="card"><input type="radio" name="arm" value="slim" data-label="Slim track" data-price="0" checked><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M24 6h8v20h-8z"/></svg>Slim track<small>Included</small></span></label>
+          <label class="card"><input type="radio" name="arm" value="roll" data-label="Rolled" data-price="90"><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M20 26V12a8 8 0 0 1 16 0v14z"/></svg>Rolled<small>+$90</small></span></label>
+          <label class="card"><input type="radio" name="arm" value="high" data-label="Shelter" data-price="60"><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M24 2h9v24h-9z"/></svg>Shelter<small>+$60</small></span></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Legs <span id="leg-l">Oak, tapered</span></legend>
+        <div class="cards four">
+          <label class="card"><input type="radio" name="leg" value="oak" data-label="Oak, tapered" data-price="0" checked><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M10 6h40M18 6l2 20M42 6l-2 20"/></svg>Oak<small>Included</small></span></label>
+          <label class="card"><input type="radio" name="leg" value="walnut" data-label="Walnut, tapered" data-price="60"><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M10 6h40M18 6l2 20M42 6l-2 20"/></svg>Walnut<small>+$60</small></span></label>
+          <label class="card"><input type="radio" name="leg" value="sled" data-label="Black steel sled" data-price="120"><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M10 6h40M16 6v18h10M44 6v18H34"/></svg>Steel sled<small>+$120</small></span></label>
+          <label class="card"><input type="radio" name="leg" value="plinth" data-label="Plinth" data-price="0"><span><svg viewBox="0 0 60 30" aria-hidden="true" focusable="false"><path d="M10 6h40v18H10z"/></svg>Plinth<small>Included</small></span></label>
+        </div>
+      </fieldset>
+      <div class="row2">
+        <fieldset>
+          <legend id="fill-l">Seat fill</legend>
+          <tobi-segmented id="fill" value="feather" aria-labelledby="fill-l"><button value="feather">Feather blend</button><button value="foam">Firm foam</button></tobi-segmented>
+        </fieldset>
+        <fieldset>
+          <legend id="sc-l">Scatter cushions <span>$45 each</span></legend>
+          <div class="stepper" role="group" aria-labelledby="sc-l">
+            <button type="button" id="dec" aria-label="One fewer cushion"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14"/></svg></button>
+            <output class="num" id="sc" aria-live="polite">2</output>
+            <button type="button" id="inc" aria-label="One more cushion"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg></button>
+          </div>
+        </fieldset>
+      </div>
+      <tobi-disclosure>
+        <details>
+          <summary>Price breakdown</summary>
+          <dl class="num" id="bd"></dl>
+        </details>
+      </tobi-disclosure>
+    </form>
+  </div>
+  <section class="perks" aria-label="What comes with it" data-reveal-stagger="80">
+    <article class="perk glass" data-glass data-tilt="4"><b class="num" data-count>10 years</b><h3>On the frame and springs</h3><p class="muted">Joints are glued, dowelled and screwed. If one fails, we fix it.</p></article>
+    <article class="perk glass" data-glass data-tilt="4"><b class="num" data-count>100 nights</b><h3>To live with it</h3><p class="muted">Not right? We collect it and refund you, minus nothing.</p></article>
+    <article class="perk glass" data-glass><b class="num">Two people</b><h3>Room of choice delivery</h3><p class="muted">Carried in, unwrapped, legs on, packaging taken away.</p></article>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const form = $('form')
+  const val = (n) => form.querySelector('input[name=' + n + ']:checked')
+  const money = (n) => '$' + n.toLocaleString('en-US')
+  let cushions = 2
+  const saved = []
+  const bump = (el) => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop') }
+  const r = (x, y, w, h, rx, fill, extra = '') => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + rx + '" style="fill:' + fill + '"' + extra + '/>'
+  // 앞에서 본 소파를 선택지대로 다시 그린다
+  const draw = () => {
+    const size = val('size').value, fab = val('fab').dataset, arm = val('arm').value, leg = val('leg').value
+    const seats = size === '2' ? 2 : 3, chaise = size === 'c'
+    const armW = arm === 'roll' ? 38 : 26
+    const body = seats * 120 + armW * 2 + (chaise ? 120 : 0)
+    const W = Math.min(600, body), x0 = 320 - W / 2, x1 = x0 + W
+    const a = fab.a, b = fab.b, plinth = leg === 'plinth'
+    const baseY = 218, floor = 286, baseB = plinth ? floor - 6 : 256
+    let s = '<ellipse cx="320" cy="' + (floor + 2) + '" rx="' + (W / 2 + 10) + '" ry="7" style="fill:rgb(0 0 0/.16)"/>'
+    // 다리
+    const legC = leg === 'walnut' ? '#5e3a22' : leg === 'sled' ? '#1d1d1f' : '#c8955a'
+    if (leg === 'oak' || leg === 'walnut') for (const lx of [x0 + 18, x1 - 30]) s += '<path d="M' + lx + ' ' + baseB + 'h12l-3 ' + (floor - baseB) + 'h-6z" style="fill:' + legC + '"/>'
+    if (leg === 'sled') for (const lx of [x0 + 20, x1 - 64]) s += '<path d="M' + lx + ' ' + baseB + 'v' + (floor - baseB - 3) + 'h44v-' + (floor - baseB - 3) + '" style="fill:none;stroke:' + legC + ';stroke-width:5"/>'
+    // 등받이와 몸통
+    const backEnd = chaise ? x1 - 120 - (arm === 'high' ? 0 : 0) : x1 - armW
+    s += r(x0 + armW - 6, 104, backEnd - x0 - armW + 12, 120, 16, b)
+    s += r(x0, baseY - 8, W, baseB - baseY + 8, 10, b)
+    const seatW = (backEnd - x0 - armW) / seats
+    if (plinth) s += r(x0 + 12, baseB - 9, W - 24, 9, 2, 'rgb(0 0 0/.28)')
+    for (let i = 0; i < seats; i++) s += r(x0 + armW + i * seatW + 3, 114, seatW - 6, 84, 18, a)
+    if (chaise) s += r(backEnd + 2, 184, x1 - backEnd - 4, 26, 12, a)
+    const fillH = $('fill').value === 'foam' ? 24 : 30
+    for (let i = 0; i < seats; i++) s += r(x0 + armW + i * seatW + 2, 210 - fillH + 8, seatW - 4, fillH, 10, a, ' stroke="' + b + '" stroke-width="1.5"')
+    // 팔걸이
+    const armTop = arm === 'high' ? 104 : arm === 'roll' ? 150 : 158
+    const arms = chaise ? [x0] : [x0, x1 - armW]
+    for (const ax of arms) {
+      if (arm === 'roll') s += '<path d="M' + ax + ' ' + baseB + 'V' + (armTop + 18) + 'a' + armW / 2 + ' ' + armW / 2 + ' 0 0 1 ' + armW + ' 0V' + baseB + 'z" style="fill:' + a + '"/><circle cx="' + (ax + armW / 2) + '" cy="' + (armTop + 18) + '" r="' + (armW / 2 - 6) + '" style="fill:' + b + ';opacity:.5"/>'
+      else s += r(ax, armTop, armW, baseB - armTop, 10, a)
+    }
+    // 쿠션
+    const cc = ['#e9b44c', '#d9775a', '#7da0b8', '#efe6d6']
+    for (let i = 0; i < cushions; i++) {
+      const left = i % 2 === 0, k = Math.floor(i / 2)
+      const cx = left ? x0 + armW + 34 + k * 46 : backEnd - 34 - k * 46
+      s += '<rect x="' + (cx - 26) + '" y="140" width="52" height="52" rx="12" transform="rotate(' + (left ? -8 : 8) + ' ' + cx + ' 166)" style="fill:' + cc[i % 4] + '"/>'
+    }
+    s += r(x0 + 4, baseY, W - 8, 3, 1.5, 'rgb(255 255 255/.18)')
+    $('sofa').innerHTML = s
+    $('dim-l').setAttribute('d', 'M' + x0 + ' 306v10M' + x1 + ' 306v10M' + x0 + ' 311H' + x1)
+    const cm = size === '2' ? 178 : size === '3' ? 214 : 268
+    $('dim-t').textContent = 'W ' + (cm + (arm === 'roll' ? 8 : 0)) + ' cm'
+    $('desc').textContent = 'Front view: ' + val('size').dataset.label + ' Wren sofa in ' + fab.label.toLowerCase() + ', ' + val('arm').dataset.label.toLowerCase() + ' arms, ' + val('leg').dataset.label.toLowerCase() + (cushions ? ', ' + cushions + ' scatter cushions' : '')
+  }
+  const lines = () => [
+    ['Wren ' + val('size').dataset.label, Number(val('size').dataset.price)],
+    [val('fab').dataset.label, Number(val('fab').dataset.add)],
+    [val('arm').dataset.label + ' arms', Number(val('arm').dataset.price)],
+    [val('leg').dataset.label + ' legs', Number(val('leg').dataset.price)],
+    [($('fill').value === 'foam' ? 'Firm foam' : 'Feather blend') + ' seats', 0],
+    [cushions + ' scatter ' + (cushions === 1 ? 'cushion' : 'cushions'), cushions * 45],
+  ]
+  let last = ''
+  const render = () => {
+    draw()
+    const ls = lines(), total = ls.reduce((s, l) => s + l[1], 0), text = money(total)
+    if (text !== last) { $('price').textContent = text; if (last) bump($('price')); last = text }
+    $('bd').replaceChildren(...ls.map(([k, v]) => { const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v ? '+' + money(v) : 'Included'; if (k.startsWith('Wren')) dd.textContent = money(v); d.append(dt, dd); return d }))
+    const weeks = Number(val('fab').dataset.weeks)
+    $('lead').textContent = 'Made and delivered in ' + (8 + weeks) + '–' + (10 + weeks) + ' weeks'
+    $('size-l').textContent = val('size').dataset.label
+    $('fab-l').textContent = val('fab').dataset.label
+    $('arm-l').textContent = val('arm').dataset.label
+    $('leg-l').textContent = val('leg').dataset.label
+    const add = Number(val('fab').dataset.add)
+    $('fab-n').textContent = add ? '+' + money(add) + (weeks ? '. Adds ' + weeks + (weeks === 1 ? ' week' : ' weeks') + ' to the making time.' : '. Same making time.') : 'Included in the price. Removable, washable covers.'
+    $('sc').textContent = cushions
+    $('dec').disabled = cushions === 0
+    $('inc').disabled = cushions === 4
+  }
+  form.addEventListener('change', render)
+  $('fill').addEventListener('change', render)
+  $('dec').addEventListener('click', () => { if (cushions > 0) { cushions--; render() } })
+  $('inc').addEventListener('click', () => { if (cushions < 4) { cushions++; render() } })
+  const snapshot = () => ({ size: val('size').value, fab: val('fab').value, arm: val('arm').value, leg: val('leg').value, fill: $('fill').value, cushions })
+  const restore = (d) => {
+    for (const k of ['size', 'fab', 'arm', 'leg']) form.querySelector('input[name=' + k + '][value=' + d[k] + ']').checked = true
+    $('fill').value = d.fill
+    cushions = d.cushions
+    render()
+  }
+  const renderSaved = () => {
+    $('saved').replaceChildren(...saved.map((d) => {
+      const li = document.createElement('li'), span = document.createElement('span'), code = document.createElement('code'), b = document.createElement('button')
+      code.textContent = d.code
+      span.append(code, ' · ' + d.label + ' · ' + d.price)
+      b.type = 'button'; b.className = 'btn'; b.setAttribute('data-glass', ''); b.setAttribute('data-glass-press', '')
+      b.textContent = 'Load'; b.setAttribute('aria-label', 'Load design ' + d.code)
+      b.addEventListener('click', () => { restore(d.data); TobiGlass.toast('Loaded ' + d.code, { description: d.label + '.' }) })
+      li.append(span, b)
+      return li
+    }))
+  }
+  $('save').addEventListener('click', () => {
+    const data = snapshot()
+    const code = 'WREN-' + (1000 + Math.abs([...JSON.stringify(data)].reduce((h, c) => (h * 33 + c.charCodeAt(0)) | 0, 5)) % 9000)
+    if (saved.some((d) => d.code === code)) return TobiGlass.toast('Already saved as ' + code)
+    saved.unshift({ code, data, label: val('size').dataset.label + ', ' + val('fab').dataset.label.toLowerCase(), price: $('price').textContent })
+    if (saved.length > 3) saved.pop()
+    renderSaved()
+    TobiGlass.toast('Design saved as ' + code, { description: 'Quote this code in the showroom to see it in person.', type: 'success' })
+  })
+  $('add').addEventListener('click', () => {
+    $('count').textContent = Number($('count').textContent) + 1
+    TobiGlass.toast('Wren sofa added to your bag', { description: val('size').dataset.label + ' in ' + val('fab').dataset.label.toLowerCase() + ' · ' + $('price').textContent + ' · ' + $('lead').textContent.replace('Made and delivered', 'arrives') + '.', type: 'success' })
+  })
+  $('bag').addEventListener('click', (e) => {
+    e.preventDefault()
+    const n = Number($('count').textContent)
+    TobiGlass.toast('Opens your bag', { description: n ? n + (n === 1 ? ' sofa' : ' sofas') + ' waiting.' : 'Nothing in it yet.' })
+  })
+  render()
+</script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spaced review</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a0c16,#fff);--soft:light-dark(rgb(42 12 22/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.52),rgb(30 10 20/.55));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.15));--accent:light-dark(#ba0a39,#fc8993);--hi:light-dark(#9f1239,#ffb1c3);--rule:light-dark(rgb(42 12 22/.11),rgb(255 255 255/.13));--again:light-dark(#c2410c,#ff9b6b);--hard:light-dark(#a16207,#f5c84c);--good:light-dark(#15803d,#6ee79a);--easy:light-dark(#1d6fc2,#8cc4ff);--bg:linear-gradient(160deg,light-dark(#fff1f3,#170810),light-dark(#e9f3fd,#08111d))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc6d3,#5c1028)}.scene .m2{fill:light-dark(#bfe0ff,#0d3560)}.scene .m3{fill:light-dark(#ffe3c2,#4a2a0c)}
+  .scene .ix{fill:light-dark(rgb(255 255 255/.78),rgb(255 255 255/.05));stroke:light-dark(rgb(42 12 22/.16),rgb(255 255 255/.14));stroke-width:2}
+  .scene .ixr{stroke:light-dark(rgb(66 113 167/.22),rgb(140 196 255/.14));stroke-width:2}
+  .scene .ixh{stroke:light-dark(rgb(169 93 99/.42),rgb(243 130 153/.3));stroke-width:3}
+  .scene .box{fill:none;stroke:light-dark(rgb(42 12 22/.18),rgb(255 255 255/.12));stroke-width:3;stroke-dasharray:14 10}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#ba0a39,#b84c59) 92%,transparent);--glass-solid:light-dark(#ba0a39,#b84c59);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  kbd{font:inherit;font-size:12px;font-weight:650;padding:1px 6px;border-radius:6px;background:light-dark(rgb(120 120 128/.12),rgb(120 120 128/.2))}
+  .app{width:min(980px,calc(100% - 32px));margin:0 auto;padding:24px 0 64px;display:grid;gap:18px}
+  .top{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand .ico{color:var(--accent)}
+  .deck{margin-right:auto;font-size:14px}
+  .top .btn{height:40px;padding:0 16px;font-size:14px}
+  /* boxes */
+  .boxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .bx{appearance:none;border:0;font:inherit;color:var(--ink);cursor:pointer;text-align:left;border-radius:22px;padding:12px 14px;display:grid;gap:0;position:relative}
+  .bx span{font-size:12.5px;font-weight:650;color:var(--soft)}
+  .bx strong{font-size:26px;font-weight:650;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.2}
+  .bx small{font-size:12px;color:var(--soft)}
+  .bx i{position:absolute;left:14px;right:14px;bottom:8px;height:3px;border-radius:3px;background:var(--c);opacity:.7}
+  .bx.hit{--glass-tint:color-mix(in srgb,var(--c) 26%,var(--tint))}
+  .bx:hover{--glass-tint:color-mix(in srgb,var(--c) 12%,var(--tint))}
+  /* stage */
+  .stage{border-radius:36px;padding:26px 28px 24px;display:grid;gap:18px}
+  .prog{display:flex;align-items:center;gap:14px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  .bar{flex:1;height:8px;border-radius:8px;background:rgb(120 120 128/.18);overflow:hidden}
+  .bar i{display:block;height:100%;width:var(--p,0%);background:var(--accent);border-radius:inherit;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:6px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}
+  .flip{perspective:1400px;min-height:280px;display:grid}
+  .faces{display:grid;transform-style:preserve-3d;transition:rotate .55s cubic-bezier(.3,.7,.2,1)}
+  .faces.over{rotate:y 180deg}
+  .face{grid-area:1/1;backface-visibility:hidden;border-radius:26px;padding:28px;display:grid;align-content:center;justify-items:center;text-align:center;gap:10px;background:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.06));box-shadow:inset 0 0 0 1px var(--rule);position:relative;overflow:hidden}
+  .face::before{content:"";position:absolute;left:0;right:0;top:46px;border-top:2px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+  .face.back{rotate:y 180deg}
+  .face .tag{position:absolute;top:14px;left:20px;font-size:12px;font-weight:650;color:var(--soft)}
+  .face .boxn{position:absolute;top:14px;right:20px;font-size:12px;font-weight:650;color:var(--soft)}
+  .face h2{font-size:clamp(34px,7vw,58px);letter-spacing:-.03em;line-height:1.05;font-family:ui-serif,Georgia,serif;font-weight:600;overflow-wrap:anywhere}
+  .face p{font-size:16px;max-width:42ch}
+  .face .ex{font-style:italic;font-family:ui-serif,Georgia,serif;font-size:17px}
+  .acts{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+  .rate{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+  .rate .btn{height:auto;min-height:58px;padding:10px 8px;flex-direction:column;gap:4px;--glass-tint:color-mix(in srgb,var(--c) 18%,var(--tint))}
+  .rate .btn small{font-size:12px;font-weight:500;color:var(--soft)}
+  .rate .btn:hover{--glass-tint:color-mix(in srgb,var(--c) 32%,var(--tint))}
+  .hint{text-align:center;font-size:13px}
+  /* summary */
+  .sum{display:grid;gap:18px;justify-items:center;text-align:center;padding:14px 0 6px}
+  .sum h2{font-size:clamp(30px,5vw,44px);letter-spacing:-.035em;line-height:1.05}
+  .score{font-size:clamp(64px,12vw,104px);font-weight:650;letter-spacing:-.06em;line-height:.9;font-variant-numeric:tabular-nums}
+  .tally{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(100%,560px)}
+  .tally div{padding:12px 6px;border-radius:18px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+  .tally b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+  .tally span{font-size:13px;font-weight:600;color:var(--soft)}
+  .moves{font-size:15px;max-width:52ch}
+  .r-again{--c:var(--again)}.r-hard{--c:var(--hard)}.r-good{--c:var(--good)}.r-easy{--c:var(--easy)}
+  .b1{--c:var(--again)}.b2{--c:var(--hard)}.b3{--c:var(--good)}.b4{--c:var(--easy)}.b5{--c:light-dark(#7c3aed,#c4a5ff)}
+  .foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .stat{border-radius:26px;padding:16px 20px;display:grid;gap:2px;position:relative}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .stat:hover::after{opacity:1}
+  .stat span{font-size:13px;font-weight:600;color:var(--soft)}
+  .stat strong{font-size:28px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .stat p{font-size:13.5px}
+  tobi-dialog{--dialog-tint:light-dark(rgb(255 246 248/.72),rgb(34 10 20/.62));--dialog-width:420px;--dialog-padding:24px}
+  tobi-dialog h2{font-size:21px;letter-spacing:-.02em}
+  tobi-dialog ul{list-style:none;margin:12px 0 16px;padding:0;max-height:50vh;overflow:auto}
+  tobi-dialog li{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-top:1px solid var(--rule)}
+  tobi-dialog li:first-child{border-top:0}
+  tobi-dialog .acts{justify-content:flex-end}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.bar i,.stat::after{transition:none}.faces{transition:none}.pop{animation:none}}
+  @media (max-width:700px){.boxes{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.bx{padding:10px 8px 16px;border-radius:16px}.bx strong{font-size:21px}.bx small{display:none}.bx i{left:8px;right:8px}}
+  @media (max-width:560px){.stage{padding:20px 14px;border-radius:30px}.rate{grid-template-columns:repeat(2,minmax(0,1fr))}.face{padding:24px 16px}.tally{grid-template-columns:repeat(2,minmax(0,1fr))}.foot{grid-template-columns:minmax(0,1fr)}.bx span{font-size:12px}.flip{min-height:250px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="300" rx="440" ry="320"/><ellipse class="m2" cx="1360" cy="700" rx="460" ry="320"/><ellipse class="m3" cx="1180" cy="80" rx="360" ry="180"/></g><g transform="translate(70 560) rotate(-12)"><rect class="ix" width="330" height="210" rx="10"/><path class="ixh" d="M0 50H330"/><path class="ixr" d="M0 92H330M0 130H330M0 168H330"/></g><g transform="translate(130 600) rotate(-3)"><rect class="ix" width="330" height="210" rx="10"/><path class="ixh" d="M0 50H330"/><path class="ixr" d="M0 92H330M0 130H330M0 168H330"/></g><g transform="translate(1220 120) rotate(9)"><rect class="ix" width="300" height="190" rx="10"/><path class="ixh" d="M0 46H300"/><path class="ixr" d="M0 84H300M0 120H300M0 156H300"/></g><path class="box" d="M1080 860V700h460v160M1160 700v160M1240 700v160M1320 700v160M1400 700v160M1460 700v160"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="top" data-reveal>
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h12v12H4zM8 4h12v12"/></svg>Recall</a>
+    <span class="deck muted">Italian kitchen words · 12 due today</span>
+    <button class="btn" data-glass data-glass-press type="button" data-toast="Opens the deck editor" data-toast-description="Add, edit and tag cards in this deck.">Edit deck</button>
+  </header>
+
+  <div class="boxes" id="boxes" role="group" aria-label="Review boxes" data-reveal-stagger="60"></div>
+
+  <main class="stage glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="stage-h">
+    <h1 class="sr" id="stage-h">Review session</h1>
+    <div id="run">
+      <div class="prog"><span id="count"></span><span class="bar"><i id="bar"></i></span><button class="link" type="button" id="end">End session</button></div>
+      <div class="flip" style="margin-top:18px">
+        <div class="faces" id="faces">
+          <section class="face front" id="front" aria-live="polite"><span class="tag">Italian</span><span class="boxn" id="f-box"></span><h2 id="f-word"></h2><p class="muted" id="f-hint"></p></section>
+          <section class="face back" id="back" aria-hidden="true"><span class="tag">English</span><span class="boxn" id="b-box"></span><h2 id="b-word"></h2><p class="ex" id="b-ex"></p></section>
+        </div>
+      </div>
+      <div class="acts" id="show-w" style="margin-top:18px"><button class="btn primary" data-glass data-glass-press type="button" id="show">Show answer <kbd style="background:rgb(0 0 0/.22)">Space</kbd></button></div>
+      <div class="rate" id="rate" hidden style="margin-top:18px">
+        <button class="btn r-again" data-glass data-glass-press type="button" data-r="again">Again<small>1 · back to box 1</small></button>
+        <button class="btn r-hard" data-glass data-glass-press type="button" data-r="hard">Hard<small>2 · stays put</small></button>
+        <button class="btn r-good" data-glass data-glass-press type="button" data-r="good">Good<small>3 · up one box</small></button>
+        <button class="btn r-easy" data-glass data-glass-press type="button" data-r="easy">Easy<small>4 · up two boxes</small></button>
+      </div>
+      <p class="hint muted" style="margin-top:14px">Keys: <kbd>Space</kbd> flips, <kbd>1</kbd>–<kbd>4</kbd> rate the card.</p>
+    </div>
+    <div class="sum" id="sum" hidden tabindex="-1" aria-labelledby="sum-h">
+      <h2 id="sum-h">Session done</h2>
+      <div><div class="score" id="s-score"></div><p class="muted">recalled on the first try</p></div>
+      <div class="tally" id="s-tally"></div>
+      <p class="moves muted" id="s-moves"></p>
+      <div class="acts"><button class="btn primary" data-glass data-glass-press type="button" id="redo">Review the misses</button><button class="btn" data-glass data-glass-press type="button" id="restart">Start over</button></div>
+    </div>
+    <p class="sr" id="status" role="status"></p>
+  </main>
+
+  <div class="foot" data-reveal-stagger="80">
+    <div class="stat glass" data-glass data-tilt="5"><span>Retention, last 30 days</span><strong data-count>87%</strong><p class="muted">Cards you remembered when they came due.</p></div>
+    <div class="stat glass" data-glass data-tilt="5"><span>Due tomorrow</span><strong data-count>18 cards</strong><p class="muted">Mostly from box 2, about six minutes.</p></div>
+  </div>
+</div>
+
+<tobi-dialog id="dlg" label="Cards in box">
+  <h2 id="dlg-h">Box 1</h2>
+  <p class="muted" id="dlg-p"></p>
+  <ul id="dlg-list"></ul>
+  <div class="acts"><button class="btn" data-glass data-glass-press type="button" data-close="done">Close</button></div>
+</tobi-dialog>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const say = (t) => { $('#status').textContent = t }
+  const setFig = (node, text) => { if (node.textContent === text) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const BOX = [['Box 1', 'Every day'], ['Box 2', 'Every 2 days'], ['Box 3', 'Every 4 days'], ['Box 4', 'Weekly'], ['Box 5', 'Every 2 weeks']]
+  // 덱: 오늘 볼 12장 + 상자에만 있는 카드
+  const DUE = [
+    ['il mestolo', 'the ladle', 'Passami il mestolo, per favore.', 'A long spoon for soup', 1],
+    ['la padella', 'the frying pan', 'Scalda l’olio nella padella.', 'Wide and shallow', 2],
+    ['il tagliere', 'the chopping board', 'Taglia le cipolle sul tagliere.', 'Wood or plastic', 1],
+    ['la pentola', 'the pot', 'La pentola bolle da dieci minuti.', 'For pasta water', 3],
+    ['il colino', 'the sieve', 'Scola il riso nel colino.', 'Full of small holes', 2],
+    ['la grattugia', 'the grater', 'Prendi la grattugia per il formaggio.', 'For cheese', 1],
+    ['il forno', 'the oven', 'Il forno è già caldo.', 'Bake and roast', 4],
+    ['il cucchiaino', 'the teaspoon', 'Un cucchiaino di zucchero.', 'Smaller than a spoon', 2],
+    ['mescolare', 'to stir', 'Mescola piano per due minuti.', 'A verb', 3],
+    ['assaggiare', 'to taste', 'Assaggia il sugo prima di servire.', 'A verb', 1],
+    ['il mattarello', 'the rolling pin', 'Stendi la pasta con il mattarello.', 'For dough', 2],
+    ['bollire', 'to boil', 'L’acqua deve bollire forte.', 'A verb', 3],
+  ].map(([w, a, ex, hint, box], i) => ({ id: i, w, a, ex, hint, box }))
+  const REST = [['la forchetta', 3], ['il coltello', 4], ['il bicchiere', 5], ['la tazza', 4], ['il piatto', 5], ['la ciotola', 3], ['il frigorifero', 5], ['il lavello', 4], ['friggere', 2], ['la teglia', 2], ['il cavatappi', 5], ['tritare', 3], ['il frullatore', 4], ['il sale', 5], ['l’imbuto', 1]].map(([w, box]) => ({ w, box }))
+  const START = DUE.map((c) => c.box)
+  let queue = [], at = 0, flipped = false, log = []
+
+  const boxEls = BOX.map(([name, every], i) => {
+    const n = el('strong')
+    const b = el('button', { class: 'bx glass b' + (i + 1), type: 'button', 'data-glass': '', 'data-glass-press': '' }, el('span', { text: name }), n, el('small', { text: every }), el('i'))
+    b.addEventListener('click', () => openBox(i + 1))
+    $('#boxes').append(b)
+    return { b, n }
+  })
+  const all = () => [...DUE, ...REST]
+  const paintBoxes = (hit) => BOX.forEach(([name, every], i) => {
+    const n = all().filter((c) => c.box === i + 1).length
+    setFig(boxEls[i].n, String(n))
+    boxEls[i].b.setAttribute('aria-label', name + ', ' + every.toLowerCase() + ': ' + n + (n === 1 ? ' card' : ' cards'))
+    boxEls[i].b.classList.toggle('hit', hit === i + 1)
+  })
+  const openBox = (n) => {
+    const list = all().filter((c) => c.box === n)
+    $('#dlg-h').textContent = BOX[n - 1][0] + ' · ' + list.length + (list.length === 1 ? ' card' : ' cards')
+    $('#dlg-p').textContent = 'Reviewed ' + BOX[n - 1][1].toLowerCase() + '.'
+    $('#dlg-list').replaceChildren(...(list.length ? list.map((c) => el('li', {}, el('span', { text: c.w }), el('span', { class: 'muted', text: c.a || '' }))) : [el('li', { class: 'muted', text: 'No cards here yet.' })]))
+    $('#dlg').show()
+  }
+
+  // 카드 한 장
+  const card = () => queue[at]
+  const paintCard = () => {
+    const c = card()
+    flipped = false
+    $('#faces').classList.remove('over')
+    $('#back').setAttribute('aria-hidden', 'true'); $('#front').removeAttribute('aria-hidden')
+    $('#f-word').textContent = c.w; $('#f-hint').textContent = c.hint
+    $('#b-word').textContent = c.a; $('#b-ex').textContent = c.ex
+    $('#f-box').textContent = $('#b-box').textContent = 'Box ' + c.box
+    $('#count').textContent = 'Card ' + (at + 1) + ' of ' + queue.length
+    $('#bar').style.setProperty('--p', (at / queue.length * 100).toFixed(1) + '%')
+    $('#show-w').hidden = false; $('#rate').hidden = true
+  }
+  const flip = () => {
+    if (flipped || $('#run').hidden) return
+    flipped = true
+    $('#faces').classList.add('over')
+    $('#front').setAttribute('aria-hidden', 'true'); $('#back').removeAttribute('aria-hidden')
+    $('#show-w').hidden = true; $('#rate').hidden = false
+    $('#rate [data-r="good"]').focus()
+    say(card().w + ' means ' + card().a)
+  }
+  const MOVE = { again: () => 1, hard: (b) => b, good: (b) => Math.min(5, b + 1), easy: (b) => Math.min(5, b + 2) }
+  const rate = (r) => {
+    if (!flipped) return
+    const c = card(), from = c.box
+    c.box = MOVE[r](from)
+    log.push({ c, r, from, to: c.box })
+    paintBoxes(c.box)
+    say(c.w + ': ' + r + '. ' + (c.box === from ? 'Stays in box ' + from : 'Moved to box ' + c.box))
+    at++
+    if (at >= queue.length) finish(); else paintCard()
+  }
+  const finish = () => {
+    $('#bar').style.setProperty('--p', '100%')
+    const n = (r) => log.filter((x) => x.r === r).length, total = log.length
+    $('#run').hidden = true; $('#sum').hidden = false
+    $('#s-score').textContent = total ? Math.round((n('good') + n('easy')) / total * 100) + '%' : '—'
+    $('#s-tally').replaceChildren(...['again', 'hard', 'good', 'easy'].map((r) => el('div', { class: 'r-' + r }, el('b', { text: String(n(r)) }), el('span', { text: r[0].toUpperCase() + r.slice(1) }))))
+    const up = log.filter((x) => x.to > x.from).length, down = log.filter((x) => x.r === 'again').length
+    $('#s-moves').textContent = total ? total + ' cards reviewed. ' + up + ' moved up a box, ' + down + ' went back to box 1. ' + (total < queue.length ? (queue.length - total) + ' left for later.' : 'Next review tomorrow.') : 'You ended before rating a card. The whole deck is still due.'
+    $('#redo').disabled = !log.some((x) => x.r === 'again' || x.r === 'hard')
+    $('#sum').focus()
+    paintBoxes()
+  }
+  const begin = (cards, focus = true) => {
+    queue = cards; at = 0; log = []
+    $('#sum').hidden = true; $('#run').hidden = false
+    paintCard(); paintBoxes()
+    if (focus) $('#show').focus()
+  }
+  $('#show').addEventListener('click', flip)
+  document.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => rate(b.dataset.r)))
+  $('#end').addEventListener('click', finish)
+  $('#redo').addEventListener('click', () => { const miss = log.filter((x) => x.r === 'again' || x.r === 'hard').map((x) => x.c); begin(miss); say('Reviewing ' + miss.length + ' missed cards') })
+  $('#restart').addEventListener('click', () => { DUE.forEach((c, i) => { c.box = START[i] }); begin([...DUE]); say('Session restarted') })
+  addEventListener('keydown', (e) => {
+    if ($('#dlg').hasAttribute('open') || $('#run').hidden || e.target.closest('input,textarea,select') || e.ctrlKey || e.metaKey || e.altKey) return
+    if ((e.key === ' ' || e.key === 'Enter') && !flipped && !e.target.closest('a,button:not(#show)')) { e.preventDefault(); flip() }
+    else if (flipped && '1234'.includes(e.key) && e.key.length === 1) { e.preventDefault(); rate(['again', 'hard', 'good', 'easy'][+e.key - 1]) }
+  })
+  begin([...DUE], false)
+</script>
+</body>
+</html>

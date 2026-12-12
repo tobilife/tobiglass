@@ -1,0 +1,160 @@
+Port this tobiglass template into my project.
+
+Template: Integrations grid (#61, Marketing)
+What it is: Twelve integration tiles with drawn marks and invented tool names, a segmented category filter with a live count, and Connect toggles.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 61 "Integrations grid" · MIT · https://tobilife.github.io/tobiglass/templates/#61 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Integrations grid</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0e2018,#fff);--soft:light-dark(rgb(14 32 24/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(8 28 20/.46));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--rule:light-dark(rgb(14 32 24/.13),rgb(255 255 255/.14));--accent:light-dark(#076d37,#8ce99a);--abtn:light-dark(#1f7a44,#218a4c);--bg:linear-gradient(160deg,light-dark(#f3fbf1,#06170f),light-dark(#eaf7fa,#04141a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c8f2c0,#0e4a2a)}.scene .m2{fill:light-dark(#b8ecf2,#0b3d52)}.scene .m3{fill:light-dark(#f2f5c4,#2a3a12)}
+  .scene .w{fill:none;stroke:light-dark(rgb(20 70 50/.2),rgb(150 240 190/.2));stroke-width:2;stroke-linejoin:round}
+  .scene .n1{fill:light-dark(rgb(255 255 255/.85),rgb(141 233 154/.22));stroke:light-dark(rgb(20 100 60/.4),rgb(57 150 77/.6));stroke-width:2}
+  .scene .n2{fill:light-dark(#d5f5d0,#123a28);stroke:light-dark(#85ca98,#39964d);stroke-width:3}.scene .n3{fill:light-dark(rgb(20 100 60/.45),rgb(57 150 77/.7))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#16743e,#0f8143) 92%,transparent);--glass-solid:light-dark(#16743e,#0f8143);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:84px 0 80px;display:grid;gap:20px}
+  header{display:grid;gap:16px;justify-items:center;text-align:center;margin-bottom:10px}
+  h1{font-size:clamp(34px,5.6vw,64px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance;max-width:17ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:54ch;text-wrap:pretty}
+  .tools{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-top:8px}
+  .scroll{max-width:100%;overflow-x:auto;padding:8px;margin:-8px;border-radius:999px}
+  tobi-segmented{--segmented-bg:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.1));font-weight:600;font-size:14px}
+  tobi-segmented button{padding:9px 14px}
+  .count{font-size:14px;font-weight:500}
+  .grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .grid li[hidden]{display:none}
+  .tile{border-radius:26px;padding:22px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;align-content:start}
+  .mark{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:#fff;box-shadow:inset 0 0 0 1px rgb(255 255 255/.3),0 8px 16px -8px rgb(0 0 0/.4)}
+  .tile h3{font-size:17px;letter-spacing:-.01em;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cat{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);grid-column:2;align-self:start;margin-top:-4px}
+  .tile .mark{grid-row:1/span 2}
+  .tile p{grid-column:1/-1;font-size:14px;color:var(--soft);margin-top:8px;text-wrap:pretty}
+  .foot{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:14px;border-top:1px solid var(--rule);font-size:13px}
+  .con{appearance:none;font:inherit;font-size:13px;font-weight:700;height:34px;padding:0 14px;border-radius:999px;cursor:pointer;color:var(--ink);border:1px solid light-dark(rgb(14 40 28/.25),rgb(255 255 255/.3));background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.08));display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .con svg{display:none}
+  .con[aria-pressed=true]{color:#fff;border-color:transparent;background:light-dark(#1f7a44,#128144)}
+  .con[aria-pressed=true] svg{display:block}
+  .ask{border-radius:28px;padding:22px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:6px}
+  .ask p{flex:1 1 280px}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  .con:hover{background:light-dark(#fff,rgb(255 255 255/.16))}
+  .con[aria-pressed=true]:hover{background:color-mix(in srgb,var(--abtn) 86%,#000)}
+  .mark{transition:box-shadow .2s}
+  .tile:hover .mark{box-shadow:inset 0 0 0 1px rgb(255 255 255/.45),0 12px 22px -8px rgb(0 0 0/.5)}
+  .tile.in{animation:tile-in .32s ease-out both}
+  @keyframes tile-in{from{opacity:0}}
+  .count{transition:opacity .2s}
+  @media (prefers-reduced-motion:reduce){.mark{transition:none}.tile.in{animation:none}.count{transition:none}}
+  @media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:580px){main{padding-top:52px}.grid{grid-template-columns:minmax(0,1fr)}.tools{justify-content:center}tobi-segmented button{padding:9px 11px}.ask{padding:20px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="260" cy="760" rx="480" ry="300"/><ellipse class="m3" cx="820" cy="520" rx="360" ry="200"/></g><path class="w" d="M1161 58H1272V23H1384M1384 23H1478V41H1573M1384 23V106H1315V190M1573 41V129H1526V217M21 217H139V225H257M21 217V304H41V391M1315 190V290H1368V391M1526 217V310H1518V403M242 410H328V439H415M242 410V518H243V627M28 592V677H27V762M243 627V701H207V775M1338 611H1449V572H1560M1338 611V710H1338V809M1560 572V658H1525V745M27 762H117V775H207M1525 745V860H1543V975M249 975H342V977H435M435 977H521V969H607M992 947H1063V965H1134"/><path class="n3" d="M1155 58a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1378 23a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1567 41a6 6 0 1 0 12 0a6 6 0 1 0-12 0M251 225a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1309 190a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1520 217a6 6 0 1 0 12 0a6 6 0 1 0-12 0M35 391a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1362 391a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1512 403a6 6 0 1 0 12 0a6 6 0 1 0-12 0M22 592a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1185 590a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1332 611a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1554 572a6 6 0 1 0 12 0a6 6 0 1 0-12 0M21 762a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1181 735a6 6 0 1 0 12 0a6 6 0 1 0-12 0M1332 809a6 6 0 1 0 12 0a6 6 0 1 0-12 0"/><circle class="n2" cx="99" cy="42" r="13"/><rect class="n1" x="232" y="59" width="36" height="36" rx="9"/><circle class="n2" cx="21" cy="217" r="13"/><circle class="n2" cx="242" cy="410" r="13"/><circle class="n2" cx="415" cy="439" r="13"/><rect class="n1" x="225" y="609" width="36" height="36" rx="9"/><rect class="n1" x="189" y="757" width="36" height="36" rx="9"/><rect class="n1" x="1507" y="727" width="36" height="36" rx="9"/><circle class="n2" cx="51" cy="969" r="13"/><rect class="n1" x="231" y="957" width="36" height="36" rx="9"/><rect class="n1" x="417" y="959" width="36" height="36" rx="9"/><rect class="n1" x="589" y="951" width="36" height="36" rx="9"/><circle class="n2" cx="773" cy="985" r="13"/><rect class="n1" x="974" y="929" width="36" height="36" rx="9"/><rect class="n1" x="1116" y="947" width="36" height="36" rx="9"/><rect class="n1" x="1308" y="918" width="36" height="36" rx="9"/><circle class="n2" cx="1543" cy="975" r="13"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header data-reveal-stagger="80">
+    <span class="eyebrow">Integrations</span>
+    <h1>Plugs into the tools you already pay for.</h1>
+    <p class="lead muted">Twelve first-party connections, each set up in minutes and maintained by us. Pick a category, press Connect, and Cairn starts passing work along.</p>
+  </header>
+  <div class="tools" data-reveal data-reveal-delay="240">
+    <div class="scroll">
+      <tobi-segmented id="filter" value="all" aria-label="Filter integrations by category">
+        <button value="all">All</button>
+        <button value="chat">Chat</button>
+        <button value="data">Data</button>
+        <button value="billing">Billing</button>
+        <button value="dev">Dev</button>
+      </tobi-segmented>
+    </div>
+    <p class="count muted" id="count" role="status">Showing all 12 integrations</p>
+  </div>
+  <ul class="grid" id="grid" data-reveal-stagger="60" data-reveal-delay="300">
+    <li class="tile glass" data-glass data-cat="chat"><span class="mark" style="background:linear-gradient(140deg,#2f9e5a,#12633a)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 6h14v9H11l-4 3v-3H5z"/></svg></span><h3>Murmur</h3><span class="cat">Chat</span><p>Post a summary in a channel when a deal closes or a ticket is escalated.</p><div class="foot"><span class="muted">2 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Murmur"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="chat"><span class="mark" style="background:linear-gradient(140deg,#e8590c,#b03a00)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12c3-6 6-6 9 0s6 6 9 0"/></svg></span><h3>Pingfield</h3><span class="cat">Chat</span><p>Page whoever is on call, with the customer’s plan and last three messages attached.</p><div class="foot"><span class="muted">5 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Pingfield"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="chat"><span class="mark" style="background:linear-gradient(140deg,#7048e8,#4a2bb8)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg></span><h3>Hollo</h3><span class="cat">Chat</span><p>Turn a voice note into a task, with the audio linked for context.</p><div class="foot"><span class="muted">2 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Hollo"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="data"><span class="mark" style="background:linear-gradient(140deg,#1c7ed6,#0f4f94)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4"/></svg></span><h3>Quarry</h3><span class="cat">Data</span><p>Sync every record to your warehouse hourly. Schema changes are handled for you.</p><div class="foot"><span class="muted">10 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Quarry"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="data"><span class="mark" style="background:linear-gradient(140deg,#0c8599,#075764)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><circle cx="16.5" cy="16.5" r="3.5"/></svg></span><h3>Tessera</h3><span class="cat">Data</span><p>Build dashboards from live data without writing a query.</p><div class="foot"><span class="muted">5 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Tessera"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="data"><span class="mark" style="background:linear-gradient(140deg,#3b5bdb,#26399a)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/></svg></span><h3>Lakebed</h3><span class="cat">Data</span><p>Nightly backups to storage you own, encrypted with your key.</p><div class="foot"><span class="muted">8 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Lakebed"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="billing"><span class="mark" style="background:linear-gradient(140deg,#c2255c,#8a1540)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 19V9M12 19V5M19 19v-7"/></svg></span><h3>Ledgerly</h3><span class="cat">Billing</span><p>Raise an invoice the moment a project is marked complete.</p><div class="foot"><span class="muted">5 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Ledgerly"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="billing"><span class="mark" style="background:linear-gradient(140deg,#d99000,#9c6500)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><ellipse cx="12" cy="7" rx="7" ry="3"/><path d="M5 7v5c0 1.7 3.1 3 7 3s7-1.3 7-3V7M5 12v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg></span><h3>Coinstack</h3><span class="cat">Billing</span><p>Match payouts to orders and flag the ones that do not reconcile.</p><div class="foot"><span class="muted">6 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Coinstack"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="billing"><span class="mark" style="background:linear-gradient(140deg,#5c7c14,#3c540a)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 4l8 15H4z"/><path d="M12 10v4"/></svg></span><h3>Abacist</h3><span class="cat">Billing</span><p>Warn the account owner three days before a renewal fails.</p><div class="foot"><span class="muted">3 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Abacist"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="dev"><span class="mark" style="background:linear-gradient(140deg,#343a52,#1a1d2e)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="7" cy="6" r="2.5"/><circle cx="7" cy="18" r="2.5"/><circle cx="17" cy="9" r="2.5"/><path d="M7 8.5v7M17 11.5c0 3-4 3-7.5 4.5"/></svg></span><h3>Forgeline</h3><span class="cat">Dev</span><p>Link commits and pull requests to the task that asked for them.</p><div class="foot"><span class="muted">2 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Forgeline"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="dev"><span class="mark" style="background:linear-gradient(140deg,#ae3ec9,#77268c)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg></span><h3>Stackhen</h3><span class="cat">Dev</span><p>Open an incident from a failed deploy and close it when the fix ships.</p><div class="foot"><span class="muted">6 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Stackhen"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+    <li class="tile glass" data-glass data-cat="dev"><span class="mark" style="background:linear-gradient(140deg,#f03e3e,#b02525)"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg></span><h3>Deploylark</h3><span class="cat">Dev</span><p>Trigger a preview build from any task and post the link back.</p><div class="foot"><span class="muted">4 min setup</span><button class="con" type="button" aria-pressed="false" data-name="Deploylark"><svg class="ic" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Connect</span></button></div></li>
+  </ul>
+  <section class="ask glass" data-glass data-reveal aria-label="Request an integration">
+    <p><b>Missing one?</b> <span class="muted">Everything here is also available through the open API and webhooks.</span></p>
+    <a class="btn" data-glass data-glass-press href="#api" data-toast="Opens the API guide" data-toast-description="Reference for the REST API and webhooks.">Read the API guide</a>
+    <a class="btn primary" data-glass data-glass-press href="#request" data-toast="Opens the request form" data-toast-description="Tell us the tool and what you want it to pass along.">Request an integration</a>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // 분류 필터: 타일을 숨기고 개수를 상태 줄에 알린다
+  const filter = document.getElementById('filter'), tiles = [...document.querySelectorAll('#grid .tile')], count = document.getElementById('count')
+  const names = { chat: 'chat', data: 'data', billing: 'billing', dev: 'developer' }
+  filter.addEventListener('change', () => {
+    const value = filter.value
+    let shown = 0
+    for (const tile of tiles) {
+      const hide = value !== 'all' && tile.dataset.cat !== value
+      // 새로 보이는 타일만 살짝 떠오른다
+      tile.classList.toggle('in', tile.hidden && !hide)
+      tile.hidden = hide
+      if (!hide) shown++
+    }
+    count.textContent = value === 'all' ? 'Showing all ' + shown + ' integrations' : 'Showing ' + shown + ' ' + names[value] + ' integrations'
+  })
+  // 연결 버튼은 누름 상태를 가진 토글이다
+  document.getElementById('grid').addEventListener('click', (e) => {
+    const button = e.target.closest('.con')
+    if (!button) return
+    const on = button.getAttribute('aria-pressed') !== 'true'
+    button.setAttribute('aria-pressed', String(on))
+    button.querySelector('span').textContent = on ? 'Connected' : 'Connect'
+    TobiGlass.toast(on ? button.dataset.name + ' connected' : button.dataset.name + ' disconnected', on ? { type: 'success', description: 'This is a demo. Nothing was sent.' } : {})
+  })
+</script>
+</body>
+</html>

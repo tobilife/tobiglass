@@ -1,0 +1,260 @@
+<!-- tobiglass template 254 "Survey with skip logic" · MIT · https://tobilife.github.io/tobiglass/templates/#254 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rider survey</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#141533,#f5f4ff);--soft:light-dark(rgb(20 21 51/.68),rgb(245 244 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(20 18 48/.4));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.15));--edge:light-dark(rgb(20 21 51/.16),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.62),rgb(0 0 0/.24));--accent:light-dark(#4338ca,#a5b4fc);--on-accent:light-dark(#fff,#16124a);--coral:light-dark(#ab3505,#ffa07a);--bad:light-dark(#b42318,#ff9b8f);--bg:linear-gradient(150deg,light-dark(#eef0ff,#0b0b24),light-dark(#fff0ea,#1d0d18))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c7cdff,#2a237a)}.scene .m2{fill:light-dark(#ffd0bf,#6b1f2a)}.scene .m3{fill:light-dark(#d8f0ff,#123a5c)}
+  .scene .br{fill:none;stroke:light-dark(rgb(74 80 142/.3),rgb(165 180 252/.24));stroke-width:3;stroke-linecap:round}
+  .scene .dash{stroke-dasharray:2 14;stroke-width:5}
+  .scene .n1{fill:light-dark(#f0a387,#c55d3f)}.scene .n2{fill:light-dark(#adb0f6,#7672d0)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h2:focus,legend:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .shell{width:min(1060px,calc(100% - 32px));margin:0 auto;padding:44px 0 64px;display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:22px;align-items:start}
+  .side{display:grid;gap:16px;position:sticky;top:20px}
+  .intro{position:relative;padding:26px;border-radius:30px;display:grid;gap:14px}
+  .intro::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .intro:hover::after{opacity:1}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;color:var(--ink);text-decoration:none;border-radius:8px;justify-self:start;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:28px;height:28px;color:var(--accent)}
+  h1{font-size:clamp(28px,3.4vw,36px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+  .meter{display:flex;align-items:center;gap:16px}
+  .ring{position:relative;width:84px;height:84px;flex:none}
+  .ring svg{width:100%;height:100%;rotate:-90deg}
+  .ring circle{fill:none;stroke-width:9}
+  .ring .bg{stroke:var(--edge)}
+  .ring .fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:226.2;stroke-dashoffset:226.2;transition:stroke-dashoffset .5s cubic-bezier(.2,.7,.2,1)}
+  .ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:19px;font-variant-numeric:tabular-nums}
+  .meter p{font-size:14px}
+  .meter p b{display:block;font-size:16px}
+  .stat{font-size:13.5px;color:var(--soft)}
+  .stat b{color:var(--ink);font-size:15px}
+  .map{padding:20px 22px;border-radius:26px;display:grid;gap:10px}
+  .map h2{font-size:14px}
+  .map ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .map li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;padding:5px 0;font-size:13.5px;transition:opacity .3s,color .3s}
+  .map li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;box-shadow:inset 0 0 0 1.5px var(--edge);transition:background-color .3s,box-shadow .3s,color .3s}
+  .map li i svg{width:12px;height:12px}
+  .map li.done i{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .map li.now{font-weight:700}
+  .map li.now i{box-shadow:inset 0 0 0 2px var(--accent);color:var(--accent)}
+  .map li.skip{opacity:.55}
+  .map li.skip .nm{text-decoration:line-through;text-decoration-color:var(--soft)}
+  .map li.maybe{opacity:.9}
+  .map li.maybe small{color:light-dark(rgb(20 21 51/.8),rgb(245 244 255/.74))}
+  .map li small{display:block;font-weight:400;font-size:12px;color:var(--coral);text-decoration:none}
+  .card{padding:34px;border-radius:34px;display:grid;gap:22px;min-width:0;--glass-bevel:24}
+  .qno{font-size:13px;font-weight:700;color:var(--coral);margin-bottom:8px}
+  fieldset{border:0;margin:0;padding:0;display:grid;gap:14px;min-width:0}
+  legend{padding:0;font-size:clamp(22px,2.8vw,30px);font-weight:700;letter-spacing:-.025em;line-height:1.15;margin-bottom:6px;text-wrap:balance}
+  .help{font-size:14px;color:var(--soft);margin-top:-6px}
+  .choices{display:grid;gap:10px}
+  .choice{position:relative;display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;font-weight:600;transition:box-shadow .2s,background-color .2s}
+  .choice input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .choice .box{width:22px;height:22px;flex:none;border-radius:50%;box-shadow:inset 0 0 0 2px var(--edge);display:grid;place-items:center;transition:background-color .2s,box-shadow .2s}
+  .choice.multi .box{border-radius:7px}
+  .choice .box svg{width:14px;height:14px;color:var(--on-accent);opacity:0;transition:opacity .2s}
+  .choice:hover{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .choice:has(:checked){box-shadow:inset 0 0 0 2px var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--field))}
+  .choice:has(:checked) .box{background:var(--accent);box-shadow:none}
+  .choice:has(:checked) .box svg{opacity:1}
+  .choice:has(:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+  .choice span.d{margin-left:auto;font-weight:400;font-size:13px;color:var(--soft)}
+  .scale{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+  .scale .choice{justify-content:center;padding:0;height:52px;font-size:17px;font-variant-numeric:tabular-nums}
+  .scale .choice .box{display:none}
+  .scale .choice:has(:checked){background:var(--accent);color:var(--on-accent)}
+  .ends{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:var(--soft)}
+  textarea{appearance:none;border:0;margin:0;font:inherit;color:var(--ink);min-height:130px;padding:14px;border-radius:16px;width:100%;resize:vertical;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .error{color:var(--bad);font-size:13.5px;font-weight:600;min-height:1px}
+  .error:empty{display:none}
+  .nav{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:18px}
+  .nav .right{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:6px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.72}
+  .thanks{display:grid;gap:14px;justify-items:start}
+  .thanks h2{font-size:30px;letter-spacing:-.03em}
+  .thanks dl{margin:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 18px;font-size:14px}
+  .thanks dt{color:var(--soft)}
+  .thanks dd{margin:0;font-weight:600}
+  @keyframes q-in{from{opacity:0;translate:14px 0}}
+  @keyframes q-back{from{opacity:0;translate:-14px 0}}
+  .q-in{animation:q-in .35s cubic-bezier(.2,.7,.2,1)}
+  .q-back{animation:q-back .35s cubic-bezier(.2,.7,.2,1)}
+  @media (max-width:860px){.shell{grid-template-columns:minmax(0,1fr)}.side{display:contents}.map{order:2}}
+  @media (max-width:560px){.shell{padding-top:24px}.card{padding:24px 18px;border-radius:28px}.scale{gap:4px}.scale .choice{height:46px;font-size:15px;border-radius:12px}.thanks dl{grid-template-columns:minmax(0,1fr)}.nav .right{margin-left:0}}
+  @media (prefers-reduced-motion:reduce){.q-in,.q-back{animation:none}.ring .fg,.map li,.map li i,.choice,.choice .box,.choice .box svg,.text,.brand,.intro::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="220" rx="420" ry="300"/><ellipse class="m2" cx="1360" cy="780" rx="460" ry="300"/><ellipse class="m3" cx="1300" cy="160" rx="300" ry="200"/></g><path class="br" d="M-40 640C40 640 30 460 110 460M110 460C190 460 180 370 260 370M260 370C340 370 330 415 410 415M410 415C490 415 480 392.5 560 392.5M110 460C190 460 180 550 260 550M260 550C340 550 330 505 410 505M410 505C490 505 480 482.5 560 482.5M410 505C490 505 480 527.5 560 527.5M-40 640C40 640 30 820 110 820M110 820C190 820 180 730 260 730M110 820C190 820 180 910 260 910M260 910C340 910 330 865 410 865M410 865C490 865 480 842.5 560 842.5"/><circle class="n1" cx="110" cy="460" r="10.5"/><circle class="n2" cx="260" cy="370" r="9"/><circle class="n1" cx="410" cy="415" r="7.5"/><circle class="n2" cx="260" cy="550" r="9"/><circle class="n1" cx="410" cy="505" r="7.5"/><circle class="n1" cx="110" cy="820" r="10.5"/><circle class="n2" cx="260" cy="730" r="9"/><circle class="n2" cx="260" cy="910" r="9"/><circle class="n1" cx="410" cy="865" r="7.5"/><g transform="translate(1600 0) scale(-1 1)"><path class="br" d="M-40 640C40 640 30 460 110 460M110 460C190 460 180 370 260 370M260 370C340 370 330 415 410 415M410 415C490 415 480 392.5 560 392.5M110 460C190 460 180 550 260 550M260 550C340 550 330 505 410 505M410 505C490 505 480 482.5 560 482.5M410 505C490 505 480 527.5 560 527.5M-40 640C40 640 30 820 110 820M110 820C190 820 180 730 260 730M110 820C190 820 180 910 260 910M260 910C340 910 330 865 410 865M410 865C490 865 480 842.5 560 842.5"/><circle class="n1" cx="110" cy="460" r="10.5"/><circle class="n2" cx="260" cy="370" r="9"/><circle class="n1" cx="410" cy="415" r="7.5"/><circle class="n2" cx="260" cy="550" r="9"/><circle class="n1" cx="410" cy="505" r="7.5"/><circle class="n1" cx="110" cy="820" r="10.5"/><circle class="n2" cx="260" cy="730" r="9"/><circle class="n2" cx="260" cy="910" r="9"/><circle class="n1" cx="410" cy="865" r="7.5"/></g><path class="br dash" d="M420 880C600 820 700 940 800 900S1000 820 1180 880"/><circle class="n2" cx="560" cy="868" r="10"/><circle class="n2" cx="800" cy="900" r="10"/><circle class="n2" cx="1040" cy="862" r="10"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="shell">
+  <div class="side" data-reveal-stagger="90">
+    <section class="intro glass" data-glass data-tilt="4" aria-labelledby="h">
+      <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="16" fill="currentColor"/><path d="M8 19h16M10 13h12a2 2 0 0 1 2 2v6H8v-6a2 2 0 0 1 2-2zM11 24v-2m10 2v-2" fill="none" stroke="var(--on-accent)" stroke-width="2" stroke-linecap="round"/></svg>Riverline Transit</a>
+      <h1 id="h">How was your journey this month?</h1>
+      <div class="meter">
+        <div class="ring" aria-hidden="true"><svg viewBox="0 0 84 84"><circle class="bg" cx="42" cy="42" r="36"/><circle class="fg" id="arc" cx="42" cy="42" r="36"/></svg><b id="pct">0%</b></div>
+        <p id="meter" aria-live="polite"><b>Question 1</b><span class="muted">about 6 to go</span></p>
+      </div>
+      <p class="stat"><b data-count>2,140</b> riders answered in November. Anonymous, about two minutes.</p>
+    </section>
+    <nav class="map glass" data-glass aria-labelledby="map-h">
+      <h2 id="map-h">Your path</h2>
+      <ol id="map"></ol>
+    </nav>
+  </div>
+  <main>
+    <form class="card glass" id="f" data-glass data-reveal data-reveal-delay="60" novalidate aria-label="Survey">
+      <div id="stage"></div>
+      <p class="error" id="err" role="alert"></p>
+      <div class="nav" id="nav">
+        <button class="btn" data-glass data-glass-press type="button" id="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m5-5-5 5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button>
+        <div class="right"><button class="text" type="button" id="skip">Skip this question</button><button class="btn primary" data-glass data-glass-press type="submit" id="next">Next<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+      </div>
+    </form>
+  </main>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  // 질문 목록. 어떤 질문이 나오는지는 path() 가 앞선 답으로 정한다
+  const Q = {
+    mode: { short: 'How you travel', title: 'How do you usually get around the city?', type: 'one', options: ['Bus', 'Tram', 'Bike', 'Car', 'On foot'] },
+    freq: { short: 'How often you ride', title: 'How often do you ride Riverline?', type: 'one', options: ['Every weekday', 'A few times a week', 'Once a week or less'] },
+    punct: { short: 'Punctuality', title: 'How punctual were your rides this month?', type: 'scale', n: 5, ends: ['Always late', 'Always on time'] },
+    issues: { short: 'What went wrong', title: 'What went wrong?', help: 'Pick all that apply.', type: 'many', options: ['Ran late', 'Skipped my stop', 'Too crowded to board', 'Missed a connection', 'No live times at the stop'], need: true },
+    lanes: { short: 'Bike lanes', title: 'How safe do the bike lanes feel?', type: 'scale', n: 5, ends: ['Not safe', 'Very safe'] },
+    parking: { short: 'Bike parking', title: 'Could you park your bike where you were going?', type: 'one', options: ['Yes, every time', 'Sometimes', 'Rarely'] },
+    switch: { short: 'What would help', title: 'What would make you try a bus or tram?', help: 'Pick all that apply.', type: 'many', options: ['Faster routes', 'Cheaper fares', 'Later last services', 'Park and ride', 'Nothing would'], need: true },
+    nps: { short: 'Recommend', title: 'How likely are you to recommend Riverline to a friend?', type: 'scale', n: 11, from: 0, ends: ['Not at all', 'Extremely'] },
+    note: { short: 'Anything else', title: 'Anything else we should know?', help: 'Optional. Please leave out names and contact details.', type: 'text' },
+  }
+  const ORDER = Object.keys(Q)
+  const A = {}
+  function path() {
+    const m = A.mode, p = ['mode']
+    if (m === 'Bus' || m === 'Tram') p.push('freq', 'punct')
+    if ((m === 'Bus' || m === 'Tram') && A.punct != null && Number(A.punct) <= 2) p.push('issues')
+    if (m === 'Bike') p.push('lanes', 'parking')
+    if (m === 'Car') p.push('switch')
+    p.push('nps', 'note')
+    return p
+  }
+  const why = { freq: 'Only for bus and tram riders', punct: 'Only for bus and tram riders', issues: 'Asked if punctuality was 1 or 2', lanes: 'Only for cyclists', parking: 'Only for cyclists', switch: 'Only for drivers' }
+  let at = 'mode', dir = 1, done = false
+
+  function draw() {
+    const id = at, q = Q[id], p = path(), i = p.indexOf(id)
+    const stage = $('stage')
+    let body = ''
+    if (q.type === 'one' || q.type === 'many') body = `<div class="choices">${q.options.map((o) => `<label class="choice${q.type === 'many' ? ' multi' : ''}"><input type="${q.type === 'one' ? 'radio' : 'checkbox'}" name="${id}" value="${o}"><span class="box">${tick}</span>${o}</label>`).join('')}</div>`
+    if (q.type === 'scale') { const from = q.from ?? 1; body = `<div class="scale" style="--n:${q.n}">${Array.from({ length: q.n }, (_, k) => `<label class="choice"><input type="radio" name="${id}" value="${from + k}" aria-label="${from + k}${k === 0 ? ', ' + q.ends[0] : k === q.n - 1 ? ', ' + q.ends[1] : ''}">${from + k}</label>`).join('')}</div><div class="ends" aria-hidden="true"><span>${q.ends[0]}</span><span>${q.ends[1]}</span></div>` }
+    if (q.type === 'text') body = `<label class="vh" for="t-${id}">${q.title}</label><textarea id="t-${id}" name="${id}" maxlength="800"></textarea>`
+    stage.innerHTML = `<p class="qno">Question ${i + 1}</p><fieldset><legend tabindex="-1">${q.title}</legend>${q.help ? `<p class="help">${q.help}</p>` : ''}${body}</fieldset>`
+    // 이미 답한 것은 되살린다
+    const v = A[id]
+    if (q.type === 'text' && v) stage.querySelector('textarea').value = v
+    else if (Array.isArray(v)) for (const el of stage.querySelectorAll('input')) el.checked = v.includes(el.value)
+    else if (v != null) { const el = stage.querySelector(`input[value="${v}"]`); if (el) el.checked = true }
+    stage.className = dir > 0 ? 'q-in' : 'q-back'
+    $('err').textContent = ''
+    $('back').hidden = i === 0
+    $('skip').hidden = q.type === 'text' || id === 'mode'
+    $('next').firstChild.textContent = i === p.length - 1 ? 'Finish' : 'Next'
+    meter()
+  }
+  function meter() {
+    const p = path(), answered = p.filter((id) => A[id] != null && id !== at).length
+    const frac = done ? 1 : answered / p.length
+    $('arc').style.strokeDashoffset = 226.2 * (1 - frac)
+    $('pct').textContent = Math.round(frac * 100) + '%'
+    const left = p.length - p.indexOf(at) - 1
+    $('meter').children[0].textContent = done ? 'All done' : !A.mode ? 'Question 1' : 'Question ' + (p.indexOf(at) + 1) + ' of ' + p.length
+    $('meter').children[1].textContent = !A.mode && !done ? '2 to 5 more, depending on your answers' : done ? 'Thank you for your time' : left === 0 ? 'This is the last one' : left === 1 ? '1 more after this' : left + ' more after this, based on your answers'
+    $('map').replaceChildren(...ORDER.map((id) => {
+      const li = document.createElement('li'), on = p.includes(id)
+      const maybe = !on && !done && (!A.mode || (id === 'issues' && (A.mode === 'Bus' || A.mode === 'Tram') && A.punct == null))
+      const state = maybe ? 'maybe' : !on ? 'skip' : done || (A[id] != null && id !== at) ? 'done' : id === at ? 'now' : ''
+      li.className = state
+      li.innerHTML = `<i aria-hidden="true">${state === 'done' ? tick : on ? p.indexOf(id) + 1 : ''}</i><span><span class="nm"></span></span>`
+      li.querySelector('.nm').textContent = Q[id].short
+      if (state === 'skip' || state === 'maybe') { const s = document.createElement('small'); s.textContent = (state === 'skip' ? 'Skipped: ' : 'Maybe: ') + (why[id] || 'not needed').replace(/^O/, state === 'skip' ? 'O' : 'o'); li.lastChild.append(s) }
+      if (state === 'now') li.setAttribute('aria-current', 'step')
+      return li
+    }))
+  }
+  function read() {
+    const q = Q[at], stage = $('stage')
+    if (q.type === 'text') return stage.querySelector('textarea').value.trim() || ''
+    if (q.type === 'many') { const v = [...stage.querySelectorAll(':checked')].map((el) => el.value); return v.length ? v : null }
+    return stage.querySelector(':checked')?.value ?? null
+  }
+  $('stage').addEventListener('change', () => { A[at] = read(); $('err').textContent = ''; meter() })
+  $('stage').addEventListener('input', (e) => { if (e.target.matches('textarea')) A[at] = e.target.value })
+  function move(step) {
+    const p = path(), i = p.indexOf(at)
+    if (step > 0 && i === p.length - 1) return finish()
+    dir = step
+    at = p[i + step]
+    draw()
+    $('stage').querySelector('legend').focus()
+  }
+  $('f').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const v = read()
+    if (v == null && Q[at].type !== 'text') {
+      $('err').textContent = Q[at].type === 'many' ? 'Pick at least one, or skip this question.' : at === 'mode' ? 'Choose how you usually travel to continue.' : 'Choose an answer, or skip this question.'
+      return $('stage').querySelector('input').focus()
+    }
+    A[at] = v
+    // 답이 바뀌어 길에서 빠진 질문의 답은 지운다
+    for (const id of ORDER) if (!path().includes(id)) delete A[id]
+    move(1)
+  })
+  $('skip').addEventListener('click', () => { A[at] = 'Skipped'; for (const id of ORDER) if (!path().includes(id)) delete A[id]; move(1) })
+  $('back').addEventListener('click', () => move(-1))
+  function finish() {
+    done = true
+    const p = path()
+    const rows = p.map((id) => [Q[id].short, Array.isArray(A[id]) ? A[id].join(', ') : A[id] || 'No answer'])
+    $('stage').className = 'q-in'
+    $('stage').innerHTML = `<div class="thanks"><p class="qno">Survey complete</p><h2 tabindex="-1">Thank you. That helps.</h2><p class="muted">You answered ${p.length} of ${ORDER.length} questions; the other ${ORDER.length - p.length} did not apply to you. Demo only: nothing was sent.</p><dl></dl><button class="btn" data-glass data-glass-press type="button" id="again">Start again</button></div>`
+    $('stage').querySelector('dl').replaceChildren(...rows.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd] }))
+    $('nav').hidden = true
+    $('err').textContent = ''
+    meter()
+    $('stage').querySelector('h2').focus()
+    $('again').addEventListener('click', () => { for (const k of ORDER) delete A[k]; done = false; at = 'mode'; dir = 1; $('nav').hidden = false; draw(); $('stage').querySelector('legend').focus() })
+    TobiGlass.toast.success('Survey sent', { description: 'Thanks for helping plan next year’s timetable.' })
+  }
+  draw()
+</script>
+</body>
+</html>

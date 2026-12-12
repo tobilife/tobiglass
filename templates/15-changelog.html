@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Changelog</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(14 10 30/.4));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.14));--accent:light-dark(#6d28d9,#c4b0ff);--bg:linear-gradient(160deg,light-dark(#f4f0fb,#0e0a1a),light-dark(#ebeaf8,#0b0d22))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d9c8ff,#3b2584)}.scene .m2{fill:light-dark(#ffc9ea,#6a1257)}.scene .m3{fill:light-dark(#c4dcff,#12357a)}
+  .scene .gr{fill:none;stroke:light-dark(rgb(57 45 105/.13),rgb(200 180 255/.12));stroke-width:1}
+  .scene .ht{stroke:light-dark(rgb(99 85 148/.4),rgb(196 176 255/.4));stroke-width:2}
+  .scene .sq{opacity:light-dark(.9,.9)}.scene .s1{fill:light-dark(#c9b6fc,#584ba5)}.scene .s2{fill:light-dark(#f5b3df,#933a76)}.scene .s3{fill:light-dark(#ffd990,#a87510)}.scene .s4{fill:light-dark(#b8d4ff,#2c54a6)}
+  .scene .plus{fill:none;stroke:light-dark(rgb(181 173 244/.55),rgb(132 122 154/.6));stroke-width:2;stroke-linecap:round}
+  .scene .wire{fill:none;stroke:light-dark(#b9acf2,#886cca);stroke-width:3;stroke-linejoin:round}.scene .node{fill:light-dark(#ffffff,#120e1f);stroke:light-dark(#b9acf2,#886cca);stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#6d28d9,#7864ad) 92%,transparent);--glass-solid:light-dark(#6d28d9,#7864ad);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  button.btn{font-family:inherit;font-size:15px;font-weight:600}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .btn.primary{--glass-tint:color-mix(in srgb,light-dark(#6d28d9,#7c3aed) 92%,transparent);--glass-solid:light-dark(#6d28d9,#7c3aed)}
+  main{width:min(900px,calc(100% - 32px));margin:0 auto;padding:80px 0 96px}
+  header{display:grid;gap:16px;margin-bottom:40px}
+  h1{font-size:clamp(36px,6vw,64px);line-height:1;letter-spacing:-.04em}
+  .lead{font-size:17px;max-width:52ch;text-wrap:pretty}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;margin-top:8px}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px;margin-left:auto}
+  .bar .btn .ic{width:18px;height:18px}
+  tobi-segmented{--segmented-bg:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.1))}
+  tobi-segmented button{padding:8px 14px}
+  .count{font-size:14px;color:var(--soft)}
+  .log{display:grid;gap:20px}
+  .release{display:grid;grid-template-columns:150px minmax(0,1fr);gap:24px;align-items:start}
+  .when{position:sticky;top:24px;display:grid;justify-items:start;gap:6px;padding-top:26px}
+  .ver{font:700 15px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;padding:7px 10px;border-radius:10px;color:#fff;background:light-dark(#6d28d9,#7c3aed)}
+  time{font-weight:600}
+  .latest{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  .card{border-radius:30px;padding:28px 30px 24px;display:grid;gap:10px;--glass-blur:10}
+  h2{font-size:24px;line-height:1.15;letter-spacing:-.025em}
+  .card ul{list-style:none;margin:10px 0 0;padding:0}
+  .card li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:14px;align-items:baseline;padding:12px 0;border-top:1px solid var(--rule)}
+  .tag{justify-self:start;font-size:12px;font-weight:700;letter-spacing:.02em;padding:3px 9px;border-radius:999px}
+  .tag.new{color:light-dark(#5b21b6,#ddd0ff);background:light-dark(rgb(124 58 237/.16),rgb(167 139 250/.26))}
+  .tag.improved{color:light-dark(#1250a8,#cfe0ff);background:light-dark(rgb(37 99 235/.15),rgb(96 165 250/.26))}
+  .tag.fixed{color:light-dark(#8a5300,#ffe2a8);background:light-dark(rgb(217 119 6/.18),rgb(251 191 36/.24))}
+  [hidden]{display:none!important}
+  @media (max-width:700px){main{padding:56px 0 64px}.release{grid-template-columns:minmax(0,1fr);gap:10px}.when{position:static;padding-top:8px;grid-auto-flow:column;justify-content:start;align-items:center;gap:12px}.bar .btn{margin-left:0}}
+  @media (max-width:480px){.card{padding:24px 20px 18px;border-radius:26px}.card li{grid-template-columns:minmax(0,1fr);gap:6px}}
+  /* motion */
+  html{scroll-behavior:smooth}
+  .card li{transition:opacity .35s,background-color .2s;border-radius:0}
+  .card li:hover{background-color:light-dark(rgb(109 40 217/.05),rgb(196 176 255/.07))}
+  .tag{transition:box-shadow .2s}.card li:hover .tag{box-shadow:0 0 0 3px light-dark(rgb(109 40 217/.1),rgb(196 176 255/.14))}
+  @starting-style{.card li{opacity:0}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.card li,.tag{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-grid" width="80" height="80" patternUnits="userSpaceOnUse"><path class="gr" d="M80 0H0V80"/></pattern><pattern id="scene-hatch" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="ht" d="M0 0V12"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="220" rx="440" ry="320"/><ellipse class="m2" cx="200" cy="780" rx="420" ry="300"/><ellipse class="m3" cx="420" cy="120" rx="320" ry="200"/></g><rect width="1600" height="1000" fill="url(#scene-grid)"/><rect class="sq s1" x="1124" y="324" width="72" height="72" rx="10"/><rect class="sq s1" x="84" y="884" width="72" height="72" rx="10"/><path class="sq s2" d="M1364 156V84A72 72 0 0 1 1436 156z"/><rect x="1204" y="564" width="72" height="72" rx="10" fill="url(#scene-hatch)"/><rect class="sq s4" x="1204" y="164" width="72" height="72" rx="10"/><circle class="sq s2" cx="120" cy="120" r="34"/><rect class="sq s2" x="84" y="404" width="72" height="72" rx="10"/><rect class="sq s2" x="4" y="644" width="72" height="72" rx="10"/><path class="sq s4" d="M84 636V564A72 72 0 0 1 156 636z"/><rect class="sq s2" x="84" y="484" width="72" height="72" rx="10"/><circle class="sq s4" cx="120" cy="680" r="34"/><path class="sq s2" d="M1524 396V324A72 72 0 0 1 1596 396z"/><rect class="sq s4" x="1284" y="164" width="72" height="72" rx="10"/><rect x="1444" y="84" width="72" height="72" rx="10" fill="url(#scene-hatch)"/><rect x="244" y="964" width="72" height="72" rx="10" fill="url(#scene-hatch)"/><rect x="244" y="484" width="72" height="72" rx="10" fill="url(#scene-hatch)"/><rect class="sq s1" x="1204" y="244" width="72" height="72" rx="10"/><rect x="1364" y="964" width="72" height="72" rx="10" fill="url(#scene-hatch)"/><circle class="sq s4" cx="120" cy="40" r="34"/><path class="plus" d="M71 960h18M80 951v18"/><path class="plus" d="M71 560h18M80 551v18"/><path class="plus" d="M1431 240h18M1440 231v18"/><path class="wire" d="M164 844H476V1004M1124 -4V236H1444V396H1604"/><circle class="node" cx="476" cy="844" r="9"/><circle class="node" cx="1124" cy="236" r="9"/><circle class="node" cx="1444" cy="396" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header data-reveal-stagger="70">
+    <span class="eyebrow">Changelog</span>
+    <h1>What’s new in Thistle</h1>
+    <p class="lead muted">We ship every other Tuesday. Here is everything that changed, newest first, in plain language.</p>
+    <div class="bar">
+      <tobi-segmented id="filter" value="all" aria-label="Show entries of type">
+        <button value="all">All</button><button value="new">New</button><button value="improved">Improved</button><button value="fixed">Fixed</button>
+      </tobi-segmented>
+      <span class="count" id="count" aria-live="polite" data-count="900">14 entries</span>
+      <a class="btn" data-glass data-glass-press href="#feed" data-toast="Subscribed to the changelog" data-toast-type="success" data-toast-description="Demo only: release notes would arrive by email and RSS."><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.5"/></svg>Subscribe</a>
+    </div>
+  </header>
+  <div class="log">
+    <article class="release" aria-labelledby="v3-4-0">
+      <div class="when" data-reveal="fade"><span class="ver">3.4.0</span><time datetime="2026-12-01">Dec 1, 2026</time><span class="latest">Latest</span></div>
+      <div class="card glass" data-glass data-reveal>
+        <h2 id="v3-4-0">Boards that work on the train</h2>
+        <p class="muted">Open, edit and reorder any board with no connection. Changes sync when you are back online, and conflicts are shown side by side.</p>
+        <ul>
+          <li data-kind="new"><span class="tag new">New</span><span>Offline mode for boards, cards and comments on desktop and mobile.</span></li>
+          <li data-kind="new"><span class="tag new">New</span><span>Conflict view: pick your version, theirs, or keep both.</span></li>
+          <li data-kind="improved"><span class="tag improved">Improved</span><span>Boards with over 2,000 cards open about three times faster.</span></li>
+          <li data-kind="fixed"><span class="tag fixed">Fixed</span><span>Due dates no longer shift by a day for people west of UTC.</span></li>
+        </ul>
+      </div>
+    </article>
+    <article class="release" aria-labelledby="v3-3-0">
+      <div class="when" data-reveal="fade"><span class="ver">3.3.0</span><time datetime="2026-11-17">Nov 17, 2026</time></div>
+      <div class="card glass" data-glass data-reveal>
+        <h2 id="v3-3-0">Search that finds the card you meant</h2>
+        <p class="muted">Search now reads attachments and checklists, and ranks what you opened recently above everything else.</p>
+        <ul>
+          <li data-kind="new"><span class="tag new">New</span><span>Search inside PDF and text attachments.</span></li>
+          <li data-kind="improved"><span class="tag improved">Improved</span><span>Results appear as you type, with the matching line highlighted.</span></li>
+          <li data-kind="improved"><span class="tag improved">Improved</span><span>Keyboard: press / anywhere to search, Esc to return to where you were.</span></li>
+          <li data-kind="fixed"><span class="tag fixed">Fixed</span><span>Archived cards no longer appear in results unless you ask for them.</span></li>
+        </ul>
+      </div>
+    </article>
+    <article class="release" aria-labelledby="v3-2-1">
+      <div class="when" data-reveal="fade"><span class="ver">3.2.1</span><time datetime="2026-11-05">Nov 5, 2026</time></div>
+      <div class="card glass" data-glass data-reveal>
+        <h2 id="v3-2-1">Small repairs</h2>
+        <p class="muted">A short release that clears the most reported annoyances from 3.2.</p>
+        <ul>
+          <li data-kind="fixed"><span class="tag fixed">Fixed</span><span>Pasting a list from a spreadsheet creates one card per row again.</span></li>
+          <li data-kind="fixed"><span class="tag fixed">Fixed</span><span>The weekly digest email respects your time zone.</span></li>
+          <li data-kind="fixed"><span class="tag fixed">Fixed</span><span>Dragging a card on a touch screen no longer scrolls the page behind it.</span></li>
+        </ul>
+      </div>
+    </article>
+    <article class="release" aria-labelledby="v3-2-0">
+      <div class="when" data-reveal="fade"><span class="ver">3.2.0</span><time datetime="2026-10-20">Oct 20, 2026</time></div>
+      <div class="card glass" data-glass data-reveal>
+        <h2 id="v3-2-0">Guests, without the admin work</h2>
+        <p class="muted">Invite a client to a single board. They see that board and nothing else, and do not count as a paid seat.</p>
+        <ul>
+          <li data-kind="new"><span class="tag new">New</span><span>Guest access per board, with view-only or comment-only roles.</span></li>
+          <li data-kind="new"><span class="tag new">New</span><span>Share links that expire after a date you choose.</span></li>
+          <li data-kind="improved"><span class="tag improved">Improved</span><span>The member list shows who invited each guest and when.</span></li>
+        </ul>
+      </div>
+    </article>
+  </div>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const filter = document.getElementById('filter')
+  const apply = () => {
+    const kind = filter.value || 'all'
+    let shown = 0
+    for (const release of document.querySelectorAll('.release')) {
+      let any = false
+      for (const item of release.querySelectorAll('li')) {
+        item.hidden = kind !== 'all' && item.dataset.kind !== kind
+        if (!item.hidden) { any = true; shown++ }
+      }
+      // 남은 항목이 없는 릴리스는 통째로 숨긴다
+      release.hidden = !any
+    }
+    document.getElementById('count').textContent = shown + (shown === 1 ? ' entry' : ' entries')
+  }
+  filter.addEventListener('change', apply)
+</script>
+</body>
+</html>

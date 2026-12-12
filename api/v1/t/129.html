@@ -1,0 +1,253 @@
+<!-- tobiglass template 129 "Store locator" · MIT · https://tobilife.github.io/tobiglass/templates/#129 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Store locator</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0c2226,#fff);--soft:light-dark(rgb(12 34 38/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.16));--accent:light-dark(#0a666b,#7fdcd6);--fill:light-dark(#0c6f74,#0f7a7f);--hot:light-dark(#c2452b,#b3402a);--ok:light-dark(#17683a,#8fe0a8);--amber:light-dark(#855000,#ffc96b);--bg:linear-gradient(160deg,light-dark(#e1f3f0,#051a1d),light-dark(#fbf1e0,#17110a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}.btn[disabled]{opacity:.5;cursor:default}
+  button,input,select,textarea{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(var(--w,1080px),calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  main{width:min(var(--w,1080px),calc(100% - 28px));margin:0 auto;padding:52px 0 88px}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:32px}}
+  @media (max-width:480px){.bar{gap:10px;padding-left:16px}.brand{font-size:15px;min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}}
+  .scene .m1{fill:light-dark(#a9e2dc,#0c5a60)}.scene .m2{fill:light-dark(#ffd9b0,#6a3a12)}.scene .m3{fill:light-dark(#c9e6f5,#123a5e)}
+  .scene .ct{fill:none;stroke:light-dark(rgb(10 102 107/.3),rgb(127 220 214/.2));stroke-width:1.5}
+  .scene .i1{fill:light-dark(#f8dcae,#6e4d18)}.scene .i2{fill:light-dark(#cfe7b9,#25552f)}
+  .scene .rt{fill:none;stroke:light-dark(#f0a08b,#c1593f);stroke-width:3;stroke-linecap:round;stroke-dasharray:2 16}
+  .scene .ro{fill:light-dark(#f3ab92,#8f3a24)}.scene .ro2{fill:light-dark(#9ad5d1,#14666b)}.scene .by{fill:light-dark(#f0a08b,#c06146)}
+  .head{display:grid;gap:10px;margin-bottom:26px}
+  h1{font-size:clamp(33px,5.2vw,58px);line-height:1;letter-spacing:-.035em;max-width:17ch;text-wrap:balance}
+  .cols{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:18px;align-items:start}
+  .side{display:grid;gap:12px}
+  .tools{padding:10px 16px 10px 10px;border-radius:24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+  .search{flex:1 1 170px;display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:999px;background:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.24));box-shadow:inset 0 0 0 1px light-dark(rgb(12 34 38/.18),rgb(255 255 255/.2));transition:box-shadow .2s ease}
+  .search:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+  .search input{flex:1;min-width:0;border:0;background:none;color:inherit;font-size:15px;height:100%;outline:0}
+  .search input::placeholder{color:var(--soft)}
+  .toggle{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;cursor:pointer;white-space:nowrap}
+  tobi-switch{--switch-on:var(--fill)}
+  .shops{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .shop{appearance:none;border:0;width:100%;text-align:left;color:var(--ink);font-size:15px;line-height:1.35;padding:13px 16px 13px 13px;border-radius:22px;display:flex;gap:13px;align-items:center;cursor:pointer;position:relative}
+  .shop::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;box-shadow:inset 0 0 0 2px var(--accent);opacity:0;transition:opacity .2s ease}
+  .shop[aria-pressed=true]::after{opacity:1}
+  .shop:hover .no{background:light-dark(rgb(12 34 38/.16),rgb(255 255 255/.22))}
+  .shop .no{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:light-dark(rgb(12 34 38/.08),rgb(255 255 255/.12));transition:background-color .2s ease,color .2s ease}
+  .shop[aria-pressed=true] .no{background:light-dark(#c2452b,#c54528);color:#fff}
+  .shop .what{display:grid;gap:1px;min-width:0;flex:1}
+  .shop .sub{font-size:13px;color:var(--soft)}
+  .mine{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent);margin-left:8px}
+  .state{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700}
+  .state::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:currentColor}
+  .state[data-state=open]{color:var(--ok)}.state[data-state=soon]{color:var(--amber)}.state[data-state=closed]{color:var(--soft)}
+  .none{padding:28px 20px;border-radius:24px;text-align:center;display:grid;gap:8px;justify-items:center}
+  .none h2{font-size:19px;letter-spacing:-.01em}
+  .mapcard{position:sticky;top:16px;padding:12px;border-radius:32px}
+  .map{position:relative;border-radius:21px;overflow:hidden;aspect-ratio:640/400}
+  .map svg{display:block;width:100%;height:100%}
+  .map .land{fill:light-dark(#f5edda,#1c2a27)}.map .sea{fill:light-dark(#b9e0e3,#0c3b45)}.map .park{fill:light-dark(#d3e6bd,#234a33)}
+  .map .river{fill:none;stroke:light-dark(#b9e0e3,#0c3b45);stroke-width:9;stroke-linecap:round}
+  .map .road{fill:none;stroke:light-dark(#fff,#3a4b48);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.map .lane{stroke-width:3.5}
+  .map .rail{fill:none;stroke:light-dark(#9aa9a6,#6c7f7b);stroke-width:2;stroke-dasharray:9 5}
+  .map .ferry{fill:none;stroke:light-dark(#5aa7ad,#3e8f97);stroke-width:2;stroke-dasharray:3 7;stroke-linecap:round}
+  .map text{font:600 13px ui-sans-serif,system-ui,sans-serif;fill:light-dark(#4a5a57,#b8c9c5);letter-spacing:.02em}
+  .map text.water{font-style:italic;font-weight:500;fill:light-dark(#3f8d94,#6fbcc4)}
+  .pin{position:absolute;translate:-50% -50%;width:30px;height:30px;padding:0;border-radius:50%;border:2px solid #fff;background:var(--fill);color:#fff;font-weight:700;font-size:13px;line-height:1;cursor:pointer;box-shadow:0 4px 10px -3px rgb(0 0 0/.55);transition:background-color .25s ease,box-shadow .25s ease}
+  .pin[data-state=closed]{background:light-dark(#66787b,#56686b)}
+  .pin:hover{box-shadow:0 0 0 5px color-mix(in srgb,var(--fill) 30%,transparent),0 4px 10px -3px rgb(0 0 0/.55)}
+  .pin[aria-pressed=true]{background:var(--hot);z-index:1;box-shadow:0 0 0 7px color-mix(in srgb,var(--hot) 32%,transparent),0 6px 14px -3px rgb(0 0 0/.55)}
+  .asof{position:absolute;left:10px;top:10px;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;background:light-dark(rgb(255 255 255/.86),rgb(8 26 29/.8));color:var(--ink)}
+  .detail{padding:20px 12px 10px;display:grid;gap:16px}
+  .detail.swap{animation:swap .3s ease}
+  @keyframes swap{from{opacity:0}}
+  .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 16px;flex-wrap:wrap}
+  .detail h2{font-size:25px;letter-spacing:-.025em;line-height:1.15}
+  .hours{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .hours div{padding:10px 13px;border-radius:15px;background:light-dark(rgb(12 34 38/.06),rgb(255 255 255/.08))}
+  .hours .today{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .hours dt{font-size:12px;color:var(--soft)}.hours dd{margin:0;font-weight:600;font-size:14px}
+  .tags{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
+  .tags li{font-size:12.5px;font-weight:600;padding:4px 11px;border-radius:999px;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 24%,transparent)}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .facts{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .fact{position:relative;padding:20px 22px;border-radius:24px;display:grid;gap:4px}
+  .fact::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .fact h3{font-size:16px;letter-spacing:-.01em}.fact p{font-size:14px}
+  @media (max-width:700px){.facts{grid-template-columns:minmax(0,1fr);gap:10px}}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.mapcard{position:static;order:-1;scroll-margin-top:12px}}
+  @media (max-width:520px){.hours{grid-template-columns:minmax(0,1fr)}.hours div{display:flex;justify-content:space-between;align-items:center;gap:10px}.acts .btn{flex:1 1 auto;padding:0 16px}.mapcard{padding:8px;border-radius:26px}.map{border-radius:19px;aspect-ratio:640/440}.detail{padding:16px 8px 8px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="280" cy="220" rx="420" ry="300"/><ellipse class="m2" cx="1340" cy="780" rx="440" ry="300"/><ellipse class="m3" cx="1250" cy="140" rx="360" ry="220"/></g><path class="ct" d="M444 690L447 711L430 726L410 736L397 746L389 761L380 776L365 787L348 795L330 799L311 795L297 781L288 764L275 755L254 754L229 749L218 731L228 708L244 690L250 676L242 658L236 636L244 618L261 608L280 603L297 599L314 598L330 599L346 598L365 593L388 590L404 602L407 626L402 649L406 662L425 673Z"/><path class="ct" d="M523 690L525 724L501 752L469 770L448 789L434 813L416 838L391 856L361 869L330 875L298 869L273 847L255 820L233 805L198 800L160 788L142 758L155 721L179 690L187 665L177 634L171 598L184 568L212 550L244 540L273 533L302 530L330 531L358 530L391 523L427 522L454 542L462 579L458 616L466 641L494 661Z"/><path class="ct" d="M601 690L604 738L571 778L528 805L499 832L478 866L451 900L416 925L374 942L330 951L285 942L249 913L222 877L191 856L143 847L91 828L67 786L83 734L113 690L124 654L112 611L106 561L125 518L164 492L207 478L249 467L290 462L330 463L370 462L416 454L466 455L505 482L517 533L514 584L525 619L563 649Z"/><path class="ct" d="M679 690L683 752L641 803L588 839L550 874L522 919L487 962L441 995L387 1016L330 1027L272 1016L225 979L189 934L149 906L88 893L23 867L-9 813L10 746L47 690L61 642L47 587L41 523L66 468L116 435L171 415L225 401L278 393L330 395L382 394L441 385L505 387L555 422L572 487L570 551L585 597L632 637Z"/><path class="ct" d="M757 690L762 766L712 829L647 873L601 917L566 971L523 1025L466 1064L400 1089L330 1102L259 1090L201 1045L156 991L107 956L33 939L-46 907L-84 841L-63 759L-19 690L-3 631L-18 563L-25 485L6 418L67 377L135 353L201 334L266 325L330 326L394 326L466 316L544 319L606 362L628 440L626 519L645 575L702 624Z"/><path class="ct" d="M835 690L840 780L782 854L707 907L652 960L610 1024L559 1087L491 1133L413 1163L330 1178L247 1164L177 1111L124 1047L65 1006L-22 985L-115 947L-159 868L-135 772L-85 690L-66 620L-83 540L-90 447L-53 369L19 319L99 290L176 268L254 257L330 258L406 258L491 247L584 251L656 301L683 394L682 487L705 554L771 612Z"/><path class="ct" d="M1312 250L1304 263L1298 275L1291 285L1283 295L1274 303L1265 311L1256 322L1245 335L1230 341L1215 335L1205 320L1199 303L1192 295L1179 293L1161 290L1147 280L1143 265L1148 250L1156 237L1162 225L1169 215L1177 205L1186 197L1195 189L1204 178L1215 165L1230 159L1245 165L1255 180L1261 197L1268 205L1281 207L1299 210L1313 220L1317 235Z"/><path class="ct" d="M1381 250L1369 275L1358 297L1347 317L1332 336L1315 351L1297 366L1279 385L1257 404L1230 414L1203 405L1182 381L1169 355L1155 340L1132 332L1103 323L1080 305L1072 278L1079 250L1091 225L1102 203L1113 183L1128 164L1145 149L1163 134L1181 115L1203 96L1230 86L1257 95L1278 119L1291 145L1305 160L1328 168L1357 177L1380 195L1388 222Z"/><path class="ct" d="M1450 250L1434 286L1418 319L1402 349L1380 376L1355 399L1329 421L1302 447L1269 474L1230 486L1190 474L1160 442L1139 407L1117 385L1084 372L1044 357L1013 329L1002 290L1010 250L1026 214L1042 181L1058 151L1080 124L1105 101L1131 79L1158 53L1191 26L1230 14L1270 26L1300 58L1321 93L1343 115L1376 128L1416 143L1447 171L1458 210Z"/><path class="ct" d="M1518 250L1499 297L1479 341L1457 381L1429 417L1395 447L1361 476L1325 510L1282 543L1230 559L1178 544L1138 503L1109 459L1079 430L1037 412L986 391L946 353L932 303L942 250L961 203L981 159L1003 119L1031 83L1065 53L1099 24L1135 -10L1178 -43L1230 -59L1282 -44L1322 -3L1351 41L1381 70L1423 88L1474 109L1514 147L1528 197Z"/><path class="ct" d="M1587 250L1563 309L1539 363L1512 413L1478 458L1436 495L1392 531L1347 572L1294 612L1230 631L1166 613L1115 565L1079 511L1042 474L989 452L928 425L879 378L862 315L873 250L897 191L921 137L948 87L982 42L1024 5L1068 -31L1113 -72L1166 -112L1230 -131L1294 -113L1345 -65L1381 -11L1418 26L1471 48L1532 75L1581 122L1598 185Z"/><path class="i1" d="M402 690L404 703L393 713L379 718L371 724L366 733L361 743L352 751L342 756L330 758L318 756L310 746L304 734L297 729L283 730L266 727L259 716L266 701L278 690L282 682L276 670L271 656L276 644L287 638L299 636L310 634L320 634L330 634L340 634L352 629L366 627L377 634L378 650L373 665L375 674L388 680Z"/><path class="i2" d="M1278 250L1273 258L1269 264L1265 270L1260 276L1255 280L1250 285L1245 292L1239 300L1230 304L1221 300L1215 290L1213 280L1209 275L1201 274L1190 273L1181 268L1178 259L1182 250L1187 242L1191 236L1195 230L1200 224L1205 220L1210 215L1215 208L1221 200L1230 196L1239 200L1245 210L1247 220L1251 225L1259 226L1270 227L1279 232L1282 241Z"/><path class="rt" d="M-20 150C260 240 560 470 830 470S1330 600 1640 520"/><circle class="by" cx="830" cy="470" r="9"/><circle class="by" cx="208" cy="238" r="7"/><g transform="translate(1390 800)"><circle class="ct" r="128"/><circle class="ct" r="98"/><path class="ro2" d="M64-64L20 0L64 64L0 20L-64 64L-20 0L-64-64L0-20Z"/><path class="ro" d="M0-150L15-15L150 0L15 15L0 150L-15 15L-150 0L-15-15Z"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M4 11a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v7H4zM9 7v4M15 7v4M12 7v4"/></svg><span>Larkfield Bakehouse</span></a>
+  <a class="link" href="#shops">Our shops</a>
+  <a class="link" href="#menu" data-toast="Opens today's menu" data-toast-description="Loaves, pastries and the lunch counter.">Menu</a>
+  <a class="link" href="#classes" data-toast="Opens the baking classes">Classes</a>
+  <a class="btn" data-glass data-glass-press href="#order" data-toast="Opens order ahead" data-toast-description="Pick a shop first, then a collection time.">Order ahead</a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <p class="eyebrow">Find a shop</p>
+    <h1>Warm bread behind <span class="num" data-count>8</span> doors on the coast.</h1>
+    <p class="muted">Search by town, or pick a pin. Opening states are as of Thursday, 2:40 pm.</p>
+  </div>
+  <div class="cols">
+    <section class="side" id="shops" aria-label="Shops">
+      <div class="tools glass" data-glass data-reveal>
+        <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span class="sr">Search by town or shop name</span><input type="search" id="q" placeholder="Search by town" autocomplete="off" enterkeyhint="search"></label>
+        <label class="toggle"><tobi-switch id="open-only"></tobi-switch>Open now</label>
+      </div>
+      <p class="muted" id="shown" aria-live="polite">8 shops</p>
+      <ul class="shops" data-reveal-stagger="55">
+        <li><button class="shop glass" data-glass data-glass-press type="button" aria-pressed="true" data-id="harbour"><span class="no num" aria-hidden="true">1</span><span class="what"><strong>Harbour Row<span class="mine" hidden>My shop</span></strong><span class="sub">Port Ellery · 12 Harbour Row</span><span class="state" data-state="open">Open until 5 pm</span></span></button></li>
+        <li><button class="shop glass" data-glass data-glass-press type="button" aria-pressed="false" data-id="mill"><span class="no num" aria-hidden="true">2</span><span class="what"><strong>Mill Lane<span class="mine" hidden>My shop</span></strong><span class="sub">Port Ellery · 3 Mill Lane</span><span class="state" data-state="closed">Closed · opens Fri 6:30 am</span></span></button></li>
+        <li><button class="shop glass" data-glass data-glass-press type="button" aria-pressed="false" data-id="quay"><span class="no num" aria-hidden="true">3</span><span class="what"><strong>Quayside kiosk<span class="mine" hidden>My shop</span></strong><span class="sub">Sandwick · Ferry Quay, stall 4</span><span class="state" data-state="soon">Closes soon · 3 pm</span></span></button></li>
+        <li><button class="shop glass" data-glass data-glass-press type="button" aria-pressed="false" data-id="chapel"><span class="no num" aria-hidden="true">4</span><span class="what"><strong>Chapel Street<span class="mine" hidden>My shop</span></strong><span class="sub">Sandwick · 41 Chapel Street</span><span class="state" data-state="open">Open until 6 pm</span></span></button></li>
+        <li><button class="shop glass" data-glass data-glass-press type="button" aria-pressed="false" data-id="market"><span class="no num" aria-hidden="true">5</span><span class="what"><strong>Market Hall<span class="mine" hidden>My shop</span></strong><span class="sub">Overby · Market Hall, unit 9</span><span class="state" data-state="closed">Closed · opens Fri 7 am</span></span></button></li>
+        <li><button class="shop glass" data-glass data-glass-press type="button" aria-pressed="false" data-id="station"><span class="no num" aria-hidden="true">6</span><span class="what"><strong>Station Arcade<span class="mine" hidden>My shop</span></strong><span class="sub">Overby · Platform 1, Overby station</span><span class="state" data-state="open">Open until 7 pm</span></span></button></li>
+        <li><button class="shop glass" data-glass data-glass-press type="button" aria-pressed="false" data-id="light"><span class="no num" aria-hidden="true">7</span><span class="what"><strong>Lighthouse Road<span class="mine" hidden>My shop</span></strong><span class="sub">Cape Wren · 2 Lighthouse Road</span><span class="state" data-state="open">Open until 4 pm</span></span></button></li>
+        <li><button class="shop glass" data-glass data-glass-press type="button" aria-pressed="false" data-id="dairy"><span class="no num" aria-hidden="true">8</span><span class="what"><strong>The Old Dairy<span class="mine" hidden>My shop</span></strong><span class="sub">Thornhalt · Dairy Yard, Thornhalt</span><span class="state" data-state="open">Open until 5 pm</span></span></button></li>
+      </ul>
+      <div class="none glass" data-glass id="none" hidden>
+        <h2>No shops match</h2>
+        <p class="muted">Try a town such as Sandwick or Overby, or include shops that are closed right now.</p>
+        <button class="btn" data-glass data-glass-press type="button" id="clear">Show all shops</button>
+      </div>
+    </section>
+    <section class="mapcard glass" data-glass data-reveal aria-label="Map and shop details" id="mapcard">
+      <div class="map">
+        <svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Drawn map of the Ellery coast with the eight shops marked."><rect class="land" width="640" height="400"/><path class="park" d="M30 60c40-30 110-20 130 20s-20 80-70 76-90-66-60-96zM520 230c30-14 70 0 76 30s-30 44-60 36-42-52-16-66zM380 40c24-10 60 4 56 28s-40 30-60 18-16-38 4-46z"/><path class="sea" d="M0 292C70 272 130 304 190 300S300 350 380 352S520 396 640 376V400H0Z"/><path class="river" d="M236 0C228 70 300 120 292 200S330 300 340 350"/><path class="rail" d="M640 96L500 132L300 60L0 110"/><path class="road" d="M0 236L140 252L330 292L452 186L640 150M262 96L330 292M452 186L566 330L640 340"/><path class="road lane" d="M140 252L186 214L262 96M330 292L312 322M330 292L376 262L452 186M452 186L500 142"/><path class="ferry" d="M312 330C360 392 500 398 560 346"/><text x="70" y="216">Port Ellery</text><text x="352" y="312">Sandwick</text><text x="408" y="222">Overby</text><text x="486" y="372">Cape Wren</text><text x="286" y="84">Thornhalt</text><text class="water" x="46" y="356">Ellery Sound</text><text class="water" x="306" y="170" transform="rotate(74 306 170)">River Lark</text></svg>
+        <span class="asof">Thu · 2:40 pm</span>
+        <button class="pin num" type="button" style="left:21.9%;top:63%" data-id="harbour" data-state="open" aria-pressed="true" aria-label="Harbour Row, Port Ellery">1</button>
+        <button class="pin num" type="button" style="left:29.1%;top:53.5%" data-id="mill" data-state="closed" aria-pressed="false" aria-label="Mill Lane, Port Ellery">2</button>
+        <button class="pin num" type="button" style="left:48.8%;top:80.5%" data-id="quay" data-state="soon" aria-pressed="false" aria-label="Quayside kiosk, Sandwick">3</button>
+        <button class="pin num" type="button" style="left:58.8%;top:65.5%" data-id="chapel" data-state="open" aria-pressed="false" aria-label="Chapel Street, Sandwick">4</button>
+        <button class="pin num" type="button" style="left:70.6%;top:46.5%" data-id="market" data-state="closed" aria-pressed="false" aria-label="Market Hall, Overby">5</button>
+        <button class="pin num" type="button" style="left:78.1%;top:35.5%" data-id="station" data-state="open" aria-pressed="false" aria-label="Station Arcade, Overby">6</button>
+        <button class="pin num" type="button" style="left:88.4%;top:82.5%" data-id="light" data-state="open" aria-pressed="false" aria-label="Lighthouse Road, Cape Wren">7</button>
+        <button class="pin num" type="button" style="left:40.9%;top:24%" data-id="dairy" data-state="open" aria-pressed="false" aria-label="The Old Dairy, Thornhalt">8</button>
+      </div>
+      <div class="detail" id="detail" aria-live="polite">
+        <div class="dhead">
+          <div><h2 id="d-name">Harbour Row</h2><p class="muted" id="d-addr">12 Harbour Row, Port Ellery · 01632 960 114</p></div>
+          <span class="state" id="d-state" data-state="open">Open until 5 pm</span>
+        </div>
+        <dl class="hours num">
+          <div class="today"><dt>Mon – Fri · today</dt><dd id="d-wk">7 am – 5 pm</dd></div>
+          <div><dt>Saturday</dt><dd id="d-sat">7 am – 4 pm</dd></div>
+          <div><dt>Sunday</dt><dd id="d-sun">8 am – 1 pm</dd></div>
+        </dl>
+        <ul class="tags" id="d-tags" aria-label="At this shop"><li>Seating for 24</li><li>Step-free</li><li>Sourdough classes</li></ul>
+        <div class="acts">
+          <button class="btn primary" data-glass data-glass-press type="button" id="dir"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.3"/></svg>Directions</button>
+          <button class="btn" data-glass data-glass-press type="button" id="call">Call the shop</button>
+          <button class="btn" data-glass data-glass-press type="button" id="fav" aria-pressed="false">Set as my shop</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="facts" data-reveal-stagger="80">
+    <article class="fact glass" data-glass data-tilt="5"><h3>Out of the oven at six</h3><p class="muted">Every shop bakes on site. The first loaves reach the shelf half an hour before the doors open.</p></article>
+    <article class="fact glass" data-glass data-tilt="5"><h3>Order by 8 pm</h3><p class="muted">Reserve tomorrow's bread tonight and collect it from the counter of the shop you chose.</p></article>
+    <article class="fact glass" data-glass data-tilt="5"><h3>Closed on bank holidays</h3><p class="muted">Except the Quayside kiosk, which follows the ferry timetable all year round.</p></article>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const SHOPS = [
+    {id: "harbour", name: "Harbour Row", town: "Port Ellery", addr: "12 Harbour Row", phone: "01632 960 114", wk: "7 am – 5 pm", sat: "7 am – 4 pm", sun: "8 am – 1 pm", state: "open", note: "Open until 5 pm", tags: ["Seating for 24","Step-free","Sourdough classes"], x: 140, y: 252},
+    {id: "mill", name: "Mill Lane", town: "Port Ellery", addr: "3 Mill Lane", phone: "01632 960 127", wk: "6:30 am – 2 pm", sat: "6:30 am – 2 pm", sun: "Closed", state: "closed", note: "Closed · opens Fri 6:30 am", tags: ["Takeaway only","Wholesale counter"], x: 186, y: 214},
+    {id: "quay", name: "Quayside kiosk", town: "Sandwick", addr: "Ferry Quay, stall 4", phone: "01632 960 142", wk: "7 am – 3 pm", sat: "7 am – 3 pm", sun: "7 am – 3 pm", state: "soon", note: "Closes soon · 3 pm", tags: ["Takeaway only","Coffee hatch"], x: 312, y: 322},
+    {id: "chapel", name: "Chapel Street", town: "Sandwick", addr: "41 Chapel Street", phone: "01632 960 158", wk: "8 am – 6 pm", sat: "8 am – 6 pm", sun: "9 am – 2 pm", state: "open", note: "Open until 6 pm", tags: ["Seating for 40","Step-free","Garden tables"], x: 376, y: 262},
+    {id: "market", name: "Market Hall", town: "Overby", addr: "Market Hall, unit 9", phone: "01632 960 163", wk: "7 am – 2 pm", sat: "7 am – 3 pm", sun: "Closed", state: "closed", note: "Closed · opens Fri 7 am", tags: ["Takeaway only","Step-free"], x: 452, y: 186},
+    {id: "station", name: "Station Arcade", town: "Overby", addr: "Platform 1, Overby station", phone: "01632 960 171", wk: "6 am – 7 pm", sat: "7 am – 6 pm", sun: "8 am – 4 pm", state: "open", note: "Open until 7 pm", tags: ["Coffee hatch","Order ahead"], x: 500, y: 142},
+    {id: "light", name: "Lighthouse Road", town: "Cape Wren", addr: "2 Lighthouse Road", phone: "01632 960 189", wk: "8 am – 4 pm", sat: "8 am – 5 pm", sun: "8 am – 5 pm", state: "open", note: "Open until 4 pm", tags: ["Seating for 16","Sea-view terrace","Dogs welcome"], x: 566, y: 330},
+    {id: "dairy", name: "The Old Dairy", town: "Thornhalt", addr: "Dairy Yard, Thornhalt", phone: "01632 960 195", wk: "8 am – 5 pm", sat: "8 am – 5 pm", sun: "9 am – 3 pm", state: "open", note: "Open until 5 pm", tags: ["Seating for 30","Our bakery floor","Step-free"], x: 262, y: 96}
+  ]
+  const $ = (id) => document.getElementById(id)
+  const rows = [...document.querySelectorAll('.shop')], pins = [...document.querySelectorAll('.pin')]
+  const detail = $('detail'), narrow = matchMedia('(max-width:900px)')
+  let current = SHOPS[0], mine = null
+  // 고른 가게를 목록, 지도 핀, 상세에 함께 반영한다
+  const show = (shop) => {
+    current = shop
+    SHOPS.forEach((s, i) => { rows[i].setAttribute('aria-pressed', s === shop); pins[i].setAttribute('aria-pressed', s === shop) })
+    $('d-name').textContent = shop.name
+    $('d-addr').textContent = shop.addr + ', ' + shop.town + ' · ' + shop.phone
+    $('d-state').textContent = shop.note
+    $('d-state').dataset.state = shop.state
+    for (const key of ['wk', 'sat', 'sun']) $('d-' + key).textContent = shop[key]
+    $('d-tags').replaceChildren(...shop.tags.map((tag) => Object.assign(document.createElement('li'), { textContent: tag })))
+    $('fav').setAttribute('aria-pressed', mine === shop)
+    $('fav').textContent = mine === shop ? 'My shop' : 'Set as my shop'
+    detail.classList.remove('swap')
+    void detail.offsetWidth
+    detail.classList.add('swap')
+  }
+  const filter = () => {
+    const q = $('q').value.trim().toLowerCase(), only = $('open-only').checked
+    const hits = SHOPS.filter((s, i) => {
+      const ok = (!q || (s.town + ' ' + s.name + ' ' + s.addr).toLowerCase().includes(q)) && (!only || s.state !== 'closed')
+      rows[i].parentElement.hidden = pins[i].hidden = !ok
+      return ok
+    })
+    $('shown').textContent = hits.length + (hits.length === 1 ? ' shop' : ' shops') + (only ? ' open now' : '') + (q ? ' matching “' + $('q').value.trim() + '”' : '')
+    $('none').hidden = hits.length > 0
+    detail.hidden = !hits.length
+    if (hits.length && !hits.includes(current)) show(hits[0])
+  }
+  rows.forEach((row, i) => row.addEventListener('click', () => {
+    show(SHOPS[i])
+    // 좁은 화면에서는 지도가 목록 위에 있다: 고른 결과가 보이게 올라간다
+    if (narrow.matches) $('mapcard').scrollIntoView({ block: 'start' })
+  }))
+  pins.forEach((pin, i) => pin.addEventListener('click', () => show(SHOPS[i])))
+  $('q').addEventListener('input', filter)
+  $('open-only').addEventListener('change', filter)
+  $('clear').addEventListener('click', () => { $('q').value = ''; $('open-only').checked = false; filter(); $('q').focus() })
+  $('dir').addEventListener('click', () => TobiGlass.toast('Opens directions to ' + current.name, { description: current.addr + ', ' + current.town + '. Your maps app would take over from here.' }))
+  $('call').addEventListener('click', () => TobiGlass.toast('Calls ' + current.phone, { description: current.name + ' · ' + current.note }))
+  $('fav').addEventListener('click', () => {
+    mine = mine === current ? null : current
+    SHOPS.forEach((s, i) => { rows[i].querySelector('.mine').hidden = s !== mine })
+    show(current)
+    if (mine) TobiGlass.toast(mine.name + ' is now your shop', { description: 'Order ahead will start here.', type: 'success' })
+  })
+</script>
+</body>
+</html>

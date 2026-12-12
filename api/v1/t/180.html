@@ -1,0 +1,249 @@
+<!-- tobiglass template 180 "Price alert" · MIT · https://tobilife.github.io/tobiglass/templates/#180 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Price alert</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0c1a30,#fff);--soft:light-dark(rgb(12 26 48/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.16));--accent:light-dark(#1b4fb8,#a3c6ff);--fill:light-dark(#2456c4,#2a5fd0);--ok:light-dark(#376a04,#bfe97a);--rule:light-dark(rgb(12 26 48/.14),rgb(255 255 255/.17));--bg:linear-gradient(160deg,light-dark(#e6f0fc,#07152b),light-dark(#f2f8e2,#131c07))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b5d2fb,#153a86)}.scene .m2{fill:light-dark(#d9efa8,#3c5a0c)}.scene .m3{fill:light-dark(#c9c4f6,#2b2478)}
+  .scene .st1{fill:light-dark(rgb(93 124 185/.2),rgb(64 104 189/.34))}.scene .st2{fill:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.05))}.scene .st3{fill:light-dark(rgb(163 193 122/.26),rgb(114 158 56/.32))}
+  .scene .edge{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.16));stroke-width:2}
+  .scene .dash{fill:none;stroke:light-dark(rgb(12 26 48/.3),rgb(255 255 255/.3));stroke-width:1.5;stroke-dasharray:4 10}
+  .scene .tag{fill:light-dark(#a2c580,#698f21)}.scene .tag2{fill:light-dark(#95b8f8,#5180cb)}.scene .hole{fill:light-dark(#ffffff,#0c1a30)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}
+  button{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,h2:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .bar{margin:14px auto 0;width:min(1080px,calc(100% - 28px));min-height:58px;padding:8px 9px 8px 22px;border-radius:999px;display:flex;align-items:center;gap:22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.72}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .pill{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:44px 0 88px;display:grid;gap:18px}
+  main>*{min-width:0}
+  .head{display:grid;gap:10px;margin-bottom:4px}
+  h1{font-size:clamp(34px,5.4vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance;max-width:17ch}
+  .cols{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;align-items:start}
+  .panel{padding:22px;border-radius:30px;display:grid;gap:16px}
+  .panel>*{min-width:0}
+  .panel h2{font-size:19px;letter-spacing:-.02em}
+  .prod{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:16px;align-items:center}
+  .art{width:84px;height:84px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(155deg,light-dark(#fff,#253044),light-dark(#dfe9f7,#121a28))}
+  .art svg{width:60px;height:60px}
+  .prod h2{font-size:21px;line-height:1.2}
+  .now{text-align:right;line-height:1.15}
+  .now b{display:block;font-size:34px;letter-spacing:-.03em}
+  .now span{font-size:13px}
+  .chart{position:relative;border-radius:20px;padding:14px 14px 8px;background:light-dark(rgb(255 255 255/.5),rgb(0 0 0/.22))}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible}
+  .chart .area{fill:url(#spark-fill)}
+  .chart .ln{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+  .chart .grid{stroke:var(--rule);stroke-width:1}
+  .chart .low{fill:var(--ok)}.chart .end{fill:var(--accent)}
+  .chart .ring{fill:none;stroke:var(--ok);stroke-width:2;opacity:.5}
+  .chart text{font-size:12px;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .chart .tg{transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .chart .tl{stroke:var(--ok);stroke-width:2;stroke-dasharray:6 6}
+  .chart .tt,.chart .lo{paint-order:stroke;stroke:light-dark(#f3f7fd,#1a2c52);stroke-width:5px;stroke-linejoin:round}.chart .tt{fill:var(--ok);font-weight:700}
+  .axis{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);padding-top:6px}
+  .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .stat{position:relative;padding:16px 18px;border-radius:24px;display:grid;font-size:13.5px;line-height:1.35}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .stat b{font-size:28px;letter-spacing:-.03em;line-height:1.15}
+  .target{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .target b{font-size:54px;letter-spacing:-.04em;line-height:1}
+  .target span{font-weight:600;color:var(--ok)}
+  tobi-slider{width:100%;--slider-fill:var(--accent)}
+  .ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--soft);margin-top:-8px}
+  .hint{font-size:14px;padding:12px 14px;border-radius:14px;background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.06));display:flex;gap:10px;align-items:flex-start}
+  .hint svg{margin-top:2px;color:var(--accent)}
+  .lab{font-size:13px;font-weight:600;margin-bottom:8px}
+  tobi-segmented{--segmented-bg:light-dark(rgb(120 120 128/.2),rgb(0 0 0/.4));font-size:14px;max-width:100%}
+  .panel .btn.primary{width:100%}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .alerts{list-style:none;margin:0;padding:0;display:grid}
+  .al{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--rule);transition:opacity .25s ease}
+  .al:first-child{border-top:0;padding-top:0}.al:last-child{padding-bottom:0}
+  .al.out{opacity:0}
+  .al.new{animation:in .5s ease}
+  @keyframes in{from{opacity:0}}
+  .al h3{font-size:16px;letter-spacing:-.01em;line-height:1.3;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .al p{font-size:13.5px}
+  .chip{font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 8px;border-radius:99px;color:var(--ok);box-shadow:inset 0 0 0 1.5px currentColor;transition:color .2s ease}
+  .al.paused .chip{color:var(--soft)}
+  .gap{display:grid;gap:5px;font-size:12.5px;color:var(--soft)}
+  .track{height:6px;border-radius:99px;background:light-dark(rgb(12 26 48/.13),rgb(255 255 255/.18));overflow:hidden}
+  .track i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .45s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+  .al.paused .track i{opacity:.4}
+  .acts{display:flex;gap:4px}
+  .mini{appearance:none;border:0;background:none;color:var(--ink);font-size:13.5px;font-weight:600;height:38px;padding:0 12px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:inset 0 0 0 1px light-dark(rgb(12 26 48/.2),rgb(255 255 255/.22));transition:background-color .2s ease}
+  .mini:hover{background:light-dark(rgb(12 26 48/.08),rgb(255 255 255/.12))}
+  .mini.x{width:38px;padding:0;justify-content:center;box-shadow:none;color:var(--soft)}
+  .empty{text-align:center;padding:8px 0}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:30px}.al{grid-template-columns:minmax(0,1fr) auto}.al .gap{grid-column:1/-1;grid-row:2}}
+  @media (max-width:520px){.panel{padding:18px;border-radius:26px}.bar{padding-left:16px;gap:10px}.brand{min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}.stats{gap:8px}.stat{padding:12px;border-radius:18px;font-size:12px}.stat b{font-size:21px}.chart text{font-size:19px}.chart{padding:12px 12px 8px}.prod{grid-template-columns:60px minmax(0,1fr)}.art{width:60px;height:60px;border-radius:16px}.art svg{width:44px;height:44px}.now{grid-column:1/-1;text-align:left;display:flex;gap:10px;align-items:baseline}.al{grid-template-columns:minmax(0,1fr)}.al .gap{grid-row:auto}.acts{justify-content:flex-end}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.chart .tg,.al,.chip,.track i,.mini{transition:none}.al.new{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="1340" cy="700" rx="440" ry="320"/><ellipse class="m3" cx="1300" cy="120" rx="360" ry="220"/></g><path class="st1" d="M0 260H260V340H520V300H760V440H1020V520H1280V480H1600V1000H0z"/><path class="edge" d="M0 260H260V340H520V300H760V440H1020V520H1280V480H1600"/><path class="st2" d="M0 480H200V540H460V620H700V580H940V700H1200V760H1440V720H1600V1000H0z"/><path class="edge" d="M0 480H200V540H460V620H700V580H940V700H1200V760H1440V720H1600"/><path class="st3" d="M0 720H180V780H420V760H660V850H900V900H1160V880H1400V940H1600V1000H0z"/><path class="edge" d="M0 720H180V780H420V760H660V850H900V900H1160V880H1400V940H1600"/><path class="dash" d="M0 180H1600M0 620H1600"/><g transform="translate(1150 190) rotate(-18)"><path class="tag" d="M0 0h110a16 16 0 0 1 16 16v48a16 16 0 0 1-16 16H0l-44-40z"/><circle class="hole" cx="-8" cy="40" r="9"/></g><g transform="translate(330 600) rotate(14)"><path class="tag2" d="M0 0h84a13 13 0 0 1 13 13v36a13 13 0 0 1-13 13H0l-34-31z"/><circle class="hole" cx="-6" cy="31" r="7"/></g><circle class="tag2" cx="760" cy="300" r="9"/><circle class="tag" cx="1020" cy="520" r="9"/><circle class="tag2" cx="460" cy="620" r="8"/><circle class="tag" cx="1440" cy="760" r="8"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M12 4L3 20h18zM12 4v16M12 13l-3 7M12 13l3 7"/></svg><span>Cairn Outfitters</span></a>
+  <a class="link" href="#history">Price history</a>
+  <a class="link" href="#set">Set a target</a>
+  <a class="btn" data-glass data-glass-press href="#alerts">Alerts <span class="pill num" id="n">0</span></a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <p class="eyebrow">Price watch</p>
+    <h1>Name your price. We will tell you when it lands.</h1>
+  </div>
+  <div class="cols">
+    <section class="panel glass" data-glass data-reveal id="history" aria-labelledby="prod-h">
+      <div class="prod">
+        <div class="art"><svg viewBox="0 0 60 60" aria-hidden="true" focusable="false"><path fill="#e0843a" d="M30 12L6 48h48z"/><path fill="#b85f1e" d="M30 12l8 36H22z"/><path fill="#3a2a1c" d="M30 28l6 20H24z"/><path stroke="#8a8a8a" stroke-width="2" stroke-linecap="round" d="M30 12V7M6 48H2M54 48h4"/></svg></div>
+        <div><p class="eyebrow">Tents</p><h2 id="prod-h">Skerry 2 trail tent</h2><p class="muted">Two-person, 1.4 kg, ember orange</p></div>
+        <p class="now num"><b data-count>$289</b><span class="muted">today</span></p>
+      </div>
+      <div class="chart">
+        <svg viewBox="0 0 600 190" role="img" aria-labelledby="spark-t"><title id="spark-t">Price over the last 13 weeks, from $329 down to a low of $249, now $289</title><defs><linearGradient id="spark-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b82e6" stop-opacity=".34"/><stop offset="1" stop-color="#4b82e6" stop-opacity="0"/></linearGradient></defs>
+          <path class="grid" d="M0 30H600M0 90H600M0 150H600"/>
+          <path class="area" d="M0 20H92V44H185V68H231V56H323V92H369V116H415V80H462V68H600V180H0z"/>
+          <path class="ln" d="M0 20H92V44H185V68H231V56H323V92H369V116H415V80H462V68H600"/>
+          <circle class="ring" cx="392" cy="116" r="11"/><circle class="low" cx="392" cy="116" r="5"/>
+          <circle class="end" cx="600" cy="68" r="5"/>
+          <text x="600" y="12" text-anchor="end">High $329</text><text class="lo" x="392" y="142" text-anchor="middle">Low $249</text>
+          <g class="tg" id="tg"><path class="tl" d="M0 0H600"/><text class="tt" id="tt" x="6" y="-8">Target</text></g>
+        </svg>
+        <div class="axis num"><span>13 weeks ago</span><span>6 weeks ago</span><span>Today</span></div>
+      </div>
+    </section>
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="120" id="set" aria-labelledby="set-h">
+      <h2 id="set-h">Set a target price</h2>
+      <p class="target num"><b id="target-v">$259</b><span id="target-off"></span></p>
+      <tobi-slider id="slider" min="199" max="288" step="1" value="259" aria-labelledby="set-h"></tobi-slider>
+      <div class="ends num"><span>$199</span><span>$288</span></div>
+      <p class="hint"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 18l5-6 4 3 7-9M15 6h5v5"/></svg><span id="hits" aria-live="polite"></span></p>
+      <div>
+        <p class="lab" id="via-l">Tell me by</p>
+        <tobi-segmented id="via" value="Email" aria-labelledby="via-l">
+          <button value="Email">Email</button>
+          <button value="Push">Push</button>
+          <button value="Both">Both</button>
+        </tobi-segmented>
+      </div>
+      <button class="btn primary" data-glass data-glass-press type="button" id="create">Create alert</button>
+    </section>
+  </div>
+  <div class="stats" data-reveal-stagger="80">
+    <div class="stat glass" data-glass data-tilt="5"><b class="num" data-count>$249</b><span class="muted">lowest in 13 weeks</span></div>
+    <div class="stat glass" data-glass data-tilt="5"><b class="num" data-count>$294</b><span class="muted">typical price</span></div>
+    <div class="stat glass" data-glass data-tilt="5"><b class="num" data-count>5</b><span class="muted">price changes since September</span></div>
+  </div>
+  <section class="panel glass" data-glass data-reveal id="alerts" aria-labelledby="alerts-h">
+    <div class="top"><h2 id="alerts-h" tabindex="-1">Your alerts</h2><span class="muted num" id="alerts-n"></span></div>
+    <ul class="alerts" id="list"></ul>
+    <p class="muted empty" id="empty" hidden>No alerts. Set a target price above and it will appear here.</p>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NOW = 289, WEEKS = [329, 329, 309, 309, 289, 299, 299, 269, 249, 279, 289, 289, 289]
+  const TENT = 'Skerry 2 trail tent'
+  const $ = (id) => document.getElementById(id)
+  const slider = $('slider'), list = $('list'), still = matchMedia('(prefers-reduced-motion:reduce)')
+  const el = (tag, props, ...kids) => { const node = Object.assign(document.createElement(tag), props); node.append(...kids); return node }
+  const alerts = [
+    { name: 'Merino base layer', now: 64, target: 55, via: 'Email', paused: false },
+    { name: 'Ridgeline 45 L pack', now: 172, target: 150, via: 'Push', paused: false },
+    { name: 'Titan cook set', now: 48, target: 40, via: 'Email', paused: true },
+  ]
+  // 슬라이더 값을 목표선, 문구, 버튼에 반영한다
+  const renderTarget = () => {
+    const target = slider.value, hits = WEEKS.filter((price) => price <= target).length
+    $('target-v').textContent = '$' + target
+    $('target-off').textContent = Math.round((1 - target / NOW) * 100) + '% below today'
+    $('tg').style.transform = 'translateY(' + (20 + (329 - target) * 1.2) + 'px)'
+    $('tt').textContent = 'Target $' + target
+    $('hits').textContent = hits ? 'It was $' + target + ' or less in ' + hits + ' of the last 13 weeks, so this one is likely.' : 'It has not been this low in 13 weeks. You may wait a while.'
+    $('create').textContent = alerts.some((a) => a.name === TENT) ? 'Update alert' : 'Create alert'
+  }
+  const renderList = (fresh) => {
+    const live = alerts.filter((a) => !a.paused).length
+    $('n').textContent = alerts.length
+    $('alerts-n').textContent = alerts.length ? live + ' active' + (alerts.length - live ? ', ' + (alerts.length - live) + ' paused' : '') : ''
+    $('empty').hidden = alerts.length > 0
+    list.replaceChildren(...alerts.map((alert) => {
+      const pause = el('button', { type: 'button', className: 'mini', textContent: alert.paused ? 'Resume' : 'Pause' }), drop = el('button', { type: 'button', className: 'mini x' })
+      pause.setAttribute('aria-label', (alert.paused ? 'Resume' : 'Pause') + ' the alert for ' + alert.name)
+      drop.setAttribute('aria-label', 'Remove the alert for ' + alert.name)
+      drop.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+      const bar = el('i'), row = el('li', { className: 'al' + (alert.paused ? ' paused' : '') + (alert === fresh ? ' new' : '') },
+        el('div', {}, el('h3', {}, alert.name, el('span', { className: 'chip', textContent: alert.paused ? 'Paused' : 'Active' })), el('p', { className: 'muted num', textContent: 'Now $' + alert.now + ' · alert at $' + alert.target + ' · ' + alert.via.toLowerCase() })),
+        el('div', { className: 'gap num' }, el('span', { textContent: '$' + (alert.now - alert.target) + ' to go' }), el('div', { className: 'track' }, bar)),
+        el('div', { className: 'acts' }, pause, drop))
+      bar.style.width = Math.round((alert.target / alert.now) * 100) + '%'
+      pause.addEventListener('click', () => {
+        alert.paused = !alert.paused
+        renderList()
+        list.children[alerts.indexOf(alert)].querySelector('.mini').focus()
+        TobiGlass.toast(alert.paused ? 'Alert paused' : 'Alert resumed', { description: alert.name + (alert.paused ? ' will stay quiet until you resume it.' : ' is being watched again.') })
+      })
+      drop.addEventListener('click', () => {
+        const finish = () => {
+          alerts.splice(alerts.indexOf(alert), 1)
+          renderList()
+          renderTarget()
+          $('alerts-h').focus()
+          TobiGlass.toast('Alert removed', { description: alert.name, action: { label: 'Undo', onClick: () => { alerts.push(alert); renderList(alert); renderTarget() } } })
+        }
+        if (still.matches) return finish()
+        row.classList.add('out')
+        setTimeout(finish, 250)
+      })
+      return row
+    }))
+  }
+  slider.addEventListener('input', renderTarget)
+  slider.addEventListener('change', renderTarget)
+  $('create').addEventListener('click', () => {
+    const target = slider.value, via = $('via').value
+    let alert = alerts.find((a) => a.name === TENT)
+    const update = Boolean(alert)
+    if (update) Object.assign(alert, { target, via, paused: false })
+    else alerts.unshift((alert = { name: TENT, now: NOW, target, via, paused: false }))
+    renderList(alert)
+    renderTarget()
+    TobiGlass.toast(update ? 'Alert updated' : 'Alert created', { description: 'We will ' + (via === 'Both' ? 'email and push' : via.toLowerCase()) + ' you when the tent reaches $' + target + '.', type: 'success' })
+  })
+  renderList()
+  renderTarget()
+</script>
+</body>
+</html>

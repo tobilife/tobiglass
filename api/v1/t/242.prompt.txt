@@ -1,0 +1,436 @@
+Port this tobiglass template into my project.
+
+Template: Candlestick price chart (#242, Data)
+What it is: An SVG candlestick chart for an invented ticker with volume, a 20-day average, a range switch, a crosshair readout, a watchlist and a price table.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 242 "Candlestick price chart" · MIT · https://tobilife.github.io/tobiglass/templates/#242 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Candlestick price chart</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0f1b22,#ecf3f6);--soft:light-dark(rgb(15 27 34/.72),rgb(236 243 246/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(8 18 24/.46));--panel:light-dark(rgb(252 254 255/.82),rgb(8 17 22/.78));--line:light-dark(rgb(255 255 255/.78),rgb(190 235 255/.16));--rule:light-dark(rgb(15 27 34/.12),rgb(236 243 246/.13));--accent:light-dark(#1d5fa8,#7ab8ff);--primary:#1d5fa8;--bg:linear-gradient(170deg,light-dark(#eaf1f4,#061017),light-dark(#f4eef0,#120b12));--up:light-dark(#006c50,#3fd3a6);--down:light-dark(#b12a24,#ff8a7a);--ma:light-dark(#7a4bc9,#c3a6ff);--tag:light-dark(#0f1b22,#ecf3f6);--tagink:light-dark(#fff,#0f1b22)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b9e4d6,#0c4a3a)}.scene .m2{fill:light-dark(#c9d8f6,#14306b)}.scene .m3{fill:light-dark(#f6cfd4,#5a1a26)}
+  .scene .cu{fill:light-dark(#d4efe5,#0d3a2f)}.scene .cd{fill:light-dark(#f8dfe1,#3d1520)}
+  .scene .ed{stroke:light-dark(rgb(255 255 255/.95),rgb(190 235 255/.2));stroke-width:2}
+  .scene .wk{stroke:light-dark(rgb(15 27 34/.22),rgb(236 243 246/.2));stroke-width:2}
+  .scene .gl{fill:none;stroke:light-dark(rgb(15 27 34/.1),rgb(236 243 246/.08));stroke-width:1}
+  .scene .tr{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(190 235 255/.25));stroke-width:3;stroke-linejoin:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .num{font-variant-numeric:tabular-nums}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:clamp(24px,5vw,52px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px;align-items:start}
+  main>*{min-width:0}
+  .quote{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px 30px}
+  .quote .id{display:flex;align-items:center;gap:14px;min-width:0}
+  .mark{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;flex:none;font-weight:800;letter-spacing:.02em;font-size:13px}
+  .quote h1{font-size:clamp(24px,4vw,36px);letter-spacing:-.03em;line-height:1.1}
+  .quote .ex{font-size:14px}
+  .px{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 14px}
+  .px b{font-size:clamp(40px,7vw,64px);letter-spacing:-.04em;line-height:1}
+  .chg{font-weight:700;font-size:16px;padding:4px 10px;border-radius:999px;transition:color .3s,background-color .3s}
+  .chg.up{color:light-dark(#004f3a,var(--up));background:color-mix(in srgb,var(--up) 14%,transparent)}
+  .chg.down{color:light-dark(#97201b,var(--down));background:color-mix(in srgb,var(--down) 14%,transparent)}
+  .panel{border-radius:30px;padding:clamp(14px,2.6vw,24px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+  .bar h2{font-size:17px;letter-spacing:-.01em}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .sw{--switch-on:var(--ma);display:inline-flex;align-items:center;gap:9px;font-weight:600;font-size:14px;cursor:pointer}
+  .ohlc{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13.5px;min-height:2.6em;align-items:center;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .ohlc b{font-weight:700}
+  .ohlc .d{font-weight:700;margin-right:4px}
+  .ohlc .u{color:var(--up)}.ohlc .n{color:var(--down)}
+  .plot{position:relative;border-radius:12px;touch-action:pan-y;cursor:crosshair}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot:focus-visible{outline-width:3px;outline-offset:3px}
+  .plot text{font:11.5px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot .grid{stroke:var(--rule);stroke-width:1}
+  .plot .cu{fill:var(--up);stroke:var(--up)}
+  .plot .cd{fill:light-dark(#fff,#0b151b);stroke:var(--down);stroke-width:1.4}
+  .plot .wu{stroke:var(--up)}.plot .wd{stroke:var(--down)}
+  .plot .vu{fill:color-mix(in srgb,var(--up) 45%,transparent)}.plot .vd{fill:color-mix(in srgb,var(--down) 45%,transparent)}
+  .plot .ma{fill:none;stroke:var(--ma);stroke-width:2;stroke-linejoin:round;transition:opacity .3s}
+  .plot .ma.off{opacity:0}
+  .plot .xh{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;opacity:.6}
+  .plot .tagb{fill:var(--tag)}.plot text.tagt{fill:var(--tagink);font-weight:600}
+  .plot .last{stroke:var(--accent);stroke-dasharray:2 3}
+  .plot .in{animation:fadein .4s both}
+  @keyframes fadein{from{opacity:0}}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:0;padding:0;font-size:13px}
+  .legend li{display:inline-flex;align-items:center;gap:6px}
+  .legend svg{width:14px;height:16px;flex:none}
+  .side{display:grid;gap:22px;align-content:start}
+  .card{position:relative;border-radius:26px;padding:18px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:10px}
+  .card h2{font-size:16px;letter-spacing:-.01em}
+  .watch{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+  .watch button{appearance:none;border:0;font:inherit;color:inherit;width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) 56px auto;gap:10px;align-items:center;padding:9px 10px;border-radius:14px;background:transparent;cursor:pointer;transition:background-color .2s}
+  .watch button:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  .watch button[aria-pressed=true]{background-color:color-mix(in srgb,var(--accent) 15%,transparent)}
+  .watch b{display:block;font-size:14px}
+  .watch small{display:block;font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .watch svg{width:56px;height:24px}
+  .watch .r{text-align:right;font-size:13.5px}
+  .watch .r span{display:block;font-size:12px;font-weight:600}
+  .watch .u{color:var(--up)}.watch .n{color:var(--down)}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;margin:0}
+  .stats dt{font-size:12.5px;color:var(--soft)}
+  .stats dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+  .rng{grid-column:1/-1}
+  .rng i{display:block;position:relative;height:6px;border-radius:9px;margin:8px 0 4px;background:linear-gradient(90deg,var(--down),var(--up))}
+  .rng i b{position:absolute;top:-4px;width:4px;height:14px;border-radius:3px;background:var(--ink);transform:translateX(-2px);transition:left .4s}
+  .rng span{display:flex;justify-content:space-between;font-size:12px;color:var(--soft)}
+  .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%);opacity:0;transition:opacity .3s}
+  .card:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px;max-height:320px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+  th,td{text-align:right;padding:8px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child{text-align:left}
+  thead th{font-size:12.5px;color:var(--soft);border-top:0;position:sticky;top:0;background:var(--panel)}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  /* 표 펼침: 공용 꺾쇠 줄(44px)을 쓴다. 표는 들여 쓰지 않고 카드 폭을 다 쓰며, 글자 크기와 색은 페이지 것을 따른다 */
+  tobi-disclosure>details{border-top:1px solid var(--rule);padding-top:4px}
+  tobi-disclosure>details>.tablewrap{margin:8px 0 0;color:inherit;font-size:inherit;line-height:inherit}
+  /* 닫힌 표는 상자를 만들지 않는다: 보이지 않는 행이 다른 내용 위에서 읽히지 않게 */
+  details:not([open]) .tablewrap{display:none}
+  .src{font-size:12.5px}
+  @media (max-width:920px){main{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+  @media (max-width:520px){.ohlc{gap:2px 12px;font-size:13px}.btn{padding:0 18px}th,td{padding:8px 6px}}
+  @media (prefers-reduced-motion:reduce){.btn,.chg,.plot .ma,.watch button,.rng i b,.card::after,tbody tr,summary{transition:none}.plot .in{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="260" rx="480" ry="300"/><ellipse class="m2" cx="220" cy="300" rx="420" ry="280"/><ellipse class="m3" cx="760" cy="960" rx="560" ry="220"/></g><path class="gl" d="M0 160H1600M0 320H1600M0 480H1600M0 640H1600M0 800H1600M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000"/><path class="wk" d="M80 600V900M180 560V860M280 620V930M380 500V780M480 440V700M580 470V760M680 380V640M780 330V600M880 360V560M980 260V520M1080 220V470M1180 250V420M1280 160V400M1380 120V330M1480 90V300"/><rect class="cu ed" x="62" y="660" width="36" height="200" rx="6"/><rect class="cd ed" x="162" y="620" width="36" height="180" rx="6"/><rect class="cu ed" x="262" y="680" width="36" height="210" rx="6"/><rect class="cu ed" x="362" y="560" width="36" height="170" rx="6"/><rect class="cd ed" x="462" y="500" width="36" height="160" rx="6"/><rect class="cu ed" x="562" y="520" width="36" height="200" rx="6"/><rect class="cu ed" x="662" y="430" width="36" height="170" rx="6"/><rect class="cd ed" x="762" y="380" width="36" height="180" rx="6"/><rect class="cu ed" x="862" y="400" width="36" height="120" rx="6"/><rect class="cu ed" x="962" y="300" width="36" height="180" rx="6"/><rect class="cd ed" x="1062" y="260" width="36" height="170" rx="6"/><rect class="cu ed" x="1162" y="280" width="36" height="110" rx="6"/><rect class="cu ed" x="1262" y="200" width="36" height="160" rx="6"/><rect class="cd ed" x="1362" y="160" width="36" height="130" rx="6"/><rect class="cu ed" x="1462" y="130" width="36" height="140" rx="6"/><path class="tr" d="M0 820 80 760 180 720 280 780 380 650 480 590 580 610 680 520 780 470 880 460 980 400 1080 350 1180 330 1280 280 1380 230 1480 200 1600 150"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="quote" data-reveal>
+    <div class="id">
+      <span class="mark glass" data-glass id="mark" aria-hidden="true">KSTL</span>
+      <div><h1 id="name">Kestrel Avionics</h1><p class="ex muted" id="ex">KSTL · Harbour Exchange · US dollars</p></div>
+    </div>
+    <div class="px" aria-live="polite"><b class="num" id="price"></b><span class="chg num" id="chg"></span><span class="muted" id="asof"></span></div>
+  </header>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="chart-title">
+    <div class="bar">
+      <h2 id="chart-title">Daily price</h2>
+      <div class="tools">
+        <label class="sw"><tobi-switch id="ma" checked></tobi-switch>20-day average</label>
+        <tobi-segmented id="range" value="3m" aria-label="Range">
+          <button value="1m">1M</button>
+          <button value="3m">3M</button>
+          <button value="6m">6M</button>
+        </tobi-segmented>
+      </div>
+    </div>
+    <p class="ohlc num" id="ohlc" aria-live="polite"></p>
+    <div class="plot" id="plot" tabindex="0" role="group" aria-label="Candlestick chart. Left and right arrow keys move the crosshair one trading day; Page Up and Page Down move a week; Home and End jump to the ends.">
+      <svg id="chart" role="img" aria-label="Candlestick chart."></svg>
+    </div>
+    <ul class="legend" aria-label="Key">
+      <li><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M7 0v16" stroke="var(--up)" stroke-width="1.5"/><rect x="3" y="3" width="8" height="10" rx="1" fill="var(--up)"/></svg>Close above open, filled</li>
+      <li><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M7 0v3M7 13v3" stroke="var(--down)" stroke-width="1.5"/><rect x="3.7" y="3.7" width="6.6" height="8.6" rx="1" fill="none" stroke="var(--down)" stroke-width="1.4"/></svg>Close below open, hollow</li>
+      <li><svg viewBox="0 0 14 16" aria-hidden="true"><path d="M0 11 5 6l4 3 5-5" fill="none" stroke="var(--ma)" stroke-width="2"/></svg>20-day average close</li>
+    </ul>
+    <tobi-disclosure>
+      <details id="data">
+        <summary id="sum">Show the prices as a table</summary>
+        <div class="tablewrap" tabindex="0" role="region" aria-label="Daily prices, data table">
+          <table>
+            <caption class="sr" id="cap">Daily prices</caption>
+            <thead><tr><th scope="col">Date</th><th scope="col">Open</th><th scope="col">High</th><th scope="col">Low</th><th scope="col">Close</th><th scope="col">Volume</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </details>
+    </tobi-disclosure>
+    <p class="src muted">Invented companies and prices for a demo; not market data and not advice. Volume in shares.</p>
+  </section>
+  <aside class="side" aria-label="Watchlist and key figures">
+    <section class="card glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="w-h">
+      <h2 id="w-h">Watchlist</h2>
+      <ul class="watch" id="watch"></ul>
+    </section>
+    <section class="card glass" data-glass data-tilt="4" data-reveal data-reveal-delay="200" aria-labelledby="s-h">
+      <h2 id="s-h">In this range</h2>
+      <dl class="stats" id="stats"></dl>
+      <button class="btn primary small" data-glass data-glass-press type="button" id="alert">Alert me at a price</button>
+    </section>
+  </aside>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const usd = (n) => '$' + n.toFixed(2)
+  const vol = (n) => n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : Math.round(n / 1e3) + 'k'
+  const sign = (n, d = 2) => (n >= 0 ? '+' : '−') + Math.abs(n).toFixed(d)
+  // 시드가 같으면 늘 같은 값: 지어낸 가격
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 } }
+  const DAYS = (() => {
+    const out = [], d = new Date(Date.UTC(2026, 11, 9))
+    while (out.length < 128) { if (d.getUTCDay() % 6) out.unshift(new Date(d)); d.setUTCDate(d.getUTCDate() - 1) }
+    return out
+  })()
+  const dfmt = (d, long) => d.toLocaleDateString('en-US', long ? { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' } : { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  function make(seed, start, sd, drift, base) {
+    const r = rng(seed), out = []
+    let c = start
+    for (const day of DAYS) {
+      const n = () => (r() + r() + r() - 1.5) * 1.4
+      const o = c * (1 + n() * sd * .35), close = o * (1 + drift + n() * sd)
+      const h = Math.max(o, close) * (1 + Math.abs(n()) * sd * .5), l = Math.min(o, close) * (1 - Math.abs(n()) * sd * .5)
+      out.push({ day, o, h, l, c: close, v: Math.round(base * (.6 + r() * .9 + Math.abs(close - o) / o * 30)) })
+      c = close
+    }
+    return out
+  }
+  const TICKERS = [
+    { sym: 'KSTL', name: 'Kestrel Avionics', d: make(7, 38.4, .021, .0011, 1.4e6) },
+    { sym: 'MRWN', name: 'Marrow & Wend Foods', d: make(21, 72.1, .011, -.0004, 6.2e5) },
+    { sym: 'OPLX', name: 'Opalux Grid', d: make(23, 14.8, .032, .0019, 3.1e6) },
+    { sym: 'TDRN', name: 'Tidereach Shipping', d: make(29, 121.5, .016, -.0013, 4.4e5) },
+  ]
+  const RANGES = { '1m': 22, '3m': 64, '6m': 128 }
+  const svg = byId('chart'), plot = byId('plot'), range = byId('range'), maSw = byId('ma')
+  let tk = TICKERS[0], bars = [], at = -1, geo = null
+  const avg = (i) => {
+    const all = tk.d, k = all.length - bars.length + i
+    if (k < 19) return null
+    let s = 0
+    for (let j = k - 19; j <= k; j++) s += all[j].c
+    return s / 20
+  }
+  function draw(fresh) {
+    const W = Math.max(280, plot.clientWidth), narrow = W < 560
+    const right = 50, top = 8, PH = narrow ? 240 : 320, gap = 26, VH = narrow ? 56 : 72, H = top + PH + gap + VH + 24
+    const n = bars.length, step = (W - right) / n, cw = Math.max(1, Math.min(12, step * .64))
+    let lo = Math.min(...bars.map((b) => b.l)), hi = Math.max(...bars.map((b) => b.h))
+    const pad = (hi - lo) * .08; lo -= pad; hi += pad
+    const vmax = Math.max(...bars.map((b) => b.v))
+    const x = (i) => i * step + step / 2, y = (p) => top + (hi - p) / (hi - lo) * PH
+    const vy = (v) => top + PH + gap + VH - v / vmax * VH
+    geo = { W, H, x, y, step, right, top, PH, lo, hi }
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.style.height = H + 'px'
+    svg.replaceChildren()
+    // 눈금: 보기 좋은 간격으로
+    const span = hi - lo, raw = span / 5, mag = 10 ** Math.floor(Math.log10(raw)), tick = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((t) => t >= raw)
+    const dec = Math.max(0, -Math.floor(Math.log10(tick)) + (tick / 10 ** Math.floor(Math.log10(tick)) === 2.5 ? 1 : 0))
+    for (let t = Math.ceil(lo / tick) * tick; t <= hi; t += tick) {
+      svg.append(el('line', { class: 'grid', x1: 0, x2: W - right, y1: y(t), y2: y(t) }), el('text', { x: W - right + 8, y: y(t) + 4 }, t.toFixed(dec)))
+    }
+    const every = Math.ceil(n / (narrow ? 4 : 7))
+    bars.forEach((b, i) => { if ((n - 1 - i) % every === 0) svg.append(el('text', { x: x(i), y: H - 4, 'text-anchor': 'middle' }, dfmt(b.day))) })
+    svg.append(el('text', { x: 0, y: top + PH + gap - 6 }, 'Volume'), el('line', { class: 'grid', x1: 0, x2: W - right, y1: vy(0), y2: vy(0) }))
+    const g = el('g', { class: fresh ? 'in' : '' })
+    bars.forEach((b, i) => {
+      const up = b.c >= b.o, cx = +x(i).toFixed(2)
+      g.append(el('line', { class: up ? 'wu' : 'wd', x1: cx, x2: cx, y1: y(b.h), y2: y(b.l) }))
+      const y0 = y(Math.max(b.o, b.c)), hgt = Math.max(1, Math.abs(y(b.o) - y(b.c)))
+      g.append(el('rect', { class: up ? 'cu' : 'cd', x: cx - cw / 2, y: y0, width: cw, height: hgt, rx: cw > 5 ? 1.5 : 0 }))
+      g.append(el('rect', { class: up ? 'vu' : 'vd', x: cx - cw / 2, y: vy(b.v), width: cw, height: vy(0) - vy(b.v) }))
+    })
+    const pts = bars.map((b, i) => [x(i), avg(i)]).filter((p) => p[1] !== null).map((p) => p[0].toFixed(1) + ',' + y(p[1]).toFixed(1))
+    g.append(el('polyline', { class: 'ma' + (maSw.checked ? '' : ' off'), points: pts.join(' ') }))
+    svg.append(g)
+    const last = bars[n - 1]
+    svg.append(el('line', { class: 'last', x1: 0, x2: W - right, y1: y(last.c), y2: y(last.c) }))
+    svg.append(tagAt('lt', W - right + 2, y(last.c), last.c.toFixed(2), 'var(--accent)'))
+    svg.append(el('line', { class: 'xh', id: 'xv', visibility: 'hidden' }), el('line', { class: 'xh', id: 'xy', visibility: 'hidden' }), tagAt('pt', W - right + 2, 0, '', null, true), tagAt('dt', 0, H - 18, '', null, true))
+    const first = bars[0]
+    svg.setAttribute('aria-label', tk.name + ' daily candlesticks, ' + n + ' trading days from ' + dfmt(first.day, true) + ' to ' + dfmt(last.day, true) + '. Low ' + usd(Math.min(...bars.map((b) => b.l))) + ', high ' + usd(Math.max(...bars.map((b) => b.h))) + ', first open ' + usd(first.o) + ', last close ' + usd(last.c) + '. The table below lists every day.')
+    if (at >= 0) point(at, false)
+  }
+  // 축 위의 값 표시: 둥근 사각형과 글자
+  function tagAt(id, x, y, text, fill, hide) {
+    const g = el('g', { id: 't-' + id, transform: 'translate(' + x + ' ' + y + ')' })
+    if (hide) g.setAttribute('visibility', 'hidden')
+    const r = el('rect', { class: 'tagb', x: 0, y: -10, width: 48, height: 20, rx: 5 })
+    if (fill) r.style.fill = fill
+    g.append(r, el('text', { class: 'tagt', x: 6, y: 4 }, text))
+    return g
+  }
+  function moveTag(id, x, y, text, w) {
+    const g = byId('t-' + id)
+    g.setAttribute('transform', 'translate(' + x + ' ' + y + ')')
+    g.setAttribute('visibility', 'visible')
+    g.querySelector('text').textContent = text
+    if (w) g.querySelector('rect').setAttribute('width', w)
+  }
+  function ohlc(i) {
+    const b = bars[i], prev = i > 0 ? bars[i - 1].c : tk.d[tk.d.length - bars.length - 1]?.c ?? b.o, ch = (b.c - prev) / prev * 100
+    const p = byId('ohlc'), part = (k, v, cls) => { const s = tag('span', '', k + ' '); s.append(tag('b', cls || '', v)); return s }
+    p.replaceChildren(tag('span', 'd', dfmt(b.day, true)), part('O', b.o.toFixed(2)), part('H', b.h.toFixed(2)), part('L', b.l.toFixed(2)), part('C', b.c.toFixed(2)), part('', sign(ch) + '%', ch >= 0 ? 'u' : 'n'), part('Vol', vol(b.v)))
+    const a = avg(i)
+    if (a && maSw.checked) p.append(part('Avg', a.toFixed(2)))
+  }
+  function point(i, fromKey) {
+    at = Math.max(0, Math.min(bars.length - 1, i))
+    const b = bars[at], cx = geo.x(at), cy = geo.y(b.c)
+    const v = byId('xv'), h = byId('xy')
+    for (const [a, val] of [['x1', cx], ['x2', cx], ['y1', geo.top], ['y2', geo.H - 22]]) v.setAttribute(a, val)
+    for (const [a, val] of [['x1', 0], ['x2', geo.W - geo.right], ['y1', cy], ['y2', cy]]) h.setAttribute(a, val)
+    v.setAttribute('visibility', 'visible'); h.setAttribute('visibility', 'visible')
+    moveTag('pt', geo.W - geo.right + 2, cy, b.c.toFixed(2))
+    const dw = 92
+    moveTag('dt', Math.max(0, Math.min(geo.W - geo.right - dw, cx - dw / 2)), geo.H - 14, dfmt(b.day, false) + ', ' + b.day.getUTCFullYear(), dw)
+    ohlc(at)
+  }
+  function clear() {
+    at = -1
+    for (const id of ['xv', 'xy', 't-pt', 't-dt']) byId(id)?.setAttribute('visibility', 'hidden')
+    if (bars.length) ohlc(bars.length - 1)
+  }
+  function stats() {
+    const lo = Math.min(...bars.map((b) => b.l)), hi = Math.max(...bars.map((b) => b.h)), last = bars[bars.length - 1]
+    const ret = (last.c - bars[0].o) / bars[0].o * 100, av = bars.reduce((s, b) => s + b.v, 0) / bars.length
+    const up = bars.filter((b) => b.c >= b.o).length
+    const big = bars.map((b) => (b.c - b.o) / b.o * 100).reduce((m, v) => Math.abs(v) > Math.abs(m) ? v : m, 0)
+    const dl = byId('stats')
+    const pair = (k, v) => { const d = tag('div'); d.append(tag('dt', '', k), tag('dd', '', v)); return d }
+    const r = tag('div', 'rng'), bar = tag('i'), mk = tag('b'), lab = tag('span')
+    mk.style.left = ((last.c - lo) / (hi - lo) * 100) + '%'
+    bar.append(mk)
+    lab.append(tag('em', '', 'Low ' + usd(lo)), tag('em', '', 'High ' + usd(hi)))
+    lab.querySelectorAll('em').forEach((e) => (e.style.fontStyle = 'normal'))
+    r.append(tag('dt', '', 'Last close in the range'), bar, lab)
+    dl.replaceChildren(pair('Return', sign(ret, 1) + '%'), pair('Up days', up + ' of ' + bars.length), pair('Average volume', vol(av)), pair('Biggest day', sign(big, 1) + '%'), r)
+  }
+  function header() {
+    const d = tk.d, last = d[d.length - 1], prev = d[d.length - 2], ch = last.c - prev.c
+    byId('name').textContent = tk.name
+    byId('mark').textContent = tk.sym
+    byId('ex').textContent = tk.sym + ' · Harbour Exchange · US dollars'
+    fig('price', usd(last.c))
+    const c = byId('chg')
+    c.className = 'chg num ' + (ch >= 0 ? 'up' : 'down')
+    c.textContent = sign(ch) + ' (' + sign(ch / prev.c * 100) + '%)'
+    byId('asof').textContent = 'Close, ' + dfmt(last.day, true)
+  }
+  function render(fresh) {
+    bars = tk.d.slice(-RANGES[range.value])
+    at = -1
+    byId('cap').textContent = tk.name + ' daily prices, last ' + bars.length + ' trading days'
+    byId('sum').textContent = 'Show the ' + bars.length + ' days as a table'
+    byId('rows').replaceChildren(...[...bars].reverse().map((b) => {
+      const row = tag('tr'), th = tag('th', '', dfmt(b.day, true))
+      th.scope = 'row'
+      row.append(th, ...[b.o, b.h, b.l, b.c].map((v) => tag('td', '', v.toFixed(2))), tag('td', '', b.v.toLocaleString('en-US')))
+      return row
+    }))
+    stats()
+    draw(fresh)
+    clear()
+  }
+  function watchlist() {
+    byId('watch').replaceChildren(...TICKERS.map((t) => {
+      const li = tag('li'), b = tag('button'), name = tag('span'), d = t.d, last = d[d.length - 1], ch = (last.c - d[d.length - 2].c) / d[d.length - 2].c * 100
+      b.type = 'button'
+      b.setAttribute('aria-pressed', String(t === tk))
+      name.append(tag('b', '', t.sym), tag('small', '', t.name))
+      const sp = el('svg', { viewBox: '0 0 56 24', 'aria-hidden': 'true' }), tail = d.slice(-30), lo = Math.min(...tail.map((p) => p.c)), hi = Math.max(...tail.map((p) => p.c))
+      sp.append(el('polyline', { points: tail.map((p, i) => (i * 56 / 29).toFixed(1) + ',' + (22 - (p.c - lo) / (hi - lo) * 20).toFixed(1)).join(' '), fill: 'none', stroke: ch >= 0 ? 'var(--up)' : 'var(--down)', 'stroke-width': 1.6 }))
+      const r = tag('span', 'r num', usd(last.c))
+      r.append(tag('span', ch >= 0 ? 'u' : 'n', sign(ch) + '%'))
+      b.append(name, sp, r)
+      b.setAttribute('aria-label', t.name + ', ' + t.sym + ', ' + usd(last.c) + ', ' + sign(ch) + '% today')
+      b.addEventListener('click', () => {
+        tk = t
+        for (const o of byId('watch').querySelectorAll('button')) o.setAttribute('aria-pressed', String(o === b))
+        header()
+        render(true)
+      })
+      li.append(b)
+      return li
+    }))
+  }
+  plot.addEventListener('pointermove', (e) => {
+    const box = plot.getBoundingClientRect(), i = Math.floor((e.clientX - box.left) / geo.step)
+    if (i < 0 || i >= bars.length) clear()
+    else if (i !== at) point(i)
+  })
+  plot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clear() })
+  plot.addEventListener('keydown', (e) => {
+    const n = bars.length, move = { ArrowLeft: -1, ArrowRight: 1, PageUp: -5, PageDown: 5 }[e.key]
+    if (move) point(at < 0 ? (move > 0 ? 0 : n - 1) : at + move)
+    else if (e.key === 'Home') point(0)
+    else if (e.key === 'End') point(n - 1)
+    else if (e.key === 'Escape') clear()
+    else return
+    e.preventDefault()
+  })
+  plot.addEventListener('blur', clear)
+  range.addEventListener('change', () => render(true))
+  maSw.addEventListener('change', () => {
+    svg.querySelector('.ma')?.classList.toggle('off', !maSw.checked)
+    ohlc(at >= 0 ? at : bars.length - 1)
+  })
+  byId('alert').addEventListener('click', () => {
+    const c = tk.d[tk.d.length - 1].c
+    TobiGlass.toast('Alert set for ' + tk.sym, { type: 'success', description: 'You will hear from us if it closes above ' + usd(c * 1.05) + ' or below ' + usd(c * .95) + '.' })
+  })
+  header()
+  watchlist()
+  new ResizeObserver(() => draw()).observe(plot)
+  render()
+</script>
+</body>
+</html>

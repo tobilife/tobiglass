@@ -1,0 +1,400 @@
+Port this tobiglass template into my project.
+
+Template: Docs with code tabs (#267, Content)
+What it is: A developer guide with a filterable sidebar, contents that track the scroll, code tabs that switch language on every example at once and copy buttons.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 267 "Docs with code tabs" · MIT · https://tobilife.github.io/tobiglass/templates/#267 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs with code tabs</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#121a10,#eef4e8);--soft:light-dark(rgb(18 26 16/.68),rgb(238 244 232/.7));--tint:light-dark(rgb(255 255 255/.5),rgb(20 28 22/.5));--line:light-dark(rgb(255 255 255/.8),rgb(220 255 200/.13));--accent:light-dark(#3b690d,#c2f26a);--solid:#3c6e00;--rule:light-dark(rgb(18 26 16/.12),rgb(238 244 232/.12));--hover:light-dark(rgb(18 26 16/.06),rgb(238 244 232/.08));--code:light-dark(#18201a,#0b100c);--bg:linear-gradient(160deg,light-dark(#f2f5ee,#0b100d),light-dark(#e9f0f2,#0a0e12))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d6f29a,#3d5a0a)}.scene .m2{fill:light-dark(#a9e3e0,#0d4a4a)}.scene .m3{fill:light-dark(#f3dca6,#4a3a0e)}
+  .scene .dot{fill:light-dark(rgb(18 26 16/.2),rgb(238 244 232/.14))}
+  .scene .trace{fill:none;stroke:light-dark(rgb(71 106 44/.34),rgb(199 239 133/.26));stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .scene .pad{fill:light-dark(#ffffff,#0b100d);stroke:light-dark(rgb(71 106 44/.5),rgb(199 239 133/.45));stroke-width:3}
+  .scene .chip{fill:light-dark(rgb(255 255 255/.7),rgb(199 239 133/.1));stroke:light-dark(rgb(18 26 16/.25),rgb(199 239 133/.3));stroke-width:2}
+  .scene .brk{fill:none;stroke:light-dark(rgb(13 110 110/.3),rgb(120 230 220/.22));stroke-width:14;stroke-linecap:round;stroke-linejoin:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button,input{font:inherit;color:inherit}
+  h1,h2,h3,p,ul,ol{margin:0}
+  ul,ol{padding:0;list-style:none}
+  .muted{color:var(--soft)}
+  .ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  code,pre{font:13.5px/1.6 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+
+  .bar{position:sticky;top:12px;z-index:4;width:calc(100% - 24px);max-width:1320px;margin:12px auto 0;min-height:58px;padding:8px 8px 8px 18px;border-radius:24px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;--glass-tint:light-dark(rgb(255 255 255/.86),rgb(20 28 22/.5))}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand small{font-weight:600;font-size:12px;padding:3px 8px;border-radius:999px;background:var(--hover);color:var(--soft)}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .menu{display:none}
+
+  .wrap{max-width:1320px;margin:0 auto;padding:22px 12px 80px;display:grid;grid-template-columns:250px minmax(0,1fr) 210px;gap:22px;align-items:start}
+  .side,.toc{position:sticky;top:90px;border-radius:24px;padding:16px;max-height:calc(100vh - 110px);overflow:auto}
+  .find{position:relative}
+  .find .ic{position:absolute;left:12px;top:50%;translate:0 -50%;color:var(--soft)}
+  .find input{width:100%;height:40px;border:0;border-radius:12px;padding:0 12px 0 36px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s}
+  .find input:focus{box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .grp{margin-top:14px}
+  .grp>button{appearance:none;border:0;background:none;width:100%;display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:8px;font-size:13px;font-weight:700;color:var(--soft);cursor:pointer;transition:background-color .2s}
+  .grp>button:hover{background-color:var(--hover)}
+  .grp>button .ic{transition:rotate .2s}
+  .grp>button[aria-expanded=false] .ic{rotate:-90deg}
+  .grp ul{display:grid;gap:1px;margin-top:2px}
+  .side a{display:block;padding:6px 10px;border-radius:9px;color:var(--ink);text-decoration:none;font-size:14px;transition:background-color .2s,color .2s}
+  .side a:hover{background-color:var(--hover)}
+  .side a[aria-current=page]{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font-weight:600}
+  .none{font-size:13.5px;color:var(--soft);padding:12px 8px}
+
+  .mid{min-width:0}
+  .doc{border-radius:30px;padding:clamp(22px,4vw,46px);--glass-tint:light-dark(rgb(255 255 255/.74),rgb(16 22 18/.78))}
+  .crumbs{font-size:13px;color:var(--soft);display:flex;flex-wrap:wrap;gap:6px}
+  h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05;letter-spacing:-.035em;margin:10px 0 12px}
+  .lead{font-size:17px;max-width:62ch}
+  .facts{display:flex;flex-wrap:wrap;gap:10px 30px;margin:22px 0 4px;padding:16px 0;border-block:1px solid var(--rule)}
+  .facts strong{display:block;font-size:24px;letter-spacing:-.02em}
+  .facts span{font-size:13px;color:var(--soft)}
+  .doc h2{font-size:24px;letter-spacing:-.02em;margin:38px 0 10px;scroll-margin-top:96px}
+  .doc p{max-width:68ch;margin-top:10px}
+  .doc p code,td code{padding:1px 6px;border-radius:6px;background:var(--hover);font-size:13px}
+  .doc ol{list-style:decimal;padding-left:1.3em;display:grid;gap:6px;margin-top:10px;max-width:66ch}
+  .note{margin-top:18px;padding:14px 16px;border-radius:16px;display:grid;grid-template-columns:auto 1fr;gap:10px;background:color-mix(in srgb,#d08a00 14%,transparent);box-shadow:inset 3px 0 0 #d08a00}
+  .note p{margin:0}
+  .code{margin-top:16px;border-radius:18px;background:var(--code);color:#e6eee0;overflow:hidden;box-shadow:inset 0 0 0 1px rgb(255 255 255/.08)}
+  .chead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 8px 0 10px;border-bottom:1px solid rgb(255 255 255/.08)}
+  .tabs{display:flex;flex-wrap:wrap;gap:2px;margin-right:auto}
+  .tabs button,.file{appearance:none;border:0;background:none;color:rgb(230 238 224/.66);font-size:13px;font-weight:600;padding:8px 12px 10px;border-radius:10px 10px 0 0;cursor:pointer;box-shadow:inset 0 -2px 0 transparent;transition:color .2s,box-shadow .2s,background-color .2s}
+  .file{cursor:default}
+  .tabs button:hover{color:#fff;background:rgb(255 255 255/.05)}
+  .tabs button[aria-selected=true]{color:#fff;box-shadow:inset 0 -2px 0 #c2f26a}
+  .tabs button:focus-visible{outline:2px solid #c2f26a;outline-offset:-2px}
+  .copy{appearance:none;border:0;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;margin-bottom:6px;border-radius:9px;background:rgb(255 255 255/.08);color:#e6eee0;font-size:12.5px;font-weight:600;cursor:pointer;transition:background-color .2s,color .2s}
+  .copy:hover{background:rgb(255 255 255/.15)}
+  .copy.done{color:#c2f26a}
+  .copy:focus-visible{outline:2px solid #c2f26a;outline-offset:2px}
+  pre{margin:0;padding:16px 18px;overflow-x:auto;tab-size:2}
+  [role=tabpanel]{animation:fade .2s ease-out}
+  @keyframes fade{from{opacity:0}}
+  .k{color:#c2f26a}.s{color:#ffd28a}.c{color:#8a9a88;font-style:italic}.f{color:#8fd8f0}
+  .scroll{position:relative;overflow-x:auto;margin-top:14px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--rule)}
+  table{border-collapse:collapse;width:100%;min-width:520px;font-size:14px}
+  th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+  td code{white-space:nowrap}
+  th{font-size:12.5px;color:var(--soft);font-weight:600}
+  tr:last-child td{border-bottom:0}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:var(--hover)}
+  .help{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:40px;padding-top:22px;border-top:1px solid var(--rule)}
+  .help .btn{height:38px;padding:0 16px;font-size:14px}
+  .help .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .help output{flex-basis:100%;font-size:14px;color:var(--soft)}
+  .next{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+  .next a{position:relative;border-radius:22px;padding:18px 20px;color:var(--ink);text-decoration:none;display:grid;gap:4px}
+  .next a::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .next small{font-size:12.5px;color:var(--soft)}
+  .next b{font-size:16px;transition:color .2s}
+  .next a:hover b{color:var(--accent)}
+  .toc h2{font-size:13px;font-weight:700;color:var(--soft);padding:4px 10px 8px}
+  .toc ol{position:relative;display:grid;gap:1px;border-left:2px solid var(--rule);margin-left:10px}
+  .toc a{display:block;padding:6px 12px;margin-left:-2px;border-left:2px solid transparent;color:var(--soft);text-decoration:none;font-size:13.5px;transition:color .2s,border-color .2s}
+  .toc a:hover{color:var(--ink)}
+  .toc a[aria-current=location]{color:var(--accent);border-left-color:var(--accent);font-weight:600}
+
+  @media (max-width:1140px){.wrap{grid-template-columns:240px minmax(0,1fr)}.toc{display:none}}
+  @media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}.menu{display:inline-flex}.side{position:static;max-height:none;display:none}.side.open{display:block;animation:fade .2s ease-out}.next{grid-template-columns:1fr}}
+  @media (max-width:640px){.bar .find-btn span{display:none}.doc{border-radius:24px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}[role=tabpanel],.side.open{animation:none}.brand,.find input,.grp>button,.grp>button .ic,.side a,.tabs button,.copy,tbody tr,.next b,.toc a{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-dots" width="32" height="32" patternUnits="userSpaceOnUse"><circle class="dot" cx="16" cy="16" r="1.8"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="200" rx="440" ry="300"/><ellipse class="m2" cx="1380" cy="640" rx="440" ry="340"/><ellipse class="m3" cx="800" cy="1000" rx="560" ry="170"/></g><rect width="1600" height="1000" fill="url(#scene-dots)"/><path class="trace" d="M0 620h180l60-60h200l40 40h160"/><path class="trace" d="M0 700h120l40 40h280l60-60h120"/><path class="trace" d="M1600 160h-200l-50 50h-180l-40-40h-140"/><path class="trace" d="M1600 260h-140l-60 60h-220"/><path class="trace" d="M1600 900h-260l-50-50h-200"/><circle class="pad" cx="640" cy="600" r="10"/><circle class="pad" cx="620" cy="680" r="10"/><circle class="pad" cx="1030" cy="170" r="10"/><circle class="pad" cx="1180" cy="320" r="10"/><circle class="pad" cx="1090" cy="850" r="10"/><rect class="chip" x="1250" y="440" width="170" height="120" rx="16"/><path class="trace" d="M1280 440v-30M1320 440v-30M1360 440v-30M1400 440v-30M1280 560v30M1320 560v30M1360 560v30M1400 560v30"/><path class="brk" d="M150 120q-60 0-60 60v60q0 40-40 40 40 0 40 40v60q0 60 60 60"/><path class="brk" d="M1450 640q60 0 60 60v60q0 40 40 40-40 0-40 40v60q0 60-60 60"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="bar glass" data-glass>
+  <a class="brand" href="#top" aria-label="Ferry docs, back to top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="8" fill="#3c6e00"/><path d="M5 16h16l-3 5H8zM9 16V8l6 3-6 0M13 16v-3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>Ferry docs<small>v3</small></a>
+  <button class="btn find-btn" data-glass data-glass-press type="button" id="findBtn" aria-label="Find a page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><span>Find a page</span></button>
+  <button class="btn menu" data-glass data-glass-press type="button" id="menu" aria-expanded="false" aria-controls="side">Browse docs</button>
+  <a class="btn primary" data-glass data-glass-press href="#dashboard" data-toast="Opens the Ferry dashboard" data-toast-description="Signing secrets live under Settings, then Webhooks.">Dashboard</a>
+</header>
+
+<div class="wrap">
+  <nav class="side glass" data-glass id="side" aria-label="Documentation">
+    <label class="find"><span class="vh">Filter pages</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="filter" type="search" placeholder="Filter pages" autocomplete="off"></label>
+    <div id="groups"></div>
+    <p class="none" id="none" hidden>No pages match. Try “retry” or “queue”.</p>
+  </nav>
+
+  <div class="mid">
+  <article class="doc glass" data-glass data-reveal>
+    <p class="crumbs"><span>Guides</span><span aria-hidden="true">/</span><span>Webhooks</span></p>
+    <h1>Verify webhook signatures</h1>
+    <p class="lead muted">Every webhook Ferry sends is signed with your endpoint’s secret. Check the signature before you trust the body, and answer quickly so deliveries are not retried.</p>
+    <div class="facts" data-reveal-stagger="70">
+      <div><strong data-count>300 s</strong><span>timestamp tolerance</span></div>
+      <div><strong data-count>16</strong><span>delivery attempts</span></div>
+      <div><strong data-count>72 h</strong><span>until a delivery gives up</span></div>
+    </div>
+
+    <h2 id="secret">Find your signing secret</h2>
+    <p>Each endpoint has its own secret, which starts with <code>whsec_</code>. Open the dashboard, choose <b>Settings</b>, then <b>Webhooks</b>, and reveal the secret for the endpoint you are building. Store it as an environment variable; never commit it.</p>
+    <ol>
+      <li>One secret per endpoint, so a leak affects only that endpoint.</li>
+      <li>Rolling a secret keeps the old one valid for 24 hours.</li>
+      <li>Test and live mode endpoints never share a secret.</li>
+    </ol>
+
+    <h2 id="verify">Verify the signature</h2>
+    <p>The <code>Ferry-Signature</code> header holds a timestamp and a signature: <code>t=1733812345,v1=5257a8…</code>. Sign the timestamp, a full stop and the raw body with HMAC-SHA256, then compare in constant time.</p>
+    <div class="code" data-tabs>
+      <div class="chead"><div class="tabs" role="tablist" aria-label="Language"></div><button class="copy" type="button">Copy</button></div>
+      <pre data-lang="node"><code><span class="k">import</span> { createHmac, timingSafeEqual } <span class="k">from</span> <span class="s">'node:crypto'</span>
+
+<span class="k">export function</span> <span class="f">verify</span>(body, header, secret) {
+  <span class="k">const</span> { t, v1 } = Object.fromEntries(header.split(<span class="s">','</span>).map((p) =&gt; p.split(<span class="s">'='</span>)))
+  <span class="k">if</span> (Math.abs(Date.now() / 1000 - Number(t)) &gt; 300) <span class="k">return</span> false
+  <span class="k">const</span> expected = createHmac(<span class="s">'sha256'</span>, secret).update(<span class="s">`${t}.${body}`</span>).digest(<span class="s">'hex'</span>)
+  <span class="k">return</span> timingSafeEqual(Buffer.from(expected), Buffer.from(v1))
+}</code></pre>
+      <pre data-lang="python"><code><span class="k">import</span> hmac, hashlib, time
+
+<span class="k">def</span> <span class="f">verify</span>(body: bytes, header: str, secret: str) -&gt; bool:
+    parts = dict(p.split(<span class="s">"="</span>, 1) <span class="k">for</span> p <span class="k">in</span> header.split(<span class="s">","</span>))
+    <span class="k">if</span> abs(time.time() - int(parts[<span class="s">"t"</span>])) &gt; 300:
+        <span class="k">return</span> False
+    signed = <span class="s">f'{parts["t"]}.'</span>.encode() + body
+    expected = hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+    <span class="k">return</span> hmac.compare_digest(expected, parts[<span class="s">"v1"</span>])</code></pre>
+      <pre data-lang="go"><code><span class="k">func</span> <span class="f">Verify</span>(body []byte, header, secret string) bool {
+	parts := map[string]string{}
+	<span class="k">for</span> _, p := <span class="k">range</span> strings.Split(header, <span class="s">","</span>) {
+		k, v, _ := strings.Cut(p, <span class="s">"="</span>)
+		parts[k] = v
+	}
+	ts, _ := strconv.ParseInt(parts[<span class="s">"t"</span>], 10, 64)
+	<span class="k">if</span> math.Abs(float64(time.Now().Unix()-ts)) &gt; 300 {
+		<span class="k">return</span> false
+	}
+	mac := hmac.New(sha256.New, []byte(secret))
+	fmt.Fprintf(mac, <span class="s">"%d.%s"</span>, ts, body)
+	<span class="k">return</span> hmac.Equal([]byte(hex.EncodeToString(mac.Sum(nil))), []byte(parts[<span class="s">"v1"</span>]))
+}</code></pre>
+    </div>
+    <div class="note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2zM12 10v5M12 18v.5"/></svg><p><b>Use the raw body.</b> Parsing the JSON and serialising it again changes spacing and key order, and the signature will not match.</p></div>
+
+    <h2 id="respond">Respond quickly</h2>
+    <p>Return a <code>2xx</code> within ten seconds, then do the real work on a queue. Anything slower counts as a failure and the delivery is retried with backoff.</p>
+    <div class="code" data-tabs>
+      <div class="chead"><div class="tabs" role="tablist" aria-label="Language"></div><button class="copy" type="button">Copy</button></div>
+      <pre data-lang="node"><code>app.post(<span class="s">'/webhooks/ferry'</span>, <span class="k">async</span> (req, res) =&gt; {
+  <span class="k">if</span> (!verify(req.rawBody, req.get(<span class="s">'Ferry-Signature'</span>), process.env.FERRY_SECRET)) {
+    <span class="k">return</span> res.status(400).end()
+  }
+  <span class="k">await</span> queue.add(JSON.parse(req.rawBody))
+  res.status(200).end()
+})</code></pre>
+      <pre data-lang="python"><code><span class="f">@app.post</span>(<span class="s">"/webhooks/ferry"</span>)
+<span class="k">def</span> <span class="f">ferry_webhook</span>(request):
+    <span class="k">if not</span> verify(request.body, request.headers[<span class="s">"Ferry-Signature"</span>], SECRET):
+        <span class="k">return</span> Response(status=400)
+    queue.enqueue(json.loads(request.body))
+    <span class="k">return</span> Response(status=200)</code></pre>
+      <pre data-lang="go"><code>http.HandleFunc(<span class="s">"/webhooks/ferry"</span>, <span class="k">func</span>(w http.ResponseWriter, r *http.Request) {
+	body, _ := io.ReadAll(r.Body)
+	<span class="k">if</span> !Verify(body, r.Header.Get(<span class="s">"Ferry-Signature"</span>), secret) {
+		w.WriteHeader(http.StatusBadRequest)
+		<span class="k">return</span>
+	}
+	jobs &lt;- body
+	w.WriteHeader(http.StatusOK)
+})</code></pre>
+    </div>
+
+    <h2 id="headers">Headers on every delivery</h2>
+    <div class="scroll">
+      <table>
+        <thead><tr><th scope="col">Header</th><th scope="col">Example</th><th scope="col">What it is for</th></tr></thead>
+        <tbody>
+          <tr><td><code>Ferry-Signature</code></td><td><code>t=1733812345,v1=5257…</code></td><td>Timestamp and HMAC-SHA256 signature</td></tr>
+          <tr><td><code>Ferry-Event</code></td><td><code>job.completed</code></td><td>The event type, also in the body</td></tr>
+          <tr><td><code>Ferry-Delivery</code></td><td><code>dlv_8Kq2…</code></td><td>Unique per delivery; use it to drop duplicates</td></tr>
+          <tr><td><code>Ferry-Attempt</code></td><td><code>3</code></td><td>Which try this is, from 1 to 16</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="local">Test on your machine</h2>
+    <p>The CLI forwards live events to a local port and signs them with a temporary secret, which it prints when it starts.</p>
+    <div class="code">
+      <div class="chead"><span class="file">Terminal</span><span style="margin-right:auto"></span><button class="copy" type="button">Copy</button></div>
+      <pre><code><span class="c"># forward events to your local server</span>
+ferry webhooks listen --forward-to localhost:3000/webhooks/ferry
+<span class="c"># in another terminal, send a test event</span>
+ferry webhooks trigger job.completed</code></pre>
+    </div>
+
+    <div class="help">
+      <span>Was this page helpful?</span>
+      <button class="btn" data-glass data-glass-press type="button" aria-pressed="false" data-vote="yes">Yes</button>
+      <button class="btn" data-glass data-glass-press type="button" aria-pressed="false" data-vote="no">Not really</button>
+      <output id="voted" aria-live="polite"></output>
+    </div>
+  </article>
+    <nav class="next" aria-label="More guides" data-reveal-stagger="80">
+    <a class="glass" data-glass data-glass-press data-tilt="4" href="#events" data-toast="Opens the event types reference"><small>Previous</small><b>Event types</b><span class="muted">Every event and its payload</span></a>
+    <a class="glass" data-glass data-glass-press data-tilt="4" href="#retries" data-toast="Opens the retries guide"><small>Next</small><b>Retries and backoff</b><span class="muted">When and how deliveries repeat</span></a>
+  </nav>
+  </div>
+
+  <aside class="toc glass" data-glass aria-labelledby="toc-h">
+    <h2 id="toc-h">On this page</h2>
+    <ol id="toc"></ol>
+  </aside>
+</div>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const LANGS = { node: 'Node.js', python: 'Python', go: 'Go' }
+  let lang = 'node'
+
+  // 사이드바: 묶음은 접히고, 검색어로 걸러진다
+  const NAV = [
+    ['Getting started', ['Quick start', 'Install the CLI', 'Your first job']],
+    ['Guides', ['Queues and workers', 'Scheduling', 'Verify webhook signatures', 'Retries and backoff', 'Going to production']],
+    ['Reference', ['REST API', 'Event types', 'Error codes', 'Rate limits']]
+  ]
+  const groups = $('groups')
+  NAV.forEach(([name, pages], g) => {
+    const div = document.createElement('div')
+    div.className = 'grp'
+    div.innerHTML = `<button type="button" aria-expanded="true" aria-controls="grp${g}">${name}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><ul id="grp${g}">${pages.map((p) => p === 'Verify webhook signatures' ? `<li><a href="#top" aria-current="page">${p}</a></li>` : `<li><a href="#${p.toLowerCase().replace(/\W+/g, '-')}" data-toast="Opens ${p}">${p}</a></li>`).join('')}</ul>`
+    const btn = div.firstChild
+    btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') !== 'true'
+      btn.setAttribute('aria-expanded', open)
+      div.querySelector('ul').hidden = !open
+    })
+    groups.append(div)
+  })
+  $('filter').addEventListener('input', (e) => {
+    const q = e.target.value.trim().toLowerCase()
+    let any = false
+    groups.querySelectorAll('.grp').forEach((g) => {
+      let shown = 0
+      g.querySelectorAll('li').forEach((li) => { const hit = li.textContent.toLowerCase().includes(q); li.hidden = !hit; shown += hit })
+      g.hidden = !shown
+      if (q && shown) { g.querySelector('ul').hidden = false; g.firstChild.setAttribute('aria-expanded', 'true') }
+      any ||= shown > 0
+    })
+    $('none').hidden = any
+  })
+  const side = $('side'), menu = $('menu')
+  menu.addEventListener('click', () => {
+    const open = menu.getAttribute('aria-expanded') !== 'true'
+    menu.setAttribute('aria-expanded', open)
+    side.classList.toggle('open', open)
+    if (open) $('filter').focus()
+  })
+  $('findBtn').addEventListener('click', () => {
+    if (getComputedStyle(side).display === 'none') { menu.setAttribute('aria-expanded', 'true'); side.classList.add('open') }
+    $('filter').focus()
+  })
+
+  // 코드 탭: 하나를 바꾸면 모든 예제가 같은 언어로 바뀐다
+  const blocks = [...document.querySelectorAll('[data-tabs]')]
+  blocks.forEach((block, b) => {
+    const list = block.querySelector('[role=tablist]')
+    block.querySelectorAll('pre').forEach((pre) => {
+      const id = `b${b}-${pre.dataset.lang}`
+      pre.id = id; pre.setAttribute('role', 'tabpanel'); pre.setAttribute('aria-labelledby', id + '-t'); pre.tabIndex = 0
+      const tab = document.createElement('button')
+      Object.assign(tab, { type: 'button', id: id + '-t', textContent: LANGS[pre.dataset.lang] })
+      tab.setAttribute('role', 'tab'); tab.setAttribute('aria-controls', id); tab.dataset.lang = pre.dataset.lang
+      tab.addEventListener('click', () => setLang(tab.dataset.lang, tab))
+      tab.addEventListener('keydown', (e) => {
+        const tabs = [...list.children], i = tabs.indexOf(tab)
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key]
+        if (to === undefined) return
+        e.preventDefault()
+        const next = tabs[(to + tabs.length) % tabs.length]
+        setLang(next.dataset.lang, next); next.focus()
+      })
+      list.append(tab)
+    })
+  })
+  function setLang(l, from) {
+    // 누른 탭이 화면에서 움직이지 않도록 스크롤을 보정한다
+    const before = from?.getBoundingClientRect().top
+    lang = l
+    blocks.forEach((block) => {
+      block.querySelectorAll('[role=tab]').forEach((t) => { const on = t.dataset.lang === l; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1 })
+      block.querySelectorAll('pre').forEach((p) => (p.hidden = p.dataset.lang !== l))
+    })
+    if (from) scrollBy(0, from.getBoundingClientRect().top - before)
+  }
+  setLang(lang)
+
+  document.querySelectorAll('.copy').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const pre = [...btn.closest('.code').querySelectorAll('pre')].find((p) => !p.hidden)
+      navigator.clipboard?.writeText(pre.textContent).catch(() => {})
+      btn.textContent = 'Copied'; btn.classList.add('done')
+      clearTimeout(btn.t); btn.t = setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('done') }, 1600)
+      TobiGlass.toast('Code copied', { type: 'success', description: btn.closest('[data-tabs]') ? `The ${LANGS[lang]} example is on your clipboard.` : 'Paste it into your terminal.' })
+    })
+  })
+
+  // 이 페이지 목차: 지금 읽는 제목을 표시한다
+  const heads = [...document.querySelectorAll('.doc h2[id]')], toc = $('toc')
+  toc.innerHTML = heads.map((h) => `<li><a href="#${h.id}">${h.textContent}</a></li>`).join('')
+  const links = [...toc.querySelectorAll('a')]
+  let queued = false
+  function spy() {
+    queued = false
+    let i = heads.findLastIndex((h) => h.getBoundingClientRect().top < 140)
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) i = heads.length - 1
+    links.forEach((a, n) => (n === Math.max(0, i) ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')))
+  }
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(spy) } }, { passive: true })
+  spy()
+
+  document.querySelectorAll('[data-vote]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-vote]').forEach((o) => o.setAttribute('aria-pressed', o === b))
+    $('voted').textContent = b.dataset.vote === 'yes' ? 'Thanks. We will keep this page as it is.' : 'Thanks. A writer will look at this page this week.'
+  }))
+</script>
+</body>
+</html>

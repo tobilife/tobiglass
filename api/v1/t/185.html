@@ -1,0 +1,282 @@
+<!-- tobiglass template 185 "Radar chart" · MIT · https://tobilife.github.io/tobiglass/templates/#185 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar chart</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0c2422,#eefaf8);--soft:light-dark(rgb(12 36 34/.74),rgb(238 250 248/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(8 28 28/.46));--panel:light-dark(rgb(255 255 255/.8),rgb(8 24 26/.76));--line:light-dark(rgb(255 255 255/.78),rgb(190 255 245/.16));--rule:light-dark(rgb(12 36 34/.14),rgb(238 250 248/.15));--accent:light-dark(#006a64,#6fe0d2);--primary:#0b6e68;--bg:linear-gradient(155deg,light-dark(#e2f4f0,#07191a),light-dark(#e9ecfb,#0c0f24));--a:light-dark(#0b7a72,#62dccb);--b:light-dark(#5a3fc0,#b9a8ff)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,54px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px 28px}
+  .top>div:first-child{flex:1 1 420px;min-width:0}
+  .top p.muted{font-size:16.5px;max-width:58ch}
+  .acts{display:flex;flex-wrap:wrap;gap:10px}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0;align-content:start}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel h2{font-size:18px;letter-spacing:-.01em}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;min-width:0}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+  .fact{position:relative;border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;align-content:start;--glass-tint:var(--panel);--glass-blur:12;transition:box-shadow .25s}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .fact>span{font-size:13.5px}
+  .fact:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  /* the pointer highlight sits on an overlay, so the glass tint stays */
+  .fact::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .fact:hover::after{opacity:1}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  th,td{text-align:right;padding:10px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  details{border-top:1px solid var(--rule);padding-top:12px}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  details .tablewrap{margin-top:10px}
+  .plot{position:relative;min-width:0;border-radius:12px;touch-action:pan-y}
+  .plot svg{display:block;width:100%;overflow:visible}
+  .plot:focus-visible{outline-width:3px;outline-offset:3px}
+  .plot text{font:12px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .plot text.title{font-weight:600}
+  .plot text.strong{fill:var(--ink);font-weight:650}
+  .plot .grid{stroke:var(--rule);stroke-width:1;fill:none}
+  .plot .zero{stroke:light-dark(rgb(20 20 30/.5),rgb(245 245 255/.5));stroke-width:1;fill:none}
+  .readout{font-size:14px;min-height:3em}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:0;padding:0;font-size:14px}
+  .legend li{display:inline-flex;align-items:center;gap:7px}
+  .legend svg{width:26px;height:14px;flex:none}
+  .sw{--switch-on:var(--primary);display:inline-flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}
+  @media (max-width:680px){.facts{grid-template-columns:minmax(0,1fr);gap:14px}.btn{padding:0 18px}.readout{min-height:4.5em}}
+  @media (prefers-reduced-motion:reduce){.btn,.fact,.fact::after,tbody tr,summary{transition:none}}
+  .scene .m1{fill:light-dark(#a9e6dc,#0b4f4b)}.scene .m2{fill:light-dark(#cdc8fb,#2a2478)}.scene .m3{fill:light-dark(#bfe3f5,#0d3a5c)}
+  .scene .s1{fill:light-dark(#cdf0ea,#0e3c3b)}.scene .s2{fill:light-dark(#dfe0fb,#1c1d55)}.scene .s3{fill:light-dark(#d6eef8,#0f3048)}
+  .scene .ed{stroke:light-dark(rgb(255 255 255/.95),rgb(190 255 245/.2));stroke-width:2}
+  .scene .ln{fill:none;stroke:light-dark(rgb(12 36 34/.2),rgb(238 250 248/.2));stroke-width:1.5}
+  .split{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px 30px;align-items:center}
+  .chip{appearance:none;border:1px solid var(--rule);background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);font:inherit;font-weight:600;font-size:14px;height:38px;padding:0 14px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;transition:background-color .2s,opacity .2s}
+  .chip:hover{background:color-mix(in srgb,var(--ink) 13%,transparent)}
+  .chip[aria-pressed=false]{opacity:.62;text-decoration:line-through;background:transparent}
+  .chip svg{width:26px;height:14px;flex:none}
+  .plot .spoke.hot{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}
+  .plot .shape{fill-opacity:.16;stroke-width:2.5;stroke-linejoin:round}
+  .plot .sa{fill:var(--a);stroke:var(--a)}.plot .sb{fill:var(--b);stroke:var(--b)}
+  .plot .shape.sb{stroke-dasharray:7 4}
+  .plot .mk{stroke:light-dark(#fff,#0a1c1e);stroke-width:1.5}
+  .plot g.pro{transition:opacity .3s}
+  .plot g.pro.off{opacity:0}
+  .plot text.ax{font-weight:600;fill:var(--ink);font-size:13px}
+  .plot text.val{font-weight:700;font-size:13px;paint-order:stroke;stroke:light-dark(#fff,#0a1c1e);stroke-width:4px;stroke-linejoin:round}
+  .plot text.va{fill:var(--a)}.plot text.vb{fill:var(--b)}
+  .plot text.tick{font-size:12px;paint-order:stroke;stroke:var(--panel);stroke-width:3px;stroke-linejoin:round}
+  .plot .halo{fill:none;stroke:var(--ink);stroke-width:2}
+  tbody tr.hot{background-color:color-mix(in srgb,var(--accent) 14%,transparent)}
+  td.lead{font-weight:700}
+  @media (max-width:760px){.split{grid-template-columns:minmax(0,1fr)}}
+  @media (prefers-reduced-motion:reduce){.chip,.plot g.pro{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1150" cy="460" rx="480" ry="360"/><ellipse class="m2" cx="220" cy="240" rx="380" ry="280"/><ellipse class="m3" cx="420" cy="900" rx="460" ry="220"/></g><polygon class="s1 ed" points="1130,-50 1580,210 1580,730 1130,990 680,730 680,210"/><polygon class="s2 ed" points="1130,80 1468,275 1468,665 1130,860 792,665 792,275"/><polygon class="s3 ed" points="1130,210 1355,340 1355,600 1130,730 905,600 905,340"/><polygon class="s1 ed" points="1130,340 1243,405 1243,535 1130,600 1017,535 1017,405"/><line class="ln" x1="1130" y1="470" x2="1130" y2="-170"/><line class="ln" x1="1130" y1="470" x2="1684" y2="150"/><line class="ln" x1="1130" y1="470" x2="1684" y2="790"/><line class="ln" x1="1130" y1="470" x2="1130" y2="1110"/><line class="ln" x1="1130" y1="470" x2="576" y2="790"/><line class="ln" x1="1130" y1="470" x2="576" y2="150"/><polygon class="s2 ed" points="302,190 256,270 164,270 118,190 164,110 256,110"/><polygon class="s3 ed" points="424,330 402,368 358,368 336,330 358,292 402,292"/><polygon class="s3 ed" points="270,760 210,864 90,864 30,760 90,656 210,656"/><polygon class="s1 ed" points="476,850 448,898 392,898 364,850 392,802 448,802"/><polygon class="s1 ed" points="590,120 575,146 545,146 530,120 545,94 575,94"/><polygon class="s2 ed" points="1570,900 1535,961 1465,961 1430,900 1465,839 1535,839"/><polygon class="ln" points="334,190 272,297 148,297 86,190 148,83 272,83"/><polygon class="ln" points="306,760 228,895 72,895 -6,760 72,625 228,625"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal>
+    <div>
+      <p class="eyebrow">Marlow &amp; Finch Roasters · cupping table</p>
+      <h1>Two roasts, six senses</h1>
+      <p class="muted">The December panel scored both single-origin lots blind. Kestrel Ridge is the bright one; Low Tide is heavier and sweeter in the cup.</p>
+    </div>
+    <div class="acts">
+      <a class="btn" data-glass data-glass-press href="#data">See the scores</a>
+      <button class="btn primary" data-glass data-glass-press type="button" data-toast="Downloads cupping-2026-12.csv" data-toast-description="12 rows: roast, axis and panel score.">Export CSV</button>
+    </div>
+  </header>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="chart-title">
+    <div class="bar">
+      <h2 id="chart-title">Panel score out of ten, by axis</h2>
+      <div class="tools" role="group" aria-label="Profiles shown">
+        <button class="chip" type="button" id="t-a" aria-pressed="true"><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7h24" stroke="var(--a)" stroke-width="2.5"/><circle cx="13" cy="7" r="4.5" fill="var(--a)"/></svg>Kestrel Ridge</button>
+        <button class="chip" type="button" id="t-b" aria-pressed="true"><svg viewBox="0 0 26 14" aria-hidden="true"><path d="M1 7h24" stroke="var(--b)" stroke-width="2.5" stroke-dasharray="5 3"/><rect x="9" y="3" width="8" height="8" fill="var(--b)"/></svg>Low Tide</button>
+      </div>
+    </div>
+    <div class="split">
+      <div class="plot" id="plot" tabindex="0" role="group" aria-label="Radar chart. Use the arrow keys to read each axis in turn.">
+        <svg id="chart" role="img" aria-label="Radar chart of two roasts."></svg>
+      </div>
+      <div class="tablewrap" id="data" tabindex="0" role="region" aria-label="Scores by axis, data table">
+        <table>
+          <caption class="sr">Cupping scores by axis</caption>
+          <thead><tr><th scope="col">Axis</th><th scope="col">Kestrel Ridge</th><th scope="col">Low Tide</th><th scope="col">Gap</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <p class="readout muted" id="readout" aria-live="polite">Hover an axis or a table row, or focus the chart and press the arrow keys, to compare the two roasts on one axis.</p>
+    <p class="src muted">Source: Marlow &amp; Finch cupping panel, seven tasters, 3 December 2026. Kestrel Ridge is drawn solid with round marks, Low Tide dashed with square marks. Sample data.</p>
+  </section>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Kestrel Ridge, washed</span><b id="f-a"></b><span class="muted">average across six axes</span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Low Tide, natural</span><b id="f-b"></b><span class="muted">average across six axes</span></div>
+    <div class="fact glass" data-glass data-tilt="5"><span class="muted">Widest gap</span><b id="f-gap"></b><span class="muted" id="f-gapsub"></span></div>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const say = (text) => { byId('readout').textContent = text }
+  const AXES = ['Aroma', 'Acidity', 'Body', 'Sweetness', 'Finish', 'Balance']
+  const PROS = [
+    { key: 'a', name: 'Kestrel Ridge', v: [8.5, 8.8, 6.2, 7.4, 7.9, 8.1] },
+    { key: 'b', name: 'Low Tide', v: [7.6, 5.9, 8.7, 8.9, 7.2, 7.5] },
+  ]
+  const on = { a: true, b: true }
+  const svg = byId('chart'), plot = byId('plot'), rows = byId('rows')
+  const gap = (i) => +(PROS[0].v[i] - PROS[1].v[i]).toFixed(1)
+  let at = -1, geo = null
+  function draw() {
+    const W = Math.max(250, plot.clientWidth), S = Math.min(W, 470), pad = 60, R = S / 2 - pad, cx = W / 2, cy = S / 2
+    geo = { cx, cy, R }
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + S)
+    svg.style.height = S + 'px'
+    const pt = (i, v, extra) => { const a = -Math.PI / 2 + i * Math.PI / 3, r = R * v / 10 + (extra || 0); return [+(cx + Math.cos(a) * r).toFixed(1), +(cy + Math.sin(a) * r).toFixed(1)] }
+    const poly = (vals) => vals.map((v, i) => pt(i, v).join(',')).join(' ')
+    svg.replaceChildren()
+    for (let r = 2; r <= 10; r += 2) svg.append(el('polygon', { class: r === 10 ? 'zero' : 'grid', points: poly(AXES.map(() => r)) }))
+    AXES.forEach((name, i) => {
+      const [x, y] = pt(i, 10), [lx, ly] = pt(i, 10, 14), c = Math.cos(-Math.PI / 2 + i * Math.PI / 3)
+      svg.append(el('line', { class: 'grid spoke' + (i === at ? ' hot' : ''), x1: cx, y1: cy, x2: x, y2: y }))
+      svg.append(el('text', { class: 'ax', x: lx, y: ly + (i === 0 ? -2 : i === 3 ? 12 : 4), 'text-anchor': c > .3 ? 'start' : c < -.3 ? 'end' : 'middle' }, name))
+    })
+    // 눈금 숫자는 축 사이(변의 가운데)에 둔다: 점과 겹치지 않는다
+    for (let r = 2; r <= 10; r += 2) svg.append(el('text', { class: 'tick', x: cx - .433 * R * r / 10, y: cy - .75 * R * r / 10 + 4, 'text-anchor': 'middle' }, r))
+    for (const p of PROS) {
+      const g = el('g', { class: 'pro' + (on[p.key] ? '' : ' off'), id: 'g-' + p.key })
+      g.append(el('polygon', { class: 'shape s' + p.key, points: poly(p.v) }))
+      p.v.forEach((v, i) => {
+        const [x, y] = pt(i, v), big = i === at ? 2 : 0
+        g.append(p.key === 'a' ? el('circle', { class: 'mk sa', cx: x, cy: y, r: 4.5 + big }) : el('rect', { class: 'mk sb', x: x - 4 - big, y: y - 4 - big, width: 8 + big * 2, height: 8 + big * 2 }))
+        if (i === at) {
+          g.append(el('circle', { class: 'halo', cx: x, cy: y, r: 11 }))
+          // 값 이름표는 축의 양옆으로 나눈다
+          const ang = -Math.PI / 2 + i * Math.PI / 3, side = p.key === 'a' ? 20 : -20
+          g.append(el('text', { class: 'val v' + p.key, x: x - Math.sin(ang) * side, y: y + Math.cos(ang) * side + 4, 'text-anchor': 'middle' }, v.toFixed(1)))
+        }
+      })
+      svg.append(g)
+    }
+    svg.setAttribute('aria-label', 'Radar chart with six axes scored from 0 to 10. ' + PROS.filter((p) => on[p.key]).map((p) => p.name + ': ' + AXES.map((a, i) => a + ' ' + p.v[i]).join(', ')).join('. ') + '. The table beside the chart lists the same scores.')
+  }
+  function point(i) {
+    at = (i + AXES.length) % AXES.length
+    draw()
+    ;[...rows.children].forEach((r, n) => r.classList.toggle('hot', n === at))
+    const shown = PROS.filter((p) => on[p.key]), d = gap(at)
+    say(AXES[at] + ': ' + shown.map((p) => p.name + ' ' + p.v[at].toFixed(1)).join(', ') + '. ' +
+      (shown.length === 2 ? (d === 0 ? 'Level. ' : PROS[d > 0 ? 0 : 1].name + ' leads by ' + Math.abs(d).toFixed(1) + '. ') : '') + 'Axis ' + (at + 1) + ' of ' + AXES.length + '.')
+  }
+  function clear() {
+    if (at < 0) return
+    at = -1
+    draw()
+    for (const r of rows.children) r.classList.remove('hot')
+  }
+  plot.addEventListener('pointermove', (e) => {
+    const box = plot.getBoundingClientRect(), dx = e.clientX - box.left - geo.cx, dy = e.clientY - box.top - geo.cy
+    if (Math.hypot(dx, dy) > geo.R + 60 || Math.hypot(dx, dy) < 8) return
+    const i = Math.round(((Math.atan2(dy, dx) + Math.PI / 2 + 2 * Math.PI) % (2 * Math.PI)) / (Math.PI / 3)) % 6
+    if (i !== at) point(i)
+  })
+  plot.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clear() })
+  plot.addEventListener('keydown', (e) => {
+    const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[e.key]
+    if (move) point(at < 0 ? (move > 0 ? 0 : 5) : at + move)
+    else if (e.key === 'Home') point(0)
+    else if (e.key === 'End') point(5)
+    else if (e.key === 'Escape') clear()
+    else return
+    e.preventDefault()
+  })
+  plot.addEventListener('blur', clear)
+  for (const p of PROS) {
+    byId('t-' + p.key).addEventListener('click', () => {
+      on[p.key] = !on[p.key]
+      // 둘 다 끌 수는 없다: 마지막 것을 끄면 다른 쪽을 켠다
+      const other = PROS.find((q) => q !== p)
+      if (!on.a && !on.b) on[other.key] = true
+      for (const q of PROS) {
+        byId('t-' + q.key).setAttribute('aria-pressed', String(on[q.key]))
+        byId('g-' + q.key).classList.toggle('off', !on[q.key])
+      }
+      say((on[p.key] ? p.name + ' shown.' : p.name + ' hidden.') + ' On the chart: ' + PROS.filter((q) => on[q.key]).map((q) => q.name).join(' and ') + '.')
+    })
+  }
+  rows.replaceChildren(...AXES.map((name, i) => {
+    const row = tag('tr'), head = tag('th', '', name), d = gap(i)
+    head.scope = 'row'
+    row.append(head, tag('td', d > 0 ? 'lead' : '', PROS[0].v[i].toFixed(1)), tag('td', d < 0 ? 'lead' : '', PROS[1].v[i].toFixed(1)), tag('td', '', (d > 0 ? 'KR +' : d < 0 ? 'LT +' : '') + Math.abs(d).toFixed(1)))
+    row.addEventListener('mouseenter', () => point(i))
+    row.addEventListener('mouseleave', clear)
+    return row
+  }))
+  const mean = (p) => (p.v.reduce((s, v) => s + v, 0) / 6).toFixed(1)
+  fig('f-a', mean(PROS[0]) + ' / 10')
+  fig('f-b', mean(PROS[1]) + ' / 10')
+  const wide = AXES.map((_, i) => i).sort((p, q) => Math.abs(gap(q)) - Math.abs(gap(p)))[0]
+  byId('f-gap').textContent = AXES[wide]
+  byId('f-gapsub').textContent = PROS[gap(wide) > 0 ? 0 : 1].name + ' ahead by ' + Math.abs(gap(wide)).toFixed(1)
+  new ResizeObserver(draw).observe(plot)
+  draw()
+</script>
+</body>
+</html>

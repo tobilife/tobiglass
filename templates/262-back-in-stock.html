@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Back in stock and pre-order</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#121a24,#f2f5f9);--soft:light-dark(rgb(18 26 36/.7),rgb(242 245 249/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#2a5b8f,#9cc4ee);--fill:light-dark(#22303f,#e7b923);--on-fill:light-dark(#fff,#1a1404);--in:light-dark(#1f7a48,#7fdca6);--low:light-dark(#a35a00,#ffc46b);--pre:light-dark(#3a55b8,#a8b8ff);--out:light-dark(#565d67,#b4bcc7);--err:light-dark(#b42318,#ff9d8f);--rule:light-dark(rgb(18 26 36/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(165deg,light-dark(#e6edf4,#091019),light-dark(#f5f1e4,#15120a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b9cde3,#163456)}.scene .m2{fill:light-dark(#f6e3a0,#4f400c)}.scene .m3{fill:light-dark(#d3dde8,#1d2533)}
+  .scene .rain{fill:none;stroke:light-dark(rgb(42 91 143/.34),rgb(156 196 238/.3));stroke-width:2.4;stroke-linecap:round}
+  .scene .rip{fill:none;stroke:light-dark(rgb(42 91 143/.26),rgb(156 196 238/.22));stroke-width:1.6}
+  .scene .cl{fill:light-dark(rgb(255 255 255/.75),rgb(40 52 70/.8))}
+  .scene .drop{fill:light-dark(#d9bc71,#a07a06)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-fill);--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:var(--on-fill)}
+  .btn{white-space:nowrap;transition:opacity .2s ease}
+  button,input{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(1100px,calc(100% - 28px));min-height:58px;padding:9px 9px 9px 22px;border-radius:30px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:750;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:22px;height:22px;color:var(--accent)}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:var(--on-fill);font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  @media (max-width:720px){.bar a.link{display:none}}
+  main{width:min(1100px,calc(100% - 28px));margin:0 auto;padding:34px 0 90px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .pic{padding:12px;border-radius:32px;display:grid;gap:10px;position:sticky;top:16px}
+  .stage{border-radius:22px;aspect-ratio:1/1.02;display:grid;place-items:center;position:relative;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 20%,light-dark(#fff,#3a4452)),color-mix(in srgb,var(--b) 26%,light-dark(#eef1f4,#10141b)));transition:background .4s ease}
+  .stage svg{height:82%;width:auto}
+  .stage svg *{transition:fill .35s ease}
+  .badge{position:absolute;left:16px;top:16px;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:999px;background:light-dark(rgb(255 255 255/.8),rgb(0 0 0/.45));display:flex;align-items:center;gap:7px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--c,var(--out));flex:none}
+  .st-in{--c:var(--in)}.st-low{--c:var(--low)}.st-pre{--c:var(--pre)}.st-out{--c:var(--out)}
+  .info{padding:28px;border-radius:32px;display:grid;gap:18px}
+  h1{font-size:clamp(30px,4.2vw,44px);line-height:1.02;letter-spacing:-.035em}
+  .price{font-size:24px;font-weight:700;letter-spacing:-.02em}
+  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
+  legend{padding:0;font-size:14px;font-weight:650;margin-bottom:2px}
+  legend span{font-weight:400;color:var(--soft)}
+  .pick{display:grid;gap:10px;min-width:0}
+  .lab{font-size:14px;font-weight:650;margin-bottom:2px}
+  .lab #col-l{font-weight:400;color:var(--soft)}
+  /* 색 견본 하나가 tobi-radio 하나: 견본의 고리가 선택을 보여 주므로 유리 점은 숨긴다 */
+  .colours{display:flex;flex-wrap:wrap;gap:10px}
+  .col{position:relative;cursor:pointer;border-radius:50%}
+  .col::part(box){display:none}
+  .col span{display:block;width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:inset 0 0 0 2px rgb(255 255 255/.6);transition:box-shadow .2s ease}
+  .col[checked] span{box-shadow:0 0 0 3px light-dark(#fff,#091019),0 0 0 5px var(--accent)}
+  .col:focus-visible{outline:2px solid var(--accent);outline-offset:6px}
+  @media (forced-colors:active){.col[checked] span{outline:3px solid Highlight;outline-offset:2px}}
+  .sizes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .sz{appearance:none;border:0;cursor:pointer;color:inherit;font:inherit;border-radius:14px;padding:9px 4px;display:grid;gap:3px;justify-items:center;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s ease,box-shadow .2s ease,color .2s ease}
+  .sz b{font-size:15px}
+  .sz small{font-size:12px;line-height:1.15;font-weight:600;color:var(--c);display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .sz.st-out b{text-decoration:line-through;text-decoration-color:var(--out);opacity:.7}
+  .sz:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .sz[aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--accent);background:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14))}
+  .say{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--c) 12%,transparent);transition:background-color .3s ease}
+  .say .dot{margin-top:6px}
+  .say b{display:block}
+  .cta{display:grid;gap:10px}
+  .cta .btn{width:100%}
+  .notify{display:grid;gap:10px;padding:16px;border-radius:20px;box-shadow:inset 0 0 0 1px var(--rule);animation:in .3s ease}
+  @keyframes in{from{opacity:0}}
+  .f{display:grid;gap:6px;font-size:13.5px;font-weight:600}
+  .f input{height:46px;border:0;border-radius:14px;padding:0 14px;font:inherit;font-weight:400;color:inherit;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s ease;min-width:0;width:100%}
+  .f input:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--err)}
+  .err{color:var(--err);font-size:13px;font-weight:600}
+  .chk{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+  tobi-checkbox{--checkbox-on:var(--accent)}
+  .grid{grid-column:1/-1;padding:24px;border-radius:30px;display:grid;gap:14px}
+  .grid h2,.alerts h2{font-size:20px;letter-spacing:-.02em}
+  .scroll{position:relative}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{padding:6px;text-align:left;border-bottom:1px solid var(--rule)}
+  thead th{font-size:13px;color:var(--soft);font-weight:600}
+  .cell{appearance:none;border:0;background:none;color:inherit;font:inherit;width:100%;text-align:left;padding:8px 10px;border-radius:12px;cursor:pointer;display:flex;align-items:center;gap:7px;transition:background-color .2s ease}
+  .cell:hover{background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07))}
+  .cell[aria-current=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .cell .ab{display:none}
+  /* 좁은 화면: 가로 스크롤 없이 표가 320px 안에 들도록 점을 글 위에 쌓고, 아주 좁으면 줄인 글(In, Pre, Out)을 쓴다. 온전한 상태는 버튼의 aria-label에 있다 */
+  @media (max-width:720px){th,td{padding:4px 3px}thead th:not(:first-child){text-align:center}.cell{flex-direction:column;justify-content:center;gap:4px;padding:7px 4px;text-align:center;font-size:12px;line-height:1.2;font-weight:600}}
+  @media (max-width:480px){table{font-size:12.5px}th,td{padding:4px 2px}.cell{padding:7px 2px}.cell .full{display:none}.cell .ab{display:inline}}
+  @media (max-width:400px){.grid.glass{padding:16px 12px}}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .lower{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .alerts,.batches{padding:24px;border-radius:30px;display:grid;gap:12px}
+  .batches::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .batches{position:relative}
+  .batches h2{font-size:20px;letter-spacing:-.02em}
+  .batches ol{margin:0;padding:0;list-style:none;display:grid;gap:12px}
+  .batches li{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center;font-size:14px}
+  .batches .d{height:50px;border-radius:14px;display:grid;place-items:center;font-weight:700;font-size:13px;line-height:1.1;text-align:center;background:light-dark(rgb(42 91 143/.1),rgb(156 196 238/.12));color:var(--accent)}
+  .big{font-size:38px;font-weight:750;letter-spacing:-.04em;line-height:1;color:var(--accent)}
+  .alist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .alist li{display:flex;align-items:center;gap:12px;padding:10px 8px 10px 14px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);animation:in .3s ease;font-size:14px}
+  .alist li span{flex:1;min-width:0}
+  .alist small{display:block;color:var(--soft);font-size:12.5px}
+  .rm{appearance:none;border:0;background:none;color:var(--soft);width:38px;height:38px;border-radius:999px;cursor:pointer;display:grid;place-items:center;transition:background-color .2s ease,color .2s ease}
+  .rm:hover{color:var(--ink);background:light-dark(rgb(18 26 36/.08),rgb(255 255 255/.1))}
+  .pop{animation:pop .35s ease}
+  @keyframes pop{40%{scale:1.2}}
+  @media (max-width:880px){main{grid-template-columns:minmax(0,1fr)}.pic{position:static}.lower{grid-template-columns:minmax(0,1fr)}.stage{aspect-ratio:1/.8}}
+  @media (max-width:520px){.info,.grid,.alerts,.batches{padding:18px}.sizes{gap:5px}.sz{padding:8px 2px}.sz small{white-space:normal;text-align:center}.sz small .dot{display:none}.bar{padding-left:16px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.brand,.bar a.link,.stage,.stage svg *,.col span,.sz,.say,.f input,.cell,.rm{transition:none}.notify,.alist li,.pop{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="200" rx="440" ry="300"/><ellipse class="m2" cx="260" cy="860" rx="420" ry="260"/><ellipse class="m3" cx="840" cy="1000" rx="560" ry="200"/></g><path class="cl" d="M1220 140a60 60 0 0 1 110-30 70 70 0 0 1 130 20 50 50 0 0 1 10 100h-240a46 46 0 0 1-10-90z"/><path class="rain" d="M808 666l-13 40M148 840l-26 80M1193 59l-26 80M176 444l-20 60M185 564l-20 60M121 846l-26 80M1291 642l-26 80M126 590l-26 80M1140 879l-13 40M295 553l-13 40M1169 315l-26 80M1396 185l-13 40M1191 584l-26 80M199 560l-26 80M128 577l-13 40M1267 210l-20 60M1393 544l-20 60M1591 321l-20 60M1199 945l-20 60M508 813l-13 40M1431 798l-13 40M167 588l-20 60M1075 506l-20 60M1493 459l-20 60M1247 74l-13 40M337 775l-20 60M311 955l-20 60M1368 79l-26 80M1173 808l-20 60M696 711l-20 60M1217 508l-26 80M1632 467l-13 40M970 713l-26 80M1497 718l-20 60M1325 591l-26 80M1467 395l-26 80M344 625l-13 40M446 786l-20 60M264 756l-13 40M340 459l-20 60M1125 284l-13 40M881 884l-26 80M570 723l-20 60M734 699l-20 60M1348 238l-13 40M993 851l-26 80M1248 579l-20 60M257 707l-26 80M1264 670l-26 80M1515 55l-20 60M1597 895l-26 80M1634 572l-20 60M986 649l-20 60M1230 53l-13 40M0 580l-13 40M744 628l-13 40M144 895l-13 40M1257 385l-13 40M1299 258l-20 60M1233 372l-20 60M999 477l-20 60M209 767l-20 60M1516 271l-20 60M1417 165l-26 80M300 706l-26 80M55 776l-26 80M610 658l-13 40M1425 865l-20 60M1580 228l-26 80M1109 797l-26 80"/><g class="rip"><ellipse cx="420" cy="960" rx="40" ry="8"/><ellipse cx="420" cy="960" rx="90" ry="18"/><ellipse cx="420" cy="960" rx="150" ry="30"/><ellipse cx="1340" cy="930" rx="30" ry="6"/><ellipse cx="1340" cy="930" rx="70" ry="14"/><ellipse cx="1340" cy="930" rx="120" ry="24"/></g><path class="drop" d="M1460 520c14 20 22 32 22 44a22 22 0 0 1-44 0c0-12 8-24 22-44z"/><path class="drop" d="M90 380c10 14 16 23 16 31a16 16 0 0 1-32 0c0-8 6-17 16-31z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M2 20l7-13 4 6 3-4 6 11z"/></svg>Fellrun</a>
+  <a class="link" href="#shells" data-toast="Opens Shells" data-toast-description="Nine waterproofs, from packable to expedition.">Shells</a>
+  <a class="link" href="#stock">Availability</a>
+  <a class="link" href="#alerts">Your alerts</a>
+  <a class="btn" data-glass data-glass-press href="#bag" id="bag">Bag <span class="count num" id="count">0</span></a>
+</header>
+<main>
+  <section class="pic glass" data-glass data-reveal aria-label="Product picture">
+    <div class="stage" id="stage" style="--a:#4a5a6e;--b:#28323f" data-tilt="4">
+      <p class="badge" id="badge"><span class="dot st-in" aria-hidden="true"></span><span id="badge-t">Slate · in stock</span></p>
+      <svg viewBox="0 0 240 280" role="img" aria-labelledby="pic-t"><title id="pic-t">Scree shell in Slate</title><ellipse cx="120" cy="264" rx="78" ry="8" style="fill:rgb(0 0 0/.15)"/><path d="M84 66c-6-32 14-52 36-52s42 20 36 52z" style="fill:var(--b)"/><path d="M60 64l24-10h72l24 10 30 60 6 110-26 4-12-96v120H64V142L52 238l-26-4 6-110z" style="fill:var(--a)"/><path d="M98 62c-2-20 8-34 22-34s24 14 22 34z" style="fill:rgb(0 0 0/.3)"/><path d="M120 58v196" style="stroke:var(--b);stroke-width:4"/><path d="M76 150h30M134 150h30" style="stroke:var(--b);stroke-width:3;stroke-linecap:round"/><path d="M64 222h112" style="stroke:var(--b);stroke-width:3"/><path d="M70 80l10 60" style="stroke:rgb(255 255 255/.35);stroke-width:6;stroke-linecap:round"/></svg>
+    </div>
+  </section>
+  <section class="info glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="name">
+    <div style="display:grid;gap:8px">
+      <h1 id="name">Scree waterproof shell</h1>
+      <p class="muted">Three-layer, 20,000 mm, taped seams and a hood that turns with your head. Built for sideways rain on high ground.</p>
+    </div>
+    <p class="price num">$240</p>
+    <div class="pick">
+      <p class="lab"><span id="col-h">Colour</span> <span id="col-l">Slate</span></p>
+      <tobi-radio-group class="colours" id="colours" name="colour" value="slate" orientation="horizontal" aria-labelledby="col-h">
+        <tobi-radio class="col" value="slate" aria-label="Slate"><span style="--a:#4a5a6e;--b:#28323f"></span></tobi-radio>
+        <tobi-radio class="col" value="signal" aria-label="Signal yellow"><span style="--a:#e8b81f;--b:#9a7410"></span></tobi-radio>
+        <tobi-radio class="col" value="fern" aria-label="Fern"><span style="--a:#5c7f4a;--b:#2f4626"></span></tobi-radio>
+      </tobi-radio-group>
+    </div>
+    <fieldset>
+      <legend>Size</legend>
+      <div class="sizes" id="sizes"></div>
+    </fieldset>
+    <p class="say" id="say" aria-live="polite"><span class="dot" aria-hidden="true"></span><span><b id="say-b"></b><span class="muted" id="say-t"></span></span></p>
+    <div class="cta">
+      <button class="btn primary" data-glass data-glass-press type="button" id="go">Add to bag</button>
+      <form class="notify" id="notify" novalidate hidden>
+        <label class="f">Email me when it is back<input id="email" type="email" autocomplete="email" placeholder="name@example.com" aria-describedby="email-err"></label>
+        <span class="err" id="email-err" aria-live="polite"></span>
+        <label class="chk"><tobi-checkbox id="any" aria-label="Also tell me when another colour comes back in my size"></tobi-checkbox><span aria-hidden="true">Also tell me about other colours in my size</span></label>
+        <button class="btn" data-glass data-glass-press type="submit">Set alert</button>
+      </form>
+    </div>
+  </section>
+  <section class="grid glass" data-glass data-reveal id="stock" aria-labelledby="stock-h">
+    <h2 id="stock-h">Availability by colour and size</h2>
+    <div class="scroll"><table class="num" id="table"><thead><tr><th scope="col">Colour</th><th scope="col">XS</th><th scope="col">S</th><th scope="col">M</th><th scope="col">L</th><th scope="col">XL</th></tr></thead><tbody></tbody></table></div>
+    <p class="legend muted"><span><i class="dot st-in"></i>In stock</span><span><i class="dot st-low"></i>3 or fewer</span><span><i class="dot st-pre"></i>Pre-order</span><span><i class="dot st-out"></i>Sold out, alerts open</span></p>
+  </section>
+  <div class="lower">
+    <section class="batches glass" data-glass data-reveal data-tilt="4" aria-labelledby="b-h">
+      <h2 id="b-h">Coming back</h2>
+      <p><span class="big num" data-count>212</span> <span class="muted">people are waiting on Fern.</span></p>
+      <ol>
+        <li><span class="d">20<br>JAN</span><span><b>Signal yellow, most sizes</b><br><span class="muted">Pre-order now; charged when it ships.</span></span></li>
+        <li><span class="d">FEB</span><span><b>Slate in L</b><br><span class="muted">Restock with the spring run. Alerts open.</span></span></li>
+        <li><span class="d">TBC</span><span><b>Fern, every size</b><br><span class="muted">New fabric batch in testing. We will email the date.</span></span></li>
+      </ol>
+    </section>
+    <section class="alerts glass" data-glass data-reveal data-reveal-delay="80" id="alerts" aria-labelledby="a-h">
+      <h2 id="a-h">Your alerts</h2>
+      <ul class="alist" id="alist"></ul>
+      <p class="muted" id="none" hidden>No alerts. Pick a sold-out size to set one.</p>
+    </section>
+  </div>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const SIZES = ['XS', 'S', 'M', 'L', 'XL']
+  const COLOURS = { slate: ['Slate', '#4a5a6e', '#28323f'], signal: ['Signal yellow', '#e8b81f', '#9a7410'], fern: ['Fern', '#5c7f4a', '#2f4626'] }
+  // 숫자는 재고, 'pre'는 예약 주문, 0은 품절
+  const STOCK = { slate: [6, 2, 9, 0, 4], signal: ['pre', 1, 'pre', 'pre', 0], fern: [0, 0, 0, 0, 0] }
+  const state = (v) => (v === 'pre' ? 'pre' : v === 0 ? 'out' : v <= 3 ? 'low' : 'in')
+  const SHORT = { in: 'In stock', low: (v) => v + ' left', pre: 'Pre-order', out: 'Sold out' }
+  const short = (v) => { const s = state(v); return typeof SHORT[s] === 'function' ? SHORT[s](v) : SHORT[s] }
+  // 아주 좁은 표에서 보이는 줄인 글
+  const ABBR = { in: 'In', low: (v) => v + ' left', pre: 'Pre', out: 'Out' }
+  const abbr = (v) => { const s = state(v); return typeof ABBR[s] === 'function' ? ABBR[s](v) : ABBR[s] }
+  const fillCell = (b, key, i, v) => {
+    b.className = 'cell st-' + state(v)
+    b.querySelector('.full').textContent = short(v)
+    b.querySelector('.ab').textContent = abbr(v)
+    b.setAttribute('aria-label', COLOURS[key][0] + ' ' + SIZES[i] + ': ' + short(v))
+  }
+  let colour = 'slate', size = 2
+  const alerts = [{ colour: 'fern', size: 3, any: false }]
+  const count = $('count')
+  const bump = (el) => { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop') }
+  const sizeBtns = SIZES.map((s, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.className = 'sz'
+    b.innerHTML = '<b></b><small><span class="dot" aria-hidden="true"></span><span></span></small>'
+    b.querySelector('b').textContent = s
+    b.addEventListener('click', () => { size = i; render() })
+    $('sizes').append(b)
+    return b
+  })
+  const tbody = $('table').tBodies[0]
+  for (const key of Object.keys(COLOURS)) {
+    const tr = document.createElement('tr'), th = document.createElement('th')
+    th.scope = 'row'; th.textContent = COLOURS[key][0]; tr.append(th)
+    STOCK[key].forEach((v, i) => {
+      const td = document.createElement('td'), b = document.createElement('button')
+      b.type = 'button'; b.dataset.c = key; b.dataset.s = i
+      b.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="full"></span><span class="ab" aria-hidden="true"></span>'
+      fillCell(b, key, i, v)
+      // 표에서 고르면 색 묶음도 같은 값으로 맞춘다 (이벤트 없이)
+      b.addEventListener('click', () => { colour = key; size = i; $('colours').value = key; render(); $('go').scrollIntoView({ block: 'center' }) })
+      td.append(b); tr.append(td)
+    })
+    tbody.append(tr)
+  }
+  const render = () => {
+    const [name, a, b] = COLOURS[colour], v = STOCK[colour][size], st = state(v)
+    $('stage').style.setProperty('--a', a); $('stage').style.setProperty('--b', b)
+    $('pic-t').textContent = 'Scree shell in ' + name
+    $('col-l').textContent = name
+    sizeBtns.forEach((btn, i) => {
+      const val = STOCK[colour][i]
+      btn.className = 'sz st-' + state(val)
+      btn.setAttribute('aria-pressed', String(i === size))
+      btn.setAttribute('aria-label', SIZES[i] + ', ' + short(val))
+      btn.querySelector('small span:last-child').textContent = short(val)
+    })
+    for (const c of document.querySelectorAll('.cell')) c.setAttribute('aria-current', String(c.dataset.c === colour && Number(c.dataset.s) === size))
+    $('badge').querySelector('.dot').className = 'dot st-' + st
+    $('badge-t').textContent = name + ' · ' + short(v).toLowerCase()
+    $('say').className = 'say st-' + st
+    const pick = name + ', ' + SIZES[size]
+    const copy = {
+      in: ['Ready to ship', pick + ' leaves our warehouse today if you order by 3 pm.', 'Add to bag'],
+      low: ['Only ' + v + ' left', pick + ' is nearly gone. No restock planned this season.', 'Add to bag'],
+      pre: ['Pre-order · ships 20 January', pick + ' arrives with the next batch. You pay when it ships.', 'Pre-order for 20 Jan'],
+      out: ['Sold out', pick + ' is gone for now. Set an alert and we will email you first.', 'Notify me when it is back'],
+    }[st]
+    $('say-b').textContent = copy[0]; $('say-t').textContent = copy[1]
+    $('go').textContent = copy[2]
+    const has = alerts.some((al) => al.colour === colour && al.size === size)
+    $('notify').hidden = st !== 'out' || has
+    $('go').hidden = st === 'out' && !has
+    if (st === 'out' && has) $('go').textContent = 'Alert set · see your alerts'
+  }
+  $('colours').addEventListener('change', () => { colour = $('colours').value; render() })
+  $('go').addEventListener('click', () => {
+    const v = STOCK[colour][size], st = state(v), label = COLOURS[colour][0] + ', ' + SIZES[size]
+    if (st === 'out') return $('alerts').scrollIntoView({ block: 'center' })
+    count.textContent = Number(count.textContent) + 1
+    bump(count)
+    if (st === 'low') { STOCK[colour][size] = v - 1; refreshCell() }
+    TobiGlass.toast(st === 'pre' ? 'Pre-ordered' : 'Added to your bag', { description: 'Scree shell, ' + label + (st === 'pre' ? '. Ships 20 January; charged then.' : '.'), type: 'success' })
+    render()
+  })
+  const refreshCell = () => {
+    const c = document.querySelector('.cell[data-c=' + colour + '][data-s="' + size + '"]')
+    fillCell(c, colour, size, STOCK[colour][size])
+  }
+  const renderAlerts = () => {
+    $('none').hidden = alerts.length > 0
+    $('alist').replaceChildren(...alerts.map((al, i) => {
+      const li = document.createElement('li'), span = document.createElement('span'), small = document.createElement('small'), rm = document.createElement('button')
+      span.textContent = 'Scree shell · ' + COLOURS[al.colour][0] + ', ' + SIZES[al.size]
+      small.textContent = al.any ? 'Email, plus any colour in ' + SIZES[al.size] : 'Email when this exact one is back'
+      span.append(small)
+      rm.type = 'button'; rm.className = 'rm'; rm.setAttribute('aria-label', 'Remove alert for ' + COLOURS[al.colour][0] + ', ' + SIZES[al.size])
+      rm.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+      rm.addEventListener('click', () => {
+        const [gone] = alerts.splice(i, 1)
+        renderAlerts(); render()
+        TobiGlass.toast('Alert removed', { description: COLOURS[gone.colour][0] + ', ' + SIZES[gone.size], action: { label: 'Undo', onClick: () => { alerts.splice(i, 0, gone); renderAlerts(); render() } } })
+        ;($('alist').querySelector('.rm') || $('a-h')).focus?.()
+      })
+      li.append(span, rm)
+      return li
+    }))
+  }
+  $('a-h').tabIndex = -1
+  $('notify').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const email = $('email')
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())) { email.setAttribute('aria-invalid', 'true'); $('email-err').textContent = 'Enter an email like name@example.com.'; return email.focus() }
+    email.removeAttribute('aria-invalid'); $('email-err').textContent = ''
+    alerts.push({ colour, size, any: $('any').checked })
+    renderAlerts(); render()
+    TobiGlass.toast('Alert set', { description: 'We will email ' + email.value.trim() + ' when ' + COLOURS[colour][0] + ', ' + SIZES[size] + ' is back.', type: 'success' })
+    $('go').focus()
+  })
+  $('bag').addEventListener('click', (e) => {
+    e.preventDefault()
+    const n = Number(count.textContent)
+    TobiGlass.toast('Opens your bag', { description: n ? n + (n === 1 ? ' item' : ' items') + ' waiting.' : 'Nothing in it yet.' })
+  })
+  renderAlerts()
+  render()
+</script>
+</body>
+</html>

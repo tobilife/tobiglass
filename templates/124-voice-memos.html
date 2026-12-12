@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Voice memos</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#220a12,#fff);--soft:light-dark(rgb(34 10 18/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(26 6 14/.5));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#c81e3a,#cc2440);--hi:light-dark(#b3152f,#ff9bab);--rule:light-dark(rgb(34 10 18/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#fff1f2,#1a060c),light-dark(#f5f0ff,#0e0820))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffb4bb,#7a0f24)}.scene .m2{fill:light-dark(#ffd3ab,#6e3208)}.scene .m3{fill:light-dark(#dac6ff,#3a1a78)}
+  .scene .wv{fill:none;stroke:light-dark(rgb(255 255 255/.8),rgb(255 170 190/.14));stroke-width:8;stroke-linecap:round}.scene .wv.p{stroke:light-dark(#ff8d9d,#b0203c)}
+  .scene .arc{fill:none;stroke:light-dark(rgb(140 66 70/.22),rgb(255 170 190/.2));stroke-width:2}
+  .scene .reel{fill:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.04));stroke:light-dark(rgb(140 66 70/.3),rgb(255 170 190/.28));stroke-width:2.5}
+  .scene .hole{fill:light-dark(#ffc9a3,#7a3a0c)}.scene .hub{fill:light-dark(#c8b2f8,#48338c)}
+  .scene .head{stroke:light-dark(#f09da0,#c55865);stroke-width:4;stroke-linecap:round}.scene .knob{fill:light-dark(#f09da0,#c55865)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{margin:0 auto;padding:20px 0 56px;display:grid;gap:16px}
+  .bar{min-height:60px;border-radius:999px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px;white-space:nowrap}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.bar .when{display:none}.tile strong{font-size:25px}}
+  .app{width:min(1000px,calc(100% - 32px));grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}
+  .bar{grid-column:1/-1}
+  .left{display:grid;gap:16px}
+  .rec{border-radius:36px;padding:26px 24px 22px;display:grid;justify-items:center;gap:10px;text-align:center}
+  .state{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:13px;letter-spacing:.02em;padding:5px 13px;border-radius:999px;background:rgb(120 120 128/.18);transition:color .3s,background-color .3s}
+  .state i{width:8px;height:8px;border-radius:50%;background:var(--soft)}
+  .on .state{color:var(--hi);background:color-mix(in srgb,var(--hi) 16%,transparent)}
+  /* 녹음 표시등: 녹음을 시작할 때 네 번 깜박이고 켜진 채로 멈춘다 */
+  .on .state i{background:var(--hi);animation:blink 1s steps(2,jump-none) 4}
+  @keyframes blink{to{opacity:.2}}
+  h1.clock{font-size:clamp(46px,9vw,64px);font-weight:650;letter-spacing:-.04em;line-height:1.1;font-variant-numeric:tabular-nums}
+  #live{width:100%;height:84px;display:block}
+  #live rect{fill:var(--soft);opacity:.35;transition:height .12s,y .12s}
+  .on #live rect{fill:var(--hi);opacity:1}
+  .recbtn{appearance:none;border:0;width:84px;height:84px;border-radius:50%;cursor:pointer;display:grid;place-items:center;background:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.12));box-shadow:inset 0 0 0 3px var(--accent),0 10px 24px -12px rgb(0 0 0/.4);margin-top:4px}
+  .recbtn i{width:56px;height:56px;border-radius:50%;background:var(--accent);transition:width .25s,height .25s,border-radius .25s}
+  .recbtn:hover i{opacity:.85}
+  .on .recbtn i{width:30px;height:30px;border-radius:9px}
+  .rec .note{font-size:13px;max-width:34ch}
+  .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  .lib{border-radius:36px;padding:24px 22px 14px}
+  .lib h2{font-size:22px;letter-spacing:-.025em}
+  .lib .sub{font-size:14px;margin-top:2px}
+  #list{list-style:none;margin:14px 0 0;padding:0}
+  #list li{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px 12px;align-items:center;padding:14px 6px;border-top:1px solid var(--rule);transition:background-color .18s,opacity .35s,translate .35s}
+  #list li:hover{background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05))}
+  @starting-style{#list li{opacity:0;translate:0 -8px}}
+  .pl{width:44px;height:44px;background:color-mix(in srgb,var(--hi) 15%,transparent);color:var(--hi)}
+  .pl:hover{background:color-mix(in srgb,var(--hi) 28%,transparent)}
+  .pl .ico{width:19px;height:19px;fill:currentColor;stroke-width:1.5}
+  .info b{display:block;font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+  .info small{font-size:12.500px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .info .inp{height:34px;border-radius:10px;padding:0 10px;font-weight:600}
+  .acts{display:flex;gap:6px}
+  .wave{grid-column:1/-1;width:100%;height:34px;display:block}
+  .wave rect{fill:var(--soft);opacity:.4;transition:fill .2s,opacity .2s}
+  .wave rect.p{fill:var(--hi);opacity:1}
+  #none{padding:26px 8px;text-align:center;border-top:1px solid var(--rule);margin-top:14px}
+  @media (prefers-reduced-motion:reduce){.state,.recbtn i,#live rect,#list li,.wave rect{transition:none}.on .state i{animation:none}}
+  @media (max-width:820px){.app{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.lib{padding:22px 14px 10px;border-radius:30px}.tiles{gap:10px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="260" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="800" rx="440" ry="280"/><ellipse class="m3" cx="1280" cy="160" rx="360" ry="240"/></g><circle class="arc" cx="-40" cy="1040" r="220"/><circle class="arc" cx="-40" cy="1040" r="400"/><circle class="arc" cx="-40" cy="1040" r="580"/><circle class="arc" cx="-40" cy="1040" r="760"/><path class="wv p" d="M8 529v22M40 505.2v69.5M72 506.9v66.2M104 506.2v67.6M136 503.4v73.2M168 484.9v110.2M200 454.8v170.4M232 449.5v181M264 482.3v115.4M296 483.6v112.9M328 448.5v183M360 452.5v175.1M392 493.8v92.3M424 512.6v54.7M456 481.9v116.3M488 482.3v115.3M520 498.5v82.9M552 505.2v69.5M584 491.5v97.1M616 470.8v138.4M648 469v141.9M680 500.2v79.5M712 478.2v123.5"/><path class="wv" d="M744 450v180.1M776 460.5v159M808 499.5v81M840 492.6v94.8M872 459.3v161.4M904 462.8v154.4M936 488.3v103.5M968 500.2v79.6M1000 502.2v75.5M1032 492.3v95.3M1064 490.1v99.8M1096 512.9v54.2M1128 480.7v118.5M1160 460.4v159.1M1192 469.5v141.1M1224 507.9v64.2M1256 472.9v134.3M1288 441.5v196.9M1320 451.3v177.3M1352 487.3v105.4M1384 489.1v101.8M1416 484.5v110.9M1448 502v75.9M1480 508.7v62.6M1512 513.2v53.6M1544 492v96M1576 474.1v131.8"/><path class="head" d="M736 380V700"/><circle class="knob" cx="736" cy="380" r="11"/><g transform="translate(1330 190)"><circle class="reel" r="150"/><circle class="reel" r="96"/><circle class="hub" r="26"/><circle class="hole" r="24" transform="rotate(20) translate(0 -62)"/><circle class="hole" r="24" transform="rotate(140) translate(0 -62)"/><circle class="hole" r="24" transform="rotate(260) translate(0 -62)"/></g><g transform="translate(1040 120)"><circle class="reel" r="84"/><circle class="reel" r="50"/><circle class="hub" r="15"/><circle class="hole" r="12" transform="rotate(70) translate(0 -33)"/><circle class="hole" r="12" transform="rotate(190) translate(0 -33)"/><circle class="hole" r="12" transform="rotate(310) translate(0 -33)"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.500a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0v-5a3 3 0 0 1 3-3zM6 11.500a6 6 0 0 0 12 0M12 17.500V21"/></svg>Murmur</a>
+    <span class="when muted">Stored on this device</span>
+    <button class="btn" data-glass data-glass-press type="button" data-toast="Exports every recording" data-toast-description="A real app would save a zip of audio files here.">Export all</button>
+  </header>
+  <div class="left">
+    <section class="rec glass" data-glass data-reveal data-reveal-delay="80" id="rec" aria-labelledby="clock">
+      <span class="state"><i></i><span id="state">Ready to record</span></span>
+      <h1 class="clock" id="clock" role="timer" aria-label="Recording length">0:00</h1>
+      <svg id="live" viewBox="0 0 320 84" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+      <button class="recbtn" data-glass-press type="button" id="record" aria-pressed="false" aria-label="Start recording"><i></i></button>
+      <p class="note muted">Simulated for the demo: the waveform is drawn, and this page never asks for your microphone.</p>
+    </section>
+    <div class="tiles" data-reveal-stagger="80" data-reveal-delay="160">
+      <section class="tile glass" data-glass data-tilt="5"><h2>Memos</h2><strong id="f-n" data-count>5</strong><p class="muted">in the library</p></section>
+      <section class="tile glass" data-glass data-tilt="5"><h2>Length</h2><strong><span id="f-len" data-count>8</span> <small>min</small></strong><p class="muted">recorded in all</p></section>
+    </div>
+  </div>
+  <main class="lib glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="lib-h">
+    <h2 id="lib-h">Recordings</h2>
+    <p class="sub muted">Newest first. Press play to hear one; only one plays at a time.</p>
+    <ul id="list"></ul>
+    <p class="muted" id="none" hidden>No recordings. Press the red button to make one.</p>
+    <p class="sr" id="status" role="status"></p>
+  </main>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const P = { play: 'M8 5.500v13l10.500-6.500z', pause: 'M8 5v14M16 5v14', pencil: 'M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500', trash: 'M4 7h16M9 7V4.500h6V7M6.500 7l1 12.500h9l1-12.500M10 11v5M14 11v5' }
+  const NS = 'http://www.w3.org/2000/svg', BARS = 56
+  const clock = (secs) => Math.floor(secs / 60) + ':' + String(Math.floor(secs % 60)).padStart(2, '0')
+  // A repeatable made-up waveform: the same seed always draws the same bars
+  const draw = (seed) => {
+    let s = seed
+    const next = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296
+    let level = 0.5
+    return Array.from({ length: BARS }, (_, i) => { level = Math.max(0.08, Math.min(1, level + (next() - 0.5) * 0.7)); return level * (0.55 + 0.45 * Math.sin((i / BARS) * Math.PI)) })
+  }
+  let memos = [
+    { id: 'm1', title: 'Standup notes', when: 'Today 09:12', secs: 48, bars: draw(11), pos: 0 },
+    { id: 'm2', title: 'Idea: the lighthouse scene', when: 'Yesterday 22:40', secs: 132, bars: draw(29), pos: 0 },
+    { id: 'm3', title: 'Interview with Odalys, part 2', when: 'Mon 7 Dec', secs: 221, bars: draw(47), pos: 0 },
+    { id: 'm4', title: 'Chorus melody, take 3', when: 'Sat 5 Dec', secs: 37, bars: draw(83), pos: 0 },
+    { id: 'm5', title: 'Shopping list for Sunday', when: 'Fri 4 Dec', secs: 19, bars: draw(5), pos: 0 },
+  ]
+  const list = $('#list'), rows = new Map(), recCard = $('#rec'), recBtn = $('#record'), live = $('#live')
+  let playing = null, playTick = 0, seq = 5, rec = null
+  const say = (text) => { $('#status').textContent = text }
+  const bars = (svg, levels, height) => {
+    const step = Number(svg.getAttribute('viewBox').split(' ')[2]) / levels.length
+    svg.replaceChildren(...levels.map((v, i) => {
+      const r = document.createElementNS(NS, 'rect'), tall = Math.max(3, v * height)
+      r.setAttribute('x', (i * step + step * 0.2).toFixed(2)); r.setAttribute('width', (step * 0.6).toFixed(2)); r.setAttribute('rx', (step * 0.3).toFixed(2))
+      r.setAttribute('y', ((height - tall) / 2).toFixed(2)); r.setAttribute('height', tall.toFixed(2))
+      return r
+    }))
+  }
+  const sync = (memo) => {
+    const li = rows.get(memo.id), on = playing === memo, play = li.querySelector('.pl')
+    play.setAttribute('aria-pressed', String(on))
+    play.setAttribute('aria-label', (on ? 'Pause ' : 'Play ') + memo.title)
+    play.querySelector('path').setAttribute('d', on ? P.pause : P.play)
+    li.querySelector('small').textContent = memo.pos > 0 || on ? clock(memo.pos) + ' / ' + clock(memo.secs) + ' · ' + memo.when : memo.when + ' · ' + clock(memo.secs)
+    const reach = (memo.pos / memo.secs) * BARS, wave = li.querySelector('.wave')
+    wave.querySelectorAll('rect').forEach((r, i) => r.classList.toggle('p', i < reach))
+    wave.setAttribute('aria-label', 'Waveform of ' + memo.title + ', played ' + clock(memo.pos) + ' of ' + clock(memo.secs))
+    li.querySelector('.ren').setAttribute('aria-label', 'Rename ' + memo.title)
+    li.querySelector('.del').setAttribute('aria-label', 'Delete ' + memo.title)
+  }
+  const halt = () => { clearInterval(playTick); const was = playing; playing = null; if (was && rows.has(was.id)) sync(was) }
+  const play = (memo) => {
+    const same = playing === memo
+    halt()
+    if (same) return say('Paused ' + memo.title)
+    if (rec) stopRec()
+    if (memo.pos >= memo.secs) memo.pos = 0
+    playing = memo
+    let last = Date.now()
+    playTick = setInterval(() => {
+      const now = Date.now()
+      memo.pos = Math.min(memo.secs, memo.pos + (now - last) / 1000)
+      last = now
+      if (memo.pos >= memo.secs) { memo.pos = 0; halt(); say('Finished ' + memo.title) } else sync(memo)
+    }, 250)
+    sync(memo)
+    say('Playing ' + memo.title)
+  }
+  const rename = (memo, li) => {
+    const title = li.querySelector('b'), field = el('input', { class: 'inp', type: 'text', maxlength: '60', 'aria-label': 'New name for ' + memo.title })
+    let closed = false
+    field.value = memo.title
+    const close = (save) => {
+      if (closed) return
+      closed = true
+      const text = field.value.trim()
+      if (save && text && text !== memo.title) { memo.title = text; say('Renamed to ' + text) }
+      title.textContent = memo.title
+      field.replaceWith(title)
+      sync(memo)
+    }
+    field.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== 'Escape') return
+      event.preventDefault()
+      close(event.key === 'Enter')
+      li.querySelector('.ren').focus()
+    })
+    field.addEventListener('blur', () => close(true))
+    title.replaceWith(field)
+    field.focus()
+    field.select()
+  }
+  const row = (memo) => {
+    const wave = document.createElementNS(NS, 'svg')
+    wave.setAttribute('class', 'wave'); wave.setAttribute('viewBox', '0 0 336 34'); wave.setAttribute('preserveAspectRatio', 'none'); wave.setAttribute('role', 'img')
+    bars(wave, memo.bars, 34)
+    const li = el('li', { 'data-id': memo.id },
+      el('button', { class: 'ib pl', type: 'button', html: svgIcon(P.play) }),
+      el('div', { class: 'info' }, el('b', { text: memo.title }), el('small', {})),
+      el('div', { class: 'acts' }, el('button', { class: 'ib ren', type: 'button', html: svgIcon(P.pencil) }), el('button', { class: 'ib del', type: 'button', html: svgIcon(P.trash) })),
+      wave)
+    li.querySelector('.pl').addEventListener('click', () => play(memo))
+    li.querySelector('.ren').addEventListener('click', () => { if (li.querySelector('.info input')) li.querySelector('.info input').blur(); else rename(memo, li) })
+    li.querySelector('.ren').addEventListener('mousedown', (event) => { if (li.querySelector('.info input')) event.preventDefault() })
+    li.querySelector('.del').addEventListener('click', () => {
+      const at = memos.indexOf(memo), next = li.nextElementSibling || li.previousElementSibling
+      if (playing === memo) halt()
+      memos.splice(at, 1)
+      render()
+      ;(next ? next.querySelector('.del') : recBtn).focus()
+      TobiGlass.toast('Deleted ' + memo.title, { action: { label: 'Undo', onClick: () => { memos.splice(Math.min(at, memos.length), 0, memo); render(); say('Restored ' + memo.title) } } })
+    })
+    rows.set(memo.id, li)
+    return li
+  }
+  const render = () => {
+    for (const li of [...list.children]) if (!memos.some((m) => m.id === li.dataset.id)) li.remove()
+    memos.forEach((memo, i) => {
+      const li = rows.get(memo.id) || row(memo)
+      if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null)
+      sync(memo)
+    })
+    $('#none').hidden = memos.length > 0
+    setFig($('#f-n'), memos.length)
+    setFig($('#f-len'), Math.round(memos.reduce((sum, m) => sum + m.secs, 0) / 60))
+  }
+  // Recording is acted out: levels are random numbers, nothing is captured
+  const idle = Array.from({ length: 40 }, () => 0.05)
+  const stopRec = () => {
+    clearInterval(rec.tick)
+    const secs = Math.max(1, Math.round((Date.now() - rec.start) / 1000)), levels = rec.levels
+    const memo = { id: 'm' + ++seq, title: 'New recording ' + (seq - 5), when: 'Just now', secs, pos: 0, bars: Array.from({ length: BARS }, (_, i) => levels[Math.floor((i / BARS) * levels.length)] || 0.1) }
+    rec = null
+    memos.unshift(memo)
+    recCard.classList.remove('on')
+    recBtn.setAttribute('aria-pressed', 'false')
+    recBtn.setAttribute('aria-label', 'Start recording')
+    $('#state').textContent = 'Ready to record'
+    $('#clock').textContent = '0:00'
+    bars(live, idle, 84)
+    render()
+    say('Saved ' + memo.title + ', ' + clock(secs))
+    TobiGlass.toast.success('Saved ' + memo.title, { description: clock(secs) + ' of simulated audio. Rename it from the list.' })
+  }
+  recBtn.addEventListener('click', () => {
+    if (rec) return stopRec()
+    halt()
+    rec = { start: Date.now(), levels: [], level: 0.4, tick: 0 }
+    recCard.classList.add('on')
+    recBtn.setAttribute('aria-pressed', 'true')
+    recBtn.setAttribute('aria-label', 'Stop recording')
+    $('#state').textContent = 'Recording'
+    say('Recording started')
+    rec.tick = setInterval(() => {
+      rec.level = Math.max(0.08, Math.min(1, rec.level + (Math.random() - 0.5) * 0.6))
+      rec.levels.push(rec.level)
+      bars(live, idle.concat(rec.levels).slice(-40), 84)
+      const text = clock((Date.now() - rec.start) / 1000)
+      if ($('#clock').textContent !== text) $('#clock').textContent = text
+      if (Date.now() - rec.start >= 120000) stopRec()
+    }, 150)
+  })
+  bars(live, idle, 84)
+  render()
+</script>
+</body>
+</html>

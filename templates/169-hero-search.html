@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Search-led hero</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#06231f,#fff);--soft:light-dark(rgb(6 35 31/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.5),rgb(6 30 28/.46));--line:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.16));--rule:light-dark(rgb(6 35 31/.14),rgb(255 255 255/.15));--accent:light-dark(#0a6a5b,#74e6d0);--abtn:light-dark(#0a7463,#0b7a68);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.08));--hot:light-dark(#aa3504,#ffb07a);--pop:light-dark(#fff,#0e2f2b);--bg:linear-gradient(170deg,light-dark(#ecfaf5,#04201e),light-dark(#fdf2e0,#1c1408));--bad:light-dark(#b3261e,#ffa198)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#a5ecdd,#0b5a52)}.scene .m2{fill:light-dark(#ffdcae,#6b3d0c)}.scene .m3{fill:light-dark(#bfe3f5,#0c3a52)}
+  .scene .sun{fill:light-dark(#ffd49a,#b86a1e)}.scene .rg{fill:none;stroke:light-dark(rgb(214 157 100/.3),rgb(255 180 100/.2));stroke-width:2}
+  .scene .h1{fill:light-dark(rgb(110 205 190/.38),rgb(22 104 94/.5))}.scene .h2{fill:light-dark(rgb(60 160 150/.34),rgb(10 70 66/.7))}.scene .h3{fill:light-dark(rgb(255 226 178/.8),rgb(70 48 16/.75))}
+  .scene .wv{fill:none;stroke:light-dark(rgb(10 106 91/.28),rgb(116 230 208/.26));stroke-width:2;stroke-linecap:round}
+  .scene .bd{fill:none;stroke:light-dark(rgb(6 35 31/.4),rgb(255 255 255/.5));stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  .scene .lt{fill:light-dark(#eea285,#ac7226)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#047261,#0b7a68) 92%,transparent);--glass-solid:light-dark(#047261,#0b7a68);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ic.fl{fill:currentColor;stroke:none}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .top{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:18px 0 0;display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:-.01em;margin-right:auto;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand svg{color:var(--accent)}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:500;opacity:.78;border-radius:8px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:720px){.top nav{display:none}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tilt:hover::after{opacity:1}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:56px 0 80px;display:grid;gap:26px}
+  .hero{display:grid;gap:18px;justify-items:center;text-align:center}
+  h1{font-size:clamp(38px,6.4vw,76px);line-height:.98;letter-spacing:-.04em;text-wrap:balance;max-width:14ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:50ch;text-wrap:pretty}
+  .finder{position:relative;z-index:3;width:min(820px,100%);margin-top:8px}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-radius:31px;--glass-bevel:22;--glass-depth:40}
+  .q{flex:1 1 250px;min-width:0;display:flex;align-items:center;gap:10px;height:46px;padding:0 6px 0 14px;color:var(--soft)}
+  .q input{flex:1;min-width:0;height:36px;border:0;border-radius:10px;background:none;font:inherit;font-size:16px;font-weight:500;color:var(--ink)}
+  .q input::placeholder{color:var(--soft)}
+  .clr,.g button,.save{appearance:none;border:0;padding:0;font:inherit;color:var(--ink);cursor:pointer;display:grid;place-items:center;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .clr{width:28px;height:28px;flex:none}
+  .g{display:flex;align-items:center;gap:4px;height:46px;padding:0 6px;border-radius:999px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .g button{width:34px;height:34px;background:none}
+  .g button:hover:not(:disabled),.clr:hover,.save:hover{box-shadow:inset 0 0 0 2px var(--accent)}
+  .g button:disabled{opacity:.35;cursor:default}
+  .g output{min-width:76px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+  .sug{position:absolute;left:0;right:0;top:calc(100% + 8px);margin:0;padding:8px;list-style:none;text-align:left;border-radius:22px;background:var(--pop);box-shadow:0 0 0 1px var(--rule),0 24px 60px -20px rgb(0 0 0/.45);animation:drop .18s ease-out}
+  .sug li{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;cursor:pointer;font-weight:500;transition:background-color .15s}
+  .sug li.on,.sug li:hover{background:light-dark(rgb(10 106 91/.1),rgb(116 230 208/.14))}
+  .sug mark{background:none;color:var(--accent);font-weight:700}
+  .sug small{margin-left:auto;font-size:12px;color:var(--soft);white-space:nowrap}
+  .sug .hd{padding:6px 12px 4px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);cursor:default}
+  .sug .hd:hover{background:none}
+  @keyframes drop{from{opacity:0;translate:0 -6px}}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;width:min(820px,100%)}
+  .chips>span{font-size:13px;font-weight:600;color:var(--soft)}
+  .chip{appearance:none;border:0;font:inherit;font-size:14px;font-weight:600;color:var(--ink);height:36px;padding:0 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;--glass-bevel:10;--glass-depth:18;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 6px 16px -10px rgb(0 0 0/.35)}
+  .chip .ic{display:none}
+  .chip[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#047261,#0b7a68) 92%,transparent);--glass-solid:light-dark(#047261,#0b7a68);--glass-solid-text:#fff}
+  .chip[aria-pressed=true] .ic{display:block}
+  .res{display:grid;gap:16px;scroll-margin-top:20px;margin-top:22px}
+  .rh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+  .rh h2{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em;margin-right:auto}
+  .rh p{font-weight:600;color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .stay{border-radius:26px;padding:8px;display:grid;gap:4px;align-content:start;min-width:0}
+  .stay.in>*{animation:pop .35s ease-out}
+  @keyframes pop{from{opacity:0}}
+  .th{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:19px}
+  .th .sky{fill:var(--s)}.th .sn{fill:var(--u)}.th .far{fill:var(--f)}.th .sea{fill:var(--w)}.th .near{fill:var(--n)}.th .hut{fill:var(--k)}
+  .th{--k:light-dark(#173b36,#f4e6cf);--u:light-dark(#fff3d6,#ffc078);--w:light-dark(#8fd4e8,#0f4a66)}
+  .k1{--s:light-dark(#cdeffa,#0a2b3f);--f:light-dark(#9fd9c8,#145a50);--n:light-dark(#5db39f,#0c3f39)}
+  .k2{--s:light-dark(#ffe3c2,#3a1d12);--f:light-dark(#f7b98b,#6b3418);--n:light-dark(#d98a5b,#4a230f)}
+  .k3{--s:light-dark(#e1e4ff,#151a44);--f:light-dark(#b3b9f2,#2c347a);--n:light-dark(#7f88d6,#1d2358)}
+  .k4{--s:light-dark(#fdf0c4,#33290a);--f:light-dark(#efd27e,#6b5512);--n:light-dark(#d9b24a,#4a3a0a)}
+  .sb{padding:10px 10px 8px;display:grid;gap:4px}
+  .sh{display:flex;align-items:center;gap:10px}
+  .sh h3{font-size:17px;letter-spacing:-.015em;margin-right:auto}
+  .rt{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+  .rt svg{color:var(--hot)}
+  .pl{display:flex;align-items:center;gap:5px;font-size:14px}
+  .tg{font-size:13px;font-weight:600;color:var(--accent)}
+  .sf{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .pr{margin-right:auto;font-size:14px}
+  .pr b{font-size:20px;letter-spacing:-.02em}
+  .save{width:38px;height:38px;flex:none}
+  .save[aria-pressed=true]{color:var(--hot)}
+  .save[aria-pressed=true] svg{fill:currentColor}
+  .none{border-radius:26px;padding:34px 24px;display:grid;gap:12px;justify-items:center;text-align:center}
+  .none h3{font-size:20px;letter-spacing:-.02em}
+  .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
+  .nums>div{border-radius:26px;padding:22px}
+  .nums strong{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .host{border-radius:30px;padding:24px 28px;display:flex;flex-wrap:wrap;align-items:center;gap:16px;scroll-margin-top:20px}
+  .host div{flex:1 1 280px;display:grid;gap:4px}
+  .host h2{font-size:22px;letter-spacing:-.02em}
+  .sl{font-variant-numeric:tabular-nums}
+  @media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:600px){.bar .btn{flex:1 0 auto}main{padding-top:36px}.grid,.nums{grid-template-columns:minmax(0,1fr)}.host{padding:22px}.bar{border-radius:26px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.tilt::after,.sug li{transition:none}.sug,.stay.in>*{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="180" rx="460" ry="300"/><ellipse class="m2" cx="1380" cy="260" rx="420" ry="300"/><ellipse class="m3" cx="800" cy="900" rx="700" ry="220"/></g><circle class="rg" cx="1230" cy="250" r="170"/><circle class="rg" cx="1230" cy="250" r="250"/><circle class="rg" cx="1230" cy="250" r="340"/><circle class="sun" cx="1230" cy="250" r="100"/><path class="bd" d="M330 210q14-14 28 0q14-14 28 0M420 150q11-11 22 0q11-11 22 0M980 330q12-12 24 0q12-12 24 0"/><path class="h1" d="M0 600C160 520 300 500 460 560S760 640 920 560s300-110 460-50 160 60 220 50v440H0z"/><path class="h2" d="M0 700c140-50 300-60 480-10s340 60 520 0 400-90 600-20v330H0z"/><circle class="lt" cx="472" cy="682" r="6"/><circle class="lt" cx="1004" cy="684" r="5"/><circle class="lt" cx="1330" cy="648" r="6"/><circle class="lt" cx="150" cy="662" r="5"/><path class="h3" d="M0 820c200-60 420-40 620 0s520 40 980-30v210H0z"/><path class="wv" d="M-40 868q40-14 80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0"/><path class="wv" d="M-70 902q40-14 80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0"/><path class="wv" d="M-100 936q40-14 80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0"/><path class="wv" d="M-130 970q40-14 80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0t80 0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<svg class="sr" aria-hidden="true"><symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-9.5A4 4 0 0 1 12 8a4 4 0 0 1 7 2.5c0 5.1-7 9.5-7 9.5z"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol><symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.900-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.2 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></symbol></svg>
+<header class="top">
+  <a class="brand" href="#top"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="5.5" r="2"/><path d="M12 7.5V21M5 13a7 7 0 0 0 14 0M8.5 11h7"/></svg>Saltmarsh Stays</a>
+  <nav aria-label="Main"><a href="#results">Stays</a><a href="#host">Host a place</a></nav>
+  <a class="btn sm" data-glass data-glass-press href="#shortlist" id="shortlist" data-toast="Opens your shortlist" data-toast-description="Nothing saved yet. Press a heart to keep a stay."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-heart"/></svg>Shortlist <span class="sl" id="sl">0</span></a>
+</header>
+<main>
+  <section class="hero" aria-labelledby="h">
+    <span class="eyebrow" data-reveal>1,840 cabins, lofts and boathouses</span>
+    <h1 id="h" data-reveal data-reveal-delay="60">Find a quiet place by the water.</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">Small stays on small harbours, each one visited by us before it is listed. Search a place, a name or a mood.</p>
+    <div class="finder" data-reveal data-reveal-delay="180">
+      <form class="bar glass" data-glass id="find" role="search" aria-label="Find a stay">
+        <div class="q">
+          <svg class="ic" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="where" name="where" aria-label="Place or stay name" type="text" role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Try Wrenmouth or boathouse">
+          <button class="clr" type="button" id="clr" aria-label="Clear the search" hidden><svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="g" role="group" aria-label="Guests">
+          <button type="button" id="g-less" aria-label="One guest fewer"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+          <output id="g-out" aria-live="polite">2 guests</output>
+          <button type="button" id="g-more" aria-label="One guest more"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        </div>
+        <button class="btn primary" data-glass data-glass-press type="submit">Search</button>
+      </form>
+      <ul class="sug" id="sug" role="listbox" aria-label="Suggestions" hidden></ul>
+    </div>
+    <div class="chips" role="group" aria-label="Popular filters" data-reveal data-reveal-delay="240">
+      <span>Popular</span>
+      <button class="chip glass" data-glass data-glass-press type="button" aria-pressed="false" data-tag="harbour"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg>Harbour view</button>
+      <button class="chip glass" data-glass data-glass-press type="button" aria-pressed="false" data-tag="dog"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg>Dog friendly</button>
+      <button class="chip glass" data-glass data-glass-press type="button" aria-pressed="false" data-tag="hottub"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg>Hot tub</button>
+      <button class="chip glass" data-glass data-glass-press type="button" aria-pressed="false" data-tag="offgrid"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg>Off-grid</button>
+      <button class="chip glass" data-glass data-glass-press type="button" aria-pressed="false" data-tag="under150"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-check"/></svg>Under $150</button>
+    </div>
+  </section>
+  <section class="res" id="results" aria-labelledby="res-h">
+    <div class="rh" data-reveal><h2 id="res-h">On the water this weekend</h2><p id="count" role="status">6 stays match</p></div>
+    <div class="grid" id="grid" data-reveal-stagger="70">
+      <article class="stay glass" data-glass data-name="The Tide Loft" data-place="Wrenmouth" data-tags="harbour dog" data-price="142" data-sleeps="2"><svg class="th k1" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="sky" width="320" height="180"/><circle class="sn" cx="250" cy="46" r="24"/><path class="far" d="M0 126V96q60-34 130-10t190-24v64z"/><path class="sea" d="M0 126h320v54H0z"/><path class="near" d="M0 180v-34q70-22 150-8t170-14v56z"/><path class="hut" d="M196 142v-24l17-13 17 13v24z"/></svg><div class="sb"><div class="sh"><h3>The Tide Loft</h3><span class="rt"><svg class="ic fl" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg><span class="sr">Rated </span>4.9</span></div><p class="muted pl"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg>Wrenmouth · sleeps 2</p><p class="tg">Harbour view · Dog friendly</p><div class="sf"><p class="pr"><b>$142</b> <span class="muted">a night</span></p><button class="save" type="button" aria-pressed="false" aria-label="Save The Tide Loft"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-heart"/></svg></button><a class="btn sm" data-glass data-glass-press href="#stay" data-toast="Opens The Tide Loft" data-toast-description="Wrenmouth · from $142 a night">View</a></div></div></article>
+      <article class="stay glass" data-glass data-name="Kelp House" data-place="Saltby Sound" data-tags="harbour hottub" data-price="186" data-sleeps="4"><svg class="th k2" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="sky" width="320" height="180"/><circle class="sn" cx="70" cy="52" r="24"/><path class="far" d="M0 126V84q90 30 170 4t150 10v28z"/><path class="sea" d="M0 126h320v54H0z"/><path class="near" d="M0 180v-26q100-26 190-10t130-22v58z"/><path class="hut" d="M84 150v-26l20-14 20 14v26z"/></svg><div class="sb"><div class="sh"><h3>Kelp House</h3><span class="rt"><svg class="ic fl" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg><span class="sr">Rated </span>4.8</span></div><p class="muted pl"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg>Saltby Sound · sleeps 4</p><p class="tg">Harbour view · Hot tub</p><div class="sf"><p class="pr"><b>$186</b> <span class="muted">a night</span></p><button class="save" type="button" aria-pressed="false" aria-label="Save Kelp House"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-heart"/></svg></button><a class="btn sm" data-glass data-glass-press href="#stay" data-toast="Opens Kelp House" data-toast-description="Saltby Sound · from $186 a night">View</a></div></div></article>
+      <article class="stay glass" data-glass data-name="Lantern Rock Cabin" data-place="Morrow Isle" data-tags="offgrid dog" data-price="128" data-sleeps="2"><svg class="th k3" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="sky" width="320" height="180"/><circle class="sn" cx="236" cy="40" r="24"/><path class="far" d="M0 126v-20q50-40 110-14t90-30 120 22v42z"/><path class="sea" d="M0 126h320v54H0z"/><path class="near" d="M320 180v-40q-80-24-160-6T0 150v30z"/><path class="hut" d="M118 146v-22l15-12 15 12v22z"/></svg><div class="sb"><div class="sh"><h3>Lantern Rock Cabin</h3><span class="rt"><svg class="ic fl" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg><span class="sr">Rated </span>4.7</span></div><p class="muted pl"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg>Morrow Isle · sleeps 2</p><p class="tg">Off-grid · Dog friendly</p><div class="sf"><p class="pr"><b>$128</b> <span class="muted">a night</span></p><button class="save" type="button" aria-pressed="false" aria-label="Save Lantern Rock Cabin"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-heart"/></svg></button><a class="btn sm" data-glass data-glass-press href="#stay" data-toast="Opens Lantern Rock Cabin" data-toast-description="Morrow Isle · from $128 a night">View</a></div></div></article>
+      <article class="stay glass" data-glass data-name="Heron Boathouse" data-place="Wrenmouth" data-tags="harbour hottub" data-price="214" data-sleeps="6"><svg class="th k1" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="sky" width="320" height="180"/><circle class="sn" cx="60" cy="44" r="24"/><path class="far" d="M0 126V76q110 44 200 16t120 0v34z"/><path class="sea" d="M0 126h320v54H0z"/><path class="near" d="M0 180v-30q60-14 130-6t190-18v54z"/><path class="hut" d="M206 140v-20l22-14 22 14v20z"/></svg><div class="sb"><div class="sh"><h3>Heron Boathouse</h3><span class="rt"><svg class="ic fl" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg><span class="sr">Rated </span>5.0</span></div><p class="muted pl"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg>Wrenmouth · sleeps 6</p><p class="tg">Harbour view · Hot tub</p><div class="sf"><p class="pr"><b>$214</b> <span class="muted">a night</span></p><button class="save" type="button" aria-pressed="false" aria-label="Save Heron Boathouse"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-heart"/></svg></button><a class="btn sm" data-glass data-glass-press href="#stay" data-toast="Opens Heron Boathouse" data-toast-description="Wrenmouth · from $214 a night">View</a></div></div></article>
+      <article class="stay glass" data-glass data-name="Dune Hut No. 7" data-place="Pale Sands" data-tags="offgrid" data-price="96" data-sleeps="2"><svg class="th k4" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="sky" width="320" height="180"/><circle class="sn" cx="160" cy="38" r="24"/><path class="far" d="M0 126v-16q80-30 160-12t160-10v38z"/><path class="sea" d="M0 126h320v54H0z"/><path class="near" d="M0 180v-22q90-34 180-16t140-8v46z"/><path class="hut" d="M150 148v-20l14-11 14 11v20z"/></svg><div class="sb"><div class="sh"><h3>Dune Hut No. 7</h3><span class="rt"><svg class="ic fl" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg><span class="sr">Rated </span>4.6</span></div><p class="muted pl"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg>Pale Sands · sleeps 2</p><p class="tg">Off-grid</p><div class="sf"><p class="pr"><b>$96</b> <span class="muted">a night</span></p><button class="save" type="button" aria-pressed="false" aria-label="Save Dune Hut No. 7"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-heart"/></svg></button><a class="btn sm" data-glass data-glass-press href="#stay" data-toast="Opens Dune Hut No. 7" data-toast-description="Pale Sands · from $96 a night">View</a></div></div></article>
+      <article class="stay glass" data-glass data-name="The Net Store" data-place="Saltby Sound" data-tags="harbour dog" data-price="149" data-sleeps="4"><svg class="th k2" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"><rect class="sky" width="320" height="180"/><circle class="sn" cx="262" cy="50" r="24"/><path class="far" d="M0 126V92q70-20 150 0t170-20v54z"/><path class="sea" d="M0 126h320v54H0z"/><path class="near" d="M0 180v-36q110 6 180-8t140-4v48z"/><path class="hut" d="M60 144v-24l18-13 18 13v24z"/></svg><div class="sb"><div class="sh"><h3>The Net Store</h3><span class="rt"><svg class="ic fl" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><use href="#i-star"/></svg><span class="sr">Rated </span>4.8</span></div><p class="muted pl"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><use href="#i-pin"/></svg>Saltby Sound · sleeps 4</p><p class="tg">Harbour view · Dog friendly</p><div class="sf"><p class="pr"><b>$149</b> <span class="muted">a night</span></p><button class="save" type="button" aria-pressed="false" aria-label="Save The Net Store"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-heart"/></svg></button><a class="btn sm" data-glass data-glass-press href="#stay" data-toast="Opens The Net Store" data-toast-description="Saltby Sound · from $149 a night">View</a></div></div></article>
+    </div>
+    <div class="none glass" data-glass id="none" hidden>
+      <h3>Nothing fits all of that yet</h3>
+      <p class="muted">Loosen a filter or try a nearby harbour. New stays are added every Thursday.</p>
+      <button class="btn" data-glass data-glass-press type="button" id="reset">Reset the search</button>
+    </div>
+  </section>
+  <div class="nums" data-reveal-stagger="80">
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>1,840</strong><span class="muted">stays, each one visited in person</span></div>
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>62</strong><span class="muted">harbours, coves and tidal islands</span></div>
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>4.8</strong><span class="muted">average from 31,000 guest reviews</span></div>
+  </div>
+  <section class="host glass" data-glass data-reveal id="host" aria-labelledby="host-h">
+    <div><h2 id="host-h">Have a place by the water?</h2><p class="muted">We photograph it, write the listing and handle the changeover calendar. You keep 88% of every booking.</p></div>
+    <a class="btn primary" data-glass data-glass-press href="#list" data-toast="Opens the host application" data-toast-description="Takes about ten minutes. We reply within two days.">List your place <svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const cards = [...document.querySelectorAll('.stay')]
+  const chips = [...document.querySelectorAll('.chip')]
+  const where = $('where'), sug = $('sug')
+  const places = [...new Set(cards.map((c) => c.dataset.place))]
+  let items = [], active = -1, guests = 2
+
+  // 제안 목록: 장소는 항상, 숙소 이름은 글자를 친 뒤에
+  function suggest() {
+    const q = where.value.trim().toLowerCase()
+    const hit = (s) => s.toLowerCase().includes(q)
+    items = places.filter(hit).map((p) => ({ label: p, meta: cards.filter((c) => c.dataset.place === p).length + ' stays' }))
+    if (q) items.push(...cards.filter((c) => hit(c.dataset.name)).map((c) => ({ label: c.dataset.name, meta: c.dataset.place })))
+    items = items.slice(0, 6)
+    active = -1
+    where.removeAttribute('aria-activedescendant')
+    const head = document.createElement('li')
+    head.className = 'hd'
+    head.setAttribute('role', 'presentation')
+    head.textContent = q ? 'Suggestions' : 'Popular places'
+    sug.replaceChildren(head, ...items.map((it, i) => {
+      const li = document.createElement('li')
+      li.id = 'sug-' + i
+      li.setAttribute('role', 'option')
+      li.setAttribute('aria-selected', 'false')
+      const at = q ? it.label.toLowerCase().indexOf(q) : -1
+      const name = document.createElement('span')
+      if (at < 0) name.textContent = it.label
+      else {
+        const mark = document.createElement('mark')
+        mark.textContent = it.label.slice(at, at + q.length)
+        name.append(it.label.slice(0, at), mark, it.label.slice(at + q.length))
+      }
+      const meta = document.createElement('small')
+      meta.textContent = it.meta
+      li.append(name, meta)
+      li.addEventListener('mousedown', (e) => e.preventDefault())
+      li.addEventListener('click', () => pick(i))
+      return li
+    }))
+    toggle(items.length > 0)
+  }
+  function toggle(open) {
+    sug.hidden = !open
+    where.setAttribute('aria-expanded', String(open))
+    if (!open) { active = -1; where.removeAttribute('aria-activedescendant') }
+  }
+  function move(to) {
+    active = (to + items.length) % items.length
+    sug.querySelectorAll('[role=option]').forEach((li, i) => {
+      li.classList.toggle('on', i === active)
+      li.setAttribute('aria-selected', String(i === active))
+    })
+    where.setAttribute('aria-activedescendant', 'sug-' + active)
+  }
+  function pick(i) {
+    where.value = items[i].label
+    toggle(false)
+    apply()
+  }
+  where.addEventListener('input', () => { suggest(); $('clr').hidden = !where.value })
+  where.addEventListener('focus', suggest)
+  where.addEventListener('blur', () => toggle(false))
+  where.addEventListener('keydown', (e) => {
+    const open = !sug.hidden
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!open) suggest()
+      if (items.length) move(e.key === 'ArrowDown' ? active + 1 : active < 0 ? -1 : active - 1)
+    } else if (e.key === 'Enter' && open && active >= 0) {
+      e.preventDefault()
+      pick(active)
+    } else if (e.key === 'Escape') {
+      if (open) toggle(false)
+      else { where.value = ''; apply() }
+    }
+  })
+
+  // 결과: 검색어, 칩, 인원을 모두 만족하는 카드만 남긴다
+  function apply() {
+    const q = where.value.trim().toLowerCase()
+    const tags = chips.filter((c) => c.getAttribute('aria-pressed') === 'true').map((c) => c.dataset.tag)
+    let n = 0
+    for (const card of cards) {
+      const d = card.dataset
+      const text = (d.name + ' ' + d.place + ' ' + card.querySelector('.tg').textContent).toLowerCase()
+      const ok = (!q || text.includes(q)) && Number(d.sleeps) >= guests && tags.every((t) => (t === 'under150' ? Number(d.price) < 150 : d.tags.split(' ').includes(t)))
+      if (ok && card.hidden) card.classList.add('in')
+      card.hidden = !ok
+      if (ok) n++
+    }
+    $('count').textContent = (n === 0 ? 'No stays match' : n === 1 ? '1 stay matches' : n + ' stays match') + (q ? ' “' + where.value.trim() + '”' : '')
+    $('none').hidden = n > 0
+    $('clr').hidden = !where.value
+  }
+  for (const card of cards) card.addEventListener('animationend', () => card.classList.remove('in'))
+  for (const chip of chips) chip.addEventListener('click', () => {
+    chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'))
+    apply()
+  })
+  function setGuests(n) {
+    guests = Math.min(6, Math.max(1, n))
+    $('g-out').textContent = guests === 1 ? '1 guest' : guests + ' guests'
+    $('g-less').disabled = guests === 1
+    $('g-more').disabled = guests === 6
+    apply()
+  }
+  $('g-less').addEventListener('click', () => setGuests(guests - 1))
+  $('g-more').addEventListener('click', () => setGuests(guests + 1))
+  $('find').addEventListener('submit', (e) => {
+    e.preventDefault()
+    toggle(false)
+    apply()
+    $('results').scrollIntoView({ block: 'start' })
+  })
+  $('clr').addEventListener('click', () => { where.value = ''; apply(); where.focus() })
+  $('reset').addEventListener('click', () => {
+    where.value = ''
+    for (const chip of chips) chip.setAttribute('aria-pressed', 'false')
+    setGuests(2)
+    where.focus()
+  })
+
+  // 하트: 눌린 상태와 머리글의 개수를 함께 바꾼다
+  for (const save of document.querySelectorAll('.save')) save.addEventListener('click', () => {
+    const on = save.getAttribute('aria-pressed') !== 'true'
+    const name = save.closest('.stay').dataset.name
+    save.setAttribute('aria-pressed', String(on))
+    save.setAttribute('aria-label', (on ? 'Remove ' : 'Save ') + name)
+    const saved = [...document.querySelectorAll('.save[aria-pressed=true]')].map((s) => s.closest('.stay').dataset.name)
+    $('sl').textContent = saved.length
+    $('shortlist').dataset.toastDescription = saved.length ? saved.join(', ') : 'Nothing saved yet. Press a heart to keep a stay.'
+    TobiGlass.toast(on ? 'Saved to your shortlist' : 'Removed from your shortlist', { description: name, type: on ? 'success' : undefined })
+  })
+</script>
+</body>
+</html>

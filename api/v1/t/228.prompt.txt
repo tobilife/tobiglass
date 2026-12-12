@@ -1,0 +1,268 @@
+Port this tobiglass template into my project.
+
+Template: Plant care (#228, App)
+What it is: Houseplants with a seven-day watering schedule, moisture bars, light needs, mark watered with undo, snooze a day and filters for thirsty or low-light plants.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 228 "Plant care" · MIT · https://tobilife.github.io/tobiglass/templates/#228 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plant care</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0f2414,#fff);--soft:light-dark(rgb(15 36 20/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(8 22 12/.55));--line:light-dark(rgb(255 255 255/.58),rgb(255 255 255/.16));--accent:light-dark(#2d6a3a,#2f7a43);--hi:light-dark(#22592f,#9be0a8);--clay:light-dark(#a04015,#ff9e74);--sun:light-dark(#855300,#ffd166);--rule:light-dark(rgb(15 36 20/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--water:light-dark(#02639a,#7cc3f5);--bg:linear-gradient(175deg,light-dark(#eef6ea,#06130a),light-dark(#fbf1e6,#170c06))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe3b4,#1d4a24)}.scene .m2{fill:light-dark(#ffd2b5,#5c2410)}.scene .m3{fill:light-dark(#d8ecf7,#0f3346)}
+  .scene .fr{fill:none;stroke:light-dark(rgb(34 89 47/.26),rgb(155 224 168/.18));stroke-width:6}
+  .scene .fr2{fill:none;stroke:light-dark(rgb(34 89 47/.18),rgb(155 224 168/.12));stroke-width:3}
+  .scene .lf{fill:light-dark(#91c894,#245a30)}.scene .lf2{fill:light-dark(#a9d49a,#2f6b2a)}
+  .scene .vn{fill:none;stroke:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.3));stroke-width:3;stroke-linecap:round}
+  .scene .pot{fill:light-dark(#eca47e,#8a3a18)}.scene .rim{fill:light-dark(#eda47f,#a24a22)}
+  .scene .shelf{fill:light-dark(rgb(120 70 40/.22),rgb(255 180 140/.14))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:28px 0 64px;display:grid;gap:18px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:750;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;justify-self:start}
+  .brand .ico{color:var(--hi);width:24px;height:24px}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  /* hero */
+  .hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:stretch}
+  .today{border-radius:36px;padding:30px;display:grid;align-content:space-between;gap:24px}
+  .today .date{font-size:14px;font-weight:600}
+  .today h1{font-size:clamp(32px,4.6vw,48px);letter-spacing:-.04em;line-height:1.02;margin-top:8px;text-wrap:balance}
+  .today p.lead{margin-top:12px;font-size:16px;max-width:38ch}
+  .facts{display:flex;gap:6px 20px;flex-wrap:wrap;font-size:14px}
+  .facts b{font-size:18px;letter-spacing:-.02em}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row .btn:disabled{opacity:.45;cursor:default}
+  .sched{border-radius:36px;padding:24px;display:grid;gap:14px;scroll-margin-top:20px}
+  .sched h2{font-size:19px;letter-spacing:-.02em}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+  .week{position:relative;display:grid;grid-template-columns:repeat(7,minmax(74px,1fr));gap:8px;overflow-x:auto;padding-bottom:4px}
+  .dcol{border-radius:20px;padding:10px 8px 12px;background:var(--well);box-shadow:inset 0 0 0 1px var(--rule);display:grid;align-content:start;gap:6px;min-height:170px;transition:background-color .3s}
+  .dcol.now{background:color-mix(in srgb,var(--water) 16%,var(--well));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--water) 60%,transparent)}
+  .dcol small{font-size:12px;font-weight:650;color:var(--soft)}
+  .dcol b{font-size:20px;font-weight:650;line-height:1}
+  .dcol ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:4px}
+  .dcol li{font-size:12px;font-weight:600;line-height:1.25;padding:4px 6px;border-radius:9px;background:color-mix(in srgb,var(--water) 18%,transparent);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dcol li.late{background:color-mix(in srgb,var(--clay) 22%,transparent)}
+  /* toolbar + grid */
+  .tools{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:4px 2px}
+  .tools h2{font-size:24px;letter-spacing:-.03em}
+  tobi-segmented{--segmented-ring:var(--hi);font-size:14px;font-weight:600;max-width:100%;flex-wrap:wrap}
+  tobi-segmented button{padding:7px 13px}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .plant{border-radius:30px;padding:18px;display:grid;gap:12px;align-content:start;transition:opacity .3s}
+  .plant.due{--glass-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--clay) 55%,transparent),0 18px 50px -18px rgb(0 0 0/.35)}
+  .pic{height:118px;border-radius:22px;background:linear-gradient(light-dark(rgb(255 255 255/.55),rgb(255 255 255/.05)),transparent);display:grid;place-items:end center;position:relative}
+  .pic svg{width:110px;height:110px}
+  .pic .tag{position:absolute;top:10px;left:10px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--well);color:var(--soft)}
+  .plant.due .tag{color:#fff;background:light-dark(#a04015,#b0572d)}
+  .leaf{fill:light-dark(#3f8a4c,#5fb36d)}.leaf2{fill:light-dark(#5aa25f,#7fcf86)}.vein{fill:none;stroke:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.25));stroke-width:1.6;stroke-linecap:round}
+  .potp{fill:light-dark(#cf7448,#b25a33)}.potr{fill:light-dark(#b85f36,#8d4424)}
+  .plant h3{font-size:17px;letter-spacing:-.015em;line-height:1.25}
+  .plant .sp{font-size:13px;font-style:italic}
+  .meta{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px}
+  .light{display:inline-flex;align-items:center;gap:5px;color:var(--soft);font-weight:600}
+  .light .ico{width:15px;height:15px;stroke-width:2}
+  .light .ico.on{color:var(--sun)}
+  .light .ico.off{opacity:.35}
+  .moist{display:grid;gap:5px}
+  .moist .top{display:flex;justify-content:space-between;gap:6px;font-size:13.5px;font-weight:650}
+  .moist .top span:last-child{color:var(--soft);font-weight:550}
+  .plant.due .moist .top span:first-child{color:var(--clay)}
+  .meter{height:8px;border-radius:5px;background:rgb(120 120 128/.18);overflow:hidden}
+  .meter i{display:block;height:100%;border-radius:inherit;background:var(--water);transition:width .5s cubic-bezier(.2,.8,.2,1),background-color .3s}
+  .plant.due .meter i{background:var(--clay)}
+  .acts{display:flex;gap:8px}
+  .acts .btn{height:38px;padding:0 12px;font-size:13.5px;flex:1 1 auto}
+  .empty{padding:30px;border-radius:30px;text-align:center}
+  .tip{border-radius:30px;padding:22px 24px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center;position:relative}
+  .tip::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tip:hover::after{opacity:1}
+  .tip .ico{grid-row:1/3;width:40px;height:40px;color:var(--water);stroke-width:1.5}
+  .tip h2{font-size:17px}
+  .tip p{font-size:14.5px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.dcol,.plant,.meter i,.tip::after{transition:none}.pop{animation:none}}
+  @media (max-width:980px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}.today{padding:24px 20px;border-radius:30px}.sched{padding:18px 14px;border-radius:30px}.week{grid-template-columns:repeat(7,minmax(94px,1fr))}.row .btn{flex:1 1 auto}.plant{grid-template-columns:92px minmax(0,1fr);gap:10px 14px;padding:14px}.pic{grid-row:span 2;height:92px;align-self:start}.pic svg{width:84px;height:84px}.pic .tag{display:none}.plant .meta{grid-column:2;align-self:start}.moist,.plant .acts{grid-column:1/-1}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="300" rx="480" ry="340"/><ellipse class="m2" cx="1300" cy="860" rx="480" ry="240"/><ellipse class="m3" cx="1240" cy="160" rx="420" ry="240"/></g><path class="fr" d="M120 1000V420A330 330 0 0 1 780 420V1000M820 1000V420A330 330 0 0 1 1480 420V1000"/><path class="fr2" d="M450 90V1000M120 560H780M120 760H780M1150 90V1000M820 560H1480M820 760H1480M230 190L450 420L670 190M930 190L1150 420L1370 190"/><path class="lf" d="M1500 300c-160 10-280 120-300 260 120 40 270-20 330-140z"/><path class="vn" d="M1490 320C1400 380 1300 460 1220 550"/><path class="lf2" d="M1560 560c-150-40-300 30-350 150 110 70 270 50 360-60z"/><path class="vn" d="M1550 580C1450 610 1330 650 1230 700"/><path class="lf" d="M60 120c150 20 250 140 250 280-130 20-260-60-300-180z"/><path class="vn" d="M70 140C150 220 220 300 290 390"/><path class="lf2" d="M-20 470c140-30 280 40 320 160-110 60-260 30-340-80z"/><rect class="shelf" x="0" y="900" width="1600" height="18" rx="4"/><path class="pot" d="M250 820h170l-20 80h-130z"/><rect class="rim" x="240" y="806" width="190" height="24" rx="8"/><path class="lf" d="M335 806c-30-60-20-130 10-170 30 50 30 120-10 170zM335 806c-70-30-100-90-90-140 50 20 90 80 90 140zM335 806c50-40 110-50 150-30-30 40-90 50-150 30z"/><path class="pot" d="M1080 840h120l-14 60h-92z"/><rect class="rim" x="1072" y="828" width="136" height="20" rx="7"/><path class="lf2" d="M1140 828c-14-50 0-100 30-124 14 40 6 96-30 124zM1140 828c-40-24-60-70-50-104 40 16 56 64 50 104z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <a class="brand" href="#top" data-reveal="down"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21v-8M12 13C12 8 9 5 4 5c0 5 3 8 8 8zM12 11c0-4 3-7 8-7 0 4-3 7-8 7zM8 21h8"/></svg>Fernhouse</a>
+  <div class="hero">
+    <main class="today glass" data-glass data-reveal data-reveal-delay="40" aria-labelledby="h">
+      <div>
+        <p class="date muted">Thursday 10 December</p>
+        <h1 id="h" tabindex="-1">3 plants are thirsty</h1>
+        <p class="lead muted" id="lead"></p>
+      </div>
+      <p class="facts muted"><span><b data-count>8</b> plants</span><span><b data-count>5</b> rooms</span><span><b data-count>41</b> days without a loss</span></p>
+      <div class="row">
+        <button class="btn primary" data-glass data-glass-press type="button" id="all"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5s6 6.5 6 10.5a6 6 0 0 1-12 0c0-4 6-10.5 6-10.5z"/></svg><span>Water all due</span></button>
+        <a class="btn" data-glass data-glass-press href="#sched">See the week</a>
+      </div>
+      <p class="sr" id="status" role="status"></p>
+    </main>
+    <section class="sched glass" data-glass data-reveal data-reveal-delay="100" id="sched" aria-labelledby="sched-h">
+      <div class="head"><h2 id="sched-h">Watering this week</h2><span class="muted" id="sched-n"></span></div>
+      <div class="week" id="week"></div>
+    </section>
+  </div>
+
+  <section aria-labelledby="plants-h">
+    <div class="tools" data-reveal>
+      <h2 id="plants-h">Your plants</h2>
+      <tobi-segmented id="filter" value="all" aria-label="Show plants"><button value="all">All</button><button value="due">Thirsty</button><button value="low">Low light</button><button value="bright">Bright light</button></tobi-segmented>
+    </div>
+    <div class="grid" id="grid" data-reveal-stagger="60"></div>
+    <p class="empty glass muted" data-glass id="empty" hidden>Nothing here. Every plant in this group is watered.</p>
+  </section>
+
+  <aside class="tip glass" data-glass data-tilt="4" data-reveal aria-labelledby="tip-h">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5s6 6.5 6 10.5a6 6 0 0 1-12 0c0-4 6-10.5 6-10.5zM9 14.5a3 3 0 0 0 3 3"/></svg>
+    <h2 id="tip-h">December light is short</h2>
+    <p class="muted">Most plants drink less in winter. Snooze rather than water when the top two centimetres of soil still feel damp.</p>
+  </aside>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else if (k === 'style') n.style.cssText = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const SUN = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>'
+  const LIGHT = ['', 'Low light', 'Bright, indirect', 'Full sun']
+  // Leaf shapes drawn above a terracotta pot, one per kind of plant
+  const LEAVES = {
+    round: '<path class="leaf" d="M60 70C30 66 22 38 40 22c16-14 44-8 50 14 6 22-8 36-30 34z"/><path class="vein" d="M60 70L54 30M56 46l-12-8M57 56l18-14M55 38l16-10"/><path class="leaf2" d="M58 72c-24 4-40-10-38-26 18-2 34 10 38 26z"/>',
+    blade: '<path class="leaf" d="M50 74c-6-24-6-50 2-66 6 20 6 46-2 66zM60 74c0-26 6-48 16-60 2 22-4 44-16 60z"/><path class="leaf2" d="M55 74c-14-18-22-38-22-54 12 14 20 34 22 54zM64 74c8-14 20-26 32-30-4 14-16 26-32 30z"/>',
+    fern: '<path class="leaf" d="M60 74C46 56 30 44 14 40c14-6 32 4 46 34zM60 74C74 56 90 44 106 40c-14-6-32 4-46 34z"/><path class="leaf2" d="M60 74c-8-22-6-44 0-60 6 16 8 38 0 60zM60 74C50 54 36 30 26 22c14 2 28 24 34 52zM60 74c10-20 24-44 34-52-14 2-28 24-34 52z"/>',
+    heart: '<path class="leaf" d="M40 52c-10-8-12-20-2-22 6-1 8 4 8 4s3-6 9-3c8 4 2 14-15 21zM78 40c-10-8-12-20-2-22 6-1 8 4 8 4s3-6 9-3c8 4 2 14-15 21z"/><path class="leaf2" d="M58 58c-12-10-14-24-2-26 7-1 9 5 9 5s4-7 11-3c9 5 2 17-18 24z"/><path class="vein" d="M58 74C58 66 50 60 40 52M62 74c2-14 8-26 16-34"/>',
+    cactus: '<path class="leaf" d="M48 74V30a12 12 0 0 1 24 0v44z"/><path class="leaf2" d="M48 54H38a8 8 0 0 1-8-8V36a5 5 0 0 1 10 0v8h8zM72 48h8V38a5 5 0 0 1 10 0v6a8 8 0 0 1-8 8H72z"/><path class="vein" d="M56 28v40M64 28v40"/>'
+  }
+  const pic = (kind) => '<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">' + LEAVES[kind] + '<path class="potp" d="M36 82h48l-6 32H42z"/><rect class="potr" x="32" y="72" width="56" height="12" rx="4"/></svg>'
+  // due: days until the next watering (negative is late)
+  const plants = [
+    { id: 1, name: 'Big Monty', sp: 'Monstera deliciosa', room: 'Living room', light: 2, every: 7, due: 0, kind: 'round' },
+    { id: 2, name: 'Fernanda', sp: 'Nephrolepis exaltata', room: 'Bathroom', light: 2, every: 3, due: -1, kind: 'fern' },
+    { id: 3, name: 'Pinstripe', sp: 'Calathea ornata', room: 'Living room', light: 2, every: 5, due: 0, kind: 'round' },
+    { id: 4, name: 'Trailblazer', sp: 'Epipremnum aureum', room: 'Kitchen shelf', light: 1, every: 7, due: 1, kind: 'heart' },
+    { id: 5, name: 'Pebble', sp: 'Zamioculcas zamiifolia', room: 'Office', light: 1, every: 18, due: 2, kind: 'blade' },
+    { id: 6, name: 'Figgy', sp: 'Ficus lyrata', room: 'Hallway', light: 3, every: 9, due: 6, kind: 'round' },
+    { id: 7, name: 'Sergeant', sp: 'Dracaena trifasciata', room: 'Bedroom', light: 1, every: 14, due: 9, kind: 'blade' },
+    { id: 8, name: 'Spike', sp: 'Echinocactus grusonii', room: 'Windowsill', light: 3, every: 21, due: 11, kind: 'cactus' }
+  ]
+  const DAYS = ['Thu 10', 'Fri 11', 'Sat 12', 'Sun 13', 'Mon 14', 'Tue 15', 'Wed 16']
+  let filter = 'all'
+  const say = (t) => { $('#status').textContent = t }
+  const dueText = (d) => d < 0 ? (d === -1 ? 'A day late' : -d + ' days late') : d === 0 ? 'Due today' : d === 1 ? 'Due tomorrow' : 'In ' + d + ' days'
+  const thirsty = () => plants.filter((p) => p.due <= 0)
+  const show = (p) => filter === 'all' || (filter === 'due' ? p.due <= 0 : filter === 'low' ? p.light === 1 : p.light === 3)
+
+  const cards = new Map()
+  const makeCard = (p) => {
+    const lightIcons = [1, 2, 3].map((i) => SUN.replace('class="ico"', 'class="ico ' + (i <= p.light ? 'on' : 'off') + '"')).join('')
+    const water = el('button', { class: 'btn primary', 'data-glass': '', 'data-glass-press': '', type: 'button', text: 'Watered' })
+    const snooze = el('button', { class: 'btn', 'data-glass': '', 'data-glass-press': '', type: 'button', text: 'Snooze a day' })
+    water.setAttribute('aria-label', 'Mark ' + p.name + ' as watered')
+    snooze.setAttribute('aria-label', 'Snooze ' + p.name + ' by a day')
+    const node = el('article', { class: 'plant glass', 'data-glass': '', 'aria-labelledby': 'p' + p.id },
+      el('div', { class: 'pic', html: pic(p.kind) }, el('span', { class: 'tag' })),
+      el('div', {}, el('h3', { id: 'p' + p.id, text: p.name }), el('p', { class: 'sp muted', text: p.sp + ' · ' + p.room })),
+      el('p', { class: 'meta' }, el('span', { class: 'light', html: lightIcons }, LIGHT[p.light])),
+      el('div', { class: 'moist' }, el('p', { class: 'top' }, el('span'), el('span', { text: 'every ' + p.every + ' days' })), el('div', { class: 'meter', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-label': 'Soil moisture' }, el('i'))),
+      el('div', { class: 'acts' }, water, snooze))
+    water.addEventListener('click', () => waterPlants([p]))
+    snooze.addEventListener('click', () => { const was = p.due; p.due = Math.max(p.due, 0) + 1; paint(); TobiGlass.toast(p.name + ' snoozed', { description: 'Next check ' + dueText(p.due).toLowerCase() + '.', action: { label: 'Undo', onClick: () => { p.due = was; paint() } } }) })
+    return { node, tag: node.querySelector('.tag'), state: node.querySelector('.moist .top span'), bar: node.querySelector('.meter'), fill: node.querySelector('.meter i') }
+  }
+
+  const waterPlants = (list) => {
+    if (!list.length) return
+    const before = list.map((p) => p.due)
+    list.forEach((p) => { p.due = p.every })
+    paint()
+    TobiGlass.toast.success(list.length === 1 ? list[0].name + ' watered' : list.length + ' plants watered', { description: list.length === 1 ? 'Next drink ' + dueText(list[0].every).toLowerCase() + '.' : list.map((p) => p.name).join(', '), action: { label: 'Undo', onClick: () => { list.forEach((p, i) => { p.due = before[i] }); paint() } } })
+    say(list.map((p) => p.name).join(', ') + ' watered')
+  }
+
+  const paintWeek = () => {
+    let total = 0
+    $('#week').replaceChildren(...DAYS.map((d, i) => {
+      const list = plants.filter((p) => (i === 0 ? p.due <= 0 : p.due === i))
+      total += list.length
+      const [wd, n] = d.split(' ')
+      return el('div', { class: 'dcol' + (i === 0 ? ' now' : ''), role: 'group', 'aria-label': (i === 0 ? 'Today' : d) + ': ' + (list.length ? list.map((p) => p.name).join(', ') : 'nothing to water') },
+        el('small', { text: i === 0 ? 'Today' : wd }), el('b', { text: n }),
+        el('ul', {}, ...list.map((p) => el('li', { class: p.due < 0 ? 'late' : '', text: p.name, title: p.name }))))
+    }))
+    $('#sched-n').textContent = total + (total === 1 ? ' watering' : ' waterings') + ' in 7 days'
+  }
+
+  const paint = () => {
+    const due = thirsty(), late = due.filter((p) => p.due < 0), next = [...plants].sort((a, b) => a.due - b.due)[0]
+    const h = due.length === 0 ? 'Everyone has had a drink' : due.length === 1 ? '1 plant is thirsty' : due.length + ' plants are thirsty'
+    const h1 = $('#h')
+    if (h1.textContent !== h) { h1.textContent = h; h1.classList.remove('pop'); void h1.offsetWidth; h1.classList.add('pop') }
+    $('#lead').textContent = due.length === 0 ? 'Nothing is due today. ' + next.name + ' is next, ' + dueText(next.due).toLowerCase() + '.' : (late.length ? late.map((p) => p.name).join(' and ') + (late.length === 1 ? ' is' : ' are') + ' a day late. ' : '') + (due.length - late.length ? (due.length - late.length === 1 ? 'One more is' : 'The other ' + (due.length - late.length) + ' are') + ' due today.' : '')
+    $('#all').disabled = !due.length
+    $('#all span').textContent = due.length ? 'Water all ' + due.length : 'All watered'
+    for (const p of plants) {
+      if (!cards.has(p.id)) cards.set(p.id, makeCard(p))
+      const c = cards.get(p.id), pct = Math.max(0, Math.min(100, Math.round(p.due / p.every * 100)))
+      c.node.classList.toggle('due', p.due <= 0)
+      c.tag.textContent = p.due <= 0 ? 'Thirsty' : 'Moist'
+      c.state.textContent = dueText(p.due)
+      c.fill.style.width = Math.max(4, pct) + '%'
+      c.bar.setAttribute('aria-valuenow', pct)
+      c.bar.setAttribute('aria-valuetext', pct + '% moisture, ' + dueText(p.due).toLowerCase())
+    }
+    const order = [...plants].sort((a, b) => a.due - b.due).filter(show)
+    const grid = $('#grid')
+    plants.forEach((p) => { if (!show(p)) cards.get(p.id).node.remove() })
+    order.forEach((p, i) => { const n = cards.get(p.id).node; if (grid.children[i] !== n) grid.insertBefore(n, grid.children[i] || null) })
+    $('#empty').hidden = order.length > 0
+    paintWeek()
+  }
+  $('#all').addEventListener('click', () => waterPlants(thirsty()))
+  $('#filter').addEventListener('change', () => { filter = $('#filter').value; paint(); say(grid.children.length + ' plants shown') })
+  const grid = $('#grid')
+  paint()
+</script>
+</body>
+</html>

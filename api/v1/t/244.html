@@ -1,0 +1,374 @@
+<!-- tobiglass template 244 "Team dependency graph" · MIT · https://tobilife.github.io/tobiglass/templates/#244 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team dependency graph</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1a1430,#f1eefb);--soft:light-dark(rgb(26 20 48/.72),rgb(241 238 251/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(18 12 34/.46));--panel:light-dark(rgb(253 252 255/.8),rgb(16 11 30/.76));--line:light-dark(rgb(255 255 255/.8),rgb(220 205 255/.16));--rule:light-dark(rgb(26 20 48/.13),rgb(241 238 251/.14));--accent:light-dark(#5b35c4,#b7a1ff);--primary:#5b35c4;--bg:linear-gradient(150deg,light-dark(#f1edfb,#0e0a1c),light-dark(#eef5e4,#0a1308));--halo:light-dark(#fcfbff,#120d22);--g1:light-dark(#257de0,#338ced);--g2:light-dark(#f47230,#e76624);--g3:light-dark(#00b894,#00a888);--up:light-dark(#5b35c4,#c4b2ff);--down:light-dark(#b8326a,#ff8fc0)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d6c8fb,#3a2380)}.scene .m2{fill:light-dark(#d5edb8,#28470e)}.scene .m3{fill:light-dark(#f8d2e6,#55163c)}
+  .scene .hx{fill:none;stroke:light-dark(rgb(26 20 48/.13),rgb(241 238 251/.1));stroke-width:1.5}
+  .scene .hf{fill:light-dark(#e6defc,#231748);stroke:light-dark(#ffffff,rgb(220 205 255/.22));stroke-width:2}
+  .scene .hg{fill:light-dark(#e3f1cf,#1b3010);stroke:light-dark(#ffffff,rgb(220 255 190/.2));stroke-width:2}
+  .scene .rg{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(220 205 255/.2));stroke-width:2.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  nav{position:sticky;top:14px;z-index:3;margin:14px auto 0;width:min(1120px,calc(100% - 32px));min-height:56px;padding:8px 8px 8px 18px;border-radius:999px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px}
+  nav .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  nav .brand svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
+  nav a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14.5px;opacity:.78;border-radius:8px;transition:opacity .2s}
+  nav a.link:hover{opacity:1}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,5vw,52px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  h1{font-size:clamp(30px,5vw,50px);line-height:1.04;letter-spacing:-.035em;text-wrap:balance;max-width:20ch}
+  .lede{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px 30px}
+  .lede p{max-width:54ch;font-size:16px;margin-top:10px}
+  .counts{display:flex;gap:26px}
+  .counts b{display:block;font-size:30px;letter-spacing:-.03em;line-height:1.1}
+  .counts span{font-size:13px}
+  .stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;align-items:start}
+  .stage>*{min-width:0}
+  .panel{border-radius:30px;padding:clamp(14px,2.4vw,24px);--glass-blur:14;--glass-tint:var(--panel);display:grid;gap:12px;min-width:0;scroll-margin-top:90px}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+  .bar h2,.panel h2{font-size:17px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 16px;list-style:none;margin:0;padding:0;font-size:13.5px}
+  .legend li{display:inline-flex;align-items:center;gap:7px}
+  .legend svg{width:18px;height:14px;flex:none}
+  .graph{position:relative}
+  .graph svg{display:block;width:100%;overflow:visible}
+  .graph text{font:600 12.5px/1.1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--halo);stroke-width:4px;stroke-linejoin:round;pointer-events:none}
+  .graph .e{fill:none;stroke:var(--soft);stroke-width:1.4;opacity:.55;transition:opacity .25s,stroke .25s}
+  .graph.on .e{opacity:.1}
+  .graph.on .e.up{opacity:1;stroke:var(--up);stroke-width:2.4}
+  .graph.on .e.down{opacity:1;stroke:var(--down);stroke-width:2.4;stroke-dasharray:6 4}
+  .graph .n{cursor:pointer;outline:none}
+  .graph .n .s{stroke:var(--halo);stroke-width:2.5;transition:opacity .25s}
+  .graph .n .f{fill:none;stroke:var(--accent);stroke-width:2.5;opacity:0}
+  .graph .n:focus-visible .f{opacity:1}
+  .graph .n .sel{fill:none;stroke:var(--ink);stroke-width:2.5;opacity:0;transition:opacity .25s}
+  .graph .n[aria-pressed=true] .sel{opacity:1}
+  .graph.on .n.dim .s{opacity:.25}
+  .graph.on .n.dim text{opacity:.4}
+  .g1{fill:var(--g1)}.g2{fill:var(--g2)}.g3{fill:var(--g3)}
+  .hint{font-size:13.5px;min-height:2.6em}
+  .insp{position:relative;border-radius:26px;padding:20px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:12px;align-content:start}
+  .insp h2{font-size:22px;letter-spacing:-.02em;line-height:1.15}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:color-mix(in srgb,var(--ink) 8%,transparent);width:fit-content}
+  .chip i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+  .insp h3{font-size:13px;font-weight:600;color:var(--soft);margin-top:4px}
+  .links{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+  .links button{appearance:none;border:1px solid var(--rule);font:inherit;font-size:13.5px;color:var(--ink);background:transparent;border-radius:999px;padding:5px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background-color .2s,border-color .2s}
+  .links button:hover{background:color-mix(in srgb,var(--ink) 7%,transparent);border-color:transparent}
+  .links button i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+  .links .none{font-size:13.5px;color:var(--soft)}
+  .risk{display:flex;align-items:baseline;gap:8px}
+  .risk b{font-size:32px;letter-spacing:-.03em;line-height:1}
+  .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .insp::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%);opacity:0;transition:opacity .3s}
+  .insp:hover::after{opacity:1}
+  .body>:not(.acts){animation:fadein .35s both}
+  @keyframes fadein{from{opacity:0}}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px}
+  .tablewrap:focus-visible{outline-width:3px;background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:left;padding:10px;border-top:1px solid var(--rule);vertical-align:top}
+  thead th{font-size:12.5px;color:var(--soft);border-top:0;white-space:nowrap}
+  tbody th{font-weight:600;white-space:nowrap}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  tbody tr.hot{background-color:color-mix(in srgb,var(--accent) 13%,transparent)}
+  .src{font-size:12.5px}
+  @media (max-width:940px){.stage{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:640px){nav a.link{display:none}.counts{gap:18px}.counts b{font-size:26px}.btn{padding:0 18px}th,td{padding:9px 6px;font-size:13.5px}table{min-width:520px}}
+  @media (prefers-reduced-motion:reduce){.btn,nav a.link,.graph .e,.graph .n .s,.graph .n .sel,.links button,.insp::after,tbody tr{transition:none}.body>*{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-hex" width="120" height="208" patternUnits="userSpaceOnUse"><path class="hx" d="M60 0 120 34.6V104L60 138.6 0 104V34.6ZM60 138.6V208M0 104-60 138.6M120 104 180 138.6"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1260" cy="260" rx="480" ry="320"/><ellipse class="m2" cx="260" cy="820" rx="460" ry="280"/><ellipse class="m3" cx="200" cy="140" rx="320" ry="200"/></g><rect width="1600" height="1000" fill="url(#scene-hex)"/><path class="hf" d="M1140 104.6 1200 139.2V208.4L1140 243 1080 208.4V139.2Z"/><path class="hf" d="M1320 312.6 1380 347.2V416.4L1320 451 1260 416.4V347.2Z"/><path class="hg" d="M300 520.6 360 555.2V624.4L300 659 240 624.4V555.2Z"/><path class="hg" d="M180 728.6 240 763.2V832.4L180 867 120 832.4V763.2Z"/><path class="hf" d="M780 728.6 840 763.2V832.4L780 867 720 832.4V763.2Z"/><circle class="rg" cx="1200" cy="380" r="210"/><circle class="rg" cx="300" cy="700" r="160"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<nav class="glass" data-glass aria-label="Main">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M7.3 11 16.7 6M7.3 13l9.4 5"/></svg>Lattice Works</a>
+  <a class="link" href="#map">Map</a>
+  <a class="link" href="#list">All teams</a>
+  <a class="btn primary small" data-glass data-glass-press href="#edit" data-toast="Opens the dependency editor" data-toast-description="Changes go to the platform council for review.">Edit dependencies</a>
+</nav>
+<main>
+  <header class="lede" data-reveal>
+    <div>
+      <h1>Who depends on whom, across engineering</h1>
+      <p class="muted">Arrows point from a team to the team it depends on. Pick a team to see its neighbours, or switch to blast radius to see everyone who would feel an outage.</p>
+    </div>
+    <div class="counts" data-reveal-stagger="80">
+      <div><b data-count>15</b><span class="muted">teams</span></div>
+      <div><b data-count>32</b><span class="muted">dependencies</span></div>
+      <div><b data-count>3</b><span class="muted">groups</span></div>
+    </div>
+  </header>
+  <div class="stage">
+    <section class="panel glass" id="map" data-glass data-reveal data-reveal-delay="80" aria-labelledby="map-h">
+      <div class="bar">
+        <h2 id="map-h">Dependency map</h2>
+        <tobi-segmented id="mode" value="near" aria-label="Highlight">
+          <button value="near">Neighbours</button>
+          <button value="blast">Blast radius</button>
+        </tobi-segmented>
+      </div>
+      <ul class="legend" aria-label="Groups and lines">
+        <li><svg viewBox="0 0 18 14" aria-hidden="true"><circle cx="9" cy="7" r="6" class="g1"/></svg>Platform</li>
+        <li><svg viewBox="0 0 18 14" aria-hidden="true"><rect x="3" y="1" width="12" height="12" rx="3" class="g2"/></svg>Product</li>
+        <li><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M9 0 16 7 9 14 2 7Z" class="g3"/></svg>Data</li>
+        <li><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 7h16" stroke="var(--up)" stroke-width="2.4"/></svg>Depends on</li>
+        <li><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 7h16" stroke="var(--down)" stroke-width="2.4" stroke-dasharray="5 3"/></svg>Needed by</li>
+      </ul>
+      <div class="graph" id="graph">
+        <svg id="chart" role="group" aria-label="Dependency graph. One tab stop: the arrow keys move between teams by position, Enter or Space selects, Escape clears."></svg>
+      </div>
+      <p class="hint muted" id="hint" aria-live="polite">Select a team with a click, or tab into the map and use the arrow keys.</p>
+    </section>
+    <aside class="insp glass" data-glass data-tilt="3" data-reveal data-reveal-delay="160" aria-labelledby="i-h" aria-live="polite">
+      <div class="body" id="ibody" style="display:grid;gap:12px"></div>
+    </aside>
+  </div>
+  <section class="panel glass" id="list" data-glass data-reveal aria-labelledby="t-h">
+    <h2 id="t-h">Every team and its links</h2>
+    <div class="tablewrap" tabindex="0" role="region" aria-label="Teams and dependencies, table">
+      <table>
+        <thead><tr><th scope="col">Team</th><th scope="col">Group</th><th scope="col">Depends on</th><th scope="col">Needed by</th><th scope="col">Blast radius</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="src muted">Source: Lattice Works service catalogue, December 2026. Blast radius counts every team that depends on this one directly or through others. Sample data.</p>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const GROUPS = ['Platform', 'Product', 'Data']
+  // [이름, 그룹, 층(왼쪽→오른쪽), 층 안의 자리 0–1, 리드, 의존하는 팀]
+  const TEAMS = [
+    ['Web app', 1, 0, .25, 'Ines Okafor', ['Identity', 'Edge gateway', 'Checkout', 'Alerts', 'Search UI']],
+    ['Mobile app', 1, 0, .72, 'Tomas Reyna', ['Identity', 'Edge gateway', 'Checkout', 'Alerts']],
+    ['Search UI', 1, 1, .06, 'Priya Lund', ['Edge gateway', 'Recommender']],
+    ['Checkout', 1, 1, .38, 'Arlo Bennet', ['Payments core', 'Identity', 'Fraud scoring']],
+    ['Alerts', 1, 1, .66, 'Mae Castell', ['Events pipeline', 'Identity']],
+    ['Reporting', 2, 1, .94, 'Jun Whitlow', ['Warehouse', 'Identity']],
+    ['Edge gateway', 0, 2, .1, 'Sol Varga', ['Telemetry']],
+    ['Recommender', 2, 2, .32, 'Hana Ruiz', ['Warehouse', 'Events pipeline']],
+    ['Identity', 0, 2, .54, 'Cyrus Mbeki', ['Storage', 'Telemetry']],
+    ['Fraud scoring', 2, 2, .78, 'Lena Haug', ['Events pipeline', 'Payments core']],
+    ['Warehouse', 2, 3, .26, 'Otto Brand', ['Events pipeline', 'Storage']],
+    ['Payments core', 0, 3, .6, 'Rhea Dunmore', ['Storage', 'Telemetry']],
+    ['Events pipeline', 2, 3, .9, 'Iris Kalan', ['Storage', 'Telemetry']],
+    ['Telemetry', 0, 4, .2, 'Bram Ostrow', []],
+    ['Storage', 0, 4, .62, 'Noor Haddad', ['Telemetry']],
+  ].map(([name, g, layer, pos, lead, deps], i) => ({ i, name, g, layer, pos, lead, deps }))
+  const find = (name) => TEAMS.find((t) => t.name === name)
+  TEAMS.forEach((t) => { t.out = t.deps.map(find); t.in = [] })
+  TEAMS.forEach((t) => t.out.forEach((d) => d.in.push(t)))
+  const EDGES = TEAMS.flatMap((t) => t.out.map((d) => ({ from: t, to: d })))
+  // 이 팀이 멈추면 영향을 받는 모든 팀: 거꾸로 따라간다
+  const blast = (t) => { const seen = new Set(), stack = [...t.in]; while (stack.length) { const n = stack.pop(); if (!seen.has(n)) { seen.add(n); stack.push(...n.in) } } return seen }
+  const graph = byId('graph'), svg = byId('chart'), mode = byId('mode')
+  let sel = null, cur = TEAMS[0], pos = []
+  function shape(t, x, y, r) {
+    const cls = 's g' + (t.g + 1)
+    if (t.g === 0) return el('circle', { class: cls, cx: x, cy: y, r })
+    if (t.g === 1) return el('rect', { class: cls, x: x - r * .9, y: y - r * .9, width: r * 1.8, height: r * 1.8, rx: r * .45 })
+    return el('path', { class: cls, d: 'M' + x + ' ' + (y - r * 1.2) + 'L' + (x + r * 1.2) + ' ' + y + 'L' + x + ' ' + (y + r * 1.2) + 'L' + (x - r * 1.2) + ' ' + y + 'Z' })
+  }
+  function draw() {
+    const W = Math.max(280, graph.clientWidth), tall = W < 620
+    const H = tall ? 700 : 520, px = tall ? 40 : 70, py = tall ? 44 : 40
+    // 좁으면 층을 위에서 아래로 놓는다
+    pos = TEAMS.map((t) => tall
+      ? [px + t.pos * (W - 2 * px), py + t.layer / 4 * (H - 2 * py)]
+      : [px + t.layer / 4 * (W - 2 * px), py + t.pos * (H - 2 * py)])
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    svg.style.height = H + 'px'
+    const defs = el('defs')
+    for (const [id, c] of [['ng-a', 'var(--soft)'], ['ng-up', 'var(--up)'], ['ng-down', 'var(--down)']]) {
+      const m = el('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' })
+      m.append(el('path', { d: 'M0 0 10 5 0 10Z', style: 'fill:' + c }))
+      defs.append(m)
+    }
+    svg.replaceChildren(defs)
+    const eg = el('g'), ng = el('g')
+    EDGES.forEach((e, k) => {
+      const [x1, y1] = pos[e.from.i], [x2, y2] = pos[e.to.i], r = rad(e.to) + 6
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len
+      const sx = x1 + ux * (rad(e.from) + 3), sy = y1 + uy * (rad(e.from) + 3), ex = x2 - ux * r, ey = y2 - uy * r
+      const bow = Math.min(40, len * .12), cx = (sx + ex) / 2 - uy * bow, cy = (sy + ey) / 2 + ux * bow
+      eg.append(el('path', { class: 'e', d: 'M' + sx.toFixed(1) + ' ' + sy.toFixed(1) + 'Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + ex.toFixed(1) + ' ' + ey.toFixed(1), 'marker-end': 'url(#ng-a)', 'data-k': k }))
+    })
+    TEAMS.forEach((t) => {
+      const [x, y] = pos[t.i], r = rad(t)
+      const g = el('g', { class: 'n', 'data-i': t.i, role: 'button', tabindex: t === cur ? 0 : -1, 'aria-pressed': String(t === sel), 'aria-label': t.name + ', ' + GROUPS[t.g] + '. Depends on ' + t.out.length + ', needed by ' + t.in.length + '.' })
+      g.append(el('circle', { class: 'f', cx: x, cy: y, r: r + 7 }), el('circle', { class: 'sel', cx: x, cy: y, r: r + 5 }), shape(t, x, y, r))
+      // 이름표: 좁은 화면에서는 이웃끼리 위아래를 번갈아 붙인다
+      const words = tall && t.name.includes(' ') ? t.name.split(' ') : [t.name]
+      const above = tall && TEAMS.filter((o) => o.layer === t.layer).sort((a, b) => a.pos - b.pos).indexOf(t) % 2 === 1
+      const ty = above ? y - r - 8 - (words.length - 1) * 14 : y + r + 16
+      const text = el('text', { x, y: ty, 'text-anchor': 'middle' })
+      words.forEach((w, n) => text.append(el('tspan', { x, dy: n ? 14 : 0 }, w)))
+      g.append(text)
+      ng.append(g)
+    })
+    svg.append(eg, ng)
+    paint()
+  }
+  const rad = (t) => 9 + Math.min(8, t.in.length * 1.6)
+  function paint() {
+    graph.classList.toggle('on', !!sel)
+    const far = sel && mode.value === 'blast' ? blast(sel) : null
+    svg.querySelectorAll('.e').forEach((p) => {
+      const e = EDGES[p.dataset.k]
+      let kind = ''
+      if (sel && !far) kind = e.from === sel ? 'up' : e.to === sel ? 'down' : ''
+      if (far) kind = (e.to === sel || far.has(e.to)) && far.has(e.from) ? 'down' : ''
+      p.setAttribute('class', 'e ' + kind)
+      p.setAttribute('marker-end', 'url(#ng-' + (kind || 'a') + ')')
+    })
+    svg.querySelectorAll('.n').forEach((g) => {
+      const t = TEAMS[g.dataset.i]
+      const lit = !sel || t === sel || (far ? far.has(t) : sel.out.includes(t) || sel.in.includes(t))
+      g.classList.toggle('dim', !lit)
+      g.setAttribute('aria-pressed', String(t === sel))
+      g.setAttribute('tabindex', t === cur ? 0 : -1)
+    })
+    ;[...byId('rows').children].forEach((r, i) => r.classList.toggle('hot', !!sel && i === sel.i))
+  }
+  function linkList(list) {
+    const ul = tag('ul', 'links')
+    if (!list.length) ul.append(tag('li', 'none', 'Nobody'))
+    list.forEach((t) => {
+      const li = tag('li'), b = tag('button'), dot = tag('i')
+      b.type = 'button'
+      dot.style.setProperty('--c', 'var(--g' + (t.g + 1) + ')')
+      b.append(dot, document.createTextNode(t.name))
+      b.addEventListener('click', () => select(t, true))
+      li.append(b)
+      ul.append(li)
+    })
+    return ul
+  }
+  function inspect() {
+    const body = byId('ibody')
+    if (!sel) {
+      const top = [...TEAMS].sort((a, b) => blast(b).size - blast(a).size)[0]
+      const h = tag('h2', '', 'No team selected')
+      h.id = 'i-h'
+      const n = blast(top).size, p = tag('p', 'muted', 'The busiest dependency is ' + top.name + ': ' + (n === TEAMS.length - 1 ? 'every other team leans' : n + ' of ' + (TEAMS.length - 1) + ' other teams lean') + ' on it, directly or through someone else.')
+      const b = tag('button', 'btn small', 'Show ' + top.name)
+      b.type = 'button'
+      b.setAttribute('data-glass', '')
+      b.setAttribute('data-glass-press', '')
+      b.addEventListener('click', () => select(top, true))
+      const acts = tag('div', 'acts')
+      acts.append(b)
+      body.replaceChildren(h, p, acts)
+    } else {
+      const h = tag('h2', '', sel.name), chip = tag('span', 'chip'), dot = tag('i'), r = blast(sel)
+      h.id = 'i-h'
+      dot.style.setProperty('--c', 'var(--g' + (sel.g + 1) + ')')
+      chip.append(dot, document.createTextNode(GROUPS[sel.g] + ' · lead ' + sel.lead))
+      const risk = tag('div', 'risk')
+      risk.append(tag('b', '', String(r.size)), tag('span', 'muted', r.size === 1 ? 'team affected if it goes down' : 'teams affected if it goes down'))
+      const acts = tag('div', 'acts'), page = tag('button', 'btn small primary', 'Page on-call'), clr = tag('button', 'btn small', 'Clear')
+      for (const b of [page, clr]) { b.type = 'button'; b.setAttribute('data-glass', ''); b.setAttribute('data-glass-press', '') }
+      page.addEventListener('click', () => TobiGlass.toast('Paged ' + sel.name + ' on-call', { type: 'success', description: 'A test page went to the ' + sel.name + ' rota. Nobody is woken for real in this demo.' }))
+      clr.addEventListener('click', () => select(null, true))
+      acts.append(page, clr)
+      body.replaceChildren(h, chip, risk, tag('h3', '', 'Depends on'), linkList(sel.out), tag('h3', '', 'Needed by'), linkList(sel.in), acts)
+    }
+  }
+  function select(t, speak) {
+    sel = t
+    if (t) cur = t
+    paint()
+    inspect()
+    if (speak) byId('hint').textContent = t ? t.name + ' selected. Depends on ' + (t.out.map((o) => o.name).join(', ') || 'nobody') + '. Needed by ' + (t.in.map((o) => o.name).join(', ') || 'nobody') + '.' : 'Selection cleared.'
+  }
+  // 화살표: 그 방향에 있는 가장 가까운 팀으로 간다
+  function nearest(from, key) {
+    const [fx, fy] = pos[from.i], dir = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[key]
+    let best = null, score = Infinity
+    TEAMS.forEach((t) => {
+      if (t === from) return
+      const dx = pos[t.i][0] - fx, dy = pos[t.i][1] - fy, along = dx * dir[0] + dy * dir[1]
+      if (along <= 0) return
+      const s = along + Math.abs(dx * dir[1] + dy * dir[0]) * 2.2
+      if (s < score) { score = s; best = t }
+    })
+    return best
+  }
+  svg.addEventListener('click', (e) => {
+    const g = e.target.closest('.n')
+    if (g) { const t = TEAMS[g.dataset.i]; select(sel === t ? null : t, true) }
+    else if (sel) select(null, true)
+  })
+  svg.addEventListener('keydown', (e) => {
+    const g = e.target.closest('.n')
+    if (!g) return
+    const t = TEAMS[g.dataset.i]
+    if (e.key.startsWith('Arrow')) {
+      const n = nearest(t, e.key)
+      if (n) { cur = n; paint(); svg.querySelector('.n[data-i="' + n.i + '"]').focus() }
+    } else if (e.key === 'Enter' || e.key === ' ') select(sel === t ? null : t, true)
+    else if (e.key === 'Escape') select(null, true)
+    else return
+    e.preventDefault()
+  })
+  mode.addEventListener('change', () => {
+    paint()
+    byId('hint').textContent = mode.value === 'blast' ? 'Blast radius: everyone who depends on the selected team, directly or not.' : 'Neighbours: the teams one step either side.'
+  })
+  byId('rows').replaceChildren(...TEAMS.map((t) => {
+    const row = tag('tr'), th = tag('th', '', t.name)
+    th.scope = 'row'
+    row.append(th, tag('td', '', GROUPS[t.g]), tag('td', '', t.out.map((o) => o.name).join(', ') || '—'), tag('td', '', t.in.map((o) => o.name).join(', ') || '—'), tag('td', 'n', String(blast(t).size)))
+    row.addEventListener('click', () => select(t, true))
+    return row
+  }))
+  new ResizeObserver(() => draw()).observe(graph)
+  draw()
+  inspect()
+</script>
+</body>
+</html>

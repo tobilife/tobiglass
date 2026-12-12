@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Time tracker</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#062421,#fff);--soft:light-dark(rgb(6 36 33/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(4 22 22/.55));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#0b7a70,#14897d);--hi:light-dark(#08665d,#7fe3d4);--rule:light-dark(rgb(6 36 33/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.08));--err:light-dark(#b42318,#ff9b8f);--p1:light-dark(#0e9384,#3fd0bd);--p2:light-dark(#d97706,#fbbf4d);--p3:light-dark(#7c3aed,#b79bff);--p4:light-dark(#cc3d4f,#ff8a96);--bg:linear-gradient(165deg,light-dark(#ecfaf6,#041716),light-dark(#fdf6e7,#120d04))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#a8eadc,#0c4a43)}.scene .m2{fill:light-dark(#ffe0a3,#5a3a06)}.scene .m3{fill:light-dark(#d9cdfb,#2c1a5e)}
+  .scene .gr{fill:none;stroke:light-dark(rgb(8 102 93/.16),rgb(127 227 212/.12));stroke-width:1.5}
+  .scene .gm{fill:none;stroke:light-dark(rgb(8 102 93/.3),rgb(127 227 212/.24));stroke-width:2;stroke-dasharray:2 9;stroke-linecap:round}
+  .scene .r1{fill:light-dark(#7fd8c9,#0f6a5f)}.scene .r2{fill:light-dark(#facf89,#8a5a08)}.scene .r3{fill:light-dark(#c1aff5,#493890)}.scene .r4{fill:light-dark(#ffb0b8,#8c2a36)}
+  .scene .now{stroke:light-dark(#f19da0,#c55866);stroke-width:4;stroke-linecap:round}.scene .nd{fill:light-dark(#f19da0,#c55866)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0f6f66,#197e73) 92%,transparent);--glass-solid:light-dark(#0f6f66,#197e73);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:20px 0 64px;display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:16px;align-items:start}
+  .bar{grid-column:1/-1;min-height:60px;border-radius:30px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13.5px}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  .inp[aria-invalid=true]{border-color:var(--err)}
+  select.inp{padding-right:8px}
+  select.inp option{color:#111;background:#fff}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card h2{font-size:19px;letter-spacing:-.02em}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+  .sw{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  /* the tracker */
+  .track{display:grid;gap:18px;padding:26px 26px 22px}
+  .track .lab{font-size:13.5px;font-weight:600;color:var(--soft);display:flex;align-items:center;gap:8px}
+  .track .lab i{width:8px;height:8px;border-radius:50%;background:var(--soft);transition:background-color .3s}
+  /* 기록 중 표시 점: 네 번 깜박이고 켜진 채로 멈춘다. 기록을 시작하거나 프로젝트를 바꾸면 다시 */
+  .track.on .lab i{background:var(--p4);animation:blink 1.6s 4}
+  @keyframes blink{50%{opacity:.25}}
+  .clock{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
+  h1.time{font-size:clamp(48px,9vw,76px);font-weight:650;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
+  .track .btn.primary{height:56px;min-width:140px;font-size:16px}
+  .track.on .btn.primary{--glass-tint:color-mix(in srgb,light-dark(#bf3045,#ba4c5b) 92%,transparent);--glass-solid:light-dark(#bf3045,#ba4c5b)}
+  .what{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,190px);gap:10px}
+  .since{font-size:13.5px}
+  /* projects */
+  .projs{list-style:none;margin:14px 0 0;padding:0}
+  .projs li{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;padding:11px 6px 11px 4px;border-top:1px solid var(--rule);border-radius:14px;transition:background-color .2s}
+  .projs li:first-child{border-top:0}
+  .projs li.run{background:color-mix(in srgb,var(--c) 14%,transparent)}
+  .projs b{display:block;font-weight:600;overflow-wrap:anywhere}
+  .projs small{font-size:13px;color:var(--soft)}
+  .projs .tt{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+  .projs .ib[aria-pressed=true]{background:var(--c);color:#fff}
+  /* entries */
+  .side{display:grid;gap:16px;grid-row:2/4;grid-column:2}
+  .entries{list-style:none;margin:12px 0 0;padding:0}
+  .entries li{display:grid;grid-template-columns:4px minmax(0,1fr) auto auto;gap:2px 12px;align-items:center;padding:11px 0;border-top:1px solid var(--rule);transition:opacity .3s,translate .3s}
+  .entries li:first-child{border-top:0}
+  @starting-style{.entries li{opacity:0;translate:0 -6px}}
+  .entries li.out{opacity:0;translate:12px 0}
+  .entries .stripe{grid-row:1/3;align-self:stretch;border-radius:4px;background:var(--c)}
+  .entries b{font-weight:600;overflow-wrap:anywhere;line-height:1.3}
+  .entries small{grid-column:2;font-size:12.5px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .entries .dur{grid-row:1/3;grid-column:3;font-weight:650;font-variant-numeric:tabular-nums}
+  .entries .ib{grid-row:1/3;grid-column:4;width:32px;height:32px}
+  .empty{padding:18px 0 4px;font-size:14px}
+  .stat{border-radius:26px;padding:16px 18px;display:grid;gap:2px;position:relative}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .stat:hover::after{opacity:1}
+  .stat span{font-size:13.5px;font-weight:600;color:var(--soft)}
+  .stat strong{font-size:28px;font-weight:650;letter-spacing:-.03em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+  /* week */
+  .week{grid-column:1/-1;scroll-margin-top:20px}
+  .week .big{font-size:34px;font-weight:650;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+  .chart{position:relative;margin-top:18px;height:220px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(5px,3vw,28px);align-items:end;padding-top:22px;border-bottom:1px solid var(--rule)}
+  .goal{position:absolute;left:0;right:0;border-top:2px dashed color-mix(in srgb,var(--hi) 55%,transparent);pointer-events:none}
+  .goal span{position:absolute;right:0;top:-22px;font-size:12px;font-weight:600;color:var(--hi)}
+  .col{width:100%;max-width:88px;justify-self:center;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:2px;position:relative}
+  .col .seg{background:var(--c);border-radius:6px;transition:height .45s cubic-bezier(.2,.8,.2,1);min-height:0}
+  .col .sum{position:absolute;left:0;right:0;text-align:center;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;transition:bottom .45s cubic-bezier(.2,.8,.2,1)}
+  .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(5px,3vw,28px);margin-top:8px;text-align:center;font-size:12.5px;color:var(--soft)}
+  .days .today{color:var(--ink);font-weight:700}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin:16px 0 0;padding:0;list-style:none;font-size:13.5px}
+  .legend li{display:flex;align-items:center;gap:7px}
+  .legend b{font-variant-numeric:tabular-nums}
+  /* dialog */
+  tobi-dialog{--dialog-tint:light-dark(rgb(240 252 249/.7),rgb(6 30 28/.62));--dialog-width:460px;--dialog-padding:26px}
+  tobi-dialog h2{font-size:22px;letter-spacing:-.02em}
+  tobi-dialog form{display:grid;gap:14px;margin-top:16px}
+  .field{display:grid;gap:6px;font-weight:600;font-size:14px;min-width:0}
+  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .err{color:var(--err);font-size:13px;font-weight:600;min-height:1.2em}
+  .acts{display:flex;flex-wrap:wrap;gap:10px;justify-content:flex-end;margin-top:4px}
+  .acts .del{margin-right:auto;color:var(--err)}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.stat::after,.track .lab i,.projs li,.entries li,.col .seg,.col .sum{transition:none}.pop,.track.on .lab i{animation:none}}
+  @media (max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.side,.week{grid-column:1;grid-row:auto}}
+  @media (max-width:520px){.track{padding:22px 18px}.card{padding:20px 16px;border-radius:28px}.what{grid-template-columns:minmax(0,1fr)}.track .btn.primary{width:100%}.bar .when{display:none}.chart{gap:5px;height:190px}.days{gap:5px}.stat strong{font-size:23px}.pair{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="470" ry="320"/><ellipse class="m2" cx="1340" cy="760" rx="460" ry="300"/><ellipse class="m3" cx="1260" cy="160" rx="380" ry="220"/></g><path class="gr" d="M100 0V1000M300 0V1000M500 0V1000M700 0V1000M900 0V1000M1100 0V1000M1300 0V1000M1500 0V1000"/><path class="gm" d="M200 0V1000M400 0V1000M600 0V1000M800 0V1000M1000 0V1000M1200 0V1000M1400 0V1000"/><rect class="r1" x="-40" y="120" width="380" height="54" rx="27"/><rect class="r2" x="380" y="120" width="250" height="54" rx="27"/><rect class="r3" x="680" y="120" width="520" height="54" rx="27"/><rect class="r2" x="140" y="300" width="460" height="54" rx="27"/><rect class="r4" x="650" y="300" width="160" height="54" rx="27"/><rect class="r1" x="860" y="300" width="400" height="54" rx="27"/><rect class="r3" x="1300" y="300" width="360" height="54" rx="27"/><rect class="r4" x="-60" y="480" width="300" height="54" rx="27"/><rect class="r1" x="290" y="480" width="640" height="54" rx="27"/><rect class="r2" x="980" y="480" width="210" height="54" rx="27"/><rect class="r3" x="40" y="660" width="420" height="54" rx="27"/><rect class="r2" x="510" y="660" width="330" height="54" rx="27"/><rect class="r1" x="890" y="660" width="290" height="54" rx="27"/><rect class="r4" x="1230" y="660" width="430" height="54" rx="27"/><rect class="r1" x="240" y="840" width="300" height="54" rx="27"/><rect class="r3" x="590" y="840" width="560" height="54" rx="27"/><path class="now" d="M1240 60V940"/><circle class="nd" cx="1240" cy="60" r="12"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 8v4.5l3 1.8M10 2.5h4M12 4.5a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/></svg>Tally</a>
+    <span class="when muted">Thursday 10 December · week 50</span>
+    <a class="btn" data-glass data-glass-press href="#week">This week</a>
+    <a class="btn" data-glass data-glass-press href="#export" data-toast="Exports this week as a timesheet" data-toast-description="A CSV with one row per entry would download.">Export</a>
+  </header>
+
+  <main class="card track glass" data-glass data-reveal data-reveal-delay="60" id="tracker" aria-labelledby="time">
+    <p class="lab"><i></i><span id="state">Tracking</span></p>
+    <div class="what">
+      <label><span class="sr">What are you working on?</span><input class="inp" id="desc" type="text" autocomplete="off" maxlength="70" placeholder="What are you working on?"></label>
+      <label><span class="sr">Project</span><select class="inp" id="proj"></select></label>
+    </div>
+    <div class="clock">
+      <div><h1 class="time" id="time" role="timer" aria-label="Elapsed time">0:00:00</h1><p class="since muted" id="since">Not running</p></div>
+      <button class="btn primary" data-glass data-glass-press type="button" id="go"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.5v13l10.5-6.5z"/></svg><span>Start</span></button>
+    </div>
+    <p class="sr" id="status" role="status"></p>
+  </main>
+
+  <section class="card glass" data-glass data-reveal data-reveal-delay="120" aria-labelledby="proj-h">
+    <div class="head"><h2 id="proj-h">Projects</h2><span class="muted" id="proj-n"></span></div>
+    <ul class="projs" id="projs"></ul>
+  </section>
+
+  <div class="side">
+    <section class="card glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="today-h">
+      <div class="head"><h2 id="today-h">Today</h2><b id="today-t"></b></div>
+      <ul class="entries" id="entries"></ul>
+      <p class="empty muted" id="none" hidden>No entries yet. Start the timer and stop it to log one.</p>
+    </section>
+    <div class="stats" data-reveal-stagger="80" data-reveal-delay="200">
+      <div class="stat glass" data-glass data-tilt="5"><span>Last week</span><strong data-count>34.6 h</strong></div>
+      <div class="stat glass" data-glass data-tilt="5"><span>Billable</span><strong data-count>82%</strong></div>
+    </div>
+  </div>
+
+  <section class="card week glass" data-glass data-reveal id="week" aria-labelledby="week-h">
+    <div class="head"><h2 id="week-h">Week of 7 December</h2><span class="big" id="week-t"></span></div>
+    <div class="chart" id="chart" role="img" aria-label="Hours per day this week"><div class="goal" id="goal"><span>7 h a day</span></div></div>
+    <div class="days" id="days" aria-hidden="true"></div>
+    <ul class="legend" id="legend"></ul>
+  </section>
+</div>
+
+<tobi-dialog id="dlg" label="Edit entry">
+  <h2>Edit entry</h2>
+  <form id="form" novalidate>
+    <label class="field">Description<input class="inp" id="f-desc" type="text" maxlength="70" autocomplete="off"></label>
+    <label class="field">Project<select class="inp" id="f-proj"></select></label>
+    <div class="pair">
+      <label class="field">Start<input class="inp" id="f-start" type="time" aria-describedby="f-err"></label>
+      <label class="field">End<input class="inp" id="f-end" type="time" aria-describedby="f-err"></label>
+    </div>
+    <p class="err" id="f-err" aria-live="polite"></p>
+    <div class="acts">
+      <button class="btn del" data-glass data-glass-press type="button" id="f-del">Delete</button>
+      <button class="btn" data-glass data-glass-press type="button" data-close="cancel">Cancel</button>
+      <button class="btn primary" data-glass data-glass-press type="submit">Save</button>
+    </div>
+  </form>
+</tobi-dialog>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else if (k === 'style') n.style.cssText = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const icon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const PLAY = 'M8 5.5v13l10.5-6.5z', STOP = 'M7 7h10v10H7z', PEN = 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'
+  const PROJECTS = { harbor: { name: 'Harbor Lane', sub: 'Website refresh', c: 'var(--p1)' }, orchid: { name: 'Orchid Labs', sub: 'Onboarding flow', c: 'var(--p2)' }, field: { name: 'Fieldnote', sub: 'Research interviews', c: 'var(--p3)' }, admin: { name: 'Studio admin', sub: 'Email, invoices, planning', c: 'var(--p4)' } }
+  const KEYS = Object.keys(PROJECTS)
+  // Hours already logged Monday to Wednesday; Thursday is built from today's entries
+  const PAST = [{ harbor: 3.5, orchid: 2.5, field: 0, admin: 1.25 }, { harbor: 1.5, orchid: 4, field: 1.5, admin: 0.75 }, { harbor: 2.75, orchid: 1, field: 3, admin: 1 }]
+  const DAYS = ['Mon 7', 'Tue 8', 'Wed 9', 'Thu 10', 'Fri 11', 'Sat 12', 'Sun 13']
+  let seq = 0
+  const mk = (p, d, s, e) => ({ id: ++seq, p, d, s, e })
+  const hm = (h, m) => h * 60 + m
+  let entries = [mk('admin', 'Inbox and invoices', hm(8, 40), hm(9, 25)), mk('harbor', 'Menu page layout', hm(9, 30), hm(11, 5)), mk('field', 'Interview: bakery owner', hm(11, 15), hm(12, 0)), mk('orchid', 'Empty states review', hm(13, 0), hm(14, 20))]
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
+  const run = { on: false, p: 'orchid', d: '', from: 0, startMin: 0 }
+  const pad = (n) => String(n).padStart(2, '0')
+  const clockText = (m) => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60)
+  const durText = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' : '') + pad(m % 60).replace(/^0(?=\d)/, m >= 60 ? '0' : '') + ' m'
+  const hours = (m) => (m / 60).toFixed(1) + ' h'
+  const say = (t) => { $('#status').textContent = t }
+  const setFig = (node, text) => { if (node.textContent === text) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const runMin = () => run.on ? (Date.now() - run.from) / 60000 : 0
+  const todayBy = () => { const by = {}; KEYS.forEach((k) => { by[k] = 0 }); entries.forEach((x) => { by[x.p] += x.e - x.s }); if (run.on) by[run.p] += runMin(); return by }
+
+  const fillSelect = (sel) => sel.replaceChildren(...KEYS.map((k) => el('option', { value: k, text: PROJECTS[k].name })))
+  fillSelect($('#proj')); fillSelect($('#f-proj'))
+
+  // Projects: one play button each; starting one stops the one that runs
+  const rows = {}
+  KEYS.forEach((k) => {
+    const P = PROJECTS[k]
+    const btn = el('button', { class: 'ib', type: 'button', 'aria-pressed': 'false', 'aria-label': 'Track ' + P.name, html: icon(PLAY) })
+    const tt = el('span', { class: 'tt' })
+    const li = el('li', { style: '--c:' + P.c }, el('span', { class: 'sw' }), el('div', {}, el('b', { text: P.name }), el('small', { text: P.sub })), tt, btn)
+    btn.addEventListener('click', () => { if (run.on && run.p === k) stop(); else { if (run.on) stop(true); $('#proj').value = k; start() } })
+    rows[k] = { li, btn, tt }
+    $('#projs').append(li)
+  })
+  $('#proj-n').textContent = KEYS.length + ' active'
+
+  const paintProjects = () => {
+    const by = todayBy()
+    KEYS.forEach((k) => {
+      const r = rows[k], on = run.on && run.p === k
+      r.li.classList.toggle('run', on)
+      r.btn.setAttribute('aria-pressed', on)
+      r.btn.innerHTML = icon(on ? STOP : PLAY)
+      r.btn.setAttribute('aria-label', (on ? 'Stop ' : 'Track ') + PROJECTS[k].name)
+      const t = durText(Math.floor(by[k]))
+      if (r.tt.textContent !== t) r.tt.textContent = t
+    })
+  }
+
+  const paintEntries = () => {
+    const list = [...entries].sort((a, b) => b.s - a.s)
+    $('#entries').replaceChildren(...list.map((x) => {
+      const P = PROJECTS[x.p]
+      const edit = el('button', { class: 'ib', type: 'button', 'aria-label': 'Edit ' + x.d, html: icon(PEN) })
+      edit.addEventListener('click', () => openEdit(x.id, edit))
+      return el('li', { style: '--c:' + P.c, 'data-id': x.id }, el('span', { class: 'stripe' }), el('b', { text: x.d }), el('span', { class: 'dur', text: durText(x.e - x.s) }), edit, el('small', { text: P.name + ' · ' + clockText(x.s) + '–' + clockText(x.e) }))
+    }))
+    $('#none').hidden = entries.length > 0
+  }
+
+  // Week chart: a stacked column per day, scaled to 10 hours
+  const MAX = 10
+  const cols = DAYS.map((d, i) => {
+    const segs = {}
+    const col = el('div', { class: 'col' })
+    KEYS.forEach((k) => { segs[k] = el('span', { class: 'seg', style: '--c:' + PROJECTS[k].c }); col.append(segs[k]) })
+    const sum = el('span', { class: 'sum' })
+    col.append(sum)
+    $('#chart').append(col)
+    $('#days').append(el('span', { class: i === 3 ? 'today' : '', text: d }))
+    return { segs, sum }
+  })
+  $('#goal').style.bottom = (7 / MAX * 198) + 'px'
+  const legend = {}
+  KEYS.forEach((k) => { legend[k] = el('b'); $('#legend').append(el('li', {}, el('span', { class: 'sw', style: '--c:' + PROJECTS[k].c }), el('span', { text: PROJECTS[k].name }), legend[k])) })
+
+  const paintWeek = () => {
+    const today = todayBy(), week = {}
+    let total = 0
+    const days = [...PAST.map((d) => ({ ...d })), Object.fromEntries(KEYS.map((k) => [k, today[k] / 60])), {}, {}, {}]
+    const chartH = $('#chart').clientHeight - 22
+    days.forEach((d, i) => {
+      let sum = 0
+      KEYS.forEach((k) => { const h = d[k] || 0; sum += h; week[k] = (week[k] || 0) + h; cols[i].segs[k].style.height = (h / MAX * chartH).toFixed(1) + 'px' })
+      total += sum
+      cols[i].sum.textContent = sum ? sum.toFixed(1) : ''
+      cols[i].sum.style.bottom = (sum / MAX * chartH + KEYS.filter((k) => d[k]).length * 2 + 4).toFixed(1) + 'px'
+    })
+    $('#goal').style.bottom = (7 / MAX * chartH) + 'px'
+    KEYS.forEach((k) => { legend[k].textContent = week[k].toFixed(1) + ' h' })
+    $('#chart').setAttribute('aria-label', 'Hours per day this week: ' + days.slice(0, 4).map((d, i) => DAYS[i] + ' ' + KEYS.reduce((s, k) => s + (d[k] || 0), 0).toFixed(1) + ' hours').join(', '))
+    setFig($('#week-t'), total.toFixed(1) + ' h')
+  }
+
+  const paintToday = () => {
+    const by = todayBy(), sum = KEYS.reduce((s, k) => s + by[k], 0)
+    const t = durText(Math.floor(sum))
+    if ($('#today-t').textContent !== t) $('#today-t').textContent = t
+  }
+
+  const tick = () => {
+    const secs = Math.floor((Date.now() - run.from) / 1000)
+    $('#time').textContent = run.on ? Math.floor(secs / 3600) + ':' + pad(Math.floor(secs / 60) % 60) + ':' + pad(secs % 60) : '0:00:00'
+    paintProjects(); paintToday()
+    if (run.on && secs % 30 === 0) paintWeek()
+  }
+  const paintRun = () => {
+    $('#tracker').classList.toggle('on', run.on)
+    // 기록이 (다시) 시작되면 점의 깜박임을 처음부터 다시 돌린다
+    if (run.on) { const dot = $('#tracker .lab i'); dot.style.animation = 'none'; void dot.offsetWidth; dot.style.animation = '' }
+    $('#state').textContent = run.on ? 'Tracking ' + PROJECTS[run.p].name : 'Timer stopped'
+    $('#since').textContent = run.on ? 'Since ' + clockText(run.startMin) : 'Pick a project and press Start'
+    $('#go span').textContent = run.on ? 'Stop' : 'Start'
+    $('#go path').setAttribute('d', run.on ? STOP : PLAY)
+    tick(); paintWeek()
+  }
+  let timer = 0
+  const start = (fromMin) => {
+    run.on = true
+    run.p = $('#proj').value
+    run.d = $('#desc').value.trim()
+    run.startMin = fromMin ?? nowMin()
+    run.from = Date.now() - (fromMin != null ? (nowMin() - fromMin) * 60000 : 0)
+    clearInterval(timer)
+    timer = setInterval(tick, 1000)
+    paintRun()
+    say('Tracking ' + PROJECTS[run.p].name)
+  }
+  const stop = (quiet) => {
+    if (!run.on) return
+    clearInterval(timer)
+    const mins = Math.max(1, Math.round(runMin()))
+    const s = Math.min(run.startMin, 1439 - mins)
+    entries.push(mk(run.p, $('#desc').value.trim() || PROJECTS[run.p].sub, s, s + mins))
+    run.on = false
+    paintEntries(); paintRun()
+    if (!quiet) TobiGlass.toast.success('Logged ' + durText(mins) + ' to ' + PROJECTS[run.p].name)
+    say('Stopped. ' + durText(mins) + ' logged.')
+  }
+  $('#go').addEventListener('click', () => (run.on ? stop() : start()))
+  $('#proj').addEventListener('change', () => { if (run.on) { run.p = $('#proj').value; paintRun() } })
+
+  // Edit dialog
+  const dlg = $('#dlg')
+  let editing = null
+  const openEdit = (id) => {
+    const x = entries.find((e) => e.id === id)
+    if (!x) return
+    editing = x
+    $('#f-desc').value = x.d; $('#f-proj').value = x.p
+    $('#f-start').value = clockText(x.s); $('#f-end').value = clockText(x.e)
+    $('#f-err').textContent = ''
+    $('#f-start').removeAttribute('aria-invalid'); $('#f-end').removeAttribute('aria-invalid')
+    dlg.show()
+  }
+  const toMin = (v) => { const [h, m] = v.split(':').map(Number); return h * 60 + m }
+  $('#form').addEventListener('submit', (event) => {
+    event.preventDefault()
+    const s = $('#f-start').value, e = $('#f-end').value
+    const bad = !s || !e || toMin(e) <= toMin(s)
+    $('#f-err').textContent = bad ? 'The end time has to be later than the start.' : ''
+    $('#f-end').setAttribute('aria-invalid', bad); $('#f-start').setAttribute('aria-invalid', !s)
+    if (bad) { (s ? $('#f-end') : $('#f-start')).focus(); return }
+    Object.assign(editing, { d: $('#f-desc').value.trim() || PROJECTS[$('#f-proj').value].sub, p: $('#f-proj').value, s: toMin(s), e: toMin(e) })
+    dlg.close('save')
+    paintEntries(); paintWeek(); tick()
+    TobiGlass.toast.success('Entry updated', { description: editing.d + ', ' + durText(editing.e - editing.s) })
+  })
+  $('#f-del').addEventListener('click', () => {
+    const gone = editing
+    dlg.close('delete')
+    const li = $('#entries [data-id="' + gone.id + '"]')
+    const done = () => { entries = entries.filter((e) => e !== gone); paintEntries(); paintWeek(); tick() }
+    if (li && !matchMedia('(prefers-reduced-motion:reduce)').matches) { li.classList.add('out'); setTimeout(done, 280) } else done()
+    TobiGlass.toast('Entry deleted', { description: gone.d, action: { label: 'Undo', onClick: () => { if (!entries.includes(gone)) { entries.push(gone); paintEntries(); paintWeek(); tick() } } } })
+  })
+
+  // A session already running when the page opens, started 18 minutes ago
+  $('#proj').value = 'orchid'
+  $('#desc').value = 'Onboarding checklist copy'
+  paintEntries()
+  start(Math.max(0, nowMin() - 18))
+  addEventListener('resize', paintWeek)
+</script>
+</body>
+</html>

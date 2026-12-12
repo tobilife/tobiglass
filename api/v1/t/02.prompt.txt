@@ -1,0 +1,113 @@
+Port this tobiglass template into my project.
+
+Template: Sign-in card (#02, Auth)
+What it is: Email and password in a glass card, with remember me, inline validation and a success toast.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 02 "Sign-in card" · MIT · https://tobilife.github.io/tobiglass/templates/#02 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.34),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#0b54d0,#6aaffe);--bg:linear-gradient(160deg,light-dark(#ffe3c9,#0b0c2c),light-dark(#d9c7ff,#3a1759))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .m1{fill:light-dark(#fff0b8,#692e88)}.scene .m2{fill:light-dark(#ffb0cf,#1c2a80)}
+  .scene .sun{fill:light-dark(#fff6d6,#967c4d)}.scene .star{fill:light-dark(transparent,rgb(255 255 255/.85))}.scene .h1{fill:light-dark(#ffb7c5,#4a2374)}.scene .h2{fill:light-dark(#ef9fb8,#371a60)}.scene .h3{fill:light-dark(#e79dc5,#24104a)}.scene .h4{fill:light-dark(#dca0d6,#140830)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#085be5,#1271c8) 92%,transparent);--glass-solid:light-dark(#085be5,#1271c8);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  main{min-height:100vh;display:grid;place-items:center;padding:24px}
+  form{width:min(400px,100%);padding:32px;border-radius:36px;display:grid;gap:16px}
+  h1{font-size:28px;letter-spacing:-.02em}
+  label.field{display:grid;gap:6px;font-weight:600;font-size:13px}
+  input[type=email],input[type=password]{appearance:none;border:0;font:inherit;color:var(--ink);height:48px;padding:0 16px;border-radius:16px;width:100%;--glass-tint:var(--tint);--glass-bevel:8;--glass-depth:12;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--line)}
+  input::placeholder{color:var(--soft)}
+  input[aria-invalid=true]{--glass-shadow:inset 0 0 0 2px #ff453a}
+  .error{color:light-dark(#d70015,#ff6961);font-size:13px;font-weight:500;min-height:1.2em}
+  .between{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px}
+  .between label{display:flex;align-items:center;gap:10px;cursor:pointer}
+  .between a{color:var(--accent);font-weight:600;border-radius:6px;transition:opacity .2s}
+  .between a:hover{opacity:.7}
+  .error{transition:opacity .2s}.error:empty{opacity:0}
+  .btn{width:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1100" cy="330" rx="360" ry="260"/><ellipse class="m2" cx="300" cy="200" rx="420" ry="260"/></g><circle class="star" cx="120" cy="90" r="2"/><circle class="star" cx="340" cy="210" r="1.5"/><circle class="star" cx="560" cy="120" r="2"/><circle class="star" cx="760" cy="260" r="1.5"/><circle class="star" cx="900" cy="80" r="2"/><circle class="star" cx="1380" cy="150" r="2"/><circle class="star" cx="1500" cy="330" r="1.5"/><circle class="star" cx="220" cy="380" r="1.5"/><circle class="star" cx="640" cy="400" r="2"/><circle class="star" cx="1300" cy="60" r="1.5"/><circle class="ln" cx="1100" cy="340" r="210"/><circle class="ln" cx="1100" cy="340" r="290"/><circle class="sun" cx="1100" cy="340" r="130"/><path class="h1" d="M0 600C260 500 480 680 760 580S1300 460 1600 580V1000H0Z"/><path class="h2" d="M0 700C300 620 520 780 860 680S1380 620 1600 700V1000H0Z"/><path class="h3" d="M0 800C340 740 640 880 980 790S1420 760 1600 820V1000H0Z"/><path class="h4" d="M0 900C400 850 800 950 1600 890V1000H0Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <form class="glass" data-glass data-reveal novalidate id="form">
+    <div><h1>Welcome back</h1><p class="muted">Sign in to continue.</p></div>
+    <label class="field">Email
+      <input data-glass type="email" name="email" autocomplete="email" placeholder="you@example.com" required aria-describedby="err">
+    </label>
+    <label class="field">Password
+      <input data-glass type="password" name="password" autocomplete="current-password" placeholder="At least 8 characters" required minlength="8" aria-describedby="err">
+    </label>
+    <p class="error" id="err" role="alert"></p>
+    <div class="between">
+      <label><tobi-checkbox name="remember" checked></tobi-checkbox> Remember me</label>
+      <a href="#reset" id="forgot">Forgot password?</a>
+    </div>
+    <button class="btn primary" data-glass data-glass-press type="submit">Sign in</button>
+  </form>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // 검증: 첫 번째 잘못된 필드에 포커스를 주고, 이유를 role=alert 로 읽어 준다
+  const form = document.getElementById('form'), err = document.getElementById('err')
+  form.addEventListener('input', (e) => { e.target.removeAttribute?.('aria-invalid'); err.textContent = '' })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = [...form.querySelectorAll('input')].find((i) => !i.checkValidity())
+    if (bad) {
+      bad.setAttribute('aria-invalid', 'true')
+      err.textContent = bad.type === 'email' ? 'Enter a valid email address.' : 'Password must be at least 8 characters.'
+      bad.focus()
+      return
+    }
+    TobiGlass.toast.success('Signed in', { description: new FormData(form).get('email') })
+  })
+  // 비밀번호 재설정: 이메일이 맞으면 링크를 보냈다고 알리고, 아니면 이메일 칸으로 보낸다
+  document.getElementById('forgot').addEventListener('click', (e) => {
+    e.preventDefault()
+    const email = form.elements.email
+    if (!email.checkValidity()) {
+      email.setAttribute('aria-invalid', 'true')
+      err.textContent = 'Enter your email address first, then choose Forgot password.'
+      return email.focus()
+    }
+    TobiGlass.toast('Reset link sent', { description: 'Check ' + email.value + ' for a link to choose a new password.' })
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+<!-- tobiglass template 213 "Full-screen menu" · MIT · https://tobilife.github.io/tobiglass/templates/#213 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Full-screen menu</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1810,#fff);--soft:light-dark(rgb(42 24 16/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 252 246/.56),rgb(34 18 10/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#a13e18,#ffab85);--solid:#a8441f;--olive:light-dark(#5b6420,#cfd98a);--rule:light-dark(rgb(42 24 16/.12),rgb(255 255 255/.13));--hover:light-dark(rgb(42 24 16/.06),rgb(255 255 255/.09));--bg:linear-gradient(170deg,light-dark(#fbf1e6,#1a0d07),light-dark(#f1eedd,#0d0f06))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html.locked{overflow:hidden}
+  body{min-height:100vh;font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd2bb,#6e2810)}.scene .m2{fill:light-dark(#e8e3c2,#36330f)}.scene .m3{fill:light-dark(#f6cccb,#521824)}
+  .scene .ar{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.14));stroke-width:3}
+  .scene .a1{fill:light-dark(rgb(226 153 118/.36),rgb(140 56 24/.5))}.scene .a2{fill:light-dark(rgb(190 190 130/.36),rgb(80 84 20/.5))}.scene .a3{fill:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.05))}
+  .scene .arl{fill:none;stroke:light-dark(rgb(151 82 58/.3),rgb(255 171 133/.28));stroke-width:2}
+  .scene .orb{fill:light-dark(#eea482,#bf5a34);opacity:.7}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  [hidden]{display:none!important}
+  .serif{font-family:ui-serif,Georgia,"Times New Roman",serif}
+
+  .top{position:fixed;top:16px;left:50%;translate:-50% 0;z-index:5;width:min(1180px,calc(100% - 32px));display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
+  .top>*{pointer-events:auto}
+  .mark{display:flex;align-items:center;gap:10px;height:52px;padding:0 20px 0 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:700;letter-spacing:.01em}
+  .mark svg{width:26px;height:26px}
+  .menu-btn{height:52px;padding:0 20px}
+  .menu-btn .bars{width:20px;height:12px;display:grid;align-content:space-between}
+  .menu-btn .bars i{display:block;height:2px;border-radius:2px;background:currentColor}
+
+  main{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:22vh 0 90px}
+  h1{font:400 clamp(44px,8.6vw,112px)/.98 ui-serif,Georgia,serif;letter-spacing:-.035em;max-width:13ch;text-wrap:balance}
+  h1 em{color:var(--accent)}
+  .intro{display:flex;flex-wrap:wrap;gap:20px 48px;align-items:end;margin-top:34px}
+  .intro p{font-size:clamp(16px,2vw,19px);max-width:44ch}
+  .stat strong{display:block;font:400 54px/1 ui-serif,Georgia,serif;letter-spacing:-.03em}
+  .stat span{font-size:14px;color:var(--soft)}
+  .sec{margin-top:110px;scroll-margin-top:100px}
+  .sec>header{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:end;justify-content:space-between;margin-bottom:24px}
+  .sec h2{font:400 clamp(34px,5vw,56px)/1 ui-serif,Georgia,serif;letter-spacing:-.025em}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{appearance:none;border:0;cursor:pointer;height:36px;padding:0 15px;border-radius:99px;font-size:14px;font-weight:600;color:var(--ink);background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,color .2s}
+  .chip:hover{background:var(--rule)}
+  .chip[aria-pressed=true]{background:var(--solid);color:#fff;box-shadow:none}
+  .works{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .work{position:relative;border-radius:26px;padding:14px 14px 18px;display:grid;gap:4px;color:var(--ink);text-decoration:none;transition:box-shadow .25s}
+  .work:hover{box-shadow:var(--glass-shadow),0 0 0 2px var(--accent)}
+  .work::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .work .pic{aspect-ratio:4/3;border-radius:16px;margin-bottom:10px;background:linear-gradient(170deg,var(--a),var(--b));display:grid;place-items:end center;overflow:hidden}
+  .work .pic svg{width:70%;height:auto}
+  .work b{font-size:17px;padding:0 6px}
+  .work small{font-size:13.5px;color:var(--soft);padding:0 6px}
+  .count{font-size:14px;color:var(--soft)}
+  .studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+  .panel{border-radius:26px;padding:26px}
+  .panel p{font-size:16.5px}
+  .people{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .people li{display:flex;align-items:center;gap:14px}
+  .people i{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff;background:var(--c)}
+  .people small{display:block;color:var(--soft);font-size:13.5px}
+  .journal{list-style:none;margin:0;padding:0}
+  .journal a{display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:6px 20px;align-items:baseline;padding:18px 8px;border-top:1px solid var(--rule);color:var(--ink);text-decoration:none;border-radius:6px;transition:background-color .2s}
+  .journal a:hover{background:var(--hover)}
+  .journal time{font-size:14px;color:var(--soft)}
+  .journal b{font:400 22px/1.25 ui-serif,Georgia,serif}
+  .journal span{font-size:14px;color:var(--accent);font-weight:600}
+  .contact{border-radius:30px;padding:34px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:end}
+  .contact h2{margin-bottom:10px}
+
+  dialog.menu{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;color:var(--ink);overflow:auto;overscroll-behavior:contain;--glass-tint:light-dark(rgb(255 248 240/.74),rgb(30 15 8/.74));--glass-blur:14;--glass-bevel:0;--glass-depth:0;--glass-shadow:none;clip-path:circle(var(--r,150%) at var(--ox,calc(100% - 70px)) var(--oy,42px))}
+  dialog.menu::backdrop{background:transparent}
+  dialog.menu[open]{animation:grow .55s cubic-bezier(.6,0,.2,1)}
+  dialog.menu.closing{animation:shrink .42s cubic-bezier(.6,0,.4,1) forwards}
+  @keyframes grow{from{--r:0px}}
+  @keyframes shrink{to{--r:0px}}
+  @property --r{syntax:"<length-percentage>";inherits:false;initial-value:150%}
+  .mwrap{min-height:100%;width:min(1180px,calc(100% - 32px));margin:0 auto;padding:16px 0 40px;display:grid;grid-template-rows:auto 1fr auto}
+  .mhead{display:flex;justify-content:space-between;align-items:center;height:52px}
+  .mhead .mark{padding-left:14px}
+  .close{height:52px;padding:0 18px 0 20px}
+  .mbody{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px;align-items:center;padding:6vh 0}
+  .big{list-style:none;margin:0;padding:0}
+  .big>li{border-bottom:1px solid var(--rule)}
+  .big .row{display:flex;align-items:center;gap:14px}
+  .big a.l{flex:1;display:flex;align-items:baseline;gap:18px;padding:12px 4px;color:var(--ink);text-decoration:none;font:400 clamp(40px,6.4vw,84px)/1 ui-serif,Georgia,serif;letter-spacing:-.03em;border-radius:8px;transition:color .2s}
+  .big a.l:hover{color:var(--accent)}
+  .big a.l small{font:600 13px ui-sans-serif,system-ui,sans-serif;letter-spacing:.02em;color:var(--soft);min-width:22px}
+  .exp{appearance:none;border:0;width:48px;height:48px;flex:none;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:var(--hover);cursor:pointer;transition:background-color .2s}
+  .exp:hover{background:var(--rule)}
+  .exp .ic{transition:rotate .3s}
+  .exp[aria-expanded=true] .ic{rotate:45deg}
+  .sub{list-style:none;margin:0;padding:0 0 18px 44px;display:flex;flex-wrap:wrap;gap:8px}
+  .sub a{display:inline-flex;align-items:center;height:40px;padding:0 16px;border-radius:99px;color:var(--ink);text-decoration:none;font-weight:600;background:var(--hover);transition:background-color .2s,color .2s}
+  .sub a:hover{background:var(--solid);color:#fff}
+  .sub:not([hidden]){animation:rise .3s ease-out}
+  .side{display:grid;gap:22px;align-content:center;font-size:15.5px}
+  .side h3{font-size:13px;font-weight:700;color:var(--soft);margin-bottom:6px}
+  .side a{color:var(--ink);font-weight:600;text-underline-offset:3px;border-radius:4px;transition:color .2s}
+  .side a:hover{color:var(--accent)}
+  .mfoot{display:flex;flex-wrap:wrap;gap:10px 24px;justify-content:space-between;font-size:13.5px;color:var(--soft)}
+  dialog.menu[open] .big>li,dialog.menu[open] .side>*{animation:rise .5s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--i,0) * 60ms + 160ms)}
+  dialog.menu.closing .big>li,dialog.menu.closing .side>*{animation:fall .25s ease-in both;animation-delay:0s}
+  @keyframes rise{from{opacity:0;transform:translateY(24px)}}
+  @keyframes fall{to{opacity:0;transform:translateY(-12px)}}
+  @media (max-width:860px){.works{grid-template-columns:1fr 1fr}.studio,.contact{grid-template-columns:1fr}.mbody{grid-template-columns:1fr;gap:28px;align-items:start;padding:3vh 0}.journal a{grid-template-columns:1fr}.journal span{display:none}}
+  @media (max-width:560px){.works{grid-template-columns:1fr}.mark span{display:none}.mark{padding:0 14px}main{padding-top:16vh}.sub{padding-left:0}.exp{width:42px;height:42px}.contact,.panel{padding:22px}}
+  @media (prefers-reduced-motion:reduce){dialog.menu[open],dialog.menu.closing,dialog.menu[open] .big>li,dialog.menu[open] .side>*,dialog.menu.closing .big>li,dialog.menu.closing .side>*,.sub:not([hidden]){animation:none}.chip,.work,.journal a,.big a.l,.exp,.exp .ic,.sub a,.side a{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="240" rx="480" ry="320"/><ellipse class="m2" cx="1340" cy="320" rx="440" ry="340"/><ellipse class="m3" cx="800" cy="960" rx="620" ry="200"/></g><path class="ar a1" d="M-60 1040V470A130 130 0 0 1 200 470V1040Z"/><path class="arl" d="M-34 1040V470A104 104 0 0 1 174 470V1040"/><path class="ar a2" d="M250 1040V620A100 100 0 0 1 450 620V1040Z"/><path class="arl" d="M276 1040V620A74 74 0 0 1 424 620V1040"/><path class="ar a3" d="M500 1040V370A150 150 0 0 1 800 370V1040Z"/><path class="arl" d="M526 1040V370A124 124 0 0 1 774 370V1040"/><path class="ar a1" d="M860 1040V550A110 110 0 0 1 1080 550V1040Z"/><path class="arl" d="M886 1040V550A84 84 0 0 1 1054 550V1040"/><path class="ar a2" d="M1120 1040V440A140 140 0 0 1 1400 440V1040Z"/><path class="arl" d="M1146 1040V440A114 114 0 0 1 1374 440V1040"/><path class="ar a3" d="M1420 1040V600A120 120 0 0 1 1660 600V1040Z"/><path class="arl" d="M1446 1040V600A94 94 0 0 1 1634 600V1040"/><circle class="orb" cx="1000" cy="200" r="80"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="top">
+  <a class="mark glass" data-glass href="#top"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="none" stroke="#a8441f" stroke-width="2"/><circle cx="13" cy="13" r="4" fill="#a8441f"/><circle cx="22" cy="8" r="2.4" fill="#5b6420"/></svg><span>Orrery Studio</span></a>
+  <button class="btn menu-btn glass" id="open" type="button" data-glass data-glass-press aria-haspopup="dialog" aria-expanded="false" aria-controls="menu"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>Menu</button>
+</header>
+
+<main>
+  <h1 data-reveal>Buildings that let the <em>weather</em> in.</h1>
+  <div class="intro">
+    <p class="muted" data-reveal data-reveal-delay="100">Orrery is a practice of fourteen architects and landscape designers. We make homes, schools and public rooms out of brick, timber and a lot of patience.</p>
+    <div class="stat" data-reveal data-reveal-delay="160"><strong data-count>38</strong><span>projects built since 2009</span></div>
+  </div>
+
+  <section class="sec" id="work" aria-labelledby="work-h">
+    <header><h2 id="work-h" data-reveal>Selected work</h2>
+      <div class="chips" id="chips" role="group" aria-label="Filter projects"><button class="chip" type="button" data-f="all" aria-pressed="true">All</button><button class="chip" type="button" data-f="housing" aria-pressed="false">Housing</button><button class="chip" type="button" data-f="civic" aria-pressed="false">Civic</button><button class="chip" type="button" data-f="landscape" aria-pressed="false">Landscape</button></div>
+    </header>
+    <p class="count" id="wcount" role="status">Showing all 6 projects</p>
+    <div class="works" id="works" data-reveal-stagger="70" style="margin-top:12px">
+      <a class="work glass" data-glass data-tilt="4" data-cat="housing" href="#p-kiln" data-toast="Opens Kiln Yard Houses" data-toast-description="Twelve terraced homes around a shared brick court."><span class="pic" style="--a:#f1b08f;--b:#c0603a" aria-hidden="true"><svg viewBox="0 0 140 70"><path d="M0 70V30l20-14 20 14v40zM40 70V30l20-14 20 14v40zM80 70V30l20-14 20 14v40z" fill="rgb(255 255 255/.75)"/></svg></span><b>Kiln Yard Houses</b><small>Housing · Ashby Marsh · 2024</small></a>
+      <a class="work glass" data-glass data-tilt="4" data-cat="civic" href="#p-library" data-toast="Opens Fenwick Reading Room" data-toast-description="A timber library extension for a village school."><span class="pic" style="--a:#d8d3a6;--b:#7d8634" aria-hidden="true"><svg viewBox="0 0 140 70"><path d="M10 70V36A60 60 0 01130 36v34z" fill="rgb(255 255 255/.75)"/></svg></span><b>Fenwick Reading Room</b><small>Civic · Fenwick · 2023</small></a>
+      <a class="work glass" data-glass data-tilt="4" data-cat="landscape" href="#p-orchard" data-toast="Opens Low Orchard" data-toast-description="A walled garden restored as a public orchard."><span class="pic" style="--a:#bfd8b0;--b:#4e7a3a" aria-hidden="true"><svg viewBox="0 0 140 70"><circle cx="30" cy="40" r="16" fill="rgb(255 255 255/.75)"/><circle cx="70" cy="34" r="20" fill="rgb(255 255 255/.75)"/><circle cx="110" cy="42" r="14" fill="rgb(255 255 255/.75)"/><path d="M0 70h140" stroke="#fff" stroke-width="8"/></svg></span><b>Low Orchard</b><small>Landscape · Kesterley · 2022</small></a>
+      <a class="work glass" data-glass data-cat="housing" href="#p-quay" data-toast="Opens Quay Street Flats" data-toast-description="Thirty flats over a bakery and a bike shop."><span class="pic" style="--a:#f3c9bf;--b:#a34452" aria-hidden="true"><svg viewBox="0 0 140 70"><path d="M30 70V10h80v60z" fill="rgb(255 255 255/.75)"/></svg></span><b>Quay Street Flats</b><small>Housing · Port Ellery · 2021</small></a>
+      <a class="work glass" data-glass data-cat="civic" href="#p-baths" data-toast="Opens Saltmoor Baths" data-toast-description="A Victorian bathhouse reopened as a lido."><span class="pic" style="--a:#b9d3e0;--b:#3e6f8a" aria-hidden="true"><svg viewBox="0 0 140 70"><path d="M0 70V40h30V28A12 12 0 0154 28v12h32V28a12 12 0 0124 0v12h30v30z" fill="rgb(255 255 255/.75)"/></svg></span><b>Saltmoor Baths</b><small>Civic · Saltmoor · 2020</small></a>
+      <a class="work glass" data-glass data-cat="landscape" href="#p-dune" data-toast="Opens Dune Walk" data-toast-description="Boardwalks and shelters across a protected dune."><span class="pic" style="--a:#f2dfa8;--b:#b07a2a" aria-hidden="true"><svg viewBox="0 0 140 70"><path d="M0 70c30-30 50-30 70-10s40 10 70-14v24z" fill="rgb(255 255 255/.75)"/></svg></span><b>Dune Walk</b><small>Landscape · Brannock Sands · 2019</small></a>
+    </div>
+  </section>
+
+  <section class="sec" id="studio" aria-labelledby="studio-h">
+    <header><h2 id="studio-h" data-reveal>The studio</h2></header>
+    <div class="studio" data-reveal-stagger="80">
+      <div class="panel glass" data-glass><p>We work from a former rope works by the canal. Every project starts with a week on site and a model made of card, before anyone opens a drawing program.</p></div>
+      <div class="panel glass" data-glass><ul class="people"><li><i style="--c:#a8441f">AO</i><span><b>Agnes Okonjo</b><small>Founding partner</small></span></li><li><i style="--c:#5b6420">MV</i><span><b>Matteo Valli</b><small>Partner, landscape</small></span></li><li><i style="--c:#7a3550">SH</i><span><b>Saoirse Hanlon</b><small>Associate, housing</small></span></li></ul></div>
+    </div>
+  </section>
+
+  <section class="sec" id="journal" aria-labelledby="journal-h">
+    <header><h2 id="journal-h" data-reveal>Journal</h2></header>
+    <ul class="journal" data-reveal-stagger="70">
+      <li><a href="#j1" data-toast="Opens the essay: Why we still build models"><time>Nov 2026</time><b>Why we still build models out of card</b><span>Essay</span></a></li>
+      <li><a href="#j2" data-toast="Opens the notes: Lime mortar, three winters on"><time>Sep 2026</time><b>Lime mortar, three winters on</b><span>Site notes</span></a></li>
+      <li><a href="#j3" data-toast="Opens the talk: Rooms for people who are waiting"><time>Jun 2026</time><b>Rooms for people who are waiting</b><span>Talk</span></a></li>
+    </ul>
+  </section>
+
+  <section class="sec contact glass" data-glass id="contact" aria-labelledby="contact-h" data-reveal>
+    <div><h2 id="contact-h">Start a project</h2><p class="muted">We take on four or five new projects a year. Tell us about the site.</p></div>
+    <div><a class="btn primary" href="#write" data-glass data-glass-press data-toast="Opens an email to hello@orrery.example" data-toast-description="A partner replies within a week.">Write to the studio</a></div>
+  </section>
+</main>
+
+<dialog class="menu" id="menu" aria-label="Site menu" data-glass>
+  <div class="mwrap">
+    <div class="mhead"><a class="mark" href="#top" data-go>Orrery Studio</a><button class="btn close" type="button" id="close" data-glass data-glass-press>Close<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="mbody">
+      <nav aria-label="Sections">
+        <ul class="big">
+          <li style="--i:0"><div class="row"><a class="l" href="#work" data-go><small>01</small>Work</a><button class="exp" type="button" aria-expanded="false" aria-controls="sub-work" aria-label="Project types"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <ul class="sub" id="sub-work" hidden><li><a href="#work" data-go data-f="housing">Housing</a></li><li><a href="#work" data-go data-f="civic">Civic</a></li><li><a href="#work" data-go data-f="landscape">Landscape</a></li><li><a href="#work" data-go data-f="all">Everything</a></li></ul></li>
+          <li style="--i:1"><div class="row"><a class="l" href="#studio" data-go><small>02</small>Studio</a><button class="exp" type="button" aria-expanded="false" aria-controls="sub-studio" aria-label="About the studio"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button></div>
+            <ul class="sub" id="sub-studio" hidden><li><a href="#studio" data-go>People</a></li><li><a href="#careers" data-toast="Opens Careers" data-toast-description="One opening: part 2 architectural assistant.">Careers</a></li><li><a href="#awards" data-toast="Opens the list of awards">Awards</a></li></ul></li>
+          <li style="--i:2"><div class="row"><a class="l" href="#journal" data-go><small>03</small>Journal</a></div></li>
+          <li style="--i:3"><div class="row"><a class="l" href="#contact" data-go><small>04</small>Contact</a></div></li>
+        </ul>
+      </nav>
+      <div class="side">
+        <div style="--i:4"><h3>Visit</h3><p>The Rope Works, Canal Wharf<br>Ashby Marsh AM4 2RT</p></div>
+        <div style="--i:5"><h3>Write</h3><p><a href="#mail" data-toast="Opens an email to hello@orrery.example">hello@orrery.example</a></p></div>
+        <div style="--i:6"><h3>Open days</h3><p>First Friday of the month, 4–7 pm. The next one is 1 January.</p></div>
+      </div>
+    </div>
+    <div class="mfoot"><span>Press Esc to close</span><span>© 2026 Orrery Studio</span></div>
+  </div>
+</dialog>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const menu = document.getElementById('menu'), openBtn = document.getElementById('open'), root = document.documentElement
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+
+  function open() {
+    const r = openBtn.getBoundingClientRect()
+    menu.style.setProperty('--ox', r.left + r.width / 2 + 'px')
+    menu.style.setProperty('--oy', r.top + r.height / 2 + 'px')
+    menu.classList.remove('closing')
+    menu.showModal()
+    root.classList.add('locked')
+    openBtn.setAttribute('aria-expanded', 'true')
+    document.getElementById('close').focus()
+  }
+  // the close plays the circle back into the button, then the dialog really closes
+  function close(then) {
+    if (!menu.open || menu.classList.contains('closing')) return
+    const done = () => {
+      menu.classList.remove('closing')
+      menu.close()
+      root.classList.remove('locked')
+      openBtn.setAttribute('aria-expanded', 'false')
+      for (const b of menu.querySelectorAll('.exp')) setSub(b, false)
+      if (then) then()
+      else openBtn.focus()
+    }
+    if (calm.matches) return done()
+    menu.classList.add('closing')
+    menu.addEventListener('animationend', (e) => { if (e.target === menu) done() }, { once: false, signal: (close.ac = new AbortController()).signal })
+    setTimeout(() => { if (menu.open && menu.classList.contains('closing')) done() }, 600)
+  }
+  menu.addEventListener('close', () => close.ac?.abort())
+  openBtn.addEventListener('click', open)
+  document.getElementById('close').addEventListener('click', () => close())
+  menu.addEventListener('cancel', (e) => { e.preventDefault(); close() })
+
+  function setSub(b, on) {
+    b.setAttribute('aria-expanded', String(on))
+    document.getElementById(b.getAttribute('aria-controls')).hidden = !on
+  }
+  for (const b of menu.querySelectorAll('.exp')) b.addEventListener('click', () => setSub(b, b.getAttribute('aria-expanded') !== 'true'))
+
+  // links in the menu close it first, then go
+  menu.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-go]')
+    if (!a) return
+    e.preventDefault()
+    const id = a.getAttribute('href').slice(1), f = a.dataset.f
+    close(() => {
+      if (f) filter(f)
+      const target = id === 'top' ? document.body : document.getElementById(id)
+      target.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth' })
+      const focusable = id === 'top' ? openBtn : target.querySelector('h2')
+      focusable.tabIndex = focusable === openBtn ? 0 : -1
+      focusable.focus({ preventScroll: true })
+    })
+  })
+
+  // project filter, shared by the chips and the menu's sub-list
+  const works = [...document.querySelectorAll('.work')], chips = [...document.querySelectorAll('#chips .chip')]
+  function filter(f) {
+    for (const c of chips) c.setAttribute('aria-pressed', String(c.dataset.f === f))
+    let n = 0
+    for (const w of works) { const show = f === 'all' || w.dataset.cat === f; w.hidden = !show; n += show }
+    document.getElementById('wcount').textContent = f === 'all' ? 'Showing all 6 projects' : `Showing ${n} ${f} projects`
+  }
+  for (const c of chips) c.addEventListener('click', () => filter(c.dataset.f))
+</script>
+</body>
+</html>

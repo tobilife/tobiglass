@@ -1,0 +1,336 @@
+Port this tobiglass template into my project.
+
+Template: Conference agenda builder (#269, Content)
+What it is: A two-day conference timetable by track with a day switch and track filters, where starred sessions form a personal agenda that warns about clashes.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 269 "Conference agenda builder" · MIT · https://tobilife.github.io/tobiglass/templates/#269 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conference agenda builder</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d140c,#fbf3ea);--soft:light-dark(rgb(29 20 12/.68),rgb(251 243 234/.72));--tint:light-dark(rgb(255 255 255/.52),rgb(34 26 20/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 230 210/.14));--accent:light-dark(#a13d01,#ffb37a);--solid:#b4480a;--warn:light-dark(#8a5104,#ffcf5a);--rule:light-dark(rgb(29 20 12/.12),rgb(251 243 234/.13));--hover:light-dark(rgb(29 20 12/.06),rgb(251 243 234/.08));--t0:#12857a;--t1:#d4620e;--t2:#7a4fd0;--bg:linear-gradient(160deg,light-dark(#fdf5ec,#12100e),light-dark(#eef6f4,#0a1414))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc89a,#7a3410)}.scene .m2{fill:light-dark(#a8e0d8,#0e4e48)}.scene .m3{fill:light-dark(#f6c6d0,#5a1a30)}
+  .scene .q1{fill:light-dark(#f8b585,#8a3a0c)}.scene .q2{fill:light-dark(#7fd0c4,#0f5a52)}.scene .q3{fill:light-dark(#fff4e4,#2a2018)}.scene .q4{fill:light-dark(#c7b2f2,#3e2a7a)}
+  .scene .ring{fill:none;stroke:light-dark(rgb(29 20 12/.22),rgb(251 243 234/.18));stroke-width:3}
+  .scene .str{stroke:light-dark(rgb(29 20 12/.2),rgb(251 243 234/.14));stroke-width:10}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#af4300,#b4480a) 92%,transparent);--glass-solid:light-dark(#af4300,#b4480a);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,tobi-switch:focus-visible,tobi-segmented:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+  button{font:inherit;color:inherit}
+  h1,h2,h3,p,ul,ol{margin:0}
+  ul,ol{padding:0;list-style:none}
+  .muted{color:var(--soft)}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  [hidden]{display:none!important}
+
+  .bar{position:sticky;top:14px;z-index:4;width:min(1200px,calc(100% - 28px));margin:14px auto 0;min-height:58px;padding:8px 8px 8px 18px;border-radius:30px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;display:inline-flex;gap:6px;align-items:center;transition:background-color .2s}
+  .bar a.link:hover{background-color:var(--hover)}
+  .badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--solid);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center;transition:background-color .3s}
+  .badge.warn{background:#8a5600}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+
+  main{width:min(1200px,calc(100% - 28px));margin:0 auto;padding:44px 0 90px}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 40px;align-items:end}
+  .when{font-weight:700;color:var(--accent)}
+  h1{font-size:clamp(38px,6.4vw,74px);line-height:.98;letter-spacing:-.045em;margin:10px 0 14px;max-width:13ch}
+  .lead{font-size:clamp(16px,1.9vw,18px);max-width:54ch}
+  .figs{display:flex;gap:12px}
+  .fig{position:relative;border-radius:24px;padding:16px 20px;min-width:118px}
+  .fig::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .fig strong{display:block;font-size:30px;letter-spacing:-.03em;line-height:1.1}
+  .fig span{font-size:13px;color:var(--soft)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+
+  .tools{margin-top:40px;border-radius:26px;padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+  tobi-segmented{--segmented-bg:var(--hover)}
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(14 14 44/.14))}
+  tobi-switch{--switch-on:var(--solid)}
+  .tracks{display:flex;flex-wrap:wrap;gap:6px;margin-right:auto}
+  .tracks button{appearance:none;border:0;height:34px;padding:0 12px 0 10px;border-radius:999px;font-size:13.5px;font-weight:600;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);display:inline-flex;align-items:center;gap:7px;cursor:pointer;transition:background-color .2s,opacity .2s}
+  .tracks button:hover{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .tracks button[aria-pressed=false]{opacity:.5}
+  .tracks i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .only{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer}
+
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:22px;margin-top:18px;align-items:start}
+  .grid{display:grid;grid-template-columns:56px repeat(var(--cols),minmax(0,1fr));grid-auto-rows:34px;gap:0 10px;position:relative}
+  .hd{grid-row:1;font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px;padding-left:4px}
+  .hd i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .tm{grid-column:1;font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums;border-top:1px solid var(--rule);padding-top:2px}
+  .s{position:relative;margin:3px 0;border-radius:16px;padding:9px 40px 9px 14px;display:flex;flex-direction:column;gap:1px;overflow:hidden;box-shadow:var(--glass-shadow),inset 3px 0 0 var(--c);transition:box-shadow .3s,opacity .3s;animation:in .3s ease-out}
+  @keyframes in{from{opacity:0}}
+  .s.all{--c:var(--accent)}
+  .s .t{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .s h3{font-size:14.5px;line-height:1.25;letter-spacing:-.005em}
+  .s p{font-size:13px;color:var(--soft)}
+  .s.on{box-shadow:var(--glass-shadow),inset 3px 0 0 var(--c),0 0 0 2px var(--accent)}
+  .s.clash{box-shadow:var(--glass-shadow),inset 3px 0 0 var(--c),0 0 0 2px var(--warn)}
+  .s .cw{font-size:12px;font-weight:700;color:var(--warn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .s.break{box-shadow:none;background:repeating-linear-gradient(-45deg,var(--hover) 0 8px,transparent 8px 16px);animation:none}
+  .star{position:absolute;top:6px;right:6px;appearance:none;border:0;background:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--soft);transition:background-color .2s,color .2s}
+  .star:hover{background-color:var(--hover);color:var(--ink)}
+  .star[aria-pressed=true]{color:var(--accent)}
+  .star[aria-pressed=true] path{fill:currentColor}
+
+  .agenda{position:sticky;top:96px;border-radius:28px;padding:20px;scroll-margin-top:96px}
+  .agenda h2{font-size:20px;letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+  .agenda h3{font-size:13px;color:var(--soft);margin:16px 0 6px}
+  .warnbox{margin-top:12px;padding:10px 12px;border-radius:14px;font-size:13.5px;background:color-mix(in srgb,#e0a000 16%,transparent);box-shadow:inset 3px 0 0 #d09000}
+  .mine{display:grid;gap:4px}
+  .mine li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 6px 8px 10px;border-radius:12px;transition:background-color .2s}
+  .mine li:hover{background-color:var(--hover)}
+  .mine li.clash{background:color-mix(in srgb,#e0a000 12%,transparent)}
+  .mine time{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--soft);width:40px}
+  .mine b{display:block;font-size:13.5px;line-height:1.3}
+  .mine small{font-size:12px;color:var(--soft)}
+  .mine .x{appearance:none;border:0;background:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--soft);transition:background-color .2s,color .2s}
+  .mine .x:hover{background-color:var(--hover);color:var(--ink)}
+  .empty{font-size:14px;color:var(--soft);margin-top:10px}
+  .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .acts .btn{height:38px;padding:0 14px;font-size:13.5px;transition:opacity .2s}
+  .acts .btn[disabled]{opacity:.45;cursor:default}
+
+  .venue{margin-top:56px;display:grid;grid-template-columns:1.2fr 1fr;gap:22px;scroll-margin-top:96px}
+  .venue>div{border-radius:28px;padding:24px}
+  .venue h2{font-size:24px;letter-spacing:-.02em}
+  .venue p{margin-top:8px;max-width:56ch}
+  .venue ul{display:grid;gap:8px;margin-top:12px}
+  .venue li{display:flex;gap:10px}
+
+  @media (max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}.agenda{position:static}.hero{grid-template-columns:1fr}}
+  @media (max-width:760px){.grid{display:flex;flex-direction:column;gap:8px}.hd,.tm{display:none}.s{margin:0}.venue{grid-template-columns:1fr}}
+  @media (max-width:640px){.bar a.link.v{display:none}.lbl{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}main{padding-top:28px}.figs{flex-wrap:wrap}.fig{min-width:0;flex:1 1 90px;padding:14px 16px}.fig strong{font-size:24px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.s{animation:none}.brand,.bar a.link,.badge,.tracks button,.s,.star,.mine li,.mine .x,.acts .btn{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="180" rx="460" ry="300"/><ellipse class="m2" cx="180" cy="760" rx="420" ry="300"/><ellipse class="m3" cx="900" cy="1000" rx="560" ry="180"/></g><path class="q1" d="M1600 0v420a420 420 0 01-420-420z"/><path class="q3" d="M1600 0v260a260 260 0 01-260-260z"/><circle class="ring" cx="1600" cy="0" r="520"/><path class="q2" d="M0 1000V640a360 360 0 01360 360z"/><path class="q4" d="M1080 1000a170 170 0 01340 0z"/><g class="str"><path d="M420 1000l120-120M460 1000l120-120M500 1000l120-120M540 1000l120-120M580 1000l120-120"/></g><circle class="ring" cx="1250" cy="1000" r="240"/><circle class="q1" cx="1500" cy="700" r="34"/><circle class="q2" cx="1200" cy="560" r="18"/><path class="q4" d="M20 560h120v120H20z" transform="rotate(12 80 620)"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="bar glass" data-glass>
+  <a class="brand" href="#top" aria-label="Signal and Story 2027, back to top"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="8" fill="#b4480a"/><path d="M6 18V8M10 18v-6M14 18V6M18 18v-8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="21" cy="8" r="2" fill="#ffd2a8"/></svg>Signal &amp; Story</a>
+  <a class="link v" href="#venue">Venue</a>
+  <a class="link" href="#agenda"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span class="lbl">My agenda</span><span class="badge" id="badge">0</span></a>
+  <a class="btn primary" data-glass data-glass-press href="#tickets" data-toast="Opens ticket checkout" data-toast-description="Early bird closes on 31 January.">Tickets</a>
+</header>
+
+<main>
+  <div class="hero">
+    <div>
+      <p class="when" data-reveal>18 and 19 March 2027 · Harbour Hall, Porto</p>
+      <h1 data-reveal data-reveal-delay="60">Two days on the craft of data reporting</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="120">Investigations, charts and the tools behind them. Star the talks you want; we will warn you when two of them happen at once.</p>
+    </div>
+    <div class="figs" data-reveal-stagger="80" data-reveal-delay="160">
+      <div class="fig glass" data-glass data-tilt="5"><strong data-count>640</strong><span>reporters</span></div>
+      <div class="fig glass" data-glass data-tilt="5"><strong data-count>30</strong><span>sessions</span></div>
+      <div class="fig glass" data-glass data-tilt="5"><strong data-count>3</strong><span>tracks</span></div>
+    </div>
+  </div>
+
+  <div class="tools glass" data-glass data-reveal>
+    <tobi-segmented id="day" value="0" aria-label="Day">
+      <button value="0">Thu 18 March</button>
+      <button value="1">Fri 19 March</button>
+    </tobi-segmented>
+    <div class="tracks" id="tracks" role="group" aria-label="Tracks to show"></div>
+    <label class="only"><tobi-switch id="only"></tobi-switch>Only my sessions</label>
+  </div>
+
+  <div class="layout">
+    <section aria-label="Timetable"><div class="grid" id="grid"></div><p class="empty" id="gridEmpty" hidden>Nothing to show. Star a session, or switch “Only my sessions” off.</p></section>
+    <aside class="agenda glass" data-glass id="agenda" aria-labelledby="ag-h">
+      <h2 id="ag-h"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>My agenda</h2>
+      <p class="warnbox" id="warn" role="status" hidden></p>
+      <div id="mine"></div>
+      <p class="empty" id="mineEmpty" hidden>Star sessions in the timetable to build your two days here.</p>
+      <div class="acts">
+        <button class="btn primary" data-glass data-glass-press type="button" id="export">Add to calendar</button>
+        <button class="btn" data-glass data-glass-press type="button" id="clearAll">Clear</button>
+      </div>
+    </aside>
+  </div>
+
+  <section class="venue" id="venue" aria-labelledby="venue-h">
+    <div class="glass" data-glass data-reveal>
+      <h2 id="venue-h">Harbour Hall</h2>
+      <p class="muted">A former rope works on the river, five minutes on foot from the São Bento stop. All three stages are on the ground floor, step-free, with live captions on every talk.</p>
+      <ul>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6 7-11a7 7 0 10-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>Rua da Cordoaria 14, Porto</li>
+        <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Doors at 8:15 both days</li>
+      </ul>
+    </div>
+    <div class="glass" data-glass data-reveal data-reveal-delay="80">
+      <h2>Getting there</h2>
+      <p class="muted">Ticket holders get a three-day transit pass with their badge. Bikes can be left in the courtyard.</p>
+      <div class="row"><a class="btn" data-glass data-glass-press href="#map" data-toast="Opens the venue in your maps app">Open in maps</a></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const TRACKS = [['Investigations', 'var(--t0)'], ['Visual', 'var(--t1)'], ['Tools', 'var(--t2)']]
+  // [날, 트랙(-1은 전체), 시작, 끝, 제목, 발표자]
+  const S = [
+    [0, -1, '09:00', '09:45', 'The spreadsheet that toppled a council', 'Keynote · Mireille Okonjo'],
+    [0, 0, '10:00', '10:45', 'Following money through shell registries', 'Danilo Ferreira'],
+    [0, 1, '10:00', '11:30', 'Workshop: charts that survive the edit', 'Ines Kowal'],
+    [0, 2, '10:00', '10:45', 'Scraping politely at scale', 'Rui Tanaka'],
+    [0, 0, '11:00', '11:45', 'Freedom of information requests that get answered', 'Halima Brandt'],
+    [0, 2, '11:00', '11:45', 'Version control for a newsroom', 'Oskar Lindqvist'],
+    [0, -1, '12:00', '13:00', 'Lunch in the courtyard', ''],
+    [0, 0, '13:00', '13:45', 'Satellite pictures as evidence', 'Amara Velde'],
+    [0, 1, '13:00', '13:45', 'Maps that do not lie about people', 'Tomás Reyes'],
+    [0, 2, '13:00', '14:30', 'Workshop: from notebook to published story', 'Priya Andersen'],
+    [0, 0, '14:00', '14:45', 'Verifying a leak in 48 hours', 'Jonas Abara'],
+    [0, 1, '14:00', '14:45', 'Animation without the gimmick', 'Lea Hartmann'],
+    [0, 0, '15:00', '15:45', 'Court records at scale', 'Noel Fitzgerald'],
+    [0, 1, '15:00', '15:45', 'Colour for colour-blind readers', 'Saoirse Lund'],
+    [0, 2, '15:00', '15:45', 'Small databases, big stories', 'Kenji Moreau'],
+    [0, -1, '16:00', '17:00', 'Panel: what readers actually read', 'Four editors, one chart'],
+    [1, -1, '09:00', '09:45', 'Ten years of the flood map', 'Keynote · Bettina Osei'],
+    [1, 0, '10:00', '10:45', 'Procurement data, line by line', 'Marco Delacroix'],
+    [1, 1, '10:00', '10:45', 'Drawing uncertainty honestly', 'Yuna Petrov'],
+    [1, 2, '10:00', '11:30', 'Workshop: maps from open data', 'Farah Lindgren'],
+    [1, 0, '11:00', '11:45', 'Finding the people in the data', 'Adaeze Holm'],
+    [1, 1, '11:00', '11:45', 'Small multiples, big ideas', 'Pieter Sousa'],
+    [1, -1, '12:00', '13:00', 'Lunch in the courtyard', ''],
+    [1, 0, '13:00', '13:45', 'Investigating supply chains', 'Grace Mbeki'],
+    [1, 1, '13:00', '14:30', 'Workshop: the annotated chart', 'Hugo Varga'],
+    [1, 2, '13:00', '13:45', 'Automating the boring checks', 'Leila Novak'],
+    [1, 0, '14:00', '14:45', 'When the numbers are wrong', 'Samir Costa'],
+    [1, 2, '14:00', '14:45', 'Archiving the web you cite', 'Ana Brodsky'],
+    [1, 0, '15:00', '15:45', 'Data and the courtroom', 'Elif Darko'],
+    [1, 1, '15:00', '15:45', 'Scrollytelling, ten years on', 'Mateo Ilves'],
+    [1, 2, '15:00', '15:45', 'Spreadsheets you can trust', 'Ruth Achebe'],
+    [1, -1, '16:00', '16:45', 'Closing: the next ten years', 'Keynote · Kwame Larsen'],
+    [1, -1, '16:45', '17:30', 'Drinks on the river terrace', ''],
+    [0, -1, '17:00', '17:30', 'Welcome drinks', '']
+  ]
+  const min = (t) => { const [h, m] = t.split(':'); return h * 60 + +m }
+  const isBreak = (s) => !s[5]
+  const starred = new Set([0, 2, 4])
+  let day = 0, only = false
+  const shown = new Set([0, 1, 2])
+
+  $('tracks').innerHTML = TRACKS.map(([n, c], i) => `<button type="button" aria-pressed="true" data-t="${i}" style="--c:${c}"><i aria-hidden="true"></i>${n}</button>`).join('')
+  $('tracks').addEventListener('click', (e) => {
+    const b = e.target.closest('button')
+    if (!b) return
+    const t = +b.dataset.t, on = !shown.has(t)
+    if (!on && shown.size === 1) return TobiGlass.toast('Keep at least one track', { type: 'warning' })
+    on ? shown.add(t) : shown.delete(t)
+    b.setAttribute('aria-pressed', on)
+    grid()
+  })
+  $('day').addEventListener('change', (e) => { day = +e.target.value; grid() })
+  $('only').addEventListener('change', (e) => { only = e.target.checked; grid() })
+
+  // 겹침: 같은 날, 시간이 겹치는 별표 세션끼리
+  function clashes() {
+    const out = new Map()
+    const list = [...starred].filter((i) => !isBreak(S[i]))
+    list.forEach((a) => list.forEach((b) => {
+      if (a < b && S[a][0] === S[b][0] && min(S[a][2]) < min(S[b][3]) && min(S[b][2]) < min(S[a][3])) {
+        out.set(a, [...(out.get(a) || []), b]); out.set(b, [...(out.get(b) || []), a])
+      }
+    }))
+    return out
+  }
+
+  const star = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>'
+  function grid() {
+    const cols = [...shown].sort()
+    const g = $('grid'), c = clashes()
+    g.style.setProperty('--cols', cols.length)
+    let html = cols.map((t, k) => `<div class="hd" style="grid-column:${k + 2};--c:${TRACKS[t][1]}"><i aria-hidden="true"></i>${TRACKS[t][0]}</div>`).join('')
+    for (let m = 540; m < 1050; m += 30) html += `<div class="tm" style="grid-row:${(m - 540) / 15 + 2} / span 2">${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}</div>`
+    let count = 0
+    S.forEach((s, i) => {
+      const [d, t, a, b, title, who] = s
+      if (d !== day || (t >= 0 && !shown.has(t)) || (only && !starred.has(i))) return
+      count++
+      const r = (min(a) - 540) / 15 + 2, span = (min(b) - min(a)) / 15
+      const col = t < 0 ? `2 / -1` : cols.indexOf(t) + 2
+      const on = starred.has(i), cw = c.get(i)
+      html += `<article class="s glass${t < 0 ? ' all' : ''}${isBreak(s) ? ' break' : ''}${on ? ' on' : ''}${cw ? ' clash' : ''}" ${isBreak(s) ? '' : 'data-glass'} style="grid-row:${r} / span ${span};grid-column:${col};${t >= 0 ? '--c:' + TRACKS[t][1] : ''}">
+        <span class="t">${a}–${b}${t >= 0 ? ' · ' + TRACKS[t][0] : ''}</span><h3>${title}</h3>${who ? `<p>${who}</p>` : ''}${cw ? `<span class="cw">Clash: ${S[cw[0]][4]}</span>` : ''}
+        ${isBreak(s) ? '' : `<button class="star" type="button" data-i="${i}" aria-pressed="${on}" aria-label="${on ? 'Remove from' : 'Add to'} my agenda: ${title}">${star}</button>`}</article>`
+    })
+    g.innerHTML = html
+    $('gridEmpty').hidden = count > 0
+    agenda(c)
+  }
+  function toggle(i) {
+    const on = !starred.has(i)
+    on ? starred.add(i) : starred.delete(i)
+    grid()
+    const c = clashes().get(i)
+    if (on && c) TobiGlass.toast('This clashes with your agenda', { type: 'warning', description: `${S[i][4]} overlaps ${S[c[0]][4]} (${S[c[0]][2]}–${S[c[0]][3]}).` })
+  }
+  $('grid').addEventListener('click', (e) => {
+    const b = e.target.closest('.star')
+    if (!b) return
+    toggle(+b.dataset.i)
+    document.querySelector(`.star[data-i="${b.dataset.i}"]`)?.focus()
+  })
+
+  function agenda(c) {
+    const days = ['Thursday 18 March', 'Friday 19 March']
+    const list = [...starred].sort((a, b) => S[a][0] - S[b][0] || min(S[a][2]) - min(S[b][2]))
+    $('mine').innerHTML = days.map((name, d) => {
+      const items = list.filter((i) => S[i][0] === d)
+      return items.length ? `<h3>${name}</h3><ul class="mine">${items.map((i) => `<li class="${c.has(i) ? 'clash' : ''}"><time>${S[i][2]}</time><div><b>${S[i][4]}</b><small>${S[i][1] < 0 ? 'Main stage' : TRACKS[S[i][1]][0]}${c.has(i) ? ' · clash' : ''}</small></div><button class="x" type="button" data-i="${i}" aria-label="Remove ${S[i][4]}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')}</ul>` : ''
+    }).join('')
+    $('mineEmpty').hidden = list.length > 0
+    const n = c.size
+    $('warn').hidden = !n
+    $('warn').textContent = n ? `${n} of your sessions overlap. Keep one at each time, or catch the others on the recordings.` : ''
+    $('badge').textContent = list.length
+    $('badge').classList.toggle('warn', n > 0)
+    $('export').disabled = !list.length; $('clearAll').disabled = !list.length
+  }
+  $('mine').addEventListener('click', (e) => { const b = e.target.closest('.x'); if (b) toggle(+b.dataset.i) })
+  $('export').addEventListener('click', () => TobiGlass.toast(`${starred.size} sessions added to your calendar`, { type: 'success', description: 'Each one has the room and a reminder ten minutes before.' }))
+  $('clearAll').addEventListener('click', () => {
+    const before = new Set(starred)
+    starred.clear(); grid()
+    TobiGlass.toast('Agenda cleared', { action: { label: 'Undo', onClick: () => { before.forEach((i) => starred.add(i)); grid() } } })
+  })
+  grid()
+</script>
+</body>
+</html>

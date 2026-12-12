@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photographer portfolio</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1a22,#f7eef1);--soft:light-dark(rgb(42 26 34/.7),rgb(247 238 241/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(30 16 24/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(42 26 34/.14),rgb(255 255 255/.14));--accent:light-dark(#a3364f,#f2a0b4);--abtn:light-dark(#a3364f,#a33a54);--card:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#fbf1ee,#1a0f14),light-dark(#efeaf3,#0f0d18))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f8cfd8,#5a1a2c)}.scene .m2{fill:light-dark(#d9d0ee,#2a2050)}.scene .m3{fill:light-dark(#ffe3cc,#3a2414)}
+  .scene .fs{fill:light-dark(rgb(42 26 34/.07),rgb(0 0 0/.35))}
+  .scene .fh{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08))}
+  .scene .ff{fill:light-dark(rgb(255 255 255/.45),rgb(242 160 180/.07));stroke:light-dark(rgb(146 72 85/.2),rgb(242 160 180/.14));stroke-width:1.5}
+  .scene .ir{fill:none;stroke:light-dark(rgb(42 26 34/.2),rgb(255 255 255/.16));stroke-width:2}
+  .scene .ir2{fill:none;stroke:light-dark(rgb(146 72 85/.35),rgb(242 160 180/.3));stroke-width:2}
+  .scene .bl{fill:light-dark(rgb(146 72 85/.12),rgb(242 160 180/.1));stroke:light-dark(rgb(146 72 85/.3),rgb(242 160 180/.24));stroke-width:1.5;stroke-linejoin:round}
+  .scene .cm{fill:none;stroke:light-dark(rgb(42 26 34/.4),rgb(255 255 255/.35));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn.ico{width:44px;height:44px;padding:0}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,figure{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1200px,calc(100% - 32px));margin:0 auto}
+  .top{padding:20px 0 0;display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap}
+  .brand{color:var(--ink);text-decoration:none;font-family:Georgia,"Times New Roman",serif;font-size:21px;font-style:italic;margin-right:auto;border-radius:6px}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:500;opacity:.75;border-radius:6px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:720px){.top nav{display:none}}
+  .hero{padding:70px 0 36px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px 60px;align-items:end}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(38px,6vw,78px);line-height:1;letter-spacing:-.025em;text-wrap:balance}
+  h1 i{color:var(--accent)}
+  .about{display:grid;gap:14px}
+  .about p{text-wrap:pretty}
+  .about .facts{display:flex;gap:6px 22px;flex-wrap:wrap;font-size:14px}
+  .about .facts b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:4px}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:18px;scroll-margin-top:16px}
+  .bar h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(26px,3.4vw,36px)}
+  .bar p{font-size:14px;max-width:52ch}
+  tobi-segmented{--segmented-bg:var(--tint);max-width:100%}
+  .seg{max-width:calc(100% + 12px);overflow-x:auto;padding:6px;margin:-6px;scrollbar-width:none}
+  .grid{columns:3 280px;column-gap:14px;transition:opacity .25s}
+  .grid.swap{opacity:0}
+  .shot{display:block;width:100%;margin:0 0 14px;break-inside:avoid;appearance:none;border:0;padding:0;background:none;cursor:zoom-in;border-radius:18px;overflow:hidden;position:relative;color:#fff;box-shadow:0 14px 34px -18px rgb(0 0 0/.45)}
+  .shot svg{display:block;width:100%;height:auto}
+  .shot span{position:absolute;left:12px;bottom:10px;font-size:13px;font-weight:600;opacity:0;transition:opacity .2s;text-shadow:0 1px 6px rgb(0 0 0/.6)}
+  .shot::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,rgb(0 0 0/.45));opacity:0;transition:opacity .2s}
+  .shot:hover::after,.shot:focus-visible::after,.shot:hover span,.shot:focus-visible span{opacity:1}
+  .shot span{z-index:1}
+  .note{margin-top:6px;font-size:14px}
+  .services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:40px}
+  .svc{position:relative;border-radius:24px;padding:22px;display:grid;gap:8px;align-content:start}
+  .svc::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .svc:hover::after{opacity:1}
+  .svc h3{font-family:Georgia,serif;font-weight:400;font-size:22px}
+  .svc p{font-size:14px;color:var(--soft)}
+  .svc b{font-size:14px;color:var(--accent)}
+  .contact{margin-top:48px;border-radius:32px;padding:30px;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:26px 44px;scroll-margin-top:16px}
+  .contact h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(28px,3.6vw,40px);line-height:1.05;margin-bottom:12px}
+  .contact dl{margin:18px 0 0;display:grid;gap:10px;font-size:14px}
+  .contact dt{color:var(--soft);font-size:12px}
+  .contact dd{margin:0;font-weight:600}
+  form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .f{display:grid;gap:6px;font-size:13px;font-weight:600;align-content:start}
+  .f.full{grid-column:1/-1}
+  input,select,textarea{font:inherit;font-weight:400;font-size:15px;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:11px 14px;box-shadow:inset 0 0 0 1px var(--rule);width:100%;min-width:0;transition:box-shadow .18s}
+  input:hover,select:hover,textarea:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  textarea{resize:vertical;min-height:110px}
+  [aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .err{font-weight:500;color:light-dark(#b3261e,#ff9d94)}
+  .err:empty{display:none}
+  .actions{grid-column:1/-1;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+  .sent{grid-column:1/-1;padding:16px;border-radius:18px;background:light-dark(rgb(163 54 79/.1),rgb(242 160 180/.12));animation:pop .35s ease-out both}
+  @keyframes pop{from{opacity:0;translate:0 6px}}
+  .sent:focus{outline:none}
+  .sent b{display:block;font-family:Georgia,serif;font-weight:400;font-size:20px;margin-bottom:4px}
+  tobi-dialog{--dialog-width:980px;--dialog-padding:14px;--dialog-tint:light-dark(rgb(255 250 251/.5),rgb(26 14 20/.5));--dialog-scrim:rgb(12 6 10/.62)}
+  .lb{display:grid;gap:12px}
+  .lb-img{border-radius:18px;overflow:hidden;display:grid;place-items:center;background:rgb(0 0 0/.2)}
+  .lb-img svg{display:block;width:100%;height:auto;max-height:calc(100dvh - 190px);transition:opacity .2s}
+  .lb-img.swap svg{opacity:0}
+  .lb-f{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:0 4px 2px}
+  .lb-f div{margin-right:auto;min-width:0}
+  .lb-f b{font-family:Georgia,serif;font-weight:400;font-size:20px;display:block}
+  .lb-f span{font-size:13px;color:var(--soft)}
+  footer{padding:40px 0 48px;font-size:13px;display:flex;gap:10px 22px;flex-wrap:wrap}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:900px){.hero,.contact{grid-template-columns:minmax(0,1fr)}.services{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){.hero{padding-top:44px}.contact{padding:20px;border-radius:26px}form{grid-template-columns:minmax(0,1fr)}.grid{columns:2;column-gap:10px}.shot{margin-bottom:10px;border-radius:12px}tobi-segmented button{padding:8px 13px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.grid,.shot span,.shot::after,.svc::after,input,select,textarea,.lb-img svg{transition:none}.sent{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="480" ry="300"/><ellipse class="m2" cx="1300" cy="760" rx="480" ry="300"/><ellipse class="m3" cx="1240" cy="140" rx="320" ry="160"/></g><g transform="rotate(10 800 500)"><rect class="fs" x="-300" y="20" width="2200" height="170"/><path class="fh" d="M-290 32h22v16h-22zM-290 162h22v16h-22zM-246 32h22v16h-22zM-246 162h22v16h-22zM-202 32h22v16h-22zM-202 162h22v16h-22zM-158 32h22v16h-22zM-158 162h22v16h-22zM-114 32h22v16h-22zM-114 162h22v16h-22zM-70 32h22v16h-22zM-70 162h22v16h-22zM-26 32h22v16h-22zM-26 162h22v16h-22zM18 32h22v16h-22zM18 162h22v16h-22zM62 32h22v16h-22zM62 162h22v16h-22zM106 32h22v16h-22zM106 162h22v16h-22zM150 32h22v16h-22zM150 162h22v16h-22zM194 32h22v16h-22zM194 162h22v16h-22zM238 32h22v16h-22zM238 162h22v16h-22zM282 32h22v16h-22zM282 162h22v16h-22zM326 32h22v16h-22zM326 162h22v16h-22zM370 32h22v16h-22zM370 162h22v16h-22zM414 32h22v16h-22zM414 162h22v16h-22zM458 32h22v16h-22zM458 162h22v16h-22zM502 32h22v16h-22zM502 162h22v16h-22zM546 32h22v16h-22zM546 162h22v16h-22zM590 32h22v16h-22zM590 162h22v16h-22zM634 32h22v16h-22zM634 162h22v16h-22zM678 32h22v16h-22zM678 162h22v16h-22zM722 32h22v16h-22zM722 162h22v16h-22zM766 32h22v16h-22zM766 162h22v16h-22zM810 32h22v16h-22zM810 162h22v16h-22zM854 32h22v16h-22zM854 162h22v16h-22zM898 32h22v16h-22zM898 162h22v16h-22zM942 32h22v16h-22zM942 162h22v16h-22zM986 32h22v16h-22zM986 162h22v16h-22zM1030 32h22v16h-22zM1030 162h22v16h-22zM1074 32h22v16h-22zM1074 162h22v16h-22zM1118 32h22v16h-22zM1118 162h22v16h-22zM1162 32h22v16h-22zM1162 162h22v16h-22zM1206 32h22v16h-22zM1206 162h22v16h-22zM1250 32h22v16h-22zM1250 162h22v16h-22zM1294 32h22v16h-22zM1294 162h22v16h-22zM1338 32h22v16h-22zM1338 162h22v16h-22zM1382 32h22v16h-22zM1382 162h22v16h-22zM1426 32h22v16h-22zM1426 162h22v16h-22zM1470 32h22v16h-22zM1470 162h22v16h-22zM1514 32h22v16h-22zM1514 162h22v16h-22zM1558 32h22v16h-22zM1558 162h22v16h-22zM1602 32h22v16h-22zM1602 162h22v16h-22zM1646 32h22v16h-22zM1646 162h22v16h-22zM1690 32h22v16h-22zM1690 162h22v16h-22zM1734 32h22v16h-22zM1734 162h22v16h-22zM1778 32h22v16h-22zM1778 162h22v16h-22zM1822 32h22v16h-22zM1822 162h22v16h-22zM1866 32h22v16h-22zM1866 162h22v16h-22z"/><path class="ff" d="M-260 60h200v90h-200zM-30 60h200v90h-200zM200 60h200v90h-200zM430 60h200v90h-200zM660 60h200v90h-200zM890 60h200v90h-200zM1120 60h200v90h-200zM1350 60h200v90h-200zM1580 60h200v90h-200zM1810 60h200v90h-200z"/></g><g transform="rotate(10 800 500)"><rect class="fs" x="-300" y="760" width="2200" height="170"/><path class="fh" d="M-290 772h22v16h-22zM-290 902h22v16h-22zM-246 772h22v16h-22zM-246 902h22v16h-22zM-202 772h22v16h-22zM-202 902h22v16h-22zM-158 772h22v16h-22zM-158 902h22v16h-22zM-114 772h22v16h-22zM-114 902h22v16h-22zM-70 772h22v16h-22zM-70 902h22v16h-22zM-26 772h22v16h-22zM-26 902h22v16h-22zM18 772h22v16h-22zM18 902h22v16h-22zM62 772h22v16h-22zM62 902h22v16h-22zM106 772h22v16h-22zM106 902h22v16h-22zM150 772h22v16h-22zM150 902h22v16h-22zM194 772h22v16h-22zM194 902h22v16h-22zM238 772h22v16h-22zM238 902h22v16h-22zM282 772h22v16h-22zM282 902h22v16h-22zM326 772h22v16h-22zM326 902h22v16h-22zM370 772h22v16h-22zM370 902h22v16h-22zM414 772h22v16h-22zM414 902h22v16h-22zM458 772h22v16h-22zM458 902h22v16h-22zM502 772h22v16h-22zM502 902h22v16h-22zM546 772h22v16h-22zM546 902h22v16h-22zM590 772h22v16h-22zM590 902h22v16h-22zM634 772h22v16h-22zM634 902h22v16h-22zM678 772h22v16h-22zM678 902h22v16h-22zM722 772h22v16h-22zM722 902h22v16h-22zM766 772h22v16h-22zM766 902h22v16h-22zM810 772h22v16h-22zM810 902h22v16h-22zM854 772h22v16h-22zM854 902h22v16h-22zM898 772h22v16h-22zM898 902h22v16h-22zM942 772h22v16h-22zM942 902h22v16h-22zM986 772h22v16h-22zM986 902h22v16h-22zM1030 772h22v16h-22zM1030 902h22v16h-22zM1074 772h22v16h-22zM1074 902h22v16h-22zM1118 772h22v16h-22zM1118 902h22v16h-22zM1162 772h22v16h-22zM1162 902h22v16h-22zM1206 772h22v16h-22zM1206 902h22v16h-22zM1250 772h22v16h-22zM1250 902h22v16h-22zM1294 772h22v16h-22zM1294 902h22v16h-22zM1338 772h22v16h-22zM1338 902h22v16h-22zM1382 772h22v16h-22zM1382 902h22v16h-22zM1426 772h22v16h-22zM1426 902h22v16h-22zM1470 772h22v16h-22zM1470 902h22v16h-22zM1514 772h22v16h-22zM1514 902h22v16h-22zM1558 772h22v16h-22zM1558 902h22v16h-22zM1602 772h22v16h-22zM1602 902h22v16h-22zM1646 772h22v16h-22zM1646 902h22v16h-22zM1690 772h22v16h-22zM1690 902h22v16h-22zM1734 772h22v16h-22zM1734 902h22v16h-22zM1778 772h22v16h-22zM1778 902h22v16h-22zM1822 772h22v16h-22zM1822 902h22v16h-22zM1866 772h22v16h-22zM1866 902h22v16h-22z"/><path class="ff" d="M-260 800h200v90h-200zM-30 800h200v90h-200zM200 800h200v90h-200zM430 800h200v90h-200zM660 800h200v90h-200zM890 800h200v90h-200zM1120 800h200v90h-200zM1350 800h200v90h-200zM1580 800h200v90h-200zM1810 800h200v90h-200z"/></g><circle class="ir" cx="1320" cy="760" r="256"/><path class="bl" d="M1550 760L1435 959L1322 840ZM1435 959L1205 959L1251 802ZM1205 959L1090 760L1249 721ZM1090 760L1205 561L1318 680ZM1205 561L1435 561L1389 718ZM1435 561L1550 760L1391 799Z"/><circle class="ir2" cx="1320" cy="760" r="230"/><path class="cm" d="M120 130V90H160M520 130V90H480M1380 1040V1080H1420M1560 940V900H1520"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top">Tove Arendt</a>
+    <nav aria-label="Main"><a href="#work">Work</a><a href="#services">Commissions</a><a href="#contact">Contact</a></nav>
+    <a class="btn sm primary" data-glass data-glass-press href="#contact">Book a shoot</a>
+  </header>
+  <section class="hero" aria-labelledby="h1">
+    <h1 id="h1" data-reveal>Quiet places, <i>long exposures</i> and the people who keep them running.</h1>
+    <div class="about" data-reveal data-reveal-delay="120">
+      <p class="muted">Documentary and editorial photographer based on the west coast. I work slowly, mostly at the edges of the day, and print everything I keep.</p>
+      <p class="facts muted"><span><b data-count>14</b>years</span><span><b data-count>310</b>commissions</span><span><b data-count>3</b>books</span></p>
+    </div>
+  </section>
+
+  <section id="work" aria-labelledby="work-h">
+    <div class="bar" data-reveal>
+      <div><h2 id="work-h">Series</h2><p class="muted" id="series-note">Salt flats in the dry season, shot over four winters.</p></div>
+      <div class="seg"><tobi-segmented id="series" value="salt" aria-label="Choose a series"><button value="salt">Salt Flats</button><button value="ferry">Night Ferries</button><button value="glass">Glasshouses</button></tobi-segmented></div>
+    </div>
+    <div class="grid" id="grid" aria-live="polite"></div>
+  </section>
+
+  <section class="services" id="services" aria-label="Commissions" data-reveal-stagger="80">
+    <article class="svc glass" data-glass data-tilt="5"><h3>Editorial</h3><p>Features and covers for magazines and newspapers. One to three days on location.</p><b>From €1,400 a day</b></article>
+    <article class="svc glass" data-glass data-tilt="5"><h3>Portraits</h3><p>For books, festivals and annual reports. Natural light, no studio.</p><b>From €650 a session</b></article>
+    <article class="svc glass" data-glass data-tilt="5"><h3>Places</h3><p>Buildings, landscapes and interiors for architects and the people who own them.</p><b>From €1,100 a day</b></article>
+  </section>
+
+  <section class="contact glass" data-glass id="contact" data-reveal aria-labelledby="c-h">
+    <div>
+      <h2 id="c-h">Tell me about the job</h2>
+      <p class="muted">I take on about twenty commissions a year and reply to every message within three working days.</p>
+      <dl><div><dt>Studio</dt><dd>Harbour Lofts 4, Westkapelle</dd></div><div><dt>Represented by</dt><dd>Lantern Agency, for advertising work</dd></div></dl>
+    </div>
+    <form id="form" novalidate>
+      <label class="f">Name<input id="name" autocomplete="name" required aria-describedby="e-name"><span class="err" id="e-name"></span></label>
+      <label class="f">Email<input id="email" type="email" autocomplete="email" required aria-describedby="e-email"><span class="err" id="e-email"></span></label>
+      <label class="f">Kind of work<select id="kind"><option>Editorial</option><option>Portraits</option><option>Places</option><option>Something else</option></select></label>
+      <label class="f">Shoot date, if known<input id="date" type="date"></label>
+      <label class="f full">The brief<textarea id="brief" required aria-describedby="e-brief" placeholder="Who it is for, where, and what the pictures need to do."></textarea><span class="err" id="e-brief"></span></label>
+      <div class="actions"><button class="btn primary" data-glass data-glass-press type="submit">Send enquiry</button><span class="muted" style="font-size:13px">Nothing is shared outside the studio.</span></div>
+    </form>
+  </section>
+  <footer class="muted"><span>Tove Arendt Photography</span><a href="#top">Back to top</a><a href="#prints" data-toast="Opens the print shop" data-toast-description="Signed archival prints in editions of 25.">Prints</a></footer>
+</div>
+
+<tobi-dialog id="lb" label="Photo">
+  <div class="lb">
+    <div class="lb-img" id="lb-img"></div>
+    <div class="lb-f">
+      <div><b id="lb-t"></b><span id="lb-s"></span></div>
+      <button class="btn ico" data-glass data-glass-press type="button" id="lb-prev" aria-label="Previous photo"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="btn ico" data-glass data-glass-press type="button" id="lb-next" aria-label="Next photo"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="btn ico" data-glass data-glass-press type="button" data-close="" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </div>
+</tobi-dialog>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 씨앗이 같으면 같은 사진이 나온다
+  const rng = (seed) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+  const DRAW = {
+    salt(r, w, h) {
+      const hz = h * (0.52 + r() * 0.2), sx = w * (0.15 + r() * 0.7), warm = r() > 0.5
+      const fx = w * (0.2 + r() * 0.6), fh = 10 + r() * 14
+      return `<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${warm ? '#f3c7b6' : '#c9d6ea'}"/><stop offset="1" stop-color="${warm ? '#fbe8d8' : '#eef0f4'}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#g)"/><circle cx="${sx}" cy="${hz - 30 - r() * 60}" r="${14 + r() * 12}" fill="#fff8ec"/>${Array.from({ length: 3 }, () => `<path d="M${r() * w * 0.6} ${h * 0.1 + r() * hz * 0.5}h${60 + r() * 140}" stroke="#fff" stroke-width="${3 + r() * 5}" stroke-linecap="round" opacity=".7"/>`).join('')}<rect y="${hz}" width="${w}" height="${h - hz}" fill="${warm ? '#f6ece4' : '#f1f2f4'}"/><path d="M0 ${h}L${w * 0.45} ${hz}h${w * 0.1}L${w} ${h}" fill="${warm ? '#efdccf' : '#e4e7ec'}" opacity=".6"/><path d="M0 ${hz}H${w}" stroke="#b9aeb5" stroke-width="1.5"/>${Array.from({ length: 5 }, (_, i) => `<path d="M${r() * w} ${hz + 20 + i * (h - hz) / 5}h${40 + r() * 120}" stroke="#d9cfd3" stroke-width="2"/>`).join('')}<rect x="${fx}" y="${hz - fh}" width="${fh / 4}" height="${fh}" rx="2" fill="#2a1a22"/><rect x="${fx}" y="${hz}" width="${fh / 4}" height="${fh * 0.8}" fill="#2a1a22" opacity=".18"/>`
+    },
+    ferry(r, w, h) {
+      const wl = h * (0.6 + r() * 0.12), bx = w * (0.1 + r() * 0.4), bw = w * (0.35 + r() * 0.2)
+      let win = ''
+      for (let i = 0; i < 7; i++) win += `<rect x="${bx + 16 + i * (bw - 30) / 7}" y="${wl - 34}" width="${(bw - 30) / 7 - 6}" height="9" fill="#ffd48a"/>`
+      let refl = ''
+      for (let i = 0; i < 9; i++) refl += `<path d="M${bx + r() * bw} ${wl + 12 + i * 9}h${10 + r() * 40}" stroke="#ffcf7d" stroke-width="2.5" opacity="${0.8 - i * 0.08}"/>`
+      return `<rect width="${w}" height="${h}" fill="#141a33"/><rect y="${wl}" width="${w}" height="${h - wl}" fill="#0b1024"/><circle cx="${w * (0.6 + r() * 0.3)}" cy="${h * 0.18}" r="${10 + r() * 8}" fill="#f4ecd6"/>${Array.from({ length: 14 }, () => `<circle cx="${r() * w}" cy="${r() * wl * 0.6}" r="${0.8 + r()}" fill="#fff" opacity=".7"/>`).join('')}<path d="M${bx} ${wl}l14-${22}h${bw - 28}l14 22z" fill="#232a44"/><rect x="${bx + 10}" y="${wl - 40}" width="${bw - 20}" height="20" rx="3" fill="#2d3555"/>${win}<rect x="${bx + bw * 0.6}" y="${wl - 62}" width="12" height="24" fill="#2d3555"/>${refl}`
+    },
+    glass(r, w, h) {
+      const cols = 4 + Math.floor(r() * 4), base = h * 0.82
+      let leaves = ''
+      for (let i = 0; i < 16; i++) {
+        const x = Math.round(r() * w), y = Math.round(h * 0.45 + r() * h * 0.45)
+        leaves += `<ellipse cx="${x}" cy="${y}" rx="${Math.round(18 + r() * 40)}" ry="${Math.round(8 + r() * 16)}" transform="rotate(${Math.round(r() * 180)} ${x} ${y})" fill="${['#4f7d4a', '#6f9f5a', '#3d6b47', '#8cb86a'][i % 4]}" opacity=".85"/>`
+      }
+      let ribs = ''
+      for (let i = 0; i <= cols; i++) ribs += `M${(i * w) / cols} ${base}V${h * 0.3 + Math.abs(i - cols / 2) * 14}`
+      for (let j = 1; j < 6; j++) ribs += `M0 ${h * 0.3 + j * (base - h * 0.3) / 6}H${w}`
+      return `<rect width="${w}" height="${h}" fill="#e6efe4"/><path d="M0 ${h * 0.34}Q${w / 2} ${h * 0.02} ${w} ${h * 0.34}V${h}H0z" fill="#d3e4d2"/>${leaves}<path d="${ribs}" stroke="#f8fbf6" stroke-width="3" fill="none"/><path d="M0 ${h * 0.34}Q${w / 2} ${h * 0.02} ${w} ${h * 0.34}" stroke="#f8fbf6" stroke-width="5" fill="none"/><rect y="${base}" width="${w}" height="${h - base}" fill="#b8a48a"/>`
+    },
+  }
+  const SERIES = {
+    salt: ['Salt flats in the dry season, shot over four winters.', ['Walker at noon', 'The long white', 'Survey pole', 'First light, Lake Orre', 'Tyre tracks', 'A guide waiting', 'Mirage', 'Last car out']],
+    ferry: ['The 23:40 crossing and its crew, one season on the night ferries.', ['Leaving Dunmore', 'Deck lights', 'The purser', 'Fog bell', 'Car deck, empty', 'Arrival 01:15', 'Mooring line', 'The return']],
+    glass: ['Victorian glasshouses and the gardeners who keep them warm in January.', ['Palm house, south', 'Fern stair', 'Winter boiler', 'Head gardener', 'Condensation', 'The orchid bench', 'Cracked pane', 'Closing time']],
+  }
+  const SHAPES = [[400, 480], [400, 290], [400, 380], [400, 270], [400, 470], [400, 320], [400, 430], [400, 290]]
+  let current = 'salt', open = 0
+  const art = (s, i, uid) => {
+    const [w, h] = SHAPES[i]
+    return { w, h, svg: DRAW[s](rng((s.length * 997 + i * 131) % 2147483647 || 7), w, h).replace(/id="g"/g, `id="g${uid}"`).replace(/url\(#g\)/g, `url(#g${uid})`) }
+  }
+  const grid = $('grid')
+  function build() {
+    const [note, titles] = SERIES[current]
+    $('series-note').textContent = note
+    grid.innerHTML = ''
+    titles.forEach((t, i) => {
+      const { w, h, svg } = art(current, i, current + i)
+      const b = document.createElement('button')
+      b.className = 'shot'
+      b.type = 'button'
+      b.dataset.i = i
+      b.setAttribute('aria-label', 'Open ' + t)
+      b.setAttribute('aria-haspopup', 'dialog')
+      b.setAttribute('aria-expanded', 'false')
+      b.innerHTML = `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${svg}</svg><span aria-hidden="true"></span>`
+      b.lastChild.textContent = t
+      grid.append(b)
+    })
+  }
+  const series = $('series')
+  series.addEventListener('change', () => {
+    current = series.value
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return build()
+    grid.classList.add('swap')
+    setTimeout(() => { build(); grid.classList.remove('swap') }, 220)
+  })
+  build()
+
+  const lb = $('lb'), lbImg = $('lb-img')
+  function showShot(i) {
+    const titles = SERIES[current][1]
+    open = (i + titles.length) % titles.length
+    const { w, h, svg } = art(current, open, 'lb')
+    const paint = () => {
+      lbImg.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${titles[open]}">${svg}</svg>`
+      lbImg.classList.remove('swap')
+    }
+    $('lb-t').textContent = titles[open]
+    $('lb-s').textContent = series.querySelector(`[value=${current}]`).textContent + ' · ' + (open + 1) + ' of ' + titles.length
+    lb.setAttribute('label', titles[open])
+    if (!lb.open || matchMedia('(prefers-reduced-motion:reduce)').matches) paint()
+    else { lbImg.classList.add('swap'); setTimeout(paint, 150) }
+  }
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('.shot')
+    if (!b) return
+    showShot(Number(b.dataset.i))
+    // 누른 사진 단추에 라이트박스가 열렸음을 알린다 (aria-haspopup=dialog 단추의 열림 상태)
+    b.setAttribute('aria-expanded', 'true')
+    lb.show()
+  })
+  $('lb-prev').addEventListener('click', () => showShot(open - 1))
+  $('lb-next').addEventListener('click', () => showShot(open + 1))
+  lb.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') showShot(open - 1)
+    if (e.key === 'ArrowRight') showShot(open + 1)
+  })
+  lb.addEventListener('close', () => {
+    grid.querySelectorAll('[aria-expanded=true]').forEach((b) => b.setAttribute('aria-expanded', 'false'))
+    grid.querySelector(`[data-i="${open}"]`)?.focus()
+  })
+
+  const form = $('form')
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const checks = [['name', (v) => v.trim() ? '' : 'Add your name.'], ['email', (v) => /^\S+@\S+\.\S+$/.test(v) ? '' : 'Enter an email like name@example.com.'], ['brief', (v) => v.trim().length >= 12 ? '' : 'A sentence or two about the job, please.']]
+    let first = null
+    for (const [id, test] of checks) {
+      const msg = test($(id).value)
+      $('e-' + id).textContent = msg
+      $(id).setAttribute('aria-invalid', String(Boolean(msg)))
+      if (msg && !first) first = $(id)
+    }
+    if (first) return first.focus()
+    const when = $('date').value ? ' for ' + new Date($('date').value).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) : ''
+    const done = document.createElement('p')
+    done.className = 'sent'
+    done.setAttribute('role', 'status')
+    done.tabIndex = -1
+    done.innerHTML = '<b></b><span class="muted"></span>'
+    done.firstChild.textContent = 'Thank you, ' + $('name').value.trim().split(' ')[0]
+    done.lastChild.textContent = `Your ${$('kind').value.toLowerCase()} enquiry${when} is in. Expect a reply at ${$('email').value} within three working days.`
+    form.replaceChildren(done)
+    done.focus()
+  })
+</script>
+</body>
+</html>

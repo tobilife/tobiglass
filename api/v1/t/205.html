@@ -1,0 +1,282 @@
+<!-- tobiglass template 205 "Change email address" · MIT · https://tobilife.github.io/tobiglass/templates/#205 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Change your email address</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d1512,#fff5f1);--soft:light-dark(rgb(29 21 18/.7),rgb(255 245 241/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.15));--edge:light-dark(rgb(29 21 18/.16),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.25));--accent:light-dark(#af2d16,#ffa48c);--on-accent:light-dark(#fff,#3a0b03);--bad:light-dark(#a8071a,#ff8d9a);--ok:light-dark(#196b47,#85e3b6);--bg:linear-gradient(175deg,light-dark(#e4f6fc,#061b24),light-dark(#fff0ea,#1e0c08))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);--p1:light-dark(#ffffff,#16384a);--p2:light-dark(#d9eef6,#0c2533);--p3:light-dark(#ffe1d6,#4a1c12);--p4:light-dark(#f7c3b2,#2e0f09)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfeaf7,#0c3c4d)}.scene .m2{fill:light-dark(#ffd0bf,#5a1f12)}.scene .m3{fill:light-dark(#fff0c4,#3a2d08)}
+  .scene .trail{fill:none;stroke:light-dark(rgb(29 21 18/.28),rgb(255 255 255/.24));stroke-width:3;stroke-dasharray:4 14;stroke-linecap:round}
+  .scene .warm{--p1:light-dark(#fff8f4,#4d1d12);--p2:light-dark(#ffd9cb,#2f0f08)}
+  .scene .env{fill:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.06));stroke:light-dark(rgb(156 83 68/.35),rgb(255 164 140/.28));stroke-width:3;stroke-linejoin:round}
+  .scene .stamp{fill:light-dark(rgb(156 83 68/.25),rgb(255 164 140/.2))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h1:focus,h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .wrap{width:min(1000px,calc(100% - 28px));margin:0 auto;padding:26px 0 80px}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:10px;font:700 18px/1 ui-serif,Georgia,serif;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s}
+  .brand:hover,.back:hover{opacity:.72}
+  .brand svg{width:30px;height:30px;color:var(--accent);flex:none}
+  .back{display:inline-flex;align-items:center;gap:6px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;border-radius:8px;transition:opacity .2s}
+  .back svg{width:16px;height:16px}
+  .title{margin:46px 0 26px;display:grid;gap:10px;max-width:620px}
+  h1{font-size:clamp(34px,5vw,56px);line-height:1;letter-spacing:-.045em}
+  .lead{font-size:17px}
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:22px;align-items:start}
+  .card{border-radius:32px;padding:30px;display:grid;gap:22px;min-width:0}
+  .dots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:12.5px;font-weight:600;color:var(--soft);counter-reset:s}
+  .dots li{display:grid;gap:8px;counter-increment:s}
+  .dots li::before{content:"";height:4px;border-radius:4px;background:var(--edge);transition:background-color .35s}
+  .dots li.done::before,.dots li[aria-current]::before{background:var(--accent)}
+  .dots li[aria-current]{color:var(--ink)}
+  .panel{display:grid;gap:16px;min-width:0}
+  .panel h2{font-size:24px;letter-spacing:-.02em;line-height:1.15}
+  .field{display:grid;gap:6px;min-width:0}
+  .lbl{font-size:13px;font-weight:600}
+  .now{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:light-dark(rgb(29 21 18/.05),rgb(255 255 255/.06));font-weight:600;overflow-wrap:anywhere}
+  .now svg{width:18px;height:18px;color:var(--soft);flex:none}
+  .input{appearance:none;border:0;margin:0;font:inherit;color:var(--ink);height:48px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  .input::placeholder{color:var(--soft)}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .pw{position:relative}
+  .pw .input{padding-right:84px}
+  .peek{position:absolute;right:6px;top:6px;height:36px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--accent);font:inherit;font-weight:600;font-size:13.5px;cursor:pointer;transition:background-color .2s}
+  .peek:hover{background:light-dark(rgb(29 21 18/.06),rgb(255 255 255/.08))}
+  .hint{font-size:13px;color:var(--soft)}
+  .err{color:var(--bad);font-size:13.5px;font-weight:600}
+  .err:empty{display:none}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .row .grow{flex:1 1 180px}
+  .otp{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:380px}
+  .otp input{appearance:none;border:0;margin:0;width:100%;min-width:0;height:58px;text-align:center;font:600 24px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s,background-color .2s}
+  .otp input:nth-child(3){margin-right:8px}
+  .otp input:not(:placeholder-shown){box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .otp[aria-invalid=true] input{box-shadow:inset 0 0 0 2px var(--bad)}
+  .otp.shake{animation:shake .4s}
+  @keyframes shake{25%{translate:-6px 0}50%{translate:5px 0}75%{translate:-3px 0}}
+  .sent{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:16px;background:color-mix(in srgb,var(--accent) 9%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent)}
+  .sent svg{width:22px;height:22px;flex:none;color:var(--accent);margin-top:1px}
+  .sent b{overflow-wrap:anywhere}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:4px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.7}
+  .text:disabled{color:var(--soft);text-decoration:none;cursor:default;opacity:1;font-variant-numeric:tabular-nums}
+  .seal{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#fff;background:light-dark(#196b47,#158058)}
+  .seal svg{width:32px;height:32px}
+  .swap{display:grid;gap:6px;padding:14px 16px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .swap s{color:var(--soft);overflow-wrap:anywhere}
+  .swap b{overflow-wrap:anywhere}
+  .side{display:grid;gap:18px;min-width:0}
+  .what{position:relative;border-radius:28px;padding:24px;display:grid;gap:14px}
+  .what::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%);opacity:0;transition:opacity .3s}
+  .what:hover::after{opacity:1}
+  .what h2{font-size:18px}
+  .what ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:14px}
+  .what li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start}
+  .what li svg{width:30px;height:30px;padding:6px;border-radius:10px;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .undo{border-radius:24px;padding:20px 22px;display:flex;align-items:center;gap:14px}
+  .undo strong{font-size:42px;line-height:1;letter-spacing:-.04em;color:var(--accent)}
+  .undo p{font-size:14px}
+  @keyframes step-in{from{opacity:0;translate:0 12px}}
+  .step-in{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+  @media (max-width:520px){.card{padding:22px 16px;border-radius:28px}.otp{gap:6px}.otp input{height:52px;font-size:21px}.otp input:nth-child(3){margin-right:4px}.title{margin:32px 0 20px}}
+  @media (prefers-reduced-motion:reduce){.step-in,.otp.shake{animation:none}.dots li::before,.input,.otp input,.peek,.text,.brand,.back,.what::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-plane"><path style="fill:var(--p1)" d="M0 0-200-70-130 0Z"/><path style="fill:var(--p2)" d="M0 0-130 0-170 34Z"/><path style="fill:var(--p1)" d="M0 0-170 34-200 70Z" opacity=".8"/></g></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="180" rx="480" ry="300"/><ellipse class="m2" cx="1320" cy="760" rx="440" ry="320"/><ellipse class="m3" cx="1180" cy="120" rx="320" ry="190"/></g><path class="trail" d="M-40 520C180 420 300 520 470 420S760 180 1010 230"/><use href="#scene-plane" transform="translate(1180 230) rotate(-8) scale(1.25)"/><path class="trail" d="M1640 470C1440 520 1360 660 1180 690S900 820 690 860"/><use href="#scene-plane" class="warm" transform="translate(560 880) rotate(164) scale(1.05)"/><path class="trail" d="M60 980C140 900 180 820 300 790"/><use href="#scene-plane" transform="translate(420 760) rotate(-22) scale(.7)"/><g transform="translate(-40 600) rotate(-12)"><rect class="env" width="230" height="150" rx="14"/><path class="env" d="M8 12l107 78 107-78" style="fill:none"/><rect class="stamp" x="176" y="18" width="34" height="40" rx="4"/></g><g transform="translate(1340 520) rotate(12)"><rect class="env" width="190" height="124" rx="12"/><path class="env" d="M8 10l87 64 87-64" style="fill:none"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="wrap">
+  <header class="head" data-reveal>
+    <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M16 7v18M10 13l6-6 6 6" fill="none" stroke="var(--on-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Plumline</a>
+    <a class="back" href="#account" data-toast="Returns to account settings" data-toast-description="Your email stays as it is."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Account settings</a>
+  </header>
+
+  <section class="title" data-reveal-stagger="80" aria-labelledby="h1">
+    <h1 id="h1">Change your email address</h1>
+    <p class="lead muted">You sign in with this address and we send receipts and reading digests to it. We check the new one before anything changes.</p>
+  </section>
+
+  <div class="grid">
+    <section class="card glass" data-glass data-reveal aria-label="Change email steps">
+      <ol class="dots" aria-label="Progress"><li aria-current="step">New address</li><li>Verify</li><li>Done</li></ol>
+
+      <form class="panel" id="p1" novalidate>
+        <h2 tabindex="-1">Where should we write to?</h2>
+        <div class="field"><span class="lbl" id="now-l">Current address</span><div class="now"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="old">hannah.lindqvist@oldmail.example</span></div></div>
+        <div class="field"><label class="lbl" for="email" id="email-l">New email address</label>
+          <input class="input" id="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-labelledby="email-l" aria-describedby="email-e">
+          <p class="err" id="email-e" role="alert"></p></div>
+        <div class="field"><label class="lbl" for="pw" id="pw-l">Your Plumline password</label>
+          <div class="pw"><input class="input" id="pw" type="password" autocomplete="current-password" aria-labelledby="pw-l" aria-describedby="pw-h pw-e"><button class="peek" type="button" id="peek" aria-controls="pw" aria-pressed="false">Show</button></div>
+          <p class="hint" id="pw-h">To make sure it is you. Demo: any 8 characters.</p>
+          <p class="err" id="pw-e" role="alert"></p></div>
+        <button class="btn primary" data-glass data-glass-press type="submit">Send verification code</button>
+      </form>
+
+      <form class="panel" id="p2" novalidate hidden>
+        <h2 tabindex="-1">Check your new inbox</h2>
+        <div class="sent"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 21 3l-6 18-3-7Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><p>We sent a six-digit code to <b id="to"></b>. It works for 10 minutes. <span class="muted">Demo code: <b id="demo">481 902</b></span></p></div>
+        <div class="field"><span class="lbl" id="otp-l">Verification code</span>
+          <div class="otp" id="otp" role="group" aria-labelledby="otp-l" aria-describedby="otp-e">
+            <input inputmode="numeric" autocomplete="one-time-code" maxlength="1" placeholder=" " aria-label="Digit 1 of 6"><input inputmode="numeric" maxlength="1" placeholder=" " aria-label="Digit 2 of 6"><input inputmode="numeric" maxlength="1" placeholder=" " aria-label="Digit 3 of 6"><input inputmode="numeric" maxlength="1" placeholder=" " aria-label="Digit 4 of 6"><input inputmode="numeric" maxlength="1" placeholder=" " aria-label="Digit 5 of 6"><input inputmode="numeric" maxlength="1" placeholder=" " aria-label="Digit 6 of 6">
+          </div>
+          <p class="err" id="otp-e" role="alert"></p></div>
+        <p class="hint"><span id="resend-note">Nothing yet? Check spam, or </span><button class="text" type="button" id="resend" disabled>Resend in 0:30</button></p>
+        <div class="row"><button class="btn" data-glass data-glass-press type="button" id="edit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6 8.5 12l6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Change address</button><button class="btn primary grow" data-glass data-glass-press type="submit">Verify and switch</button></div>
+      </form>
+
+      <div class="panel" id="p3" hidden>
+        <div class="seal" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <h2 tabindex="-1">Your email is updated</h2>
+        <div class="swap"><s id="was"></s><b id="is"></b></div>
+        <p class="muted">Use the new address next time you sign in. We sent a notice to the old one with a link to undo this for the next 7 days.</p>
+        <div class="row"><a class="btn primary grow" data-glass data-glass-press href="#account" data-toast="Returns to account settings">Back to account</a><button class="btn" data-glass data-glass-press type="button" id="restart">Change it again</button></div>
+      </div>
+      <p class="vh" role="status" id="live"></p>
+    </section>
+
+    <aside class="side">
+      <section class="what glass" data-glass data-tilt="5" data-reveal data-reveal-delay="100" aria-labelledby="what-h">
+        <h2 id="what-h">What changes</h2>
+        <ul>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg><span><b>Signing in</b><br><span class="muted">The new address replaces the old one straight away.</span></span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8h6M9 12h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span><b>Receipts and digests</b><br><span class="muted">Go to the new address from the next one.</span></span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span><b>Your old address</b><br><span class="muted">Gets one message with an undo link, then nothing.</span></span></li>
+        </ul>
+      </section>
+      <div class="undo glass" data-glass data-reveal data-reveal-delay="160"><strong data-count>7</strong><p class="muted">days to undo from the old inbox, in case someone else made this change.</p></div>
+    </aside>
+  </div>
+</div>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const panels = ['p1', 'p2', 'p3'].map($), marks = [...document.querySelectorAll('.dots li')]
+  const email = $('email'), pw = $('pw'), boxes = [...document.querySelectorAll('#otp input')], otp = $('otp')
+  let code = '', tries = 5, timer = 0
+  const fail = (input, id, message) => { $(id).textContent = message; message ? input.setAttribute('aria-invalid', 'true') : input.removeAttribute('aria-invalid'); return !message }
+  function go(step) {
+    panels.forEach((p, n) => { p.hidden = n !== step; p.classList.toggle('step-in', n === step) })
+    marks.forEach((m, n) => { m.classList.toggle('done', n < step || step === 2); n === step && step < 2 ? m.setAttribute('aria-current', 'step') : m.removeAttribute('aria-current') })
+    panels[step].querySelector('h2').focus()
+  }
+  $('peek').addEventListener('click', () => {
+    const show = pw.type === 'password'
+    pw.type = show ? 'text' : 'password'
+    $('peek').textContent = show ? 'Hide' : 'Show'
+    $('peek').setAttribute('aria-pressed', show)
+  })
+  email.addEventListener('input', () => fail(email, 'email-e', ''))
+  pw.addEventListener('input', () => fail(pw, 'pw-e', ''))
+  // 다시 보내기: 30초를 센다
+  function countdown() {
+    clearInterval(timer)
+    let left = 30
+    const btn = $('resend'), paint = () => { btn.textContent = left ? 'Resend in 0:' + String(left).padStart(2, '0') : 'Resend the code'; btn.disabled = left > 0 }
+    paint()
+    timer = setInterval(() => { left--; paint(); if (!left) clearInterval(timer) }, 1000)
+  }
+  function newCode() {
+    code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000)
+    $('demo').textContent = code.slice(0, 3) + ' ' + code.slice(3)
+    tries = 5
+  }
+  $('p1').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const v = email.value.trim()
+    const a = fail(email, 'email-e', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) ? 'Enter an email address like name@example.com.' : v.toLowerCase() === $('old').textContent ? 'That is already your address. Enter a different one.' : '')
+    const b = fail(pw, 'pw-e', pw.value.length < 8 ? 'Enter your current password (demo: at least 8 characters).' : '')
+    if (!a) return email.focus()
+    if (!b) return pw.focus()
+    $('to').textContent = v
+    newCode()
+    boxes.forEach((x) => { x.value = '' })
+    otp.removeAttribute('aria-invalid')
+    $('otp-e').textContent = ''
+    go(1)
+    countdown()
+    TobiGlass.toast('Code sent to ' + v, { description: 'Demo: no email was sent. The code is on the page.' })
+  })
+  // 칸 여섯 개: 한 자리씩 넘어가고, 붙여 넣기는 나눠 담는다
+  boxes.forEach((box, i) => {
+    box.addEventListener('input', () => {
+      const digits = box.value.replace(/\D/g, '')
+      if (digits.length > 1) { digits.split('').slice(0, 6 - i).forEach((d, k) => { boxes[i + k].value = d }); boxes[Math.min(5, i + digits.length)].focus() }
+      else { box.value = digits; if (digits && i < 5) boxes[i + 1].focus() }
+      otp.removeAttribute('aria-invalid')
+      $('otp-e').textContent = ''
+    })
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !box.value && i > 0) { boxes[i - 1].focus(); boxes[i - 1].value = ''; e.preventDefault() }
+      if (e.key === 'ArrowLeft' && i > 0) boxes[i - 1].focus()
+      if (e.key === 'ArrowRight' && i < 5) boxes[i + 1].focus()
+    })
+    box.addEventListener('paste', (e) => {
+      const digits = (e.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 6)
+      if (!digits) return
+      e.preventDefault()
+      digits.split('').forEach((d, k) => { boxes[k].value = d })
+      boxes[Math.min(5, digits.length)].focus()
+    })
+  })
+  $('p2').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const typed = boxes.map((b) => b.value).join('')
+    const wrong = (m) => {
+      $('otp-e').textContent = m
+      otp.setAttribute('aria-invalid', 'true')
+      otp.classList.remove('shake'); void otp.offsetWidth; otp.classList.add('shake')
+      boxes[Math.min(5, typed.length)].focus()
+    }
+    if (typed.length < 6) return wrong('Enter all six digits.')
+    if (typed !== code) {
+      tries--
+      if (!tries) { newCode(); countdown(); return wrong('Too many wrong codes. We sent a fresh one; the old code no longer works.') }
+      return wrong('That code does not match. ' + tries + (tries === 1 ? ' try' : ' tries') + ' left.')
+    }
+    clearInterval(timer)
+    $('was').textContent = $('old').textContent
+    $('is').textContent = $('to').textContent
+    $('old').textContent = $('to').textContent
+    go(2)
+    $('live').textContent = 'Email address changed'
+    TobiGlass.toast.success('Email address changed', { description: 'A notice with an undo link went to the old address.' })
+  })
+  $('resend').addEventListener('click', () => {
+    newCode()
+    boxes.forEach((x) => { x.value = '' })
+    countdown()
+    boxes[0].focus()
+    TobiGlass.toast('New code sent', { description: 'The earlier code no longer works.' })
+  })
+  $('edit').addEventListener('click', () => { clearInterval(timer); go(0); email.focus() })
+  $('restart').addEventListener('click', () => { $('p1').reset(); pw.type = 'password'; $('peek').textContent = 'Show'; $('peek').setAttribute('aria-pressed', 'false'); go(0) })
+</script>
+</body>
+</html>

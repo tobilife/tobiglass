@@ -1,0 +1,285 @@
+<!-- tobiglass template 270 "Author with books and events" · MIT · https://tobilife.github.io/tobiglass/templates/#270 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Author with books and events</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#24121a,#fbeff2);--soft:light-dark(rgb(36 18 26/.68),rgb(251 239 242/.72));--tint:light-dark(rgb(255 252 250/.5),rgb(40 20 28/.5));--line:light-dark(rgb(255 255 255/.8),rgb(255 220 230/.14));--accent:light-dark(#8c1f3a,#ff9fb4);--solid:#8c1f3a;--sea:light-dark(#1d6a59,#7fd8be);--rule:light-dark(rgb(36 18 26/.12),rgb(251 239 242/.13));--hover:light-dark(rgb(36 18 26/.06),rgb(251 239 242/.08));--bg:linear-gradient(165deg,light-dark(#f7efe9,#170c10),light-dark(#eef1ec,#0b1312))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f2c2c6,#5a1626)}.scene .m2{fill:light-dark(#bfe0d4,#0f4438)}.scene .m3{fill:light-dark(#f0dca0,#5a4610)}
+  .scene .beam{fill:light-dark(rgb(255 226 150/.32),rgb(255 220 140/.08))}
+  .scene .tower{fill:light-dark(#fffaf4,#2c1a20)}.scene .band{fill:light-dark(#f09da6,#7a2238)}.scene .lamp{fill:light-dark(#f6d58b,#a2790c)}.scene .roof{fill:light-dark(#d4abb4,#120a0d)}
+  .scene .cliff{fill:light-dark(#e2d5c6,#22171a)}
+  .scene .wave{fill:none;stroke:light-dark(rgb(31 107 90/.35),rgb(127 216 190/.24));stroke-width:3;stroke-linecap:round}
+  .scene .gull{fill:none;stroke:light-dark(rgb(36 18 26/.45),rgb(251 239 242/.5));stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,tobi-segmented:focus-within,tobi-checkbox:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button{font:inherit;color:inherit}
+  h1,h2,h3,p,ol,ul{margin:0}
+  ol,ul{padding:0;list-style:none}
+  .muted{color:var(--soft)}
+  .serif{font-family:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  [hidden]{display:none!important}
+
+  .bar{position:sticky;top:14px;z-index:4;width:min(1100px,calc(100% - 28px));margin:14px auto 0;min-height:58px;padding:8px 8px 8px 20px;border-radius:30px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+  .brand{font:700 18px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:6px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;transition:background-color .2s}
+  .bar a.link:hover{background-color:var(--hover)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+
+  main{width:min(1100px,calc(100% - 28px));margin:0 auto;padding:50px 0 90px}
+  .hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:40px;align-items:center}
+  .who{display:flex;align-items:center;gap:16px}
+  .who svg{width:72px;height:72px;border-radius:50%;flex:none;box-shadow:0 0 0 3px light-dark(#fff,rgb(255 255 255/.15))}
+  .who p{font-size:14px;color:var(--soft)}
+  h1{font:700 clamp(40px,6.6vw,76px)/.98 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.03em;margin:22px 0 16px}
+  .lead{font-size:clamp(16px,1.9vw,18.5px);max-width:50ch;text-wrap:pretty}
+  .figs{display:flex;flex-wrap:wrap;gap:10px 32px;margin:26px 0}
+  .figs strong{display:block;font:700 30px/1.1 ui-serif,Georgia,serif}
+  .figs span{font-size:13px;color:var(--soft)}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  .stack{position:relative;border-radius:34px;padding:26px 20px 20px}
+  .stack::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .stack svg{display:block;width:100%;height:auto}
+  .stack p{font-size:13.5px;color:var(--soft);text-align:center;margin-top:10px}
+
+  section{scroll-margin-top:96px}
+  .shead{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 20px;margin-top:70px}
+  h2{font:700 clamp(28px,3.6vw,38px)/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em}
+  .shead p{margin-top:6px;max-width:52ch}
+  tobi-segmented{--segmented-bg:var(--hover)}
+  tobi-checkbox{--checkbox-on:var(--solid)}
+  .progress{margin-top:20px;border-radius:24px;padding:16px 20px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 20px;align-items:center}
+  .meter{grid-column:1/-1;height:8px;border-radius:8px;background:var(--rule);overflow:hidden}
+  .meter i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,var(--accent),var(--sea));transition:width .5s ease}
+  .progress b{font-size:16px}
+  .progress .btn{height:38px;padding:0 16px;font-size:14px}
+  .note{margin-top:12px;font-size:14px;color:var(--soft);display:flex;gap:8px;align-items:flex-start;max-width:72ch;min-height:21px}
+  .books{display:grid;gap:12px;margin-top:16px}
+  .book{border-radius:26px;padding:16px 20px 16px 16px;display:grid;grid-template-columns:34px 70px minmax(0,1fr) auto;gap:16px;align-items:center;transition:box-shadow .4s}
+  /* 읽은 책은 opacity 대신 흐린 제목과 표지로: 글자 대비를 지킨다 */
+  .book.read h3{color:var(--soft)}
+  .book.read svg{opacity:.7}
+  .book.flash{box-shadow:var(--glass-shadow),0 0 0 3px var(--accent)}
+  .pos{font:700 22px/1 ui-serif,Georgia,serif;color:var(--accent);text-align:center}
+  .book svg{width:70px;height:100px;border-radius:6px;box-shadow:0 8px 16px -8px rgb(0 0 0/.5)}
+  .book h3{font:700 20px/1.2 ui-serif,Georgia,serif;letter-spacing:-.01em;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+  .book .yr{font:500 13px/1 ui-sans-serif,system-ui,sans-serif;color:var(--soft)}
+  .book p{font-size:14.5px;color:var(--soft);margin-top:4px;max-width:60ch}
+  .start{font:700 11.5px/1 ui-sans-serif,system-ui,sans-serif;padding:5px 9px;border-radius:999px;background:var(--solid);color:#fff}
+  .tick{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;cursor:pointer;white-space:nowrap}
+
+  .events{display:grid;gap:12px;margin-top:18px}
+  .ev{border-radius:26px;padding:16px 18px;display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:18px;align-items:center}
+  .date{display:grid;justify-items:center;padding:10px 0;border-radius:18px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule)}
+  .date b{font:700 26px/1 ui-serif,Georgia,serif}
+  .date span{font-size:12px;font-weight:700;color:var(--accent)}
+  .ev h3{font-size:17px;letter-spacing:-.01em}
+  .ev p{font-size:14px;color:var(--soft);margin-top:2px}
+  .kind{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;margin-right:6px;background:color-mix(in srgb,var(--sea) 16%,transparent);color:var(--sea)}
+  .ev .btn{height:40px;padding:0 16px;font-size:14px}
+  .past{margin-top:14px}
+  .more{appearance:none;border:0;background:none;padding:8px 4px;font-weight:600;color:var(--accent);cursor:pointer;display:inline-flex;align-items:center;gap:6px;border-radius:8px;transition:opacity .2s}
+  .more:hover{opacity:.7}
+  .more .ic{transition:rotate .25s}
+  .more[aria-expanded=true] .ic{rotate:180deg}
+  .pastlist{display:grid;gap:6px;margin-top:6px;animation:drop .25s ease-out}
+  @keyframes drop{from{opacity:0;translate:0 -6px}}
+  .pastlist li{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 14px;border-radius:14px;font-size:14px;transition:background-color .2s}
+  .pastlist li:hover{background-color:var(--hover)}
+  .pastlist time{color:var(--soft);min-width:96px}
+
+  @media (max-width:860px){.hero{grid-template-columns:1fr}.stack{max-width:420px}}
+  @media (max-width:640px){.bar a.link{display:none}main{padding-top:30px}.book{grid-template-columns:52px minmax(0,1fr);gap:8px 14px;padding:16px}.pos{grid-row:1;grid-column:1;text-align:left}.book svg{grid-row:2/4;width:52px;height:74px}.book>div{grid-column:2;grid-row:1/3}.tick{grid-column:2}.ev{grid-template-columns:60px minmax(0,1fr)}.ev .btn{grid-column:1/-1;justify-self:start}.progress{grid-template-columns:1fr}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pastlist{animation:none}.brand,.bar a.link,.meter i,.book,.more,.more .ic,.pastlist li{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="180" rx="440" ry="300"/><ellipse class="m2" cx="1300" cy="820" rx="480" ry="260"/><ellipse class="m3" cx="1320" cy="200" rx="360" ry="240"/></g><path class="beam" d="M1418 250L740 60v150z"/><path class="beam" d="M1430 250L1600 150v170z"/><path class="cliff" d="M1180 1000V700q60-60 140-70l60-10 90 20q80 30 130 80v280z"/><path class="tower" d="M1388 300h68l22 340h-112z"/><path class="band" d="M1381 400h82l4 60h-90zM1373 520h98l4 60h-106z"/><rect class="roof" x="1382" y="268" width="80" height="34" rx="6"/><rect class="lamp" x="1394" y="232" width="56" height="38" rx="6"/><path class="roof" d="M1388 234l34-34 34 34z"/><path class="wave" d="M0 820q40-20 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0"/><path class="wave" d="M0 880q40-20 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0"/><path class="wave" d="M0 940q40-20 80 0t80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0 80 0"/><path class="gull" d="M1120 140q14-14 28 0 14-14 28 0M1220 90q10-10 20 0 10-10 20 0M1010 230q12-12 24 0 12-12 24 0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="bar glass" data-glass>
+  <a class="brand" href="#top" aria-label="Isolde Marrack, back to top">Isolde Marrack</a>
+  <a class="link" href="#order">Reading order</a>
+  <a class="link" href="#events">Events</a>
+  <button class="btn" data-glass data-glass-press type="button" id="follow" aria-pressed="false">Follow</button>
+</header>
+
+<main>
+  <div class="hero">
+    <div>
+      <div class="who" data-reveal>
+        <svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" fill="#3a2a5a"/><circle cx="36" cy="30" r="14" fill="#e8b89a"/><path d="M22 28c0-12 8-18 15-18s15 6 15 18c-4-4-10-7-15-7s-11 3-15 7z" fill="#2a1a1a"/><path d="M12 72c2-16 12-24 24-24s22 8 24 24z" fill="#8c1f3a"/></svg>
+        <p>Novelist, born in Pembrokeshire, lives on a tidal island she will not name.</p>
+      </div>
+      <h1 data-reveal data-reveal-delay="60">The Wrenhaven mysteries</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="120">Seven books about a lighthouse town where the tide decides who gets away with it. Start at the first published, or follow the story from the keeper’s daughter onwards.</p>
+      <div class="figs" data-reveal-stagger="70" data-reveal-delay="160">
+        <div><strong data-count>7</strong><span>books in the series</span></div>
+        <div><strong data-count>1.4M</strong><span>copies sold</span></div>
+        <div><strong data-count>19</strong><span>languages</span></div>
+      </div>
+      <div class="row" data-reveal data-reveal-delay="220">
+        <a class="btn primary" data-glass data-glass-press href="#order">Where to start</a>
+        <a class="btn" data-glass data-glass-press href="#events">Meet Isolde</a>
+      </div>
+    </div>
+    <figure class="stack glass" data-glass data-tilt="6" data-reveal="scale" data-reveal-delay="100" style="margin:0">
+      <svg viewBox="0 0 420 300" role="img" aria-label="Three book covers fanned out: Tidewrack in teal, The Lamp Room in deep red and The Keeper’s Daughter in navy."><g transform="rotate(-9 120 160)"><rect x="40" y="30" width="160" height="240" rx="6" fill="#1f5a52"/><path d="M40 210q40-24 80 0t80 0v54a6 6 0 01-6 6H46a6 6 0 01-6-6z" fill="#7fd8be"/><circle cx="150" cy="80" r="22" fill="#f0dca0"/><text x="56" y="160" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="22" fill="#fff">Tidewrack</text></g><g transform="rotate(8 300 160)"><rect x="220" y="30" width="160" height="240" rx="6" fill="#1e2348"/><path d="M290 70h20l8 110h-36z" fill="#f2e6d8"/><rect x="284" y="56" width="32" height="16" fill="#ffd36a"/><text x="236" y="230" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="17" fill="#fff">The Keeper’s</text><text x="236" y="252" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="17" fill="#fff">Daughter</text></g><rect x="130" y="20" width="160" height="250" rx="6" fill="#8c1f3a"/><path d="M210 50L150 150h120z" fill="#ffd36a" opacity=".8"/><rect x="196" y="40" width="28" height="22" rx="3" fill="#fff4d8"/><path d="M130 200h160v8H130z" fill="#f2c2c6"/><text x="146" y="240" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="24" fill="#fff">The Lamp</text><text x="146" y="262" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="24" fill="#fff">Room</text></svg>
+      <p>Tidewrack, the seventh, is out now in hardback.</p>
+    </figure>
+  </div>
+
+  <section id="order" aria-labelledby="order-h">
+    <div class="shead">
+      <div><h2 id="order-h" data-reveal>Reading order</h2><p class="muted" data-reveal>Tick what you have read; we will point at the next one.</p></div>
+      <tobi-segmented id="mode" value="pub" aria-label="Order" data-reveal>
+        <button value="pub">As published</button>
+        <button value="story">Story order</button>
+      </tobi-segmented>
+    </div>
+    <div class="progress glass" data-glass data-reveal>
+      <div><b id="done">2 of 7 read</b> <span class="muted" id="nextName"></span></div>
+      <button class="btn primary" data-glass data-glass-press type="button" id="nextBtn">Show next</button>
+      <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+    </div>
+    <p class="note" id="note" aria-live="polite"></p>
+    <ol class="books" id="books" data-reveal-stagger="60"></ol>
+  </section>
+
+  <section id="events" aria-labelledby="ev-h">
+    <div class="shead"><div><h2 id="ev-h" data-reveal>Readings and events</h2><p class="muted" data-reveal>Isolde reads from Tidewrack and signs anything you bring, including the bad reviews.</p></div></div>
+    <ul class="events" data-reveal-stagger="80">
+      <li class="ev glass" data-glass><div class="date"><span>JAN</span><b>14</b></div><div><h3>Reading and signing</h3><p><span class="kind">In person</span>Larkspur Books, Edinburgh · 7 p.m. · free, booking advised</p></div><button class="btn" data-glass data-glass-press type="button" aria-pressed="false" data-remind="Larkspur Books on 14 January">Remind me</button></li>
+      <li class="ev glass" data-glass><div class="date"><span>FEB</span><b>2</b></div><div><h3>Tidewrack in conversation</h3><p><span class="kind">Online</span>With the Long Shelf book club · 8 p.m. GMT · questions welcome</p></div><button class="btn" data-glass data-glass-press type="button" aria-pressed="false" data-remind="the Long Shelf conversation on 2 February">Remind me</button></li>
+      <li class="ev glass" data-glass><div class="date"><span>MAR</span><b>20</b></div><div><h3>Panel: the town as a suspect</h3><p><span class="kind">Festival</span>Northsea Crime Writing Weekend, Whitby · 2 p.m. · festival ticket</p></div><button class="btn" data-glass data-glass-press type="button" aria-pressed="false" data-remind="the Northsea panel on 20 March">Remind me</button></li>
+    </ul>
+    <div class="past">
+      <button class="more" type="button" id="more" aria-expanded="false" aria-controls="pastlist">Show 4 past events<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      <ul class="pastlist" id="pastlist" hidden>
+        <li><time datetime="2026-11-08">8 Nov 2026</time><span>Launch of Tidewrack, Harbour Library, Tenby</span></li>
+        <li><time datetime="2026-10-17">17 Oct 2026</time><span>Coastal Books Festival, keynote reading</span></li>
+        <li><time datetime="2026-06-02">2 Jun 2026</time><span>Online masterclass: writing a closed-town mystery</span></li>
+        <li><time datetime="2026-03-21">21 Mar 2026</time><span>Northsea Crime Writing Weekend, in conversation</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // [제목, 출간 연도, 이야기 순서, 표지 색, 무늬, 소개]
+  const B = [
+    ['The Lamp Room', 2016, 2, '#8c1f3a', 'lamp', 'A keeper is found dead in a locked lamp room on the one night the light failed.'],
+    ['Low Water at Wrenhaven', 2017, 3, '#2c5a7a', 'wave', 'A spring tide uncovers a car that has been under the harbour for eleven years.'],
+    ['A Gull for Every Grave', 2019, 5, '#5a4a1a', 'gull', 'Someone is leaving gulls’ feathers on the doorsteps of the parish council.'],
+    ['The Keeper’s Daughter', 2020, 1, '#1e2348', 'tower', 'Thirty years earlier: how Nell Tregarth came to keep the light, and what she buried.'],
+    ['Salt in the Ledger', 2022, 6, '#3a2a5a', 'ledger', 'The harbour accounts do not add up, and the harbour master has stopped answering the door.'],
+    ['The Winter Ferry', 2023, 4, '#5a2a1a', 'ferry', 'A novella. One crossing, nine passengers, and a storm that closes the island for a week.'],
+    ['Tidewrack', 2025, 7, '#1f5a52', 'sun', 'Everything the sea gives back in a single autumn, including a man everyone saw drown.']
+  ]
+  const motif = {
+    lamp: '<path d="M35 18 18 46h34z" fill="#ffd36a" opacity=".8"/><rect x="29" y="12" width="12" height="9" fill="#fff4d8"/>',
+    wave: '<path d="M0 58q9-7 17 0t18 0 18 0 17 0v42H0z" fill="#9ad0e8"/>',
+    gull: '<path d="M16 36q9-9 18 0 9-9 18 0" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>',
+    tower: '<path d="M30 16h10l5 52H25z" fill="#f2e6d8"/><rect x="27" y="9" width="16" height="8" fill="#ffd36a"/>',
+    ledger: '<g stroke="#e8dcf8" stroke-width="2"><path d="M14 22h42M14 32h42M14 42h42M14 52h30"/></g>',
+    ferry: '<path d="M10 58h50l-7 10H17z" fill="#f2c2a0"/><rect x="22" y="48" width="24" height="10" fill="#f2c2a0"/>',
+    sun: '<circle cx="46" cy="24" r="11" fill="#f0dca0"/><path d="M0 64q9-7 17 0t18 0 18 0 17 0v36H0z" fill="#7fd8be"/>'
+  }
+  const cover = ([t, , , c, m]) => `<svg viewBox="0 0 70 100" aria-hidden="true"><rect width="70" height="100" fill="${c}"/>${motif[m]}<rect x="8" y="78" width="40" height="5" rx="2" fill="rgb(255 255 255/.85)"/><rect x="8" y="87" width="26" height="4" rx="2" fill="rgb(255 255 255/.55)"/></svg>`
+  const read = new Set([0, 1])
+  let mode = 'pub'
+
+  const list = $('books')
+  const items = B.map((b, i) => {
+    const li = document.createElement('li')
+    li.className = 'book glass'
+    li.setAttribute('data-glass', '')
+    li.dataset.i = i
+    li.innerHTML = `<span class="pos" aria-hidden="true"></span>${cover(b)}<div><h3><span>${b[0]}</span><span class="yr">${b[1]}</span></h3><p>${b[5]}</p></div><label class="tick"><tobi-checkbox ${read.has(i) ? 'checked' : ''}></tobi-checkbox>Read it</label>`
+    li.querySelector('tobi-checkbox').addEventListener('change', (e) => { e.target.checked ? read.add(i) : read.delete(i); status() })
+    list.append(li)
+    return li
+  })
+
+  const order = () => B.map((b, i) => i).sort((a, b) => mode === 'pub' ? B[a][1] - B[b][1] : B[a][2] - B[b][2])
+  function arrange(animate) {
+    // FLIP: 자리를 바꾸기 전 위치를 재고, 바꾼 뒤 그 차이만큼 미끄러지게 한다
+    const before = new Map(items.map((li) => [li, li.getBoundingClientRect().top]))
+    order().forEach((i, n) => {
+      const li = items[i]
+      li.querySelector('.pos').textContent = n + 1
+      li.querySelector('.start')?.remove()
+      if (n === 0) li.querySelector('h3').insertAdjacentHTML('beforeend', '<span class="start">Start here</span>')
+      list.append(li)
+    })
+    if (animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      items.forEach((li) => {
+        const dy = before.get(li) - li.getBoundingClientRect().top
+        if (dy) li.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' })
+      })
+    }
+    $('note').textContent = mode === 'pub' ? 'The order the books came out. Best for a first read: the twists land the way they were written.' : 'The order things happen in Wrenhaven. The Keeper’s Daughter spoils a secret in The Lamp Room, so save this for a reread.'
+    status()
+  }
+  function nextUp() { return order().find((i) => !read.has(i)) }
+  function status() {
+    const n = read.size, nx = nextUp()
+    $('done').textContent = `${n} of ${B.length} read`
+    $('meter').style.width = (n / B.length) * 100 + '%'
+    $('nextName').textContent = nx === undefined ? '· the whole series. Tidewrack’s sequel is due in 2027.' : `· next up: ${B[nx][0]}`
+    $('nextBtn').hidden = nx === undefined
+    items.forEach((li, i) => li.classList.toggle('read', read.has(i)))
+  }
+  $('mode').addEventListener('change', (e) => { mode = e.target.value; arrange(true) })
+  $('nextBtn').addEventListener('click', () => {
+    const li = items[nextUp()]
+    li.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' })
+    li.classList.remove('flash'); li.offsetWidth; li.classList.add('flash')
+    setTimeout(() => li.classList.remove('flash'), 1800)
+    li.querySelector('tobi-checkbox').focus({ preventScroll: true })
+  })
+  arrange(false)
+
+  document.querySelectorAll('[data-remind]').forEach((b) => b.addEventListener('click', () => {
+    const on = b.getAttribute('aria-pressed') !== 'true'
+    b.setAttribute('aria-pressed', on)
+    b.textContent = on ? 'Reminder set' : 'Remind me'
+    TobiGlass.toast(on ? `We will remind you about ${b.dataset.remind}` : 'Reminder removed', on ? { type: 'success', description: 'An email the day before, and one an hour before it starts.' } : {})
+  }))
+  const more = $('more')
+  more.addEventListener('click', () => {
+    const open = more.getAttribute('aria-expanded') !== 'true'
+    more.setAttribute('aria-expanded', open)
+    $('pastlist').hidden = !open
+    more.firstChild.textContent = open ? 'Hide past events' : 'Show 4 past events'
+  })
+  const follow = $('follow')
+  follow.addEventListener('click', () => {
+    const on = follow.getAttribute('aria-pressed') !== 'true'
+    follow.setAttribute('aria-pressed', on); follow.textContent = on ? 'Following' : 'Follow'
+    TobiGlass.toast(on ? 'You follow Isolde Marrack' : 'Unfollowed', on ? { description: 'You will hear about new books and events near you.' } : {})
+  })
+</script>
+</body>
+</html>

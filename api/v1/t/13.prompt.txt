@@ -1,0 +1,139 @@
+Port this tobiglass template into my project.
+
+Template: Waitlist signup (#13, Marketing)
+What it is: A centred waitlist card: one email field with inline validation, an opt-in checkbox and a success toast.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 13 "Waitlist signup" · MIT · https://tobilife.github.io/tobiglass/templates/#13 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Waitlist signup</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.42),rgb(24 8 30/.32));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.14));--accent:light-dark(#ab3505,#ffa26b);--bg:linear-gradient(160deg,light-dark(#fff1dc,#150a2c),light-dark(#ffe1ea,#2a0a22))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd3a1,#7a2a0c)}.scene .m2{fill:light-dark(#ffb5cf,#791255)}.scene .m3{fill:light-dark(#d9c4ff,#3a2281)}
+  .scene .sun path{fill:url(#scene-sun)}.scene .s1{stop-color:light-dark(#f3d489,#a77617)}.scene .s2{stop-color:light-dark(#eea284,#c55c46)}.scene .s3{stop-color:light-dark(#ec9cb6,#af4970)}
+  .scene .ground{fill:light-dark(rgb(255 236 240/.7),rgb(22 9 40/.75))}
+  .scene .gl{fill:none;stroke:light-dark(rgb(174 98 116/.3),rgb(238 137 194/.32));stroke-width:1.5}
+  .scene .hz{stroke:light-dark(#ee9cb1,#bb598d);stroke-width:3}
+  .scene .st{fill:light-dark(rgb(112 50 87/.35),rgb(255 255 255/.75))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#bb3900,#af591e) 92%,transparent);--glass-solid:light-dark(#bb3900,#af591e);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  button.btn{font-family:inherit;font-size:15px;font-weight:600}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .btn.primary{--glass-tint:color-mix(in srgb,light-dark(#bb3900,#c04b13) 92%,transparent);--glass-solid:light-dark(#bb3900,#c04b13)}
+  main{min-height:100vh;width:min(560px,calc(100% - 32px));margin:0 auto;padding:56px 0;display:grid;align-content:center;gap:18px}
+  .card{border-radius:36px;padding:44px 44px 36px;display:grid;gap:18px;--glass-bevel:24;--glass-depth:40;--glass-blur:8}
+  .pill{justify-self:start;display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 10px;border-radius:999px;font-size:13px;font-weight:600;background:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px var(--line)}
+  .pill i{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+  h1{font-size:clamp(34px,6.4vw,52px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;text-wrap:pretty}
+  form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:6px}
+  form label.top{font-size:13px;font-weight:600}
+  .line{display:flex;gap:10px}
+  .field{flex:1;min-width:0;height:50px;padding:0 20px;border-radius:999px;border:1px solid light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));background:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.3));color:var(--ink);font:inherit;font-size:16px;transition:border-color .2s,box-shadow .2s}
+  .field::placeholder{color:var(--soft);opacity:.8}
+  .field[aria-invalid=true]{border-color:light-dark(#c92a2a,#ff8787);box-shadow:0 0 0 3px light-dark(rgb(201 42 42/.15),rgb(255 135 135/.2))}
+  .line .btn{height:50px}
+  .err{min-height:20px;font-size:14px;font-weight:500;color:light-dark(#b02525,#ffa8a8)}
+  tobi-checkbox{--checkbox-on:light-dark(#d9480f,#e8590c)}
+  .opt{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:14px}
+  .queue{display:flex;align-items:center;gap:12px;padding-top:18px;border-top:1px solid var(--rule);font-size:14px}
+  .faces{display:flex}
+  .faces span{width:28px;height:28px;border-radius:50%;margin-left:-9px;box-shadow:0 0 0 2px light-dark(#fff,#2a1230)}
+  .faces span:first-child{margin-left:0}
+  .f1{background:linear-gradient(135deg,#ffa94d,#e8590c)}.f2{background:linear-gradient(135deg,#f783ac,#c2255c)}.f3{background:linear-gradient(135deg,#b197fc,#6741d9)}.f4{background:linear-gradient(135deg,#ffd43b,#f08c00)}
+  .perks{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .perks li{border-radius:22px;padding:16px 18px;display:grid;gap:2px;font-size:14px}
+  .perks b{font-size:15px}
+  .perks span{color:var(--soft)}
+  .err{transition:opacity .2s}.err:empty{opacity:0}
+  @keyframes queue-in{from{opacity:0;translate:0 6px}}
+  #queue.joined{display:inline-block;animation:queue-in .35s cubic-bezier(.2,.7,.2,1)}
+  @media (prefers-reduced-motion:reduce){.field,.err{transition:none}#queue.joined{animation:none}}
+  @media (max-width:560px){main{padding:32px 0}.card{padding:32px 24px 28px;border-radius:30px}.line{flex-direction:column}.field{flex:none}.perks{grid-template-columns:1fr}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><linearGradient id="scene-sun" gradientUnits="userSpaceOnUse" x1="0" y1="170" x2="0" y2="740"><stop class="s1" offset="0"/><stop class="s2" offset=".55"/><stop class="s3" offset="1"/></linearGradient><clipPath id="scene-disc"><circle cx="800" cy="600" r="430"/></clipPath></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="800" cy="380" rx="560" ry="300"/><ellipse class="m2" cx="220" cy="760" rx="420" ry="260"/><ellipse class="m3" cx="1420" cy="160" rx="380" ry="260"/></g><path class="st" d="M147.5 110a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M88 420a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M1208 120a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M1387.5 300a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M1518 90a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M13 560a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><g class="sun" clip-path="url(#scene-disc)"><path d="M360 170h880v74h-880zM360 252h880v59.2h-880zM360 321.4h880v47.4h-880zM360 381.9h880v37.9h-880zM360 436.6h880v30.3h-880zM360 488.4h880v24.2h-880zM360 540.1h880v19.4h-880zM360 594.7h880v15.5h-880zM360 655.2h880v12.4h-880zM360 725.3h880v9.9h-880z"/></g><rect class="ground" x="-40" y="740" width="1680" height="300"/><path class="gl" d="M156 740L-3820 1010M248 740L-3160 1010M340 740L-2500 1010M432 740L-1840 1010M524 740L-1180 1010M616 740L-520 1010M708 740L140 1010M800 740L800 1010M892 740L1460 1010M984 740L2120 1010M1076 740L2780 1010M1168 740L3440 1010M1260 740L4100 1010M1352 740L4760 1010M1444 740L5420 1010"/><path class="gl" d="M-40 740H1640M-40 752H1640M-40 768.3H1640M-40 790.5H1640M-40 820.7H1640M-40 861.8H1640M-40 917.6H1640M-40 993.5H1640"/><path class="hz" d="M-40 740H1640"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="card glass" data-glass data-reveal aria-labelledby="wl-h">
+    <span class="pill"><i></i>Private beta opens in March</span>
+    <h1 id="wl-h">Notes that write themselves up.</h1>
+    <p class="lead muted">Driftnote listens to your meeting and hands you the decisions, owners and dates before you have closed the laptop. Join the list for an invite.</p>
+    <form id="form" novalidate>
+      <label class="top" id="email-l" for="email">Work email</label>
+      <div class="line">
+        <input class="field" id="email" name="email" type="email" inputmode="email" autocomplete="email" placeholder="you@company.com" aria-labelledby="email-l" aria-describedby="email-err">
+        <button class="btn primary" data-glass data-glass-press type="submit">Join the waitlist</button>
+      </div>
+      <p class="err" id="email-err" role="alert"></p>
+      <label class="opt"><tobi-checkbox name="notes" checked></tobi-checkbox>Send me the monthly build notes too</label>
+    </form>
+    <p class="queue"><span class="faces" aria-hidden="true"><span class="f1"></span><span class="f2"></span><span class="f3"></span><span class="f4"></span></span><span class="muted" id="queue" aria-live="polite"><b data-count>2,481 people</b> are ahead of you. Invites go out weekly.</span></p>
+  </section>
+  <ul class="perks" data-reveal-stagger="80" data-reveal-delay="160">
+    <li class="glass" data-glass><b>Free in beta</b><span>No card, no trial clock.</span></li>
+    <li class="glass" data-glass><b>Yours to delete</b><span>Audio is erased after 24 hours.</span></li>
+    <li class="glass" data-glass><b>One email</b><span>We write when your invite is ready.</span></li>
+  </ul>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('form')
+  const email = document.getElementById('email')
+  const err = document.getElementById('email-err')
+  const check = () => {
+    const value = email.value.trim()
+    const problem = !value ? 'Enter your email address to join.' : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value) ? 'That address does not look right. Check the part after the @.' : ''
+    email.setAttribute('aria-invalid', String(!!problem))
+    err.textContent = problem
+    return !problem
+  }
+  // 한 번 틀린 뒤에는 고치는 동안 바로 알려 준다
+  email.addEventListener('input', () => { if (email.getAttribute('aria-invalid') === 'true') check() })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!check()) return email.focus()
+    const notes = new FormData(form).has('notes')
+    TobiGlass.toast('You are on the list', { type: 'success', description: 'We will write to ' + email.value.trim() + (notes ? ' with your invite and the monthly notes.' : ' once, when your invite is ready.') })
+    const queue = document.getElementById('queue')
+    queue.textContent = 'You are number 2,482 in line. Invites go out weekly.'
+    queue.classList.add('joined')
+    email.value = ''
+    email.removeAttribute('aria-invalid')
+  })
+</script>
+</body>
+</html>

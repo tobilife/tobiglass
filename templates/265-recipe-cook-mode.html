@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recipe with cook mode</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#231a0b,#fdf6e6);--soft:light-dark(rgb(35 26 11/.7),rgb(253 246 230/.74));--tint:light-dark(rgb(255 252 240/.5),rgb(40 32 14/.5));--line:light-dark(rgb(255 255 255/.75),rgb(255 236 190/.15));--accent:light-dark(#885200,#ffc95c);--solid:#8a5300;--rule:light-dark(rgb(35 26 11/.12),rgb(253 246 230/.14));--hover:light-dark(rgb(35 26 11/.06),rgb(253 246 230/.09));--ok:light-dark(#3c6a10,#b6e07a);--bg:linear-gradient(165deg,light-dark(#fbf6e4,#17140a),light-dark(#f0eed6,#0c0d07))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd88a,#6e4a05)}.scene .m2{fill:light-dark(#d3dca4,#333d10)}.scene .m3{fill:light-dark(#ffc4ab,#5c1e0c)}
+  .scene .tile{fill:none;stroke:light-dark(rgb(120 90 20/.2),rgb(255 230 170/.1));stroke-width:2}
+  .scene .plate{fill:light-dark(#fffaf0,#272012);stroke:light-dark(rgb(139 100 26/.3),rgb(255 220 150/.2));stroke-width:3}
+  .scene .rim{fill:none;stroke:light-dark(rgb(139 100 26/.22),rgb(255 220 150/.16));stroke-width:2}
+  .scene .leaf{fill:light-dark(#aec278,#3f5a1c)}.scene .vein{fill:none;stroke:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.35));stroke-width:2}
+  .scene .pep{fill:light-dark(rgb(60 40 10/.42),rgb(255 230 180/.4))}
+  .scene .spoon{fill:light-dark(#e6bd80,#5a3a16)}.scene .tom{fill:light-dark(#f5a590,#8a2a12)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,tobi-switch:focus-visible,tobi-segmented:focus-within,tobi-checkbox:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button{font:inherit;color:inherit}
+  h1,h2,h3,p,ol,ul{margin:0}
+  ol,ul{padding:0;list-style:none}
+  .muted{color:var(--soft)}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  [hidden]{display:none!important}
+
+  .bar{position:sticky;top:14px;z-index:3;width:min(1120px,calc(100% - 28px));margin:14px auto 0;min-height:58px;padding:8px 10px 8px 18px;border-radius:30px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+  .brand{display:flex;align-items:center;gap:9px;font:700 17px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;padding:8px 10px;border-radius:999px;transition:background-color .2s}
+  .bar a.link:hover{background-color:var(--hover)}
+  .cm{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;cursor:pointer;padding-right:6px}
+  tobi-switch{--switch-on:var(--solid)}tobi-checkbox{--checkbox-on:var(--solid)}
+
+  main{width:min(1120px,calc(100% - 28px));margin:0 auto;padding:48px 0 90px}
+  .hero{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center}
+  .tags{font-size:14px;font-weight:600;color:var(--accent)}
+  h1{font:700 clamp(36px,5.8vw,64px)/1.02 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.025em;margin:12px 0 16px;text-wrap:balance}
+  .lead{font-size:clamp(16px,1.9vw,18.5px);max-width:46ch;text-wrap:pretty}
+  .facts{display:flex;flex-wrap:wrap;gap:10px 28px;margin:26px 0 28px}
+  .facts div{display:grid}
+  .facts strong{font-size:26px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .facts span{font-size:13px;color:var(--soft)}
+  .row{display:flex;flex-wrap:wrap;gap:12px}
+  .dish{position:relative;border-radius:34px;padding:16px}
+  .dish::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .dish svg{display:block;width:100%;height:auto;border-radius:24px}
+  .dish p{font-size:13px;color:var(--soft);padding:10px 6px 2px}
+
+  .cols{display:grid;grid-template-columns:380px minmax(0,1fr);gap:28px;align-items:start;margin-top:64px}
+  .panel{border-radius:30px;padding:24px;position:sticky;top:96px}
+  section{scroll-margin-top:96px}
+  h2{font:700 clamp(24px,3vw,30px)/1.15 ui-serif,Georgia,serif;letter-spacing:-.015em}
+  .ctl{display:grid;gap:14px;margin:18px 0 16px;padding-bottom:18px;border-bottom:1px solid var(--rule)}
+  .serves{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .step-btns{display:flex;align-items:center;gap:6px}
+  .round{appearance:none;border:0;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);cursor:pointer;transition:background-color .2s,opacity .2s}
+  .round:hover{background-color:color-mix(in srgb,var(--accent) 18%,transparent)}
+  .round[disabled]{opacity:.4;cursor:default}
+  output{min-width:44px;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;transition:color .3s}
+  output.bump{color:var(--accent)}
+  tobi-segmented{--segmented-bg:var(--hover)}
+  .ings{display:grid;gap:2px}
+  .ing{display:grid;grid-template-columns:auto 88px minmax(0,1fr);gap:10px;align-items:center;padding:7px 8px;border-radius:12px;cursor:pointer;transition:background-color .2s,opacity .3s}
+  .ing:hover{background-color:var(--hover)}
+  .ing .q{font-weight:700;font-variant-numeric:tabular-nums;transition:color .3s}
+  .ing.have{opacity:.55}.ing.have .n{text-decoration:line-through}
+  .changed .q{color:var(--accent)}
+  .small{font-size:13px;color:var(--soft);margin-top:14px}
+
+  .method{display:grid;gap:14px;margin-top:18px}
+  .step{border-radius:28px;padding:22px 24px;display:grid;grid-template-columns:48px minmax(0,1fr);gap:16px;transition:box-shadow .3s,opacity .3s}
+  .step.done{opacity:.62}
+  .step.ring{box-shadow:var(--glass-shadow),0 0 0 2px var(--ok)}
+  .num{appearance:none;border:0;width:48px;height:48px;border-radius:50%;font:700 19px/1 ui-serif,Georgia,serif;background:var(--hover);box-shadow:inset 0 0 0 1.5px var(--rule);cursor:pointer;display:grid;place-items:center;transition:background-color .25s,color .25s}
+  .num:hover{background-color:color-mix(in srgb,var(--accent) 18%,transparent)}
+  .num[aria-pressed=true]{background:var(--ok);color:light-dark(#fff,#16200a)}
+  .step h3{font-size:18px;letter-spacing:-.01em}
+  .step p{margin-top:4px;max-width:62ch;text-wrap:pretty}
+  .timer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:14px}
+  .timer .btn{height:40px;padding:0 16px;font-size:14px}
+  .left{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;min-width:56px;transition:color .3s}
+  .run .left{color:var(--accent)}.fin .left{color:var(--ok)}
+  .link-btn{appearance:none;border:0;background:none;padding:6px 4px;font-size:13.5px;font-weight:600;color:var(--accent);cursor:pointer;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .link-btn:hover{opacity:.7}
+
+  #cook{width:min(860px,calc(100% - 28px));margin:28px auto 80px;border-radius:36px;padding:clamp(22px,5vw,48px);animation:rise .35s ease-out}
+  @keyframes rise{from{opacity:0;translate:0 16px}}
+  .ch{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;justify-content:space-between}
+  .ch .btn{height:40px;font-size:14px;padding:0 16px}
+  .prog{height:6px;border-radius:6px;background:var(--rule);margin:18px 0 26px;overflow:hidden}
+  .prog i{display:block;height:100%;width:0;background:var(--accent);border-radius:6px;transition:width .35s ease}
+  #cook h2{font-size:clamp(30px,5vw,46px)}
+  #ctext{font-size:clamp(20px,2.8vw,27px);line-height:1.45;margin-top:14px;text-wrap:pretty;animation:rise .3s ease-out}
+  .need{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+  .need span{padding:7px 13px;border-radius:999px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);font-size:14.5px}
+  .need b{font-variant-numeric:tabular-nums}
+  #cook .timer .btn{height:48px;font-size:16px}
+  #cook .left{font-size:34px}
+  .cnav{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:32px;padding-top:22px;border-top:1px solid var(--rule)}
+  .dots{display:flex;flex-wrap:wrap;gap:2px;margin-right:auto}
+  .dots button{appearance:none;border:0;background:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+  .dots button::before{content:"";width:9px;height:9px;border-radius:5px;background:var(--rule);transition:width .25s,background-color .25s}
+  .dots button.fin::before{background:var(--ok)}
+  .dots button[aria-current=step]::before{width:24px;background:var(--accent)}
+  .awake{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--soft)}
+  body.cooking .page{display:none}
+
+  @media (max-width:900px){.hero{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.panel{position:static}}
+  @media (max-width:640px){.bar a.link{display:none}main{padding-top:30px}.step{grid-template-columns:1fr;padding:20px}.num{width:42px;height:42px}.ing{grid-template-columns:auto 80px minmax(0,1fr)}.facts strong{font-size:22px}.cols{margin-top:44px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}#cook,#ctext{animation:none}.brand,.bar a.link,.round,output,.ing,.ing .q,.step,.num,.left,.link-btn,.dots button::before{transition:none}.prog i{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-tiles" width="96" height="96" patternUnits="userSpaceOnUse"><rect class="tile" x="4" y="4" width="88" height="88" rx="10"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="220" rx="470" ry="330"/><ellipse class="m2" cx="160" cy="720" rx="430" ry="300"/><ellipse class="m3" cx="860" cy="1000" rx="600" ry="200"/></g><rect y="676" width="1600" height="324" fill="url(#scene-tiles)"/><circle class="plate" cx="1280" cy="360" r="270"/><circle class="rim" cx="1280" cy="360" r="200"/><circle class="tom" cx="1206" cy="330" r="30"/><circle class="tom" cx="1262" cy="300" r="24"/><circle class="tom" cx="1330" cy="352" r="28"/><path class="leaf" d="M1450 70c90 10 140 70 130 150-80-10-140-60-130-150z"/><path class="vein" d="M1458 80l112 130"/><path class="leaf" d="M1520 520c40 70 20 140-50 170-30-70-10-140 50-170z"/><path class="vein" d="M1515 532l-42 150"/><path class="leaf" d="M30 860c80-30 150 0 180 70-80 30-150 10-180-70z"/><path class="vein" d="M40 864l160 64"/><g transform="rotate(-14 900 880)"><rect class="spoon" x="540" y="868" width="380" height="24" rx="12"/><ellipse class="spoon" cx="1000" cy="880" rx="96" ry="58"/></g><circle class="pep" cx="660" cy="760" r="6"/><circle class="pep" cx="700" cy="800" r="5"/><circle class="pep" cx="640" cy="830" r="7"/><circle class="pep" cx="980" cy="720" r="5"/><circle class="pep" cx="1010" cy="770" r="6"/><circle class="pep" cx="60" cy="150" r="6"/><circle class="pep" cx="1560" cy="880" r="7"/><circle class="pep" cx="1500" cy="930" r="5"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="bar glass" data-glass>
+  <a class="brand" href="#top" aria-label="Pantry Notes, back to top"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#8a5300"/><path d="M7 13h10a5 5 0 01-10 0zM12 8V5M9 9l-1-2M15 9l1-2" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>Pantry Notes</a>
+  <a class="link page" href="#ingredients">Ingredients</a>
+  <a class="link page" href="#method">Method</a>
+  <label class="cm"><tobi-switch id="cookSwitch"></tobi-switch>Cook mode</label>
+</header>
+
+<main>
+  <div class="page">
+    <div class="hero">
+      <div>
+        <p class="tags" data-reveal>Weeknight traybake · Gluten free</p>
+        <h1 data-reveal data-reveal-delay="60">Saffron chicken with chickpeas and blistered tomatoes</h1>
+        <p class="lead muted" data-reveal data-reveal-delay="120">One tray, very little washing up. Yoghurt keeps the chicken soft, the chickpeas turn crisp in its juices, and a cup of saffron stock pulls it all together at the end.</p>
+        <div class="facts" data-reveal-stagger="70" data-reveal-delay="160">
+          <div><strong data-count>15 min</strong><span>to prepare</span></div>
+          <div><strong data-count>45 min</strong><span>in the oven</span></div>
+          <div><strong data-count>540</strong><span>kcal a serving</span></div>
+        </div>
+        <div class="row" data-reveal data-reveal-delay="220">
+          <button class="btn primary" data-glass data-glass-press type="button" id="startCook"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg>Start cooking</button>
+          <a class="btn" data-glass data-glass-press href="#ingredients">See ingredients</a>
+        </div>
+      </div>
+      <figure class="dish glass" data-glass data-tilt="5" data-reveal="scale" data-reveal-delay="120" style="margin:0">
+        <svg viewBox="0 0 520 380" role="img" aria-label="A dark roasting tray seen from above: golden chicken thighs, chickpeas, red tomatoes, lemon wedges and chopped parsley."><rect width="520" height="380" fill="#3a2a14"/><rect x="34" y="34" width="452" height="312" rx="34" fill="#1d1a16"/><rect x="50" y="50" width="420" height="280" rx="24" fill="#5a3a12"/><g fill="#d89a3a"><path d="M86 92c40-22 92-8 100 26s-22 64-66 64-60-22-58-48 6-34 24-42z"/><path d="M226 74c46-10 84 14 86 50s-36 56-74 52-52-30-46-60 14-38 34-42z"/><path d="M352 96c40-8 76 20 70 56s-40 52-74 44-46-36-36-64 20-32 40-36z"/><path d="M118 218c44-14 86 10 86 44s-36 52-74 46-50-30-44-56 16-30 32-34z"/><path d="M296 214c46-12 90 14 86 50s-44 50-80 42-48-34-38-60 16-28 32-32z"/></g><g fill="#f2c066"><ellipse cx="128" cy="120" rx="22" ry="12"/><ellipse cx="262" cy="110" rx="20" ry="11"/><ellipse cx="386" cy="132" rx="18" ry="10"/><ellipse cx="156" cy="250" rx="20" ry="10"/><ellipse cx="336" cy="248" rx="20" ry="10"/></g><g fill="#e8c27e"><circle cx="210" cy="190" r="8"/><circle cx="226" cy="200" r="8"/><circle cx="244" cy="188" r="8"/><circle cx="64" cy="200" r="8"/><circle cx="440" cy="210" r="8"/><circle cx="430" cy="228" r="8"/><circle cx="252" cy="300" r="8"/><circle cx="268" cy="290" r="8"/><circle cx="72" cy="300" r="8"/><circle cx="450" cy="70" r="8"/><circle cx="196" cy="70" r="8"/></g><g fill="#d8382a"><circle cx="300" cy="190" r="16"/><circle cx="324" cy="176" r="14"/><circle cx="96" cy="190" r="14"/><circle cx="224" cy="300" r="15"/><circle cx="440" cy="300" r="15"/><circle cx="418" cy="292" r="12"/></g><g fill="#fff3a6" stroke="#f0d050" stroke-width="3"><path d="M182 160a26 26 0 0046-6z"/><path d="M400 258a26 26 0 0042 12z"/></g><g fill="#5c8a2a"><circle cx="150" cy="150" r="4"/><circle cx="276" cy="140" r="4"/><circle cx="360" cy="170" r="4"/><circle cx="176" cy="280" r="4"/><circle cx="330" cy="290" r="4"/><circle cx="118" cy="262" r="3"/><circle cx="398" cy="118" r="3"/></g></svg>
+        <p>Photographed by nobody: this tray is drawn, like everything on Pantry Notes.</p>
+      </figure>
+    </div>
+
+    <div class="cols">
+      <section class="panel glass" data-glass id="ingredients" aria-labelledby="ing-h" data-reveal>
+        <h2 id="ing-h">Ingredients</h2>
+        <div class="ctl">
+          <div class="serves">
+            <span id="serves-l">Servings</span>
+            <div class="step-btns">
+              <button class="round" type="button" id="less" aria-label="Fewer servings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+              <output id="serves" aria-labelledby="serves-l" aria-live="polite">4</output>
+              <button class="round" type="button" id="more" aria-label="More servings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+            </div>
+          </div>
+          <tobi-segmented id="units" value="metric" aria-label="Units">
+            <button value="metric">Metric</button>
+            <button value="us">US cups</button>
+          </tobi-segmented>
+        </div>
+        <ul class="ings" id="ings"></ul>
+        <p class="small" id="have">Tick what you already have out on the counter.</p>
+      </section>
+
+      <section id="method" aria-labelledby="method-h">
+        <h2 id="method-h" data-reveal>Method</h2>
+        <ol class="method" id="steps" data-reveal-stagger="70"></ol>
+      </section>
+    </div>
+  </div>
+
+  <section id="cook" class="glass" data-glass hidden aria-labelledby="ctitle">
+    <div class="ch">
+      <p class="muted" id="cpos" aria-live="polite">Step 1 of 6</p>
+      <span class="awake"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Screen stays on while you cook</span>
+      <button class="btn" data-glass data-glass-press type="button" id="exitCook">Exit cook mode</button>
+    </div>
+    <div class="prog" aria-hidden="true"><i id="cbar"></i></div>
+    <h2 id="ctitle">Bloom the saffron</h2>
+    <p id="ctext"></p>
+    <div class="need" id="cneed" aria-label="You need for this step"></div>
+    <div class="timer" id="ctimer"></div>
+    <div class="cnav">
+      <div class="dots" id="cdots"></div>
+      <button class="btn" data-glass data-glass-press type="button" id="prev">Previous</button>
+      <button class="btn primary" data-glass data-glass-press type="button" id="next">Next step</button>
+    </div>
+  </section>
+</main>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const BASE = 4
+  // 양은 4인분, 미터법 기준
+  const ING = [
+    ['chicken thighs, boneless', 'chicken thighs', 8, 'n'], ['tins of chickpeas, drained', 'tins of chickpeas', 2, 'n'],
+    ['cherry tomatoes on the vine', 'cherry tomatoes', 300, 'g'], ['thick Greek yoghurt', 'yoghurt', 150, 'g'],
+    ['olive oil', 'olive oil', 60, 'ml'], ['hot chicken stock', 'stock', 250, 'ml'], ['garlic cloves, grated', 'garlic cloves', 4, 'n'],
+    ['unwaxed lemons', 'lemons', 2, 'n'], ['smoked paprika', 'paprika', 2, 'tsp'], ['saffron threads', 'saffron', 1, 'pinch'],
+    ['flat-leaf parsley, chopped', 'parsley', 20, 'g']
+  ]
+  const STEPS = [
+    ['Bloom the saffron', 'Crumble the saffron into a mug, pour over the hot stock and leave it to colour while you get on.', 5, [9, 5]],
+    ['Marinate the chicken', 'Mix the yoghurt, garlic, paprika and the zest of one lemon with a good pinch of salt. Turn the chicken through it and leave it on the side.', 20, [0, 3, 6, 8]],
+    ['Heat the oven', 'Heat the oven to <span data-c="220"></span> (fan <span data-c="200"></span>). Toss the chickpeas with half the oil on your largest tray.', 0, [1, 4]],
+    ['Roast', 'Sit the chicken on the chickpeas, skin side up, drizzle with the rest of the oil and roast until the edges catch.', 25, [0, 1, 4]],
+    ['Add tomatoes and stock', 'Scatter the tomatoes and the second lemon, cut into wedges, around the chicken. Pour the saffron stock into the gaps and roast again.', 15, [2, 7, 5]],
+    ['Rest and finish', 'Let the tray rest, then scatter with parsley and squeeze over the roasted lemon. Serve from the tray.', 5, [10]]
+  ]
+  let serves = BASE, units = 'metric'
+  const F = ['', '¼', '½', '¾']
+  const frac = (x) => { const q = Math.round(x * 4), w = Math.floor(q / 4), r = q % 4; return (w || !r ? String(w) : '') + F[r] }
+  function amount(i) {
+    const [, , q0, u] = ING[i], q = q0 * serves / BASE
+    if (u === 'n') return frac(q)
+    if (u === 'tsp') return frac(q) + ' tsp'
+    if (u === 'pinch') return q <= 1 ? '1 pinch' : frac(q) + ' pinches'
+    if (units === 'metric') return Math.max(5, Math.round(q / (q < 50 ? 5 : 10)) * (q < 50 ? 5 : 10)) + ' ' + u
+    if (u === 'g') return frac(Math.max(.25, Math.round(q / 28.35 * 2) / 2)) + ' oz'
+    return q >= 60 ? frac(q / 240) + ' cup' + (q > 300 ? 's' : '') : frac(Math.round(q / 15 * 2) / 2) + ' tbsp'
+  }
+
+  // 재료 목록
+  const list = $('ings')
+  ING.forEach(([name], i) => {
+    const li = document.createElement('li')
+    li.innerHTML = `<label class="ing"><tobi-checkbox></tobi-checkbox><span class="q" data-i="${i}"></span><span class="n">${name}</span></label>`
+    li.querySelector('tobi-checkbox').addEventListener('change', (e) => {
+      li.firstChild.classList.toggle('have', e.target.checked)
+      const n = list.querySelectorAll('.have').length
+      $('have').textContent = n === ING.length ? 'Everything is out. Time to cook.' : n ? `${n} of ${ING.length} ready on the counter.` : 'Tick what you already have out on the counter.'
+    })
+    list.append(li)
+  })
+
+  // 타이머: 시간이 필요한 단계마다 하나
+  const T = STEPS.map(([, , min]) => min && { total: min * 60, left: min * 60, run: false })
+  const mm = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+  function timerUI(box, i) {
+    box.dataset.timer = i
+    box.innerHTML = `<button class="btn primary go" data-glass data-glass-press type="button"></button><span class="left" role="timer" aria-label="Time left">${mm(T[i].total)}</span><button class="link-btn skip" type="button" hidden>Skip to the last 3 seconds</button><button class="link-btn reset" type="button" hidden>Reset</button>`
+    box.querySelector('.go').addEventListener('click', () => { const t = T[i]; if (!t.left) t.left = t.total; t.run = !t.run; tick(); paint(i) })
+    box.querySelector('.skip').addEventListener('click', () => { T[i].left = Math.min(T[i].left, 3); T[i].run = true; tick(); paint(i) })
+    box.querySelector('.reset').addEventListener('click', () => { Object.assign(T[i], { left: T[i].total, run: false }); paint(i) })
+  }
+  function paint(i) {
+    const t = T[i]
+    document.querySelectorAll(`[data-timer="${i}"]`).forEach((box) => {
+      const fin = t.left === 0, started = t.left < t.total
+      box.classList.toggle('run', t.run); box.classList.toggle('fin', fin)
+      box.querySelector('.left').textContent = fin ? 'Done' : mm(t.left)
+      box.querySelector('.go').textContent = t.run ? 'Pause' : fin ? 'Start again' : started ? 'Resume' : `Start ${t.total / 60} min timer`
+      box.querySelector('.go').setAttribute('aria-pressed', t.run)
+      box.querySelector('.skip').hidden = fin
+      box.querySelector('.reset').hidden = !started || fin
+    })
+    $('cdots').children[i]?.classList.toggle('fin', t.left === 0)
+  }
+  let clock = 0
+  function tick() {
+    if (clock || !T.some((t) => t && t.run)) return
+    clock = setInterval(() => {
+      T.forEach((t, i) => {
+        if (!t || !t.run) return
+        t.left = Math.max(0, t.left - 1)
+        if (!t.left) {
+          t.run = false
+          const card = steps.children[i]
+          card.classList.add('ring'); setTimeout(() => card.classList.remove('ring'), 2600)
+          TobiGlass.toast(`${STEPS[i][0]}: time is up`, { type: 'success', description: i < STEPS.length - 1 ? `Next: ${STEPS[i + 1][0].toLowerCase()}.` : 'Dinner is ready.' })
+        }
+        paint(i)
+      })
+      if (!T.some((t) => t && t.run)) { clearInterval(clock); clock = 0 }
+    }, 1000)
+  }
+
+  // 만드는 법
+  const steps = $('steps')
+  STEPS.forEach(([title, text, min], i) => {
+    const li = document.createElement('li')
+    li.className = 'step glass'
+    li.setAttribute('data-glass', '')
+    li.innerHTML = `<button class="num" type="button" aria-pressed="false" aria-label="Step ${i + 1} done">${i + 1}</button><div><h3>${title}</h3><p>${text}</p>${min ? '<div class="timer"></div>' : ''}</div>`
+    const num = li.querySelector('.num')
+    num.addEventListener('click', () => {
+      const on = num.getAttribute('aria-pressed') !== 'true'
+      num.setAttribute('aria-pressed', on); li.classList.toggle('done', on)
+      num.innerHTML = on ? '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : i + 1
+    })
+    steps.append(li)
+    if (min) timerUI(li.querySelector('.timer'), i)
+  })
+
+  function temps() {
+    document.querySelectorAll('[data-c]').forEach((s) => {
+      const c = +s.dataset.c
+      s.textContent = units === 'metric' ? c + '°C' : Math.round((c * 9 / 5 + 32) / 25) * 25 + '°F'
+    })
+  }
+  function render(flash) {
+    document.querySelectorAll('.q[data-i]').forEach((q) => (q.textContent = amount(+q.dataset.i)))
+    temps()
+    $('serves').textContent = serves
+    $('less').disabled = serves <= 1; $('more').disabled = serves >= 12
+    if (cook.hidden === false) showStep(at)
+    if (flash) {
+      list.classList.add('changed'); $('serves').classList.add('bump')
+      clearTimeout(render.t); render.t = setTimeout(() => { list.classList.remove('changed'); $('serves').classList.remove('bump') }, 700)
+    }
+  }
+  $('less').addEventListener('click', () => { serves = Math.max(1, serves - 1); render(true) })
+  $('more').addEventListener('click', () => { serves = Math.min(12, serves + 1); render(true) })
+  $('units').addEventListener('change', (e) => { units = e.target.value; render(true) })
+
+  // 요리 모드: 큰 글씨로 한 단계씩
+  const cook = $('cook'), sw = $('cookSwitch')
+  let at = 0, lock = null
+  STEPS.forEach(([title], i) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.setAttribute('aria-label', `Go to step ${i + 1}: ${title}`)
+    b.addEventListener('click', () => showStep(i))
+    $('cdots').append(b)
+  })
+  function showStep(i) {
+    at = i
+    const [title, text, min, use] = STEPS[i]
+    $('cpos').textContent = `Step ${i + 1} of ${STEPS.length}`
+    $('cbar').style.width = ((i + 1) / STEPS.length) * 100 + '%'
+    $('ctitle').textContent = title
+    const p = $('ctext'); p.innerHTML = text; p.style.animation = 'none'; p.offsetWidth; p.style.animation = ''
+    $('cneed').innerHTML = use.map((k) => `<span><b>${amount(k)}</b> ${ING[k][1]}</span>`).join('')
+    const box = $('ctimer')
+    box.hidden = !min
+    if (min) { timerUI(box, i); paint(i) } else box.removeAttribute('data-timer')
+    temps()
+    ;[...$('cdots').children].forEach((d, n) => (n === i ? d.setAttribute('aria-current', 'step') : d.removeAttribute('aria-current')))
+    $('prev').disabled = i === 0
+    $('next').textContent = i === STEPS.length - 1 ? 'Finish' : 'Next step'
+  }
+  function setCook(on) {
+    if (sw.checked !== on) sw.checked = on
+    cook.hidden = !on
+    document.body.classList.toggle('cooking', on)
+    scrollTo({ top: 0 })
+    if (on) {
+      showStep(at)
+      $('next').focus()
+      navigator.wakeLock?.request('screen').then((l) => (lock = l), () => {})
+    } else {
+      lock?.release().catch(() => {}); lock = null
+    }
+  }
+  sw.addEventListener('change', () => setCook(sw.checked))
+  $('startCook').addEventListener('click', () => { at = 0; setCook(true) })
+  $('exitCook').addEventListener('click', () => { setCook(false); $('startCook').focus() })
+  $('prev').addEventListener('click', () => at > 0 && showStep(at - 1))
+  $('next').addEventListener('click', () => {
+    if (at < STEPS.length - 1) return showStep(at + 1)
+    setCook(false)
+    TobiGlass.toast('Enjoy your dinner', { type: 'success', description: 'Cook mode is off. The recipe stays where you left it.' })
+  })
+  addEventListener('keydown', (e) => {
+    if (cook.hidden || e.target.closest('tobi-segmented,input')) return
+    if (e.key === 'ArrowRight' && at < STEPS.length - 1) showStep(at + 1)
+    else if (e.key === 'ArrowLeft' && at > 0) showStep(at - 1)
+    else if (e.key === 'Escape') setCook(false)
+  })
+  T.forEach((t, i) => t && paint(i))
+  render(false)
+</script>
+</body>
+</html>

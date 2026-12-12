@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pause subscription</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#24102a,#fff);--soft:light-dark(rgb(36 16 42/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.16));--accent:light-dark(#7b2d8e,#ecbcf7);--fill:light-dark(#86359a,#8a3a9e);--warm:light-dark(#994400,#ffc48a);--ok:light-dark(#1f6b4a,#9be3c0);--rule:light-dark(rgb(36 16 42/.14),rgb(255 255 255/.17));--bg:linear-gradient(160deg,light-dark(#f6eaf4,#1e0c20),light-dark(#fdf0e2,#201206))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#e6bff0,#5a1a6c)}.scene .m2{fill:light-dark(#ffd3a6,#7a400c)}.scene .m3{fill:light-dark(#f7c4d2,#6a1836)}
+  .scene .p1{fill:light-dark(rgb(134 91 149/.3),rgb(132 73 156/.5))}.scene .p2{fill:light-dark(rgb(222 159 108/.36),rgb(199 111 34/.5))}.scene .p3{fill:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.07))}
+  .scene .ring{fill:none;stroke:light-dark(rgb(150 90 50/.32),rgb(255 196 138/.3));stroke-width:9}
+  .scene .ring2{fill:none;stroke:light-dark(rgb(150 90 50/.18),rgb(255 196 138/.16));stroke-width:2}
+  .scene .steam{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.2));stroke-width:5;stroke-linecap:round}
+  .scene .bean{fill:light-dark(#eba57b,#ab723a)}.scene .slit{fill:none;stroke:light-dark(#fdf0e2,#201206);stroke-width:3;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}
+  button,input{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,h2:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .bar{margin:14px auto 0;width:min(1040px,calc(100% - 28px));min-height:58px;padding:8px 9px 8px 22px;border-radius:999px;display:flex;align-items:center;gap:22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.72}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  main{width:min(1040px,calc(100% - 28px));margin:0 auto;padding:44px 0 88px}
+  .head{display:grid;gap:10px;margin-bottom:22px}
+  h1{font-size:clamp(34px,5.4vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance;max-width:15ch}
+  .head .muted{max-width:54ch}
+  .state{justify-self:start;display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:5px 12px 5px 10px;border-radius:99px;color:var(--ok);box-shadow:inset 0 0 0 1.5px currentColor;transition:color .3s ease}
+  .state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+  .state.paused{color:var(--warm)}
+  .keep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:18px}
+  .keep div{position:relative;padding:14px 18px;border-radius:22px;display:grid;font-size:13.5px;line-height:1.35}
+  .keep div::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .keep b{font-size:26px;letter-spacing:-.03em;line-height:1.2}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;align-items:start}
+  .stack{display:grid;gap:18px}
+  .panel{padding:24px;border-radius:30px;display:grid;gap:16px}
+  .panel>*{min-width:0}
+  .panel h2,legend,.legend{font-size:19px;letter-spacing:-.02em;font-weight:700;padding:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  legend small{font-size:13px;font-weight:500;color:var(--soft);letter-spacing:0}
+  .step{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:var(--fill);color:#fff}
+  fieldset,.set{border:0;margin:0;padding:0;min-width:0;display:grid;gap:12px}
+  legend{margin-bottom:14px}
+  .legend{margin:0 0 2px}
+  /* 기간 카드: tobi-radio 하나가 카드 하나, 유리 점은 오른쪽 위 칸에 둔다 */
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;justify-items:stretch}
+  .opt{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:10px;align-items:start;padding:14px 16px;border-radius:18px;font-size:15px;color:var(--ink);--radio-on:var(--accent);box-shadow:inset 0 0 0 1px light-dark(rgb(36 16 42/.18),rgb(255 255 255/.2));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05));transition:background-color .2s ease,box-shadow .2s ease}
+  .opt::part(box){grid-column:2;grid-row:1}
+  .opt:hover{background:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.09))}
+  .opt[checked]{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.11))}
+  /* 요소의 초점 고리는 작은 점에만 있어 카드 전체에도 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .opt strong{display:block;line-height:1.3;font-size:16px}
+  .opt small{font-size:13px;color:var(--soft);display:block;line-height:1.4}
+  .why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+  .why label{display:flex;gap:10px;align-items:center;padding:7px 0;cursor:pointer}
+  .other{display:grid;gap:6px;font-size:13px;font-weight:600}
+  .other input{width:100%;height:44px;border-radius:14px;border:0;padding:0 14px;font-size:15px;color:var(--ink);background:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.3));box-shadow:inset 0 0 0 1px light-dark(rgb(36 16 42/.22),rgb(255 255 255/.22))}
+  .tip{font-size:14px;padding:12px 14px;border-radius:14px;background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.06));display:flex;gap:10px;align-items:flex-start}
+  .tip svg{margin-top:2px;color:var(--accent)}
+  .side{position:sticky;top:16px}
+  .plan{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:center}
+  .plan .art{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(155deg,light-dark(#fff,#33242c),light-dark(#f3e4d6,#1a1114))}
+  .plan .art svg{width:34px;height:34px}
+  .plan strong{display:block;line-height:1.3}
+  .next{display:grid;gap:2px;padding:14px 16px;border-radius:18px;background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.06))}
+  .next span{font-size:13px;color:var(--soft)}
+  .next b{font-size:28px;letter-spacing:-.03em;line-height:1.15}
+  .next s{font-size:14px;color:var(--soft)}
+  .bump{animation:bump .45s ease}
+  @keyframes bump{from{opacity:.2}}
+  .line{list-style:none;margin:0;padding:0;display:grid}
+  .line li{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:12px;align-items:center;padding:7px 0;font-size:14px;transition:opacity .3s ease}
+  .line li::before{content:"";grid-column:1;justify-self:center;width:12px;height:12px;border-radius:50%;background:var(--accent);transition:background-color .3s ease,box-shadow .3s ease}
+  .line li::after{content:"";position:absolute;left:8.25px;top:-7px;height:14px;width:1.5px;background:var(--rule)}
+  .line li:first-child::after{display:none}
+  .line li b{grid-column:2;grid-row:1}
+  .line li span{font-size:13px;color:var(--soft)}
+  .line .skip b{color:var(--soft);text-decoration:line-through;font-weight:500}
+  .line .skip::before{background:none;box-shadow:inset 0 0 0 2px var(--soft)}
+  .line .nx::before{box-shadow:0 0 0 4px color-mix(in srgb,var(--accent) 28%,transparent)}
+  .line .nx span{color:var(--accent);font-weight:700}
+  .wide{width:100%;height:52px;font-size:16px}
+  .fine{font-size:13px}
+  .done{animation:rise .5s cubic-bezier(.2,.7,.2,1)}
+  @keyframes rise{from{opacity:0;translate:0 16px}}
+  .done .badge{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:var(--warm);color:light-dark(#fff,#2a1404)}
+  .done .badge svg{width:26px;height:26px;stroke-width:2.6}
+  .done h2{font-size:clamp(24px,3.6vw,34px);letter-spacing:-.03em;line-height:1.1}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  @media (max-width:940px){.cols{grid-template-columns:minmax(0,1fr)}.side{position:static}}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:30px}.keep{grid-template-columns:minmax(0,1fr);gap:8px}.keep div{grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}}
+  @media (max-width:520px){.panel{padding:18px;border-radius:26px}.bar{padding-left:16px;gap:10px}.brand{min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}.opts,.why{grid-template-columns:minmax(0,1fr)}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.state,.opt,.line li,.line li::before{transition:none}.bump,.done{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="240" rx="430" ry="300"/><ellipse class="m2" cx="1360" cy="560" rx="430" ry="340"/><ellipse class="m3" cx="700" cy="980" rx="540" ry="190"/></g><circle class="ring" cx="1290" cy="300" r="170"/><circle class="ring2" cx="1290" cy="300" r="205"/><circle class="ring" cx="250" cy="800" r="120"/><circle class="ring2" cx="250" cy="800" r="150"/><circle class="ring2" cx="820" cy="560" r="300"/><rect class="p1" x="1218" y="210" width="52" height="180" rx="26"/><rect class="p1" x="1310" y="210" width="52" height="180" rx="26"/><rect class="p2" x="214" y="740" width="30" height="120" rx="15"/><rect class="p2" x="262" y="740" width="30" height="120" rx="15"/><rect class="p3" x="700" y="-40" width="74" height="300" rx="37"/><rect class="p3" x="830" y="-40" width="74" height="300" rx="37"/><rect class="p3" x="1440" y="720" width="60" height="320" rx="30"/><rect class="p3" x="1530" y="720" width="60" height="320" rx="30"/><path class="steam" d="M880 900c-30-40 30-70 0-110s30-70 0-110M960 920c-30-40 30-70 0-110s30-70 0-110M1420 620c-24-32 24-56 0-88s24-56 0-88"/><g transform="translate(110 250) rotate(-30)"><ellipse class="bean" rx="26" ry="17"/><path class="slit" d="M-20 0c10-8 30 8 40 0"/></g><g transform="translate(980 220) rotate(40)"><ellipse class="bean" rx="22" ry="14"/><path class="slit" d="M-17 0c9-7 25 7 34 0"/></g><g transform="translate(1160 780) rotate(-12)"><ellipse class="bean" rx="26" ry="17"/><path class="slit" d="M-20 0c10-8 30 8 40 0"/></g><g transform="translate(560 860) rotate(64)"><ellipse class="bean" rx="20" ry="13"/><path class="slit" d="M-15 0c8-6 22 6 30 0"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M5 10h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5zM17 12h1.500a2.500 2.500 0 0 1 0 5H17M8 6c-1-1.500 1-2 0-3.500M12 6c-1-1.500 1-2 0-3.500"/></svg><span>Fennick Coffee Club</span></a>
+  <a class="link" href="#how">Pause or skip</a>
+  <a class="link" href="#plan">Your plan</a>
+  <a class="btn" data-glass data-glass-press href="#account" data-toast="Opens your account" data-toast-description="Orders, address and roast preferences.">Account</a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <span class="state" id="state">Active</span>
+    <h1 id="title">Take a break. Your spot stays warm.</h1>
+    <p class="muted">Skip one box or pause for up to three months. Nothing is charged while you are away, and you can come back early with one tap.</p>
+  </div>
+  <div class="keep" data-reveal-stagger="70">
+    <div class="glass" data-glass data-tilt="5"><b class="num" data-count>$28</b><span class="muted">a box, price locked while you pause</span></div>
+    <div class="glass" data-glass data-tilt="5"><b class="num" data-count>340</b><span class="muted">roast points kept on your account</span></div>
+    <div class="glass" data-glass data-tilt="5"><b class="num" data-count>13</b><span class="muted">boxes so far, since June</span></div>
+  </div>
+  <div class="cols">
+    <form class="stack" id="flow" novalidate data-reveal-stagger="100">
+      <section class="panel glass" data-glass id="how">
+        <div class="set">
+          <p class="legend" id="dur-l"><span class="step num">1</span>How long?</p>
+          <tobi-radio-group class="opts" id="dur" name="dur" value="1" aria-labelledby="dur-l">
+            <tobi-radio class="opt" value="1" data-label="Skip the next box"><span><strong>Skip the next box</strong><small>Miss 18 December only</small></span></tobi-radio>
+            <tobi-radio class="opt" value="2" data-label="Pause for 1 month"><span><strong>Pause for 1 month</strong><small>Miss two boxes</small></span></tobi-radio>
+            <tobi-radio class="opt" value="4" data-label="Pause for 2 months"><span><strong>Pause for 2 months</strong><small>Miss four boxes</small></span></tobi-radio>
+            <tobi-radio class="opt" value="6" data-label="Pause for 3 months"><span><strong>Pause for 3 months</strong><small>Miss six boxes, the longest break</small></span></tobi-radio>
+          </tobi-radio-group>
+        </div>
+      </section>
+      <section class="panel glass" data-glass>
+        <fieldset id="why">
+          <legend><span class="step num">2</span>What is behind it? <small>Optional</small></legend>
+          <div class="why">
+            <label><tobi-checkbox name="why" value="stock" data-tip="Too much coffee? A box every four weeks might suit you better than a pause."></tobi-checkbox>I have too much coffee</label>
+            <label><tobi-checkbox name="why" value="away" data-tip="Travelling? We can also send your next box to another address."></tobi-checkbox>I will be away</label>
+            <label><tobi-checkbox name="why" value="budget" data-tip="A single 250 g bag is $16 a box, if a lighter plan would help."></tobi-checkbox>Money is tight this month</label>
+            <label><tobi-checkbox name="why" value="taste" data-tip="You can swap roasts any time without pausing."></tobi-checkbox>The roasts are not for me</label>
+            <label><tobi-checkbox name="why" value="other" id="why-other"></tobi-checkbox>Something else</label>
+          </div>
+          <label class="other" id="other" hidden>Tell us a little more<input name="more" maxlength="120" autocomplete="off"></label>
+          <p class="tip" id="tip" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900c.6.500 1 1.300 1 2.100h5c0-.8.400-1.600 1-2.100A6 6 0 0 0 12 3z"/></svg><span id="tip-t" aria-live="polite"></span></p>
+        </fieldset>
+      </section>
+    </form>
+    <section class="panel glass done" data-glass id="paused" hidden aria-labelledby="paused-h">
+      <span class="badge"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6v12M15 6v12"/></svg></span>
+      <h2 id="paused-h" tabindex="-1"></h2>
+      <p class="muted" id="paused-p"></p>
+      <div class="row">
+        <button class="btn primary" data-glass data-glass-press type="button" id="resume">Resume now</button>
+        <button class="btn" data-glass data-glass-press type="button" id="change">Change the pause</button>
+      </div>
+      <p class="fine muted">We will email a reminder three days before your next box is roasted.</p>
+    </section>
+    <aside class="panel glass side" data-glass data-reveal data-reveal-delay="140" id="plan" aria-labelledby="plan-h">
+      <h2 id="plan-h">Your plan</h2>
+      <div class="plan">
+        <div class="art"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path fill="#8a4a1e" d="M11 9h18l2 6v17a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V15z"/><path fill="#6a3410" d="M9 15h22v3H9z"/><rect fill="#fff" opacity=".85" x="14" y="21" width="12" height="9" rx="2"/></svg></div>
+        <div><strong>Two bags, every two weeks</strong><span class="muted num">House filter roast · $28 a box</span></div>
+      </div>
+      <p class="next num"><span id="next-l">Next charge</span><b id="next" aria-live="polite"></b><s id="was"></s></p>
+      <ol class="line num" id="line" aria-label="Upcoming boxes"></ol>
+      <button class="btn primary wide" data-glass data-glass-press type="submit" form="flow" id="confirm"></button>
+      <p class="fine muted" id="fine">Demo page. Nothing is sent and no payment is taken.</p>
+    </aside>
+  </div>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const el = (tag, props, ...kids) => { const node = Object.assign(document.createElement(tag), props); node.append(...kids); return node }
+  // 두 주마다 한 상자: 12월 18일부터
+  const day = (i) => new Date(Date.UTC(2026, 11, 18 + 14 * i)).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+  const flow = $('flow'), boxes = [...document.querySelectorAll('#why tobi-checkbox')]
+  let paused = 0
+  const render = () => {
+    const skip = paused || Number($('dur').value), preview = !paused
+    $('line').replaceChildren(...Array.from({ length: 8 }, (_, i) => el('li', { className: i < skip ? 'skip' : i === skip ? 'nx' : '' }, el('b', { textContent: day(i) }), el('span', { textContent: i < skip ? (preview ? 'Will skip' : 'Skipped') : i === skip ? 'Next charge · $28' : 'Box ' + (14 + i - skip) }))))
+    const next = $('next')
+    if (next.textContent !== day(skip)) {
+      next.textContent = day(skip)
+      next.classList.remove('bump')
+      void next.offsetWidth
+      next.classList.add('bump')
+    }
+    $('next-l').textContent = paused ? 'Paused. Next charge' : 'Next charge would move to'
+    $('was').textContent = 'was ' + day(0)
+    $('confirm').textContent = (skip === 1 ? 'Skip' : 'Pause') + ' until ' + day(skip)
+  }
+  const setPaused = (n) => {
+    paused = n
+    flow.hidden = n > 0
+    $('paused').hidden = !n
+    $('confirm').hidden = $('fine').hidden = n > 0
+    $('state').textContent = n ? 'Paused until ' + day(n) : 'Active'
+    $('state').classList.toggle('paused', n > 0)
+    $('title').textContent = n ? 'Enjoy the break. See you in ' + day(n).split(' ')[1] + '.' : 'Take a break. Your spot stays warm.'
+    render()
+  }
+  $('dur').addEventListener('change', render)
+  $('why').addEventListener('change', (event) => {
+    $('other').hidden = !$('why-other').checked
+    if (event.target === $('why-other') && $('why-other').checked) flow.elements.more.focus()
+    const tip = boxes.find((box) => box.checked && box.dataset.tip)
+    $('tip').hidden = !tip
+    $('tip-t').textContent = tip ? tip.dataset.tip : ''
+  })
+  flow.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const n = Number($('dur').value), reasons = boxes.filter((box) => box.checked).length
+    $('paused-h').textContent = n === 1 ? 'Your next box is skipped.' : 'Your subscription is paused.'
+    $('paused-p').textContent = 'No charge on ' + day(0) + '. Your next box is roasted and charged on ' + day(n) + (reasons ? ', and thank you for telling us why.' : '.')
+    setPaused(n)
+    $('paused-h').focus()
+    TobiGlass.toast(n === 1 ? 'Box skipped' : 'Subscription paused', { description: 'Next charge: ' + day(n) + '.', type: 'success' })
+  })
+  $('resume').addEventListener('click', () => {
+    setPaused(0)
+    $('plan-h').tabIndex = -1
+    $('plan-h').focus()
+    TobiGlass.toast('Welcome back', { description: 'Your next box ships on ' + day(0) + ' as before.', type: 'success' })
+  })
+  $('change').addEventListener('click', () => {
+    setPaused(0)
+    // 고른 기간 카드로 초점을 돌려준다
+    $('dur').querySelector('tobi-radio[checked]').focus()
+  })
+  // 기간 묶음이 정의된 뒤에 처음 칠한다
+  ;(async () => {
+    await TobiGlass.loadControls()
+    render()
+  })()
+</script>
+</body>
+</html>

@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subscription box customiser</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#241808,#fbf6ec);--soft:light-dark(rgb(36 24 8/.7),rgb(251 246 236/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#974711,#ffb46b);--fill:light-dark(#b8560e,#b5560f);--leaf:light-dark(#3b6a01,#b6e07a);--rule:light-dark(rgb(36 24 8/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#fff4e4,#1a1006),light-dark(#f0f5e2,#0c1408))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd59e,#5c2e08)}.scene .m2{fill:light-dark(#dcebb0,#233d0e)}.scene .m3{fill:light-dark(#fff0a8,#4a3c08)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#a44b09,#b4550c) 92%,transparent);--glass-solid:light-dark(#a44b09,#b4550c);--glass-solid-text:#fff}
+  .btn{white-space:nowrap;transition:opacity .2s ease}.btn[disabled]{opacity:.45;cursor:default}
+  button,input{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .top{width:min(1120px,calc(100% - 28px));margin:18px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:750;font-size:18px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:24px;height:24px;color:var(--accent)}
+  .top a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease}
+  .top a.link:hover{opacity:1}
+  .top .btn{height:40px;padding:0 16px;font-size:14px}
+  @media (max-width:640px){.top a.link{display:none}}
+  main{width:min(1120px,calc(100% - 28px));margin:0 auto;padding:40px 0 90px}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 30px;align-items:end;margin-bottom:24px}
+  h1{font-size:clamp(34px,5.4vw,60px);line-height:.98;letter-spacing:-.045em;text-wrap:balance}
+  .hero p{margin-top:12px;max-width:50ch;font-size:16.5px}
+  .price{text-align:right}
+  .price b{display:block;font-size:44px;letter-spacing:-.04em;line-height:1}
+  .price span{font-size:13.5px}
+  .banner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 14px 14px 20px;border-radius:24px;margin-bottom:18px;animation:in .35s ease}
+  .banner p{flex:1 1 240px;font-weight:600}
+  .banner svg.i{color:var(--accent)}
+  @keyframes in{from{opacity:0}}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:18px;align-items:start}
+  .boxp{padding:24px;border-radius:32px;display:grid;gap:18px;transition:opacity .3s ease}
+  .boxp.paused{opacity:.6}
+  .boxp header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
+  .boxp h2{font-size:22px;letter-spacing:-.025em}
+  .slots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .slot{border-radius:22px;padding:12px;display:grid;gap:10px;background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.05));box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .3s ease,box-shadow .3s ease}
+  .slot.new{box-shadow:inset 0 0 0 2px var(--leaf)}
+  .art{aspect-ratio:1.35;border-radius:16px;display:grid;place-items:center;background:linear-gradient(160deg,color-mix(in srgb,var(--a) 22%,light-dark(#fff,#2a2418)),color-mix(in srgb,var(--b) 26%,light-dark(#f7efe2,#15110a)))}
+  .art svg{height:78%;width:auto}
+  .art svg *{transition:fill .35s ease}
+  .slot h3{font-size:15px;line-height:1.25;letter-spacing:-.01em}
+  .slot p{font-size:12.5px}
+  .slot .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .slot .btn{height:36px;padding:0 13px;font-size:13.5px}
+  .tag{font-size:12px;font-weight:700;color:var(--leaf)}
+  .side{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .panel{padding:22px;border-radius:30px;display:grid;gap:14px}
+  .panel h2{font-size:18px;letter-spacing:-.02em}
+  .months{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  .mo{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:18px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:opacity .3s ease,background-color .3s ease}
+  .mo .d{display:grid;place-items:center;height:52px;border-radius:14px;background:light-dark(rgb(162 74 8/.1),rgb(255 180 107/.06));color:light-dark(var(--accent),#ffd6ae);line-height:1.05;text-align:center}
+  .mo .d b{font-size:19px}.mo .d small{font-size:12px;font-weight:700;letter-spacing:.04em}
+  .mo strong{display:block;font-size:14.5px}
+  .mo span.s{font-size:12.5px}
+  .mo.skip,.mo.hold{opacity:.55;background:none}
+  .mo.skip strong{text-decoration:line-through}
+  tobi-switch{--switch-on:var(--fill)}
+  .maker{position:relative;padding:18px 20px;border-radius:26px;display:flex;gap:14px;align-items:flex-start;font-size:14px}
+  .maker::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .maker svg.i{width:26px;height:26px;color:var(--leaf)}
+  .maker strong{display:block;font-size:15.5px}
+  .next{display:flex;gap:10px;align-items:center;font-size:14px;padding-top:12px;border-top:1px solid var(--rule)}
+  .next b{transition:color .3s ease}
+  tobi-segmented{--segmented-bg:light-dark(rgb(36 24 8/.08),rgb(0 0 0/.26));justify-self:start;max-width:100%}
+  /* 어두운 테마: 선택 렌즈를 덜 밝게 해 글자 대비를 지킨다 */
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(255 255 255/.08))}
+  tobi-dialog{--dialog-width:480px;--dialog-tint:light-dark(rgb(255 250 240/.55),rgb(36 24 10/.55));--dialog-scrim:rgb(30 18 4/.55)}
+  .dlg{display:grid;gap:14px}
+  .dlg h2{font-size:21px;letter-spacing:-.02em}
+  .alts{display:grid;gap:8px;border:0;margin:0;padding:0;min-width:0}
+  .alt{position:relative;cursor:pointer}
+  .alt input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .alt>span{display:grid;grid-template-columns:48px minmax(0,1fr);gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s ease,background-color .2s ease}
+  .alt .art{aspect-ratio:1;border-radius:12px}
+  .alt b{display:block;font-size:14.5px}.alt small{font-size:12.5px;color:var(--soft)}
+  .alt:hover input:not(:checked)+span{background:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.12))}
+  .alt input:checked+span{box-shadow:inset 0 0 0 2px var(--accent)}
+  .alt input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+  .dlg .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  .dlg .btn.danger{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#a44b09,#b4550c) 92%,transparent);--glass-solid:light-dark(#a44b09,#b4550c);--glass-solid-text:#fff}
+  @media (max-width:940px){.cols{grid-template-columns:minmax(0,1fr)}.slots{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}.price{text-align:left}.boxp{padding:16px;border-radius:26px}.slots{gap:8px}.slot{padding:9px;border-radius:18px}.slot .row{flex-wrap:wrap}.panel{padding:18px}}
+  html{scroll-behavior:smooth}
+  @media (max-width:360px){#len>button{padding-inline:10px;font-size:13px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.brand,.top a.link,.boxp,.slot,.art svg *,.mo,.next b,.alt>span{transition:none}.banner{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-slice"><circle r="100" style="fill:var(--rind)"/><circle r="88" style="fill:var(--pith)"/><circle r="80" style="fill:var(--flesh)"/><path d="M0 0V-80M0 0L56.6-56.6M0 0H80M0 0L56.6 56.6M0 0V80M0 0L-56.6 56.6M0 0H-80M0 0L-56.6-56.6" style="stroke:var(--pith);stroke-width:5"/><circle r="9" style="fill:var(--pith)"/></g><path id="scene-leaf" d="M0 0C30-40 90-40 120 0C90 40 30 40 0 0z"/></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1360" cy="200" rx="420" ry="280"/><ellipse class="m2" cx="220" cy="860" rx="440" ry="260"/><ellipse class="m3" cx="900" cy="1000" rx="520" ry="200"/></g><g style="--rind:light-dark(#f7b267,#8a4a12);--pith:light-dark(#fff6e3,#2b1d0c);--flesh:light-dark(#ffc98a,#6e3a0e)"><use href="#scene-slice" transform="translate(1490 560) scale(1.3)"/><use href="#scene-slice" transform="translate(140 640) scale(.8)"/></g><g style="--rind:light-dark(#e9d64f,#7a6a10);--pith:light-dark(#fffbe0,#2a250a);--flesh:light-dark(#f6e88a,#5e5210)"><use href="#scene-slice" transform="translate(1240 760) scale(.9)"/><use href="#scene-slice" transform="translate(560 1010) scale(.7)"/></g><g style="--rind:light-dark(#a9cf63,#3f6a16);--pith:light-dark(#f6fbe6,#16230a);--flesh:light-dark(#cfe79a,#2f4f12)"><use href="#scene-slice" transform="translate(1530 640) scale(.6)"/><use href="#scene-slice" transform="translate(-10 900) scale(1.1)"/></g><g style="fill:light-dark(#8db857,#2f5a14)"><use href="#scene-leaf" transform="translate(1330 820) rotate(-30)"/><use href="#scene-leaf" transform="translate(1180 860) rotate(200) scale(.8)"/><use href="#scene-leaf" transform="translate(250 560) rotate(-120) scale(.7)"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="top" data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M3 9l9-5 9 5v10l-9 5-9-5zM3 9l9 5 9-5M12 14v10"/></svg>Hearthbox</a>
+  <a class="link" href="#box">This month</a>
+  <a class="link" href="#plan">Deliveries</a>
+  <a class="btn" data-glass data-glass-press href="#account" data-toast="Opens your account" data-toast-description="Address, payment and receipts.">Account</a>
+</header>
+<main>
+  <div class="hero">
+    <div data-reveal>
+      <h1>Make January’s box yours.</h1>
+      <p class="muted">Six pantry favourites ship on 14 January. Swap anything you have not finished, skip a month when the cupboard is full, or pause for a while.</p>
+    </div>
+    <p class="price" data-reveal data-reveal-delay="80"><b class="num" data-count>$42</b><span class="muted">a month, delivered free</span></p>
+  </div>
+  <div class="banner glass" data-glass id="banner" hidden role="status"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg><p id="banner-t">Deliveries are paused.</p><button class="btn primary" data-glass data-glass-press type="button" id="resume">Resume now</button></div>
+  <div class="cols">
+    <section class="boxp glass" data-glass data-reveal id="box" aria-labelledby="box-h">
+      <header><h2 id="box-h">In your January box</h2><p class="muted num">Changes close <span id="close">11 January</span> · <span id="swaps">0 swaps</span></p></header>
+      <ul class="slots" id="slots" data-reveal-stagger="60"></ul>
+    </section>
+    <div class="side" id="plan">
+      <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="up-h">
+        <h2 id="up-h">Upcoming deliveries</h2>
+        <ul class="months" id="months"></ul>
+        <p class="next"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg><span>Next charge <b class="num" id="next">$42 on 14 Jan</b></span></p>
+      </section>
+      <section class="panel glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="pause-h">
+        <h2 id="pause-h">Need a longer break?</h2>
+        <p class="muted" style="font-size:14px">Pause every delivery for a while. Nothing is charged until it starts again.</p>
+        <tobi-segmented id="len" value="2" aria-labelledby="pause-h"><button value="1">1 month</button><button value="2">2 months</button><button value="3">3 months</button></tobi-segmented>
+        <button class="btn" data-glass data-glass-press type="button" id="pause">Pause for 2 months</button>
+      </section>
+      <aside class="maker glass" data-glass data-tilt="4" data-reveal data-reveal-delay="180" aria-label="Maker of the month"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 19c0-9 5-14 14-14 0 9-5 14-14 14zM5 19l8-8"/></svg><div><strong>Maker of the month</strong><p class="muted">Pell &amp; Daughter boil their marmalade in copper pans, forty jars at a time, on a farm outside Wexmoor.</p></div></aside>
+    </div>
+  </div>
+</main>
+<tobi-dialog id="swap" label="Swap an item">
+  <div class="dlg">
+    <h2 id="swap-h">Swap the marmalade</h2>
+    <fieldset class="alts" id="alts"><legend class="sr">Choose a replacement</legend></fieldset>
+    <div class="row">
+      <button class="btn" data-glass data-glass-press type="button" data-close="cancel">Keep it</button>
+      <button class="btn primary" data-glass data-glass-press type="button" data-close="swap">Swap item</button>
+    </div>
+  </div>
+</tobi-dialog>
+<tobi-dialog id="confirm" label="Pause deliveries?">
+  <div class="dlg">
+    <h2 id="confirm-h">Pause for 2 months?</h2>
+    <p class="muted" id="confirm-p">No boxes and no charges until 14 March.</p>
+    <div class="row">
+      <button class="btn" data-glass data-glass-press data-close="keep">Keep deliveries</button>
+      <button class="btn danger" data-glass data-glass-press data-close="pause">Pause</button>
+    </div>
+  </div>
+</tobi-dialog>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const SHAPES = {
+    jar: '<rect x="18" y="8" width="44" height="12" rx="3" style="fill:var(--b)"/><rect x="14" y="20" width="52" height="54" rx="10" style="fill:var(--a)"/><rect x="22" y="36" width="36" height="22" rx="4" style="fill:#fffaf0"/><rect x="20" y="26" width="5" height="40" rx="2.5" style="fill:rgb(255 255 255/.45)"/>',
+    bag: '<path d="M18 16h44l4 58H14z" style="fill:var(--a)"/><path d="M18 16l6-8h32l6 8z" style="fill:var(--b)"/><circle cx="40" cy="46" r="12" style="fill:#fffaf0"/><path d="M36 46c3-6 6-6 8 0s-5 6-8 0z" style="fill:var(--b)"/>',
+    box: '<path d="M10 28l30-14 30 14v36L40 78 10 64z" style="fill:var(--a)"/><path d="M10 28l30 14 30-14L40 14z" style="fill:var(--b)"/><path d="M40 42v36" style="stroke:rgb(0 0 0/.15);stroke-width:2"/><path d="M16 44l18 8v12l-18-8z" style="fill:#fffaf0;opacity:.9"/>',
+    bottle: '<rect x="34" y="4" width="12" height="10" rx="2" style="fill:var(--b)"/><path d="M34 14h12v10l8 10v40a4 4 0 0 1-4 4H30a4 4 0 0 1-4-4V34l8-10z" style="fill:var(--a)"/><rect x="28" y="44" width="24" height="20" rx="3" style="fill:#fffaf0"/><rect x="30" y="30" width="4" height="40" rx="2" style="fill:rgb(255 255 255/.4)"/>',
+    bar: '<rect x="8" y="24" width="64" height="34" rx="4" style="fill:var(--a)"/><path d="M8 24h20v34H8z" style="fill:var(--b)"/><path d="M38 30h28M38 41h28M38 52h28" style="stroke:rgb(255 255 255/.35);stroke-width:2"/>',
+    tin: '<ellipse cx="40" cy="18" rx="24" ry="7" style="fill:var(--b)"/><path d="M16 18v52c0 4 11 7 24 7s24-3 24-7V18" style="fill:var(--a)"/><rect x="16" y="36" width="48" height="18" style="fill:#fffaf0"/><ellipse cx="40" cy="18" rx="24" ry="7" style="fill:none;stroke:rgb(0 0 0/.15)"/>',
+  }
+  const slots = [
+    { shape: 'jar', opts: [['Seville orange marmalade', 'Thick cut, bitter and bright', '#e98a2b', '#8a3f0b'], ['Damson jam', 'Small-batch, deep and tart', '#8c2f57', '#4a1530'], ['Lemon curd', 'Free-range eggs, sharp finish', '#f0d24b', '#8a7413']] },
+    { shape: 'bag', opts: [['Hillside espresso beans', '250 g, chocolate and cherry', '#6b4430', '#2e1a10'], ['Decaf filter blend', '250 g, Swiss water process', '#4f7a8c', '#203a45'], ['Ground cafetière roast', '250 g, coarse ground', '#9a6a3a', '#4a2f14']] },
+    { shape: 'box', opts: [['Rosemary oat crackers', 'Baked in Wexmoor, 180 g', '#d9b779', '#8a6a2e'], ['Seeded rye crispbread', 'Caraway and sunflower', '#a07a4e', '#5a3f20'], ['Parmesan shortbreads', 'Savoury, for the cheese board', '#f0cf8a', '#a07a2a']] },
+    { shape: 'bottle', opts: [['Early harvest olive oil', '500 ml, peppery and green', '#7f9a2e', '#3c4a10'], ['Smoked rapeseed oil', '250 ml, oak-smoked', '#d8a23a', '#7a5212'], ['Aged apple vinegar', '250 ml, three years in oak', '#c26a3a', '#6a2e12']] },
+    { shape: 'bar', opts: [['70% dark chocolate', 'Single estate, sea salt', '#5a3426', '#2a140c'], ['Oat milk chocolate', 'Creamy, dairy-free', '#b08058', '#6a4428'], ['Ginger dark chocolate', 'Stem ginger pieces', '#8a4a2a', '#4a2010']] },
+    { shape: 'tin', opts: [['Breakfast black tea', '40 loose-leaf servings', '#3c5f8a', '#18304d'], ['Lemon verbena', 'Caffeine-free, garden grown', '#8bb05a', '#3f5a1e'], ['Roasted barley tea', 'Nutty, caffeine-free', '#b58a4a', '#5e421a']] },
+  ]
+  const pick = slots.map(() => 0)
+  const art = (shape, o, label) => '<div class="art" style="--a:' + o[2] + ';--b:' + o[3] + '"><svg viewBox="0 0 80 80" aria-hidden="true" focusable="false">' + SHAPES[shape] + '</svg></div>'
+  let swaps = 0, slotAt = 0, paused = 0
+  const renderSlot = (i) => {
+    const s = slots[i], o = s.opts[pick[i]], li = $('slots').children[i]
+    li.classList.toggle('new', pick[i] !== 0)
+    li.innerHTML = art(s.shape, o) + '<div><h3></h3><p class="muted"></p></div><div class="row"><span class="tag"></span><button class="btn" data-glass data-glass-press type="button">Swap</button></div>'
+    li.querySelector('h3').textContent = o[0]
+    li.querySelector('p').textContent = o[1]
+    li.querySelector('.tag').textContent = pick[i] ? 'Swapped in' : ''
+    const b = li.querySelector('button')
+    b.setAttribute('aria-label', 'Swap ' + o[0])
+    b.disabled = !!paused
+    b.addEventListener('click', () => openSwap(i))
+  }
+  slots.forEach(() => $('slots').append(Object.assign(document.createElement('li'), { className: 'slot' })))
+  slots.forEach((_, i) => renderSlot(i))
+  const openSwap = (i) => {
+    slotAt = i
+    const s = slots[i]
+    $('swap-h').textContent = 'Swap the ' + s.opts[pick[i]][0].toLowerCase()
+    $('alts').querySelectorAll('label').forEach((l) => l.remove())
+    s.opts.forEach((o, n) => {
+      const l = document.createElement('label')
+      l.className = 'alt'
+      l.innerHTML = '<input type="radio" name="alt"><span>' + art(s.shape, o) + '<span><b></b><small></small></span></span>'
+      l.querySelector('input').value = n
+      l.querySelector('input').checked = n === pick[i]
+      l.querySelector('b').textContent = o[0] + (n === pick[i] ? ' (in your box)' : '')
+      l.querySelector('small').textContent = o[1]
+      $('alts').append(l)
+    })
+    $('swap').show()
+  }
+  $('swap').addEventListener('close', () => {
+    if ($('swap').returnValue !== 'swap') return
+    const i = slotAt, was = pick[i], now = Number($('alts').querySelector('input:checked')?.value ?? was)
+    if (now === was) return
+    pick[i] = now
+    swaps++
+    $('swaps').textContent = swaps + (swaps === 1 ? ' swap' : ' swaps')
+    renderSlot(i)
+    TobiGlass.toast('Swapped in ' + slots[i].opts[now][0], { description: 'Out goes the ' + slots[i].opts[was][0].toLowerCase() + '.', type: 'success', action: { label: 'Undo', onClick: () => { pick[i] = was; swaps--; $('swaps').textContent = swaps + (swaps === 1 ? ' swap' : ' swaps'); renderSlot(i) } } })
+  })
+  // 다음 네 번의 배송. 건너뛰기와 일시정지가 다음 결제일을 옮긴다
+  const MONTHS = [['14', 'JAN', 'January box', 'Winter pantry'], ['14', 'FEB', 'February box', 'Bake-off edition'], ['14', 'MAR', 'March box', 'Spring greens'], ['14', 'APR', 'April box', 'Picnic basics'], ['14', 'MAY', 'May box', 'Grill season']]
+  const skip = MONTHS.map(() => false)
+  const renderMonths = () => {
+    $('months').replaceChildren(...MONTHS.map((m, i) => {
+      const li = document.createElement('li'), held = i < paused
+      li.className = 'mo' + (held ? ' hold' : skip[i] ? ' skip' : '')
+      li.innerHTML = '<span class="d num"><b></b><small></small></span><span><strong></strong><span class="s muted"></span></span>'
+      li.querySelector('b').textContent = m[0]; li.querySelector('small').textContent = m[1]
+      li.querySelector('strong').textContent = m[2]
+      li.querySelector('.s').textContent = held ? 'Paused' : skip[i] ? 'Skipped · no charge' : m[3]
+      const sw = document.createElement('tobi-switch')
+      sw.setAttribute('aria-label', 'Skip the ' + m[2])
+      if (skip[i] && !held) sw.setAttribute('checked', '')
+      if (held) sw.setAttribute('disabled', '')
+      sw.addEventListener('change', () => {
+        skip[i] = sw.checked
+        if (skip.every((x, n) => n < paused || x)) { skip[i] = false; sw.checked = false; return TobiGlass.toast('Keep at least one box', { description: 'To stop for longer, pause the plan instead.', type: 'warning' }) }
+        renderMonths()
+        $('months').children[i].querySelector('tobi-switch').focus()
+      })
+      li.append(sw)
+      return li
+    }))
+    const n = MONTHS.findIndex((_, i) => i >= paused && !skip[i])
+    $('next').textContent = '$42 on 14 ' + MONTHS[n][1].charAt(0) + MONTHS[n][1].slice(1).toLowerCase()
+  }
+  renderMonths()
+  const LEN = ['', 'February', 'March', 'April']
+  $('len').addEventListener('change', () => { const n = Number($('len').value); $('pause').textContent = 'Pause for ' + n + (n === 1 ? ' month' : ' months') })
+  $('pause').addEventListener('click', () => {
+    const n = Number($('len').value)
+    $('confirm-h').textContent = 'Pause for ' + n + (n === 1 ? ' month?' : ' months?')
+    $('confirm-p').textContent = 'No boxes and no charges until 14 ' + LEN[n] + '. Your swaps are kept for when you come back.'
+    $('confirm').show()
+  })
+  const setPaused = (n) => {
+    paused = n
+    $('banner').hidden = !n
+    $('banner-t').textContent = n ? 'Deliveries paused. Your next box ships on 14 ' + LEN[n] + '.' : ''
+    $('box').classList.toggle('paused', !!n)
+    $('box-h').textContent = n ? 'Your ' + LEN[n] + ' box, as it stands' : 'In your January box'
+    $('pause').disabled = !!n
+    $('close').textContent = '11 ' + (LEN[n] || 'January')
+    $('len').toggleAttribute('disabled', !!n)
+    slots.forEach((_, i) => renderSlot(i))
+    renderMonths()
+  }
+  $('confirm').addEventListener('close', () => {
+    if ($('confirm').returnValue !== 'pause') return
+    setPaused(Number($('len').value))
+    TobiGlass.toast('Plan paused', { description: $('banner-t').textContent })
+    $('resume').focus()
+  })
+  $('resume').addEventListener('click', () => {
+    setPaused(0)
+    TobiGlass.toast('Welcome back', { description: 'Your January box ships on 14 January.', type: 'success' })
+    $('pause').focus()
+  })
+</script>
+</body>
+</html>

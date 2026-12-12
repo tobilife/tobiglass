@@ -1,0 +1,265 @@
+<!-- tobiglass template 40 "Upload progress" · MIT · https://tobilife.github.io/tobiglass/templates/#40 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Upload progress</title>
+<style>
+  html{scroll-behavior:smooth}
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#072019,#fff);--soft:light-dark(rgb(7 32 25/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.56),rgb(4 18 16/.44));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--accent:light-dark(#006c48,#43d39a);--accent-ink:light-dark(#086a49,#7be8bb);--rule:light-dark(rgb(7 32 25/.11),rgb(255 255 255/.13));--track:light-dark(rgb(7 32 25/.12),rgb(255 255 255/.16));--bad:light-dark(#b3261a,#ff9c8f);--bg:linear-gradient(165deg,light-dark(#e6faf1,#04170f),light-dark(#e7f2ff,#061022))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b4f0d4,#0a5a3c)}.scene .m2{fill:light-dark(#bcdcff,#102f78)}.scene .m3{fill:light-dark(#d8f7b8,#2c4a08)}
+  .scene .up{fill:none;stroke-linejoin:miter;stroke-linecap:butt}
+  .scene .u1{stroke:light-dark(rgb(120 204 165/.6),rgb(16 140 96/.74))}.scene .u2{stroke:light-dark(rgb(139 187 246/.52),rgb(52 92 175/.7))}.scene .u3{stroke:light-dark(rgb(185 217 146/.55),rgb(93 139 36/.66))}
+  .scene .cloud{fill:light-dark(#ffffff,#12303a);stroke:light-dark(rgb(35 123 88/.14),rgb(255 255 255/.16));stroke-width:2}
+  .scene .mote{fill:light-dark(rgb(35 123 88/.4),rgb(25 150 110/.55))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0f724f,#0a7d56) 92%,transparent);--glass-solid:light-dark(#0f724f,#0a7d56);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}.btn{font-weight:600;line-height:1;white-space:nowrap}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+  main{width:min(720px,calc(100% - 32px));margin:0 auto;padding:36px 0 80px;display:grid;gap:14px}
+  .head{border-radius:34px;padding:26px 28px 24px}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:var(--accent-ink)}
+  .head .top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{font-size:clamp(30px,6vw,44px);line-height:1.05;letter-spacing:-.03em;margin-top:4px}
+  /* 파일 입력은 보이지 않게 두고, 감싼 label 이 버튼 노릇을 한다 */
+  .pick{position:relative}
+  .pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+  .pick:focus-within{outline:2px solid var(--accent);outline-offset:3px}
+  .total{margin-top:22px;display:grid;gap:8px}
+  .total div{display:flex;justify-content:space-between;gap:12px;font-size:14px;font-variant-numeric:tabular-nums}
+  .total b{font-weight:600}
+
+  progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:8px;border:0;border-radius:99px;overflow:hidden;background:var(--track);color:var(--accent)}
+  progress::-webkit-progress-bar{background:var(--track)}
+  progress::-webkit-progress-value{background:var(--accent);border-radius:99px;transition:width .3s linear}
+  progress::-moz-progress-bar{background:var(--accent);border-radius:99px}
+  .total progress{height:10px}
+
+  .queue{border-radius:34px;padding:10px 24px}
+  #files{list-style:none;margin:0;padding:0}
+  .queue li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:16px 0;border-top:1px solid var(--rule)}
+  #files li:first-child,#files:empty+#skeletons li:first-child{border-top:0}
+  #skeletons{list-style:none;margin:0;padding:0}
+  .kind{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;grid-row:span 2;font-size:12px;font-weight:800;letter-spacing:.03em;color:#fff;background:var(--c,#5a6b7a)}
+  .name{display:flex;align-items:baseline;gap:10px;min-width:0}
+  .name b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .name span{font-size:13px;color:var(--soft);white-space:nowrap;margin-left:auto;font-variant-numeric:tabular-nums}
+  .acts{grid-row:span 2;display:flex;gap:2px}
+  .mini{appearance:none;border:0;background:none;color:var(--soft);width:38px;height:38px;border-radius:50%;display:grid;place-items:center;cursor:pointer}
+  .mini:hover{background:rgb(127 127 127/.18);color:var(--ink)}
+  .mini .ic{width:18px;height:18px;stroke-width:2}
+  .state{grid-column:2;font-size:13px;color:var(--soft);display:flex;align-items:center;gap:6px}
+  .state .ic{width:16px;height:16px;stroke-width:2.4}
+  li[data-state=done] .state{color:var(--accent-ink);font-weight:600}
+  li[data-state=failed] .state{color:var(--bad);font-weight:600}
+  li[data-state=uploading] .state,li:not([data-state=uploading]) progress{display:none}
+
+  /* 뼈대 줄: 파일을 읽는 동안 자리를 잡아 둔다 */
+  /* 뼈대는 파일을 읽는 동안에만 있고 다 읽으면 지워지므로, 반짝임도 그동안만 돈다 */
+  /* 반짝임은 배경 위치 대신 ::after 를 translate 로 옮긴다: 합성만 하고 다시 그리지 않는다 */
+  .sk{display:block;position:relative;overflow:hidden;border-radius:8px;background:rgb(127 127 127/.16)}
+  .sk::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgb(127 127 127/.22),transparent);translate:-100% 0;animation:sk 1.5s linear infinite}
+  .sk.kind{border-radius:14px}
+  @keyframes sk{to{translate:100% 0}}
+  .mini{transition:background-color .2s,color .2s}
+  .state{transition:color .2s}
+  .queue li{animation:row-in .36s cubic-bezier(.2,.7,.2,1)}
+  @keyframes row-in{from{opacity:0;translate:0 10px}}
+  #files li.out{opacity:0;translate:24px 0;transition:opacity .2s ease-in,translate .2s ease-in}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sk::after,.queue li{animation:none}progress::-webkit-progress-value,.mini,.state,#files li.out{transition:none}}
+  .none{padding:36px 12px;text-align:center}
+  .none .ic{width:40px;height:40px;stroke-width:1.5;color:var(--accent-ink);margin-bottom:6px}
+  .foot{font-size:13px;text-align:center}
+  [hidden]{display:none!important}
+  @media (max-width:520px){.head{padding:22px 20px 20px;border-radius:28px}.queue{padding:6px 16px;border-radius:28px}.pick{width:100%}.queue li{grid-template-columns:40px minmax(0,1fr) auto;gap:6px 12px}.kind{width:40px;height:40px;border-radius:12px}.name{flex-direction:column;gap:0}.name span{margin-left:0}.name b{max-width:100%}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="700" rx="480" ry="320"/><ellipse class="m2" cx="1300" cy="260" rx="460" ry="340"/><ellipse class="m3" cx="760" cy="80" rx="300" ry="160"/></g><g class="up" stroke-width="70"><path class="u2" d="M830 420L1180 70l350 350" opacity=".45"/><path class="u1" d="M830 600l350-350 350 350" opacity=".65"/><path class="u3" d="M830 780l350-350 350 350" opacity=".85"/><path class="u2" d="M830 960l350-350 350 350"/><path class="u1" d="M830 1140l350-350 350 350"/></g><g class="up" stroke-width="40"><path class="u3" d="M90 620l190-190 190 190" opacity=".5"/><path class="u1" d="M90 730l190-190 190 190" opacity=".75"/><path class="u2" d="M90 840l190-190 190 190"/><path class="u3" d="M90 950l190-190 190 190"/><path class="u1" d="M90 1060l190-190 190 190"/></g><path class="cloud" d="M250 300a62 62 0 0 1 8-123 92 92 0 0 1 176-22 70 70 0 0 1 46 145z"/><path class="cloud" d="M690 190a40 40 0 0 1 5-80 60 60 0 0 1 114-14 46 46 0 0 1 30 94z"/><path class="cloud" d="M1330 700a54 54 0 0 1 7-107 80 80 0 0 1 153-19 61 61 0 0 1 40 126z"/><circle class="mote" cx="560" cy="420" r="7"/><circle class="mote" cx="640" cy="560" r="5"/><circle class="mote" cx="700" cy="330" r="6"/><circle class="mote" cx="1180" cy="60" r="9"/><circle class="mote" cx="280" cy="400" r="8"/><circle class="mote" cx="1560" cy="520" r="6"/><circle class="mote" cx="60" cy="140" r="6"/><circle class="mote" cx="960" cy="250" r="5"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <header class="head glass" data-glass data-reveal>
+    <div class="top">
+      <div>
+        <p class="kicker">Spring catalogue · Assets</p>
+        <h1>Uploading files</h1>
+      </div>
+      <label class="btn primary pick" data-glass data-glass-press>
+        <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add files
+        <input type="file" id="picker" multiple>
+      </label>
+    </div>
+    <div class="total">
+      <div><b id="summary">Reading files…</b><span class="muted" id="left"></span></div>
+      <progress id="overall" max="100" value="0" aria-label="All files"></progress>
+    </div>
+  </header>
+
+  <section class="queue glass" data-glass data-reveal data-reveal-delay="100" aria-label="Upload queue">
+    <ul id="files"></ul>
+    <ul id="skeletons" aria-hidden="true" hidden></ul>
+    <div class="none" id="none" hidden>
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 01-.5-10A6 6 0 0118 9.500 4.300 4.300 0 0117.500 18M12 20v-8M9 14.500l3-3 3 3"/></svg>
+      <p><b>The queue is empty</b></p>
+      <p class="muted">Add files to start another upload.</p>
+    </div>
+  </section>
+  <p class="foot muted" data-reveal="fade" data-reveal-delay="200">Up to 2 GB per file. Uploads continue if you switch to another tab.</p>
+  <p class="vh" id="announce" role="status"></p>
+</main>
+
+<template id="row">
+  <li>
+    <span class="kind" aria-hidden="true"></span>
+    <div class="name"><b></b><span></span></div>
+    <div class="acts">
+      <button class="mini retry" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800M4 4v5h5"/></svg></button>
+      <button class="mini stop"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <progress max="100" value="0"></progress>
+    <p class="state"></p>
+  </li>
+</template>
+<template id="skeleton">
+  <li><span class="sk kind"></span><div class="name"><span class="sk" style="width:46%;height:14px;margin:4px 0"></span></div><span class="sk" style="width:38px;height:38px;border-radius:50%;grid-row:span 2"></span><span class="sk" style="height:8px;border-radius:99px"></span></li>
+</template>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const MB = 1048576
+  const list = document.getElementById('files'), skeletons = document.getElementById('skeletons'), none = document.getElementById('none')
+  const summary = document.getElementById('summary'), left = document.getElementById('left'), overall = document.getElementById('overall'), announce = document.getElementById('announce')
+  const colours = { PSD: '#2f6fe0', PDF: '#c2412c', TIFF: '#0a7d56', MP4: '#8a4fd6', ZIP: '#a8760a' }
+  const size = (bytes) => (bytes >= MB ? (bytes / MB).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB')
+  const say = (text) => { announce.textContent = text }
+  let items = []
+
+  function add(name, bytes, sent = 0, failAt = 0) {
+    const el = document.getElementById('row').content.firstElementChild.cloneNode(true)
+    // 본보기에서는 파일마다 6~14초가 걸리게 한다
+    const item = { name, bytes, sent, failAt, state: 'uploading', el, speed: bytes / (6 + Math.random() * 8) }
+    const kind = (name.split('.').pop() || 'file').slice(0, 4).toUpperCase()
+    el.querySelector('.kind').textContent = kind
+    el.querySelector('.kind').style.setProperty('--c', colours[kind] ?? '#5a6b7a')
+    el.querySelector('b').textContent = name
+    el.querySelector('progress').setAttribute('aria-label', 'Uploading ' + name)
+    el.querySelector('.stop').addEventListener('click', () => (item.state === 'uploading' ? set(item, 'canceled') : remove(item)))
+    el.querySelector('.retry').addEventListener('click', () => {
+      item.sent = item.failAt = 0
+      set(item, 'uploading')
+      el.querySelector('.stop').focus()
+    })
+    items.push(item)
+    list.append(el)
+    set(item, sent >= bytes ? 'done' : 'uploading')
+    return item
+  }
+
+  // 한 줄의 상태가 바뀔 때: 글, 버튼 이름, 알림을 함께 바꾼다
+  function set(item, state) {
+    const { el, name } = item, stop = el.querySelector('.stop'), retry = el.querySelector('.retry'), text = el.querySelector('.state')
+    const changed = item.state !== state
+    item.state = state
+    el.dataset.state = state
+    retry.hidden = state !== 'canceled' && state !== 'failed'
+    retry.setAttribute('aria-label', 'Retry upload: ' + name)
+    stop.setAttribute('aria-label', (state === 'uploading' ? 'Cancel upload: ' : 'Remove from list: ') + name)
+    text.textContent = { done: 'Uploaded', canceled: 'Canceled', failed: 'Failed: the connection was reset', uploading: '' }[state]
+    if (changed && state === 'done') say(name + ' uploaded')
+    if (changed && state === 'failed') say(name + ' failed to upload')
+    if (changed && state === 'canceled') say(name + ' canceled')
+    // 버튼이 숨으면 포커스가 사라지므로 남은 버튼으로 옮긴다
+    if (retry.hidden && document.activeElement === retry) stop.focus()
+    render()
+  }
+
+  // 줄은 옆으로 밀려 나간 뒤에 지운다
+  const still = matchMedia('(prefers-reduced-motion:reduce)')
+  function remove(item) {
+    if (item.el.classList.contains('out')) return
+    if (still.matches) return drop(item)
+    item.el.classList.add('out')
+    setTimeout(() => drop(item), 210)
+  }
+
+  function drop(item) {
+    const at = items.indexOf(item), neighbour = items[at + 1] ?? items[at - 1]
+    items.splice(at, 1)
+    item.el.remove()
+    render()
+    ;(neighbour?.el.querySelector('.stop') ?? document.getElementById('picker')).focus()
+    say(item.name + ' removed from the list')
+  }
+
+  function render() {
+    const live = items.filter((i) => i.state === 'uploading' || i.state === 'done')
+    const total = live.reduce((n, i) => n + i.bytes, 0), sent = live.reduce((n, i) => n + i.sent, 0)
+    const done = items.filter((i) => i.state === 'done').length, active = items.filter((i) => i.state === 'uploading').length
+    for (const i of items) {
+      i.el.querySelector('progress').value = Math.round((i.sent / i.bytes) * 100)
+      i.el.querySelector('.name span').textContent = i.state === 'uploading' ? size(i.sent) + ' of ' + size(i.bytes) : size(i.bytes)
+    }
+    overall.value = total ? Math.round((sent / total) * 100) : 0
+    const reading = !skeletons.hidden
+    summary.textContent = !items.length ? (reading ? 'Reading files…' : 'Nothing to upload') : active ? done + ' of ' + items.length + ' uploaded' : 'Finished: ' + done + ' of ' + items.length + ' uploaded'
+    left.textContent = active ? size(total - sent) + ' left' : ''
+    none.hidden = items.length > 0 || reading
+  }
+
+  // 전송 흉내: 실제로는 XMLHttpRequest 의 upload progress 이벤트가 이 일을 한다
+  setInterval(() => {
+    for (const i of items) {
+      if (i.state !== 'uploading') continue
+      i.sent = Math.min(i.bytes, i.sent + i.speed * 0.35)
+      if (i.failAt && i.sent >= i.bytes * i.failAt) set(i, 'failed')
+      else if (i.sent >= i.bytes) set(i, 'done')
+    }
+    render()
+  }, 350)
+
+  // 파일을 읽는 동안 뼈대 줄을 보여 주고, 끝나면 진짜 줄로 바꾼다
+  function prepare(files, delay) {
+    for (const _ of files) skeletons.append(document.getElementById('skeleton').content.firstElementChild.cloneNode(true))
+    skeletons.hidden = false
+    say('Reading ' + files.length + (files.length === 1 ? ' file' : ' files'))
+    render()
+    setTimeout(() => {
+      for (const f of files) {
+        skeletons.firstElementChild?.remove()
+        add(f.name, Math.max(1, f.size), 0, f.failAt)
+      }
+      skeletons.hidden = !skeletons.children.length
+      render()
+    }, delay)
+  }
+
+  add('catalogue-cover.psd', 48.2 * MB, 48.2 * MB)
+  add('lookbook-spreads.pdf', 12.6 * MB, 8.1 * MB)
+  add('hero-banner.tiff', 7.4 * MB, 1.3 * MB)
+  prepare([{ name: 'studio-walkthrough.mp4', size: 86 * MB }, { name: 'swatches.zip', size: 3.1 * MB, failAt: 0.6 }], 2600)
+
+  document.getElementById('picker').addEventListener('change', (e) => {
+    if (e.target.files.length) prepare([...e.target.files], 900)
+    e.target.value = ''
+  })
+</script>
+</body>
+</html>

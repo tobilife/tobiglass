@@ -1,0 +1,290 @@
+<!-- tobiglass template 272 "Photo story with footnotes" · MIT · https://tobilife.github.io/tobiglass/templates/#272 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo story with footnotes</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1e1626,#f4eefa);--soft:light-dark(rgb(30 22 38/.7),rgb(244 238 250/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(30 22 40/.5));--line:light-dark(rgb(255 255 255/.8),rgb(230 215 255/.14));--accent:light-dark(#6a3a8c,#d0a8f0);--solid:#6a3a8c;--rule:light-dark(rgb(30 22 38/.12),rgb(244 238 250/.13));--hover:light-dark(rgb(30 22 38/.06),rgb(244 238 250/.08));--paper:light-dark(rgb(255 254 252/.86),rgb(22 17 28/.84));--bg:linear-gradient(180deg,light-dark(#f2f0f6,#0c0e18),light-dark(#fbf1e8,#140e10))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#dccaf2,#3a1e5e)}.scene .m2{fill:light-dark(#ffd8bc,#6a2e16)}.scene .m3{fill:light-dark(#c4e4f0,#123e56)}
+  .scene .sun{fill:light-dark(#ffcf9e,#8a3c22)}.scene .slit{fill:light-dark(#f6eee8,#141018)}
+  .scene .r1{fill:light-dark(#d8d0ea,#2a2240)}.scene .r2{fill:light-dark(#c2b6dc,#1f1a32)}.scene .r3{fill:light-dark(#bcafdc,#171326)}
+  .scene .snow{fill:light-dark(#ffffff,#837b95)}
+  .scene .st{fill:light-dark(rgb(100 67 126/.4),rgb(255 255 255/.75))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button{font:inherit;color:inherit}
+  h1,h2,h3,p,ol{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  [hidden]{display:none!important}
+
+  header{position:sticky;top:12px;z-index:4;width:min(900px,calc(100% - 24px));margin:12px auto 0;border-radius:24px;padding:10px 10px 12px 18px}
+  .hrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-width:0}
+  .brand{font:700 16px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;white-space:nowrap;border-radius:6px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .now{flex:1;min-width:0;font-size:13px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .left{font-size:13px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+  header .btn{height:36px;padding:0 14px;font-size:13px}
+  .track{height:4px;border-radius:4px;margin-top:10px;background:var(--rule);overflow:hidden}
+  .track i{display:block;height:100%;width:0;background:var(--accent);border-radius:4px}
+
+  main{width:min(900px,calc(100% - 24px));margin:0 auto;padding:34px 0 90px;display:grid;gap:26px}
+  .open{text-align:center;padding:30px 0 4px}
+  .kick{font-size:14px;font-weight:600;color:var(--accent)}
+  h1{font:700 clamp(38px,7vw,78px)/.98 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.03em;margin:14px auto 16px;max-width:14ch;text-wrap:balance}
+  .dek{font-size:clamp(17px,2.2vw,21px);max-width:44ch;margin:0 auto;text-wrap:balance}
+  .by{margin-top:18px;font-size:14px;color:var(--soft)}
+  .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 34px;margin-top:22px}
+  .facts strong{display:block;font:700 28px/1.1 ui-serif,Georgia,serif}
+  .facts span{font-size:13px;color:var(--soft)}
+
+  figure{margin:0}
+  .ph{position:relative;border-radius:30px;padding:10px}
+  .ph>svg{display:block;width:100%;height:auto;border-radius:22px}
+  .ph figcaption{display:flex;align-items:flex-start;gap:14px;padding:12px 10px 6px;font-size:14px;color:var(--soft)}
+  .ph figcaption span{flex:1}
+  .ph figcaption b{color:var(--ink);font-weight:600}
+  .zoom{appearance:none;border:0;flex:none;height:34px;padding:0 12px;border-radius:999px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px;cursor:pointer;transition:background-color .2s}
+  .zoom:hover{background-color:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .sheet{width:min(700px,100%);justify-self:center;border-radius:28px;padding:clamp(22px,5vw,48px);background:var(--paper);box-shadow:inset 0 1px 0 light-dark(#fff,rgb(255 255 255/.06)),0 30px 70px -40px rgb(0 0 0/.5)}
+  .prose{font:clamp(17px,2vw,19px)/1.72 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;display:grid;gap:1.05em}
+  .prose p{text-wrap:pretty}
+  .prose h2{font:700 clamp(24px,3vw,30px)/1.15 ui-serif,Georgia,serif;letter-spacing:-.015em;margin-top:.4em}
+  .drop::first-letter{float:left;font-size:3.4em;line-height:.82;font-weight:700;padding:.08em .1em 0 0;color:var(--accent)}
+  sup{line-height:0}
+  .fn{appearance:none;border:0;background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent);font:700 12px/1 ui-sans-serif,system-ui,sans-serif;min-width:20px;height:20px;padding:0 5px;border-radius:10px;cursor:pointer;vertical-align:super;transition:background-color .2s,color .2s}
+  .fn:hover,.fn[aria-expanded=true]{background:var(--solid);color:#fff}
+  .quote{border-radius:30px;padding:clamp(24px,5vw,40px);text-align:center}
+  .quote p{font:italic 500 clamp(22px,3.4vw,32px)/1.3 ui-serif,Georgia,serif;text-wrap:balance}
+  .quote footer{margin-top:12px;font-size:14px;color:var(--soft)}
+
+  .pop{position:absolute;z-index:5;width:min(340px,calc(100vw - 24px));border-radius:20px;padding:16px 16px 14px 18px;font-size:14.5px;background:light-dark(rgb(255 255 255/.97),rgb(34 26 44/.97));box-shadow:0 0 0 1px var(--rule),0 22px 50px -18px rgb(0 0 0/.5);animation:pop .18s ease-out}
+  @keyframes pop{from{opacity:0;translate:0 -4px}}
+  .pop b{display:block;font-size:12.5px;color:var(--accent);margin-bottom:4px}
+  .pop .x{position:absolute;top:8px;right:8px;appearance:none;border:0;background:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:var(--soft);transition:background-color .2s}
+  .pop .x:hover{background-color:var(--hover)}
+  .pop a{display:inline-block;margin-top:8px;font-weight:600;color:var(--accent);text-underline-offset:3px}
+  .pop p{padding-right:24px}
+
+  .notes{scroll-margin-top:100px}
+  .notes h2{font:700 22px/1.2 ui-serif,Georgia,serif}
+  .notes ol{margin-top:12px;padding-left:1.4em;display:grid;gap:10px;font-size:15px}
+  .notes li{scroll-margin-top:110px;border-radius:10px;transition:background-color .4s}
+  .notes li:target,.notes li.hit{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .notes a{color:var(--accent);font-weight:600;font-size:13.5px;margin-left:6px;text-underline-offset:3px}
+  .more{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .more a{position:relative;border-radius:26px;padding:20px 22px;color:var(--ink);text-decoration:none;display:grid;gap:4px}
+  .more a::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .more small{font-size:12.5px;color:var(--soft)}
+  .more b{font:700 19px/1.25 ui-serif,Georgia,serif;transition:color .2s}
+  .more a:hover b{color:var(--accent)}
+
+  tobi-dialog{color:var(--ink);--dialog-width:980px;--dialog-padding:12px;--dialog-tint:light-dark(rgb(255 255 255/.8),rgb(26 20 34/.8));--dialog-scrim:rgb(10 6 16/.6)}
+  #view svg{display:block;width:100%;height:auto;border-radius:18px}
+  .vbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 6px 4px}
+  .vbar p{flex:1 1 300px;font-size:14.5px;color:var(--soft)}
+  .vbar b{color:var(--ink)}
+  .vbar .btn{height:40px;padding:0 16px;font-size:14px}
+  #view{animation:fade .25s ease-out}
+  @keyframes fade{from{opacity:0}}
+
+  @media (max-width:640px){.now{display:none}.hrow{justify-content:space-between}.ph{padding:8px;border-radius:24px}.ph figcaption{flex-direction:column;gap:8px}.more{grid-template-columns:1fr}.open{padding-top:14px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pop,#view{animation:none}.brand,.zoom,.fn,.pop .x,.notes li,.more b{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><clipPath id="scene-sun"><circle cx="1330" cy="560" r="170"/></clipPath></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="560" rx="420" ry="280"/><ellipse class="m3" cx="800" cy="980" rx="600" ry="200"/></g><circle class="sun" cx="1330" cy="560" r="170"/><g clip-path="url(#scene-sun)"><rect class="slit" x="1140" y="600" width="380" height="10"/><rect class="slit" x="1140" y="636" width="380" height="14"/><rect class="slit" x="1140" y="676" width="380" height="20"/></g><g transform="translate(0 150)"><path class="r1" d="M0 760l160-120 120 70 200-190 170 150 140-90 230 200 150-110 220 160 130-80 80 40v210H0z"/><path class="snow" d="M1010 580l-58 52 30-8 26 20 26-18 28 8z"/><path class="r2" d="M0 860l220-150 160 100 190-130 230 180 210-140 200 120 190-90 200 110v140H0z"/><path class="r3" d="M0 940l300-90 200 60 260-110 240 120 300-80 300 90v60H0z"/></g><circle class="st" cx="140" cy="90" r="2"/><circle class="st" cx="420" cy="60" r="2.5"/><circle class="st" cx="700" cy="130" r="2"/><circle class="st" cx="980" cy="70" r="2"/><circle class="st" cx="1220" cy="160" r="2.5"/><circle class="st" cx="1500" cy="90" r="2"/><circle class="st" cx="60" cy="300" r="1.5"/><circle class="st" cx="1560" cy="300" r="1.5"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="glass" data-glass>
+  <div class="hrow">
+    <a class="brand" href="#top" aria-label="Ridgeline Review, back to top">Ridgeline Review</a>
+    <span class="now" aria-hidden="true">Ninety-six nights above the treeline</span>
+    <span class="left" id="left" aria-live="off">9 min left</span>
+    <button class="btn" data-glass data-glass-press type="button" id="share">Share</button>
+  </div>
+  <div class="track" role="progressbar" aria-label="Reading progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><i id="fill"></i></div>
+</header>
+
+<main>
+  <div class="open">
+    <p class="kick" data-reveal>Photo essay · Mountains</p>
+    <h1 data-reveal data-reveal-delay="60">Ninety-six nights above the treeline</h1>
+    <p class="dek muted" data-reveal data-reveal-delay="120">A summer with the two wardens of the Kessel hut, who bake for strangers, read the weather off the glacier and keep the lamp lit for whoever is late.</p>
+    <p class="by" data-reveal data-reveal-delay="160">Words and pictures by Oona Varga · 30 November 2026</p>
+    <div class="facts" data-reveal-stagger="70" data-reveal-delay="200">
+      <div><strong data-count>2,412 m</strong><span>above the sea</span></div>
+      <div><strong data-count>96</strong><span>nights open</span></div>
+      <div><strong data-count>3,140</strong><span>overnight guests</span></div>
+    </div>
+  </div>
+
+  <figure class="ph glass" data-glass data-reveal>
+    <svg viewBox="0 0 800 450" role="img" aria-label="Dawn: a stone hut with red shutters sits on a ridge, a pink sun rising behind snowy peaks."><defs><linearGradient id="ph1-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a7a"/><stop offset=".6" stop-color="#f0a0a8"/><stop offset="1" stop-color="#ffd6a8"/></linearGradient></defs><rect width="800" height="450" fill="url(#ph1-sky)"/><circle cx="560" cy="250" r="54" fill="#fff0d0"/><path d="M0 290l120-110 90 60 140-130 120 110 110-80 220 170v140H0z" fill="#8a7aa8"/><path d="M350 110l-50 45 30-8 20 18 22-16 30 10zM120 180l-40 36 26-6 18 14 18-12z" fill="#fff"/><path d="M0 360l200-80 160 40 160-70 280 110v90H0z" fill="#4a3a5a"/><rect x="250" y="270" width="150" height="80" fill="#c8bcb0"/><path d="M236 274l89-56 89 56z" fill="#5a3a3a"/><g fill="#c8382a"><rect x="268" y="292" width="26" height="26"/><rect x="356" y="292" width="26" height="26"/></g><rect x="312" y="300" width="28" height="50" fill="#3a2a2a"/><path d="M398 226v-34h10v40" fill="#5a3a3a"/><path d="M0 420l800-20v50H0z" fill="#2a2036"/></svg>
+    <figcaption><span><b>The Kessel hut at 5:40 a.m.</b> The first guests leave in the dark; the wardens are up an hour before them.</span><button class="zoom" type="button" data-photo="0"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg>View larger</button></figcaption>
+  </figure>
+
+  <article class="sheet prose" id="story">
+    <p class="drop">The helicopter comes on Tuesdays, if the cloud allows it. Everything else arrives on someone’s back. Marta Steiner has run the Kessel hut for eleven summers with her brother Jakob, and she can tell you, to the kilo, what a night of forty guests weighs.<sup><button class="fn" type="button" id="r1" data-fn="1" aria-label="Footnote 1" aria-expanded="false">1</button></sup></p>
+    <p>I came up in June to stay a week. I left in September. In between I learned to knead bread at altitude, to read the glacier for weather, and to say no, kindly, to people who arrive at nine at night in trainers.</p>
+    <h2>The bread</h2>
+    <p>Water boils at about 92 degrees here, and dough rises fast and falls faster. Marta proves it in the cold room by the door and bakes at four, so the first guests leave with a warm loaf in their pack and the smell of it follows them up the moraine.<sup><button class="fn" type="button" id="r2" data-fn="2" aria-label="Footnote 2" aria-expanded="false">2</button></sup></p>
+  </article>
+
+  <figure class="ph glass" data-glass data-reveal>
+    <svg viewBox="0 0 800 450" role="img" aria-label="Inside the hut kitchen: a woman in an apron shapes loaves at a long table, a window behind her shows the mountains, a wood stove glows."><rect width="800" height="450" fill="#3a2a22"/><rect x="460" y="60" width="240" height="170" rx="6" fill="#9ab8d8"/><path d="M460 190l70-60 50 40 60-70 60 60v70H460z" fill="#e8eef8"/><path d="M580 60v170M460 145h240" stroke="#3a2a22" stroke-width="8"/><rect x="60" y="180" width="120" height="170" rx="8" fill="#1e1612"/><rect x="82" y="230" width="76" height="50" rx="6" fill="#ff8a3a"/><path d="M110 180V60h20v120" fill="#1e1612"/><rect x="0" y="330" width="800" height="24" fill="#8a5a3a"/><rect x="0" y="354" width="800" height="96" fill="#5a3a2a"/><circle cx="330" cy="170" r="34" fill="#e8b89a"/><path d="M296 162c0-26 16-38 34-38s34 12 34 38c-10-10-22-14-34-14s-24 4-34 14z" fill="#7a4a2a"/><path d="M270 330c4-80 28-120 60-120s56 40 60 120z" fill="#3a5a7a"/><path d="M300 240h60l10 90h-80z" fill="#f2ead8"/><g fill="#e0a860"><ellipse cx="420" cy="318" rx="42" ry="16"/><ellipse cx="520" cy="320" rx="38" ry="15"/><ellipse cx="610" cy="318" rx="42" ry="16"/></g><g fill="#f2d090"><path d="M400 312h40M500 314h36M590 312h40" stroke="#c08040" stroke-width="3"/></g></svg>
+    <figcaption><span><b>Marta at the long table, 3:50 a.m.</b> Forty loaves a night in July; the record, she says, is sixty-two.</span><button class="zoom" type="button" data-photo="1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg>View larger</button></figcaption>
+  </figure>
+
+  <article class="sheet prose">
+    <h2>Tuesdays</h2>
+    <p>The supply flight is booked a week ahead and cancelled more often than it flies. When it comes, it brings flour, gas, beer and, once, a replacement toilet seat that Jakob unpacked like a trophy. Rubbish goes back down in the same net.</p>
+    <p>Between flights the hut runs on what it has. Jakob keeps a ledger in pencil, because pens freeze, and a second one in his head that is more accurate.<sup><button class="fn" type="button" id="r3" data-fn="3" aria-label="Footnote 3" aria-expanded="false">3</button></sup></p>
+  </article>
+
+  <blockquote class="quote glass" data-glass data-reveal="scale" style="margin:0">
+    <p>“Nobody comes up here for the food. They remember it anyway.”</p>
+    <footer>Jakob Steiner, warden</footer>
+  </blockquote>
+
+  <figure class="ph glass" data-glass data-reveal>
+    <svg viewBox="0 0 800 450" role="img" aria-label="A helicopter hangs in a blue sky above a rocky ridge, a cargo net swinging below it; a small figure on the ridge waves both arms."><rect width="800" height="450" fill="#6aa8e0"/><circle cx="660" cy="90" r="40" fill="#fff6d8"/><path d="M0 330l140-90 110 50 160-120 160 110 230-60v230H0z" fill="#7a6a6a"/><path d="M410 170l-40 38 24-6 16 14 18-12 22 8z" fill="#fff"/><path d="M0 390l800-40v100H0z" fill="#4a3a3a"/><g fill="#2a2a3a"><path d="M300 90h110a30 30 0 010 50H320a20 20 0 01-20-20z"/><path d="M410 104h90l10-10h10v20l-20 6h-90z"/><rect x="230" y="80" width="260" height="5" rx="2"/><path d="M320 140v10h90v-10" fill="none" stroke="#2a2a3a" stroke-width="4"/></g><rect x="340" y="98" width="34" height="22" rx="6" fill="#9ad0f0"/><path d="M362 150v80" stroke="#2a2a3a" stroke-width="3"/><path d="M330 230h64l-8 46h-48z" fill="#c8a060"/><path d="M334 240h56M336 256h52M330 230l20 46M394 230l-20 46" stroke="#8a6a3a" stroke-width="2"/><g stroke="#c8382a" stroke-width="5" stroke-linecap="round"><path d="M560 300v-26M560 284l-12-14M560 284l12-14"/></g><circle cx="560" cy="264" r="6" fill="#c8382a"/></svg>
+    <figcaption><span><b>The Tuesday flight, on its third attempt.</b> Jakob waves the pilot onto the landing cross he painted on the rock in 2015.</span><button class="zoom" type="button" data-photo="2"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg>View larger</button></figcaption>
+  </figure>
+
+  <article class="sheet prose">
+    <h2>The late ones</h2>
+    <p>Every summer someone does not arrive. The wardens keep a lamp in the east window until eleven, then Jakob walks out to the first cairn with a radio. Most nights the lamp is enough. Twice this summer it was not, and twice the mountain rescue found people where Jakob said they would be.<sup><button class="fn" type="button" id="r4" data-fn="4" aria-label="Footnote 4" aria-expanded="false">4</button></sup></p>
+    <p>On my last night the sky cleared at midnight and the whole hut went outside in socks. Somebody named the stars wrongly and nobody corrected him. In the morning Marta handed me a loaf and pointed down the valley, and that was the goodbye.</p>
+  </article>
+
+  <figure class="ph glass" data-glass data-reveal>
+    <svg viewBox="0 0 800 450" role="img" aria-label="Night: the hut with two lit windows under a sky full of stars and a pale band of the Milky Way; a line of headlamps zigzags up the path."><defs><filter id="ph4-soft"><feGaussianBlur stdDeviation="18"/></filter></defs><rect width="800" height="450" fill="#0e1028"/><ellipse cx="420" cy="120" rx="420" ry="46" fill="#5a5a9a" opacity=".55" filter="url(#ph4-soft)" transform="rotate(-14 420 120)"/><g fill="#fff"><circle cx="60" cy="40" r="2"/><circle cx="150" cy="110" r="1.5"/><circle cx="240" cy="60" r="2"/><circle cx="330" cy="150" r="1.5"/><circle cx="470" cy="40" r="2.5"/><circle cx="560" cy="120" r="1.5"/><circle cx="650" cy="60" r="2"/><circle cx="740" cy="140" r="2"/><circle cx="700" cy="30" r="1.5"/><circle cx="100" cy="190" r="1.5"/></g><path d="M0 300l160-110 120 70 170-130 150 120 200-60v260H0z" fill="#1e1c36"/><path d="M0 380l240-60 200 30 360-70v170H0z" fill="#151326"/><rect x="520" y="300" width="130" height="66" fill="#2e2a40"/><path d="M508 304l77-48 77 48z" fill="#211d30"/><g fill="#ffd27a"><rect x="536" y="318" width="22" height="20"/><rect x="612" y="318" width="22" height="20"/></g><path d="M120 440l60-30-40-24 70-30-50-22 60-26" fill="none" stroke="#3a3a5a" stroke-width="3" stroke-dasharray="4 8"/><g fill="#fff6c8"><circle cx="150" cy="425" r="4"/><circle cx="168" cy="392" r="4"/><circle cx="196" cy="364" r="4"/><circle cx="226" cy="340" r="4"/></g></svg>
+    <figcaption><span><b>The last party in, 10:52 p.m.</b> Four headlamps on the zigzags, and the lamp in the east window that brought them.</span><button class="zoom" type="button" data-photo="3"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg>View larger</button></figcaption>
+  </figure>
+
+  <section class="sheet notes" id="notes" aria-labelledby="notes-h">
+    <h2 id="notes-h">Notes</h2>
+    <ol>
+      <li id="n1">About 310 kilos, including the 48 litres of water that do not come from the snowmelt tank. <a href="#r1" aria-label="Back to footnote 1 in the text">Back to text</a></li>
+      <li id="n2">Bread at altitude needs less yeast and a little more water. Marta’s ratio is on the kitchen wall, and she would rather you did not photograph it. <a href="#r2" aria-label="Back to footnote 2 in the text">Back to text</a></li>
+      <li id="n3">The pencil ledger for this season runs to 41 pages. The last line reads “one toilet seat, received with thanks”. <a href="#r3" aria-label="Back to footnote 3 in the text">Back to text</a></li>
+      <li id="n4">Both parties were uninjured. One had followed a phone map onto the wrong side of the glacier; the other had stopped to watch ibex and lost the light. <a href="#r4" aria-label="Back to footnote 4 in the text">Back to text</a></li>
+    </ol>
+  </section>
+
+  <nav class="more" aria-label="More photo essays" data-reveal-stagger="90">
+    <a class="glass" data-glass data-glass-press data-tilt="4" href="#ferry" data-toast="Opens the photo essay" data-toast-description="The night ferry: a crossing with the crew of the 2:10."><small>Photo essay · Sea</small><b>The crew of the 2:10 crossing</b><span class="muted">14 minute read</span></a>
+    <a class="glass" data-glass data-glass-press data-tilt="4" href="#orchard" data-toast="Opens the photo essay" data-toast-description="A year in an orchard that is older than the village."><small>Photo essay · Land</small><b>An orchard older than the village</b><span class="muted">11 minute read</span></a>
+  </nav>
+</main>
+
+<div class="pop" id="pop" role="note" hidden><b id="popN">Note 1</b><p id="popT"></p><a href="#notes" id="popGo">All notes</a><button class="x" type="button" id="popX" aria-label="Close note"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+
+<tobi-dialog id="viewer" label="Photo viewer">
+  <div id="view"></div>
+  <div class="vbar">
+    <p id="vcap"></p>
+    <button class="btn" data-glass data-glass-press type="button" id="vprev">Previous</button>
+    <button class="btn" data-glass data-glass-press type="button" id="vnext">Next</button>
+    <button class="btn primary" data-glass data-glass-press type="button" data-close="x">Close</button>
+  </div>
+</tobi-dialog>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 읽은 비율과 남은 시간: 본문 글자 수를 분당 220단어로 어림한다
+  const words = [...document.querySelectorAll('.prose')].reduce((n, el) => n + el.textContent.split(/\s+/).length, 0)
+  const total = Math.max(1, Math.round(words / 220) + 4)
+  const first = $('story'), last = $('notes')
+  let queued = false
+  function measure() {
+    queued = false
+    const top = first.getBoundingClientRect().top + scrollY - innerHeight * .6
+    const end = last.getBoundingClientRect().top + scrollY - innerHeight * .5
+    const f = Math.min(1, Math.max(0, (scrollY - top) / Math.max(1, end - top)))
+    $('fill').style.width = f * 100 + '%'
+    $('bar').setAttribute('aria-valuenow', Math.round(f * 100))
+    const m = Math.ceil(total * (1 - f))
+    $('left').textContent = f >= 1 ? 'Finished' : `${m} min left`
+  }
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(measure) } }, { passive: true })
+  addEventListener('resize', measure)
+  measure()
+
+  // 각주: 본문 안에서 바로 열린다. 아래 목록과 같은 글을 쓴다
+  const pop = $('pop')
+  let openFn = null
+  function closeNote(back) {
+    if (!openFn) return
+    openFn.setAttribute('aria-expanded', 'false')
+    if (back) openFn.focus()
+    openFn = null; pop.hidden = true
+  }
+  document.querySelectorAll('.fn').forEach((b) => b.addEventListener('click', (e) => {
+    e.stopPropagation()
+    if (openFn === b) return closeNote(true)
+    closeNote()
+    const n = b.dataset.fn, li = $('n' + n)
+    $('popN').textContent = `Note ${n}`
+    $('popT').textContent = li.firstChild.textContent.trim()
+    $('popGo').href = '#n' + n
+    pop.hidden = false
+    const r = b.getBoundingClientRect(), w = pop.offsetWidth
+    pop.style.left = Math.max(12, Math.min(innerWidth - w - 12, r.left + r.width / 2 - w / 2)) + scrollX + 'px'
+    pop.style.top = r.bottom + scrollY + 10 + 'px'
+    b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', 'pop')
+    openFn = b
+    $('popX').focus({ preventScroll: true })
+  }))
+  $('popX').addEventListener('click', () => closeNote(true))
+  $('popGo').addEventListener('click', () => {
+    const li = document.querySelector($('popGo').getAttribute('href'))
+    closeNote()
+    li.classList.add('hit'); setTimeout(() => li.classList.remove('hit'), 1600)
+  })
+  document.addEventListener('click', (e) => { if (openFn && !pop.contains(e.target)) closeNote() })
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') closeNote(true) })
+  addEventListener('resize', () => closeNote())
+
+  // 사진 보기: 같은 그림을 크게, 캡션과 함께
+  const figs = [...document.querySelectorAll('.ph')], viewer = $('viewer')
+  let at = 0, opener = null
+  function show(i) {
+    at = (i + figs.length) % figs.length
+    const v = $('view')
+    v.innerHTML = figs[at].querySelector('svg').outerHTML
+    v.style.animation = 'none'; v.offsetWidth; v.style.animation = ''
+    $('vcap').innerHTML = `${at + 1} of ${figs.length} · ` + figs[at].querySelector('figcaption span').innerHTML
+    viewer.setAttribute('label', `Photo ${at + 1} of ${figs.length}`)
+  }
+  document.querySelectorAll('.zoom').forEach((b) => b.addEventListener('click', () => { opener = b; show(+b.dataset.photo); viewer.show(); $('vnext').focus() }))
+  $('vprev').addEventListener('click', () => show(at - 1))
+  $('vnext').addEventListener('click', () => show(at + 1))
+  viewer.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight') show(at + 1); else if (e.key === 'ArrowLeft') show(at - 1) })
+  viewer.addEventListener('close', () => opener?.focus())
+
+  $('share').addEventListener('click', () => {
+    navigator.clipboard?.writeText(location.href.split('#')[0]).catch(() => {})
+    TobiGlass.toast('Link copied', { type: 'success', description: 'Ninety-six nights above the treeline, by Oona Varga.' })
+  })
+</script>
+</body>
+</html>

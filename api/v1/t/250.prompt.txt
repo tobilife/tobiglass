@@ -1,0 +1,314 @@
+Port this tobiglass template into my project.
+
+Template: Event RSVP with guests (#250, Forms)
+What it is: Reply to an invitation: yes or no, up to three plus-ones with names and dietary needs each, then a calendar file built in the browser.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 250 "Event RSVP with guests" · MIT · https://tobilife.github.io/tobiglass/templates/#250 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RSVP: The Lantern Supper</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10200f,#fffaf0);--soft:light-dark(rgb(16 32 15/.68),rgb(255 250 240/.74));--tint:light-dark(rgb(255 255 250/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(16 32 15/.18),rgb(255 255 255/.22));--field:light-dark(rgb(255 255 250/.64),rgb(0 0 0/.26));--accent:light-dark(#2f6b2a,#b6e3a1);--on-accent:light-dark(#fff,#0f2a0c);--gold:light-dark(#885001,#ffd27a);--bad:light-dark(#b42318,#ff9b8f);--bg:linear-gradient(170deg,light-dark(#fbf6e6,#0a1a10),light-dark(#eef5e4,#050d08))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d8ebc4,#1c4a1e)}.scene .m2{fill:light-dark(#ffe1b0,#5c3a06)}.scene .m3{fill:light-dark(#f8c9c0,#4a1530)}
+  .scene .wire{fill:none;stroke:light-dark(rgb(40 60 30/.45),rgb(220 240 200/.3));stroke-width:2}
+  .scene .bulb{fill:light-dark(#e1b06f,#a27813);stroke:light-dark(rgb(240 200 129/.3),rgb(255 200 90/.22));stroke-width:18}
+  .scene .c1{fill:light-dark(#f0a08c,#b54f2e)}.scene .c2{fill:light-dark(#9ac686,#3f7d32)}.scene .c3{fill:light-dark(#e4c57b,#a47709)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:clamp(96px,16vh,150px) 0 72px;display:grid;gap:22px}
+  .invite{position:relative;padding:clamp(26px,4vw,44px);border-radius:36px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;--glass-bevel:24;--glass-depth:40}
+  .invite::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .invite:hover::after{opacity:1}
+  .date{width:132px;padding:14px 0 16px;border-radius:24px;text-align:center;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .date span{display:block;font-size:13px;font-weight:700;color:var(--gold)}
+  .date strong{display:block;font-size:56px;line-height:1;letter-spacing:-.04em;margin:4px 0}
+  .date small{font-size:13px;color:var(--soft)}
+  .invite p.from{font-size:14px;color:var(--gold);font-weight:600}
+  .invite h1{font-family:ui-serif,Georgia,"Times New Roman",serif;font-weight:600;font-size:clamp(34px,5.4vw,58px);line-height:1;letter-spacing:-.025em;margin:6px 0 10px;text-wrap:balance}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin-top:12px}
+  .meta span{display:inline-flex;gap:7px;align-items:center}
+  .meta svg{width:17px;height:17px;color:var(--accent)}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:22px;align-items:start}
+  .card{padding:30px;border-radius:32px;display:grid;gap:22px;min-width:0}
+  .card h2{font-size:22px;letter-spacing:-.02em}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;font-size:15px;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  textarea.input{height:auto;min-height:92px;padding:12px 14px;resize:vertical}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  tobi-segmented{--segmented-bg:var(--field);--segmented-ring:var(--accent);max-width:100%;flex-wrap:wrap}
+  .count{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:20px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .count b{display:block}
+  .count span{font-size:13px;color:var(--soft)}
+  .stepper{display:flex;align-items:center;gap:6px}
+  .stepper output{min-width:34px;text-align:center;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+  .sq{appearance:none;border:0;width:40px;height:40px;border-radius:50%;font:inherit;font-size:20px;font-weight:600;color:var(--ink);cursor:pointer;background:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px var(--edge);transition:background-color .2s,opacity .2s}
+  .sq:hover{background:light-dark(#fff,rgb(255 255 255/.18))}
+  .sq:disabled{opacity:.4;cursor:not-allowed}
+  .people{display:grid;gap:12px}
+  .person{display:grid;gap:12px;padding:16px;border-radius:22px;box-shadow:inset 0 0 0 1px var(--edge);animation:in .35s cubic-bezier(.2,.7,.2,1)}
+  @keyframes in{from{opacity:0;translate:0 8px}}
+  .person header{display:flex;align-items:center;gap:10px;font-weight:700}
+  .person header i{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:13px;background:var(--accent);color:var(--on-accent)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{appearance:none;border:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);height:34px;padding:0 13px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:background-color .2s,color .2s,box-shadow .2s}
+  .chip:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .chip svg{width:14px;height:14px;display:none}
+  .chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .chip[aria-pressed=true] svg{display:block}
+  .chips-l{font-size:13px;font-weight:600}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:18px}
+  .ticket{position:sticky;top:20px;padding:24px;border-radius:30px;display:grid;gap:14px}
+  .ticket h2{font-size:17px}
+  .ticket ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+  .ticket li{display:grid;gap:2px;padding-top:10px;border-top:1px dashed var(--edge);font-size:14px}
+  .ticket .small{font-size:13px}
+  .ticket li b{font-size:15px}
+  .ticket .tot{display:flex;align-items:baseline;gap:8px}
+  .ticket .tot strong{font-size:36px;letter-spacing:-.03em;line-height:1;transition:color .25s}
+  .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .facts div{padding:16px 18px;border-radius:22px}
+  .facts strong{display:block;font-size:26px;letter-spacing:-.02em;line-height:1.1;font-family:ui-serif,Georgia,serif}
+  .facts span{font-size:13px;color:var(--soft)}
+  .stack{display:grid;gap:20px;min-width:0}
+  .done{display:grid;gap:16px;justify-items:start}
+  .done .row{display:flex;flex-wrap:wrap;gap:10px}
+  pre{margin:0;max-width:100%;overflow:auto;padding:14px 16px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+  /* 달력 파일 펼침: 꺾쇠 줄은 <tobi-disclosure>의 것. 왼쪽으로 붙은 .done 격자에서도 폭을 다 쓴다 */
+  tobi-disclosure{justify-self:stretch;--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent)}
+  details{width:100%}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;padding:4px 6px;margin-inline:-6px}
+  summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:6px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.72}
+  @keyframes stage-in{from{translate:0 12px}}
+  .stage-in{animation:stage-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.ticket{position:static}}
+  @media (max-width:560px){.invite{grid-template-columns:minmax(0,1fr);gap:18px}.date{width:auto;display:flex;align-items:baseline;justify-content:center;gap:10px;padding:12px}.date strong{font-size:34px;margin:0}.card{padding:22px 18px;border-radius:26px}.facts{grid-template-columns:minmax(0,1fr)}.actions .btn{width:100%}}
+  @media (prefers-reduced-motion:reduce){.person,.stage-in{animation:none}.input,.chip,.sq,.text,.invite::after,.ticket .tot strong{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="1350" cy="300" rx="420" ry="320"/><ellipse class="m3" cx="800" cy="900" rx="640" ry="220"/></g><path class="wire" d="M-60 20Q185 160 430 40"/><path class="wire" d="M400 40Q700 150 1000 10"/><path class="wire" d="M980 10Q1320 180 1660 50"/><path class="wire" d="M-25.7 38.3v14M72.3 76.6v14M170.3 94.2v14M268.3 90.9v14M366.3 66.8v14M442 54.2v14M562 81.2v14M682 88.2v14M802 75.2v14M922 42.2v14M1027.6 32.3v14M1163.6 79.9v14M1299.6 103.5v14M1435.6 103.1v14M1571.6 78.7v14"/><circle class="bulb" cx="-25.7" cy="61.3" r="8"/><circle class="bulb" cx="72.3" cy="99.6" r="8"/><circle class="bulb" cx="170.3" cy="117.2" r="8"/><circle class="bulb" cx="268.3" cy="113.9" r="8"/><circle class="bulb" cx="366.3" cy="89.8" r="8"/><circle class="bulb" cx="442" cy="77.2" r="8"/><circle class="bulb" cx="562" cy="104.2" r="8"/><circle class="bulb" cx="682" cy="111.2" r="8"/><circle class="bulb" cx="802" cy="98.2" r="8"/><circle class="bulb" cx="922" cy="65.2" r="8"/><circle class="bulb" cx="1027.6" cy="55.3" r="8"/><circle class="bulb" cx="1163.6" cy="102.9" r="8"/><circle class="bulb" cx="1299.6" cy="126.5" r="8"/><circle class="bulb" cx="1435.6" cy="126.1" r="8"/><circle class="bulb" cx="1571.6" cy="101.7" r="8"/><circle class="c1" cx="0.3" cy="444.5" r="5.5"/><rect class="c3" x="1309.7" y="736.3" width="16" height="7.4" rx="2" transform="rotate(98 1309.7 736.3)"/><rect class="c2" x="1270.2" y="659.6" width="16.8" height="6.8" rx="2" transform="rotate(112 1270.2 659.6)"/><rect class="c2" x="294.7" y="818.9" width="16.4" height="5.5" rx="2" transform="rotate(93 294.7 818.9)"/><rect class="c2" x="310.9" y="745.8" width="13.6" height="7.3" rx="2" transform="rotate(109 310.9 745.8)"/><rect class="c3" x="1595.8" y="690.9" width="16.7" height="7.6" rx="2" transform="rotate(165 1595.8 690.9)"/><circle class="c3" cx="1526.8" cy="814.6" r="6.6"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="invite glass" data-glass data-tilt="3" data-reveal aria-labelledby="ev-h">
+    <div class="date" aria-hidden="true"><span>SATURDAY</span><strong>23</strong><small>January 2027</small></div>
+    <div>
+      <p class="from">Orla and Tomasz invite you to</p>
+      <h1 id="ev-h">The Lantern Supper</h1>
+      <p class="muted">A long table in the old glasshouse, five small courses from the kitchen garden, and music until the lanterns burn down.</p>
+      <div class="meta">
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Saturday 23 January, 7 pm to 11 pm</span>
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.5" fill="currentColor"/></svg>The Glasshouse, Ferncombe Gardens</span>
+        <a class="text" href="#directions" data-toast="Opens directions to Ferncombe Gardens" data-toast-description="Parking at the north gate; the glasshouse is signed from there.">Directions</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="facts" data-reveal-stagger="80">
+    <div class="glass" data-glass><strong data-count>5 courses</strong><span>from the kitchen garden</span></div>
+    <div class="glass" data-glass><strong data-count>48 seats</strong><span>at one long table</span></div>
+    <div class="glass" data-glass><strong>Reply by 9 Jan</strong><span>so the kitchen can plan</span></div>
+  </div>
+
+  <div class="cols">
+    <section class="card glass" data-glass data-reveal aria-labelledby="rsvp-h">
+      <form class="stack" id="f" novalidate>
+        <h2 id="rsvp-h" tabindex="-1">Your reply</h2>
+        <div class="field"><span id="att-l">Will you come?</span>
+          <tobi-segmented id="att" name="attending" value="yes" aria-labelledby="att-l"><button type="button" value="yes">Yes, I will be there</button><button type="button" value="no">Sorry, I cannot</button></tobi-segmented>
+        </div>
+        <div class="field"><label id="l-n0" for="n0">Your name</label><input class="input" id="n0" autocomplete="name" aria-labelledby="l-n0" aria-describedby="e-n0"><span class="error" id="e-n0"></span></div>
+        <div class="field"><label id="l-mail" for="mail">Email for updates</label><input class="input" id="mail" type="email" autocomplete="email" aria-labelledby="l-mail" aria-describedby="e-mail"><span class="error" id="e-mail"></span></div>
+        <div class="stack" id="going">
+          <div class="people" id="people"></div>
+          <div class="count">
+            <div><b id="plus-l">Bringing anyone?</b><span>Up to three plus-ones. Children are welcome.</span></div>
+            <div class="stepper" role="group" aria-labelledby="plus-l">
+              <button class="sq" type="button" id="minus" aria-label="One fewer guest">−</button>
+              <output id="plus" aria-live="polite">0</output>
+              <button class="sq" type="button" id="add" aria-label="One more guest">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="field" id="note-f" hidden><label id="l-note" for="note">A note for Orla and Tomasz <span class="muted">(optional)</span></label><textarea class="input" id="note" aria-labelledby="l-note"></textarea></div>
+        <div class="actions">
+          <button class="text" type="button" id="sample">Fill a sample reply</button>
+          <button class="btn primary" data-glass data-glass-press type="submit">Send my reply</button>
+        </div>
+      </form>
+
+      <div class="done" id="ok" hidden>
+        <h2 id="ok-h" tabindex="-1"></h2>
+        <p class="muted" id="ok-p"></p>
+        <div class="row" id="cal-row">
+          <a class="btn primary" data-glass data-glass-press id="ics" download="lantern-supper.ics" href="#ok"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4m8-4v4m-4 6v5m-2.5-2.5h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Add to calendar (.ics)</a>
+          <button class="btn" data-glass data-glass-press type="button" id="edit">Change my reply</button>
+        </div>
+        <tobi-disclosure id="peek"><details><summary>See the calendar file</summary><pre id="ics-text"></pre></details></tobi-disclosure>
+      </div>
+      <p class="vh" id="live" role="status"></p>
+    </section>
+
+    <aside class="ticket glass" data-glass data-reveal data-reveal-delay="120" aria-labelledby="t-h">
+      <h2 id="t-h">Your table</h2>
+      <div class="tot"><strong id="seats">1</strong><span class="muted" id="seats-l">seat held</span></div>
+      <ul id="t-list"></ul>
+      <p class="muted small">The kitchen sees only the dietary notes, never your email.</p>
+    </aside>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const NEEDS = ['Vegetarian', 'Vegan', 'Gluten free', 'Dairy free', 'Nut allergy', 'No alcohol']
+  const tick = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 8.5 3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  let guests = 0
+  // 한 사람의 카드: 이름(손님만), 식이 칩, 기타 메모
+  function person(i) {
+    const box = document.createElement('div')
+    box.className = 'person'
+    box.dataset.i = i
+    const who = i === 0 ? 'You' : 'Guest ' + i
+    box.innerHTML = `<header><i aria-hidden="true">${i === 0 ? 'Y' : i}</i><span>${who}</span></header>` +
+      (i ? `<div class="field"><label id="l-n${i}" for="n${i}">Guest ${i} name</label><input class="input" id="n${i}" aria-labelledby="l-n${i}" aria-describedby="e-n${i}"><span class="error" id="e-n${i}"></span></div>` : '') +
+      `<span class="chips-l" id="d-l${i}">Dietary needs for ${i ? 'guest ' + i : 'you'}</span><div class="chips" role="group" aria-labelledby="d-l${i}">` +
+      NEEDS.map((n) => `<button class="chip" type="button" aria-pressed="false" data-need="${n}">${tick}${n}</button>`).join('') +
+      `</div><div class="field"><label id="l-o${i}" for="o${i}">Anything else the kitchen should know?</label><input class="input" id="o${i}" placeholder="For example: no shellfish" aria-labelledby="l-o${i}"></div>`
+    return box
+  }
+  const people = $('people')
+  people.append(person(0))
+  people.addEventListener('click', (e) => {
+    const chip = e.target.closest('.chip')
+    if (!chip) return
+    chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true'))
+    render()
+  })
+  people.addEventListener('input', render)
+  $('n0').addEventListener('input', render)
+  function setGuests(n) {
+    n = Math.max(0, Math.min(3, n))
+    while (guests < n) { guests++; const p = person(guests); people.append(p); }
+    while (guests > n) { people.lastElementChild.remove(); guests-- }
+    $('plus').textContent = guests
+    $('minus').disabled = guests === 0
+    $('add').disabled = guests === 3
+    render()
+  }
+  $('add').addEventListener('click', () => { setGuests(guests + 1); $('n' + guests).focus(); $('live').textContent = 'Guest ' + guests + ' added.' })
+  $('minus').addEventListener('click', () => { setGuests(guests - 1); $('live').textContent = 'Now ' + (guests ? guests + ' plus-ones.' : 'just you.') })
+  const yes = () => $('att').value === 'yes'
+  function party() {
+    return [...people.children].map((box) => {
+      const i = Number(box.dataset.i)
+      const name = (i ? $('n' + i).value : $('n0').value).trim() || (i ? 'Guest ' + i : 'You')
+      const needs = [...box.querySelectorAll('.chip[aria-pressed=true]')].map((c) => c.dataset.need)
+      const other = $('o' + i).value.trim()
+      if (other) needs.push(other)
+      return { name, needs }
+    })
+  }
+  // 오른쪽 표: 자리 수와 사람별 식이 메모
+  function render() {
+    const list = yes() ? party() : []
+    $('seats').textContent = list.length
+    $('seats-l').textContent = list.length === 1 ? 'seat held' : list.length ? 'seats held' : 'seats held. We will miss you.'
+    $('t-list').replaceChildren(...list.map((p) => { const li = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = p.name; s.className = 'muted'; s.textContent = p.needs.length ? p.needs.join(', ') : 'No dietary needs'; li.append(b, s); return li }))
+  }
+  $('att').addEventListener('change', () => { $('going').hidden = !yes(); $('note-f').hidden = yes(); render() })
+  setGuests(0)
+
+  const check = (el, msg) => { el.setAttribute('aria-invalid', String(!!msg)); $('e-' + el.id).textContent = msg; return !msg }
+  $('f').addEventListener('input', (e) => { if (e.target.getAttribute?.('aria-invalid') === 'true') { e.target.removeAttribute('aria-invalid'); const err = $('e-' + e.target.id); if (err) err.textContent = '' } })
+  $('f').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = []
+    if (!check($('n0'), $('n0').value.trim() ? '' : 'Tell us your name.')) bad.push($('n0'))
+    const m = $('mail').value.trim()
+    if (!check($('mail'), !m ? 'Add an email so we can send updates.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) ? '' : 'Enter an email like name@example.com.')) bad.push($('mail'))
+    if (yes()) for (let i = 1; i <= guests; i++) if (!check($('n' + i), $('n' + i).value.trim() ? '' : 'Add a name for guest ' + i + ', or remove them.')) bad.push($('n' + i))
+    if (bad.length) return bad[0].focus()
+    const first = $('n0').value.trim().split(/\s+/)[0]
+    const list = party()
+    $('ok-h').textContent = yes() ? 'See you at the table, ' + first : 'Thanks for letting us know, ' + first
+    $('ok-p').textContent = yes() ? (list.length === 1 ? 'One seat is held for you.' : list.length + ' seats are held for your party.') + ' Updates go to ' + m + '. Demo only: nothing was sent.' : 'Orla and Tomasz will be sorry to miss you. Demo only: nothing was sent.'
+    $('ics').hidden = !yes()
+    $('peek').hidden = !yes()
+    $('ics-text').textContent = ics(list)
+    makeFile($('ics-text').textContent)
+    $('f').hidden = true
+    $('ok').hidden = false
+    $('ok').classList.add('stage-in')
+    $('ok-h').focus()
+    TobiGlass.toast.success('Reply sent', { description: yes() ? 'Party of ' + list.length + '.' : 'Marked as not attending.' })
+  })
+  $('edit').addEventListener('click', () => { $('ok').hidden = true; $('f').hidden = false; $('rsvp-h').focus() })
+
+  // 달력 파일은 브라우저에서 만든다 (RFC 5545, 줄 끝 CRLF)
+  function ics(list) {
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '')
+    const esc = (s) => s.replace(/([,;\\])/g, '\\$1')
+    const diet = list.map((p) => esc(p.name + ': ' + (p.needs.join(', ') || 'none'))).join('\\n')
+    return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ferncombe Gardens//Lantern Supper//EN', 'BEGIN:VEVENT', 'UID:lantern-supper-2027-' + Date.now() + '@ferncombe.example', 'DTSTAMP:' + stamp, 'DTSTART:20270123T190000', 'DTEND:20270123T230000', 'SUMMARY:The Lantern Supper', 'LOCATION:' + esc('The Glasshouse, Ferncombe Gardens'), 'DESCRIPTION:' + esc('Party of ' + list.length) + '\\n' + diet, 'BEGIN:VALARM', 'TRIGGER:-PT3H', 'ACTION:DISPLAY', 'DESCRIPTION:The Lantern Supper tonight', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  }
+  // 링크 자체가 내려받기다: 확인 화면을 열 때 파일을 새로 만든다
+  let fileUrl = ''
+  function makeFile(text) {
+    if (fileUrl) URL.revokeObjectURL(fileUrl)
+    fileUrl = URL.createObjectURL(new Blob([text], { type: 'text/calendar' }))
+    $('ics').href = fileUrl
+  }
+  $('ics').addEventListener('click', () => TobiGlass.toast('Calendar file saved', { description: 'Open lantern-supper.ics to add the supper to your calendar, with a reminder 3 hours before.' }))
+  $('sample').addEventListener('click', () => {
+    $('att').value = 'yes'; $('going').hidden = false; $('note-f').hidden = true
+    $('n0').value = 'Priya Raman'; $('mail').value = 'priya.raman@post.example'
+    setGuests(1)
+    $('n1').value = 'Jonah Ekwueme'
+    people.querySelector('[data-i="1"] [data-need="Vegetarian"]').setAttribute('aria-pressed', 'true')
+    people.querySelector('[data-i="0"] [data-need="Nut allergy"]').setAttribute('aria-pressed', 'true')
+    for (const el of $('f').querySelectorAll('[aria-invalid]')) { el.removeAttribute('aria-invalid'); const err = $('e-' + el.id); if (err) err.textContent = '' }
+    render()
+    $('live').textContent = 'Sample reply filled in.'
+  })
+</script>
+</body>
+</html>

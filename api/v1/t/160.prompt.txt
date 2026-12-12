@@ -1,0 +1,348 @@
+Port this tobiglass template into my project.
+
+Template: Help centre home (#160, Content)
+What it is: A help centre home: a search box with keyboard suggestions, topic cards, popular articles that open in place and "was this helpful" voting.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 160 "Help centre home" · MIT · https://tobilife.github.io/tobiglass/templates/#160 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Help centre home</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1f1730,#f4f0ff);--soft:light-dark(rgb(31 23 48/.7),rgb(244 240 255/.76));--tint:light-dark(rgb(255 252 250/.54),rgb(30 24 60/.48));--line:light-dark(rgb(255 255 255/.75),rgb(205 200 255/.17));--accent:light-dark(#4347b8,#b0b6ff);--fill:light-dark(#4f54cf,#4f54cf);--hot:light-dark(#c2462a,#ffa184);--hair:light-dark(rgb(31 23 48/.13),rgb(244 240 255/.15));--paper:light-dark(#fffdfb,#1a1630);--bg:linear-gradient(165deg,light-dark(#fdeee2,#1a100c),light-dark(#e8ebfb,#0b0d1e))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc7a8,#6e2a12)}.scene .m2{fill:light-dark(#c3c8ff,#23287e)}.scene .m3{fill:light-dark(#bfe9e4,#0d4a4a)}
+  .scene .buoy{fill:none;stroke:light-dark(#fffaf5,#2b2550);stroke-width:74}
+  .scene .seg{fill:none;stroke:light-dark(#f0a08b,#af4930);stroke-width:74;stroke-dasharray:157 471.3}
+  .scene .edge{fill:none;stroke:light-dark(rgb(31 23 48/.3),rgb(205 200 255/.3));stroke-width:2}
+  .scene .rope{fill:none;stroke:light-dark(rgb(31 23 48/.45),rgb(244 240 255/.4));stroke-width:5;stroke-dasharray:14 9;stroke-linecap:round}
+  .scene .w1{fill:light-dark(rgb(88 97 160/.2),rgb(83 92 182/.34))}.scene .w2{fill:light-dark(rgb(88 97 160/.3),rgb(62 69 156/.5))}.scene .w3{fill:light-dark(rgb(111 198 190/.5),rgb(20 100 100/.5))}
+  .scene .plus{stroke:light-dark(#a6b2f7,#7479bd);stroke-width:6;stroke-linecap:round}
+  .scene .bub{fill:none;stroke:light-dark(rgb(88 97 160/.5),rgb(176 182 255/.4));stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button,input{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [hidden]{display:none!important}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .wrap{width:min(1040px,calc(100% - 28px));margin:0 auto;padding-bottom:90px}
+  .top{position:sticky;top:12px;z-index:6;margin-top:12px;min-height:56px;border-radius:999px;padding:8px 8px 8px 20px;display:flex;align-items:center;gap:20px;--glass-blur:10}
+  .brand{display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;margin-right:auto;white-space:nowrap}
+  .brand svg{width:22px;height:22px;fill:none;stroke:var(--accent);stroke-width:2.4}
+  .brand span{font-weight:500;color:var(--soft)}
+  .top a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s}
+  .top a.link:hover{opacity:1}
+  .top .btn{height:40px;padding:0 16px;font-size:14px;white-space:nowrap}
+  .hero{position:relative;z-index:4;padding:64px 0 34px;text-align:center}
+  h1{font-size:clamp(38px,6.6vw,72px);line-height:1;letter-spacing:-.045em;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,19px);max-width:48ch;margin:16px auto 26px;text-wrap:balance}
+  .search{position:relative;width:min(640px,100%);margin:0 auto;text-align:left}
+  .field{display:flex;align-items:center;gap:10px;height:62px;border-radius:999px;padding:0 8px 0 22px;--glass-blur:10;--glass-tint:light-dark(rgb(255 255 255/.72),rgb(30 24 60/.62));transition:box-shadow .2s}
+  .field:focus-within{--glass-shadow:inset 0 0 0 2px var(--accent),0 18px 50px -18px rgb(0 0 0/.35)}
+  .field svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;flex:none;opacity:.7}
+  .field input{flex:1;width:0;min-width:0;height:100%;border:0;background:none;color:var(--ink);font-size:17px;outline:0}
+  .field input::placeholder{color:var(--soft)}
+  .field .btn{height:46px;padding:0 18px}
+  .sug{position:absolute;top:calc(100% + 8px);left:0;right:0;margin:0;padding:8px;list-style:none;border-radius:24px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--hair),0 30px 60px -20px rgb(0 0 0/.5);animation:drop .18s ease}
+  @keyframes drop{from{opacity:0;translate:0 -6px}}
+  .sug .cap{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);padding:8px 12px 6px}
+  .sug [role=option]{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;cursor:pointer;font-size:15px;transition:background-color .15s}
+  .sug [role=option][aria-selected=true]{background:light-dark(rgb(79 84 207/.12),rgb(176 182 255/.18))}
+  .sug svg{width:18px;height:18px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sug small{font-size:12.5px;color:var(--soft);white-space:nowrap}
+  mark{background:light-dark(#ffd9c6,#7c3520);color:inherit;border-radius:4px;padding:0 1px}
+  .tries{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px;font-size:14px;align-items:center}
+  .chip{appearance:none;border:0;cursor:pointer;height:34px;padding:0 13px;border-radius:999px;background:light-dark(rgb(31 23 48/.08),rgb(244 240 255/.12));color:var(--ink);font-size:13.5px;font-weight:600;transition:background-color .2s}
+  .chip:hover{background:light-dark(rgb(31 23 48/.16),rgb(244 240 255/.22))}
+  .figs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .fig{position:relative;border-radius:24px;padding:18px 22px}
+  .fig::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .fig strong{display:block;font-size:34px;line-height:1.1;letter-spacing:-.035em}
+  .fig span{font-size:14px}
+  section{scroll-margin-top:88px}
+  .head{margin:76px 0 20px}
+  h2{font-size:clamp(26px,3.8vw,36px);letter-spacing:-.035em;line-height:1.1}
+  .head p{margin-top:6px}
+  .topics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .topic{border-radius:26px;padding:20px;display:grid;grid-template-columns:46px minmax(0,1fr);gap:4px 14px;color:var(--ink);text-decoration:none}
+  .topic .ico{grid-row:1/3;width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:var(--fill);color:#fff;transition:background-color .2s}
+  .topic:hover .ico{background:var(--hot);color:light-dark(#fff,#1f1730)}
+  .topic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .topic h3{font-size:17px;letter-spacing:-.015em;align-self:end}
+  .topic p{font-size:14px}
+  .topic small{grid-column:2;font-size:13px;font-weight:600;color:var(--accent);margin-top:4px}
+  .faq{list-style:none;margin:0;padding:8px;border-radius:28px;--glass-tint:light-dark(rgb(255 252 250/.72),rgb(30 24 60/.62))}
+  .faq>li{scroll-margin-top:96px;border-radius:20px;transition:background-color .5s}
+  .faq>li+li{border-top:1px solid var(--hair)}
+  .faq>li.hit{background:light-dark(rgb(255 200 170/.4),rgb(255 161 132/.14))}
+  .qa{appearance:none;border:0;background:none;color:var(--ink);cursor:pointer;width:100%;text-align:left;display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:12px;align-items:center;padding:16px 14px;border-radius:18px;font-size:16.5px;font-weight:600;letter-spacing:-.01em;transition:background-color .2s}
+  .qa:hover{background:light-dark(rgb(31 23 48/.05),rgb(244 240 255/.07))}
+  .qa small{font-size:12.5px;font-weight:600;color:var(--soft);white-space:nowrap}
+  .qa svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:rotate .3s ease}
+  .qa[aria-expanded=true] svg{rotate:180deg}
+  .fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+  .fold.open{grid-template-rows:1fr}
+  .fold>div{overflow:hidden;min-height:0}
+  .ans{padding:0 14px 16px;display:grid;gap:12px}
+  .ans p,.ans ol{font-size:15px;line-height:1.6;max-width:70ch;color:var(--soft)}
+  .ans ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
+  .ans b{color:var(--ink)}
+  .vote{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding-top:12px;border-top:1px dashed var(--hair);font-size:14px}
+  .vote .ask{font-weight:600}
+  .vb{appearance:none;cursor:pointer;height:36px;padding:0 13px;border-radius:999px;border:1px solid var(--hair);background:none;color:var(--ink);font-size:13.5px;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:background-color .2s,color .2s,border-color .2s}
+  .vb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vb:hover{background:light-dark(rgb(31 23 48/.07),rgb(244 240 255/.1))}
+  .vb[aria-pressed=true]{background:var(--ink);color:light-dark(#fff,#1a1630);border-color:transparent}
+  .vote .tally{font-variant-numeric:tabular-nums;margin-left:auto}
+  .vote a{color:var(--accent);font-weight:600;text-underline-offset:3px;border-radius:6px}
+  .contact{margin-top:76px;border-radius:30px;padding:clamp(22px,4vw,36px);display:flex;align-items:center;gap:14px 28px;flex-wrap:wrap}
+  .contact div{flex:1 1 300px}
+  .ok{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:light-dark(#17693f,#86e0ad);margin-bottom:8px}
+  .ok::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+  @media (max-width:820px){.top a.link{display:none}.topics{grid-template-columns:1fr 1fr}.hero{padding-top:40px}.head,.contact{margin-top:56px}}
+  @media (max-width:560px){.brand span{display:none}.figs,.topics{grid-template-columns:1fr}.fig{display:flex;align-items:baseline;gap:12px;padding:14px 20px}.fig strong{font-size:28px}.field{height:56px;padding-left:16px}.field .btn{padding:0 14px;height:42px}.qa{grid-template-columns:minmax(0,1fr) 20px;font-size:15.5px}.qa small{display:none}.sug small{display:none}.sug [role=option]{grid-template-columns:20px minmax(0,1fr)}.vote .tally{margin-left:0;flex-basis:100%}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sug{animation:none}.fold,.qa,.qa svg,.faq>li,.vb,.chip,.field,.topic .ico,.top a.link,.sug [role=option]{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="200" rx="420" ry="300"/><ellipse class="m2" cx="1380" cy="380" rx="420" ry="340"/><ellipse class="m3" cx="800" cy="1010" rx="600" ry="200"/></g><path class="rope" d="M-20 560C200 640 300 420 520 500s260 220 480 150 180-200 330-160"/><g transform="rotate(-18 1410 270)"><circle class="buoy" cx="1410" cy="270" r="200"/><circle class="seg" cx="1410" cy="270" r="200" transform="rotate(-22.5 1410 270)"/><circle class="edge" cx="1410" cy="270" r="237"/><circle class="edge" cx="1410" cy="270" r="163"/></g><g transform="rotate(14 170 640)"><circle class="buoy" cx="170" cy="640" r="96" style="stroke-width:40"/><circle class="seg" cx="170" cy="640" r="96" style="stroke-width:40;stroke-dasharray:75.4 226.2" transform="rotate(-22.5 170 640)"/><circle class="edge" cx="170" cy="640" r="116"/><circle class="edge" cx="170" cy="640" r="76"/></g><path class="w1" d="M0 800c100-50 200-50 300 0s200 50 300 0 200-50 300 0 200 50 300 0 200-50 300 0 100 30 100 30v170H0z"/><path class="w2" d="M0 860c100-40 200-40 300 0s200 40 300 0 200-40 300 0 200 40 300 0 200-40 300 0 100 20 100 20v120H0z"/><path class="w3" d="M0 920c100-30 200-30 300 0s200 30 300 0 200-30 300 0 200 30 300 0 200-30 300 0 100 16 100 16v64H0z"/><path class="plus" d="M330 100v40M310 120h40M1010 620v32M994 636h32M440 520v32M424 536h32"/><circle class="bub" cx="880" cy="700" r="16"/><circle class="bub" cx="930" cy="650" r="9"/><circle class="bub" cx="560" cy="740" r="11"/><circle class="bub" cx="1480" cy="700" r="20"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+<header class="top glass" data-glass>
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/><path d="M5.6 5.600l3.9 3.900M14.5 14.500l3.9 3.900M18.4 5.600l-3.9 3.900M9.5 14.500l-3.9 3.9"/></svg>Brindle <span>Help</span></a>
+  <a class="link" href="#topics">Topics</a>
+  <a class="link" href="#popular">Popular</a>
+  <a class="link" href="#contact">Contact</a>
+  <a class="btn" data-glass data-glass-press href="#tickets" data-toast="Opens your support tickets" data-toast-description="You have no open tickets.">My tickets</a>
+</header>
+<main>
+  <section class="hero" aria-labelledby="hero-h">
+    <h1 id="hero-h" data-reveal>How can we help?</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="60">Search 214 articles on calendars, billing and syncing, or pick a topic below.</p>
+    <form class="search" id="search" role="search" data-reveal data-reveal-delay="120">
+      <div class="field glass" data-glass>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m13.5 13.5 4.5 4.5"/></svg>
+        <input id="q" type="text" role="combobox" aria-label="Search help articles" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Try “move an event”">
+        <button class="btn primary" data-glass data-glass-press type="submit">Search</button>
+      </div>
+      <ul class="sug" id="sug" role="listbox" aria-label="Suggested articles" hidden></ul>
+    </form>
+    <p class="tries" data-reveal data-reveal-delay="180"><span class="muted">Common:</span>
+      <button class="chip" type="button" data-try="password">reset password</button>
+      <button class="chip" type="button" data-try="invoice">invoices</button>
+      <button class="chip" type="button" data-try="sync">calendar sync</button>
+    </p>
+  </section>
+  <div class="figs" data-reveal-stagger="80">
+    <div class="fig glass" data-glass data-tilt="5"><strong data-count>214</strong><span class="muted">articles, reviewed monthly</span></div>
+    <div class="fig glass" data-glass data-tilt="5"><strong data-count>4 min</strong><span class="muted">median first reply</span></div>
+    <div class="fig glass" data-glass data-tilt="5"><strong data-count>96%</strong><span class="muted">solved at first contact</span></div>
+  </div>
+
+  <section id="topics" aria-labelledby="tp-h">
+    <div class="head" data-reveal><h2 id="tp-h">Browse by topic</h2><p class="muted">Six shelves. Most answers are on the first two.</p></div>
+    <div class="topics" data-reveal-stagger="60">
+      <a class="topic glass" data-glass data-glass-press href="#t-start" data-toast="Opens the Getting started topic" data-toast-description="18 articles"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V4l14 8z"/></svg></span><h3>Getting started</h3><p class="muted">Set up a workspace and invite people.</p><small>18 articles</small></a>
+      <a class="topic glass" data-glass data-glass-press href="#t-cal" data-toast="Opens the Calendars and events topic" data-toast-description="52 articles"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><h3>Calendars and events</h3><p class="muted">Create, move, repeat and share.</p><small>52 articles</small></a>
+      <a class="topic glass" data-glass data-glass-press href="#t-sync" data-toast="Opens the Syncing topic" data-toast-description="31 articles"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/></svg></span><h3>Syncing</h3><p class="muted">Connect other calendars and devices.</p><small>31 articles</small></a>
+      <a class="topic glass" data-glass data-glass-press href="#t-bill" data-toast="Opens the Billing topic" data-toast-description="23 articles"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18M7 15h4"/></svg></span><h3>Billing</h3><p class="muted">Plans, invoices and refunds.</p><small>23 articles</small></a>
+      <a class="topic glass" data-glass data-glass-press href="#t-acct" data-toast="Opens the Account and security topic" data-toast-description="40 articles"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M9 12l2.2 2.200L15 10"/></svg></span><h3>Account and security</h3><p class="muted">Sign-in, passkeys and sessions.</p><small>40 articles</small></a>
+      <a class="topic glass" data-glass data-glass-press href="#t-team" data-toast="Opens the Teams and roles topic" data-toast-description="50 articles"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><path d="M2.5 19c.6-3.4 3.2-5 6.5-5s5.9 1.6 6.5 5M16 5.800a3.5 3.5 0 0 1 0 6.400M18.5 14.600c1.7.7 2.7 2.2 3 4.4"/></svg></span><h3>Teams and roles</h3><p class="muted">Who can see and change what.</p><small>50 articles</small></a>
+    </div>
+  </section>
+
+  <section id="popular" aria-labelledby="pp-h">
+    <div class="head" data-reveal><h2 id="pp-h">Popular this week</h2><p class="muted">Short answers open here. Tell us whether they helped.</p></div>
+    <ul class="faq glass" data-glass data-reveal id="faq">
+      <li id="a-move" data-topic="Calendars" data-yes="128" data-all="141"><button class="qa" type="button" aria-expanded="true" aria-controls="p-move"><span>Move an event to another calendar</span><small>Calendars</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+        <div class="fold open" id="p-move"><div><div class="ans"><ol><li>Open the event and choose <b>Edit</b>.</li><li>Pick the new calendar from the <b>Calendar</b> menu under the title.</li><li>Choose <b>Save</b>. Guests keep their replies; reminders follow the new calendar's defaults.</li></ol></div></div></div></li>
+      <li id="a-password" data-topic="Account" data-yes="302" data-all="319"><button class="qa" type="button" aria-expanded="false" aria-controls="p-password"><span>Reset a forgotten password</span><small>Account</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+        <div class="fold" id="p-password"><div inert><div class="ans"><p>On the sign-in page choose <b>Forgot password</b> and enter your email. The link we send works once and for 30 minutes. If nothing arrives, check that the address is the one on your account, then ask a workspace owner to resend the invitation.</p></div></div></div></li>
+      <li id="a-invoice" data-topic="Billing" data-yes="87" data-all="102"><button class="qa" type="button" aria-expanded="false" aria-controls="p-invoice"><span>Download an invoice or change its details</span><small>Billing</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+        <div class="fold" id="p-invoice"><div inert><div class="ans"><p>Owners and billing admins can open <b>Settings, then Billing, then Invoices</b>. Each row has a PDF. To change the company name or tax number, edit <b>Billing details</b>; new invoices use them straight away and you can reissue any invoice from the last 90 days.</p></div></div></div></li>
+      <li id="a-sync" data-topic="Syncing" data-yes="156" data-all="198"><button class="qa" type="button" aria-expanded="false" aria-controls="p-sync"><span>Events from a connected calendar are missing</span><small>Syncing</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+        <div class="fold" id="p-sync"><div inert><div class="ans"><p>A connected calendar refreshes every five minutes. If an event is still missing, open <b>Settings, then Connections</b> and look at the last sync time. Choose <b>Sync now</b>; if it reports an expired sign-in, reconnect the account. Private events are only imported when you tick <b>Include private</b>.</p></div></div></div></li>
+      <li id="a-guest" data-topic="Teams" data-yes="64" data-all="71"><button class="qa" type="button" aria-expanded="false" aria-controls="p-guest"><span>Let a guest see one calendar only</span><small>Teams</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button>
+        <div class="fold" id="p-guest"><div inert><div class="ans"><p>Open the calendar's <b>Share</b> panel and add the person's email with the <b>Guest</b> role. Guests see that calendar and nothing else in the workspace, and they do not count toward your seats.</p></div></div></div></li>
+    </ul>
+  </section>
+
+  <section class="contact glass" data-glass data-reveal id="contact" aria-labelledby="ct-h">
+    <div><p class="ok">All systems normal</p><h2 id="ct-h">Still stuck? Ask a person.</h2><p class="muted" style="margin-top:6px">The team in Leith answers weekdays, 08:00 to 18:00 UK time. Outside those hours, email gets a reply by the next morning.</p></div>
+    <a class="btn primary" data-glass data-glass-press href="#chat" data-toast="Opens a chat with the support team" data-toast-description="Current wait: about 4 minutes.">Start a chat</a>
+    <a class="btn" data-glass data-glass-press href="#email" data-toast="Opens the email form" data-toast-description="We reply within one working day.">Email us</a>
+  </section>
+</main>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const SVG = 'http://www.w3.org/2000/svg'
+  function icon(d, box) {
+    const svg = document.createElementNS(SVG, 'svg'), path = document.createElementNS(SVG, 'path')
+    svg.setAttribute('viewBox', '0 0 ' + box + ' ' + box)
+    svg.setAttribute('aria-hidden', 'true')
+    path.setAttribute('d', d)
+    svg.append(path)
+    return svg
+  }
+  // 자주 찾는 글: 제자리에서 펼치고, 도움이 됐는지 묻는다
+  const items = [...document.querySelectorAll('#faq > li')]
+  function setOpen(item, open) {
+    const button = item.querySelector('.qa'), fold = item.querySelector('.fold')
+    button.setAttribute('aria-expanded', open)
+    fold.classList.toggle('open', open)
+    fold.firstElementChild.inert = !open
+  }
+  for (const item of items) {
+    const title = item.querySelector('.qa span').textContent
+    let yes = +item.dataset.yes, all = +item.dataset.all, mine = null
+    const vote = document.createElement('div'), ask = document.createElement('span'), tally = document.createElement('span'), more = document.createElement('a')
+    vote.className = 'vote'
+    ask.className = 'ask'; ask.textContent = 'Was this helpful?'; ask.id = item.id + '-ask'
+    tally.className = 'tally muted'; tally.setAttribute('role', 'status')
+    more.href = '#contact'; more.textContent = 'Tell us what was missing'; more.hidden = true
+    const buttons = ['Yes', 'No'].map((word) => {
+      const b = document.createElement('button')
+      b.type = 'button'; b.className = 'vb'; b.setAttribute('aria-pressed', 'false'); b.setAttribute('aria-describedby', ask.id)
+      b.append(icon(word === 'Yes' ? 'M5 7v6M5 7l3-5c1.2 0 1.8.8 1.5 2L9 6h3.500c.9 0 1.5.8 1.3 1.700l-1 4c-.2.8-.8 1.3-1.6 1.300H5M2 7h3v6H2z' : 'M5 9V3M5 9l3 5c1.2 0 1.8-.8 1.5-2L9 10h3.500c.9 0 1.5-.8 1.3-1.700l-1-4C12.6 3.5 12 3 11.2 3H5M2 3h3v6H2z', 16), word)
+      b.addEventListener('click', () => {
+        if (mine) { all--; if (mine === 'Yes') yes-- }
+        mine = mine === word ? null : word
+        if (mine) { all++; if (mine === 'Yes') yes++ }
+        paint()
+        if (mine) TobiGlass.toast(mine === 'Yes' ? 'Thanks, glad it helped' : 'Thanks, we will improve it', { description: title })
+      })
+      return b
+    })
+    function paint() {
+      buttons[0].setAttribute('aria-pressed', mine === 'Yes')
+      buttons[1].setAttribute('aria-pressed', mine === 'No')
+      more.hidden = mine !== 'No'
+      tally.textContent = yes + ' of ' + all + ' found this helpful'
+    }
+    paint()
+    vote.append(ask, ...buttons, more, tally)
+    item.querySelector('.ans').append(vote)
+    item.querySelector('.qa').addEventListener('click', (event) => setOpen(item, event.currentTarget.getAttribute('aria-expanded') !== 'true'))
+  }
+  // 찾기 제안: 콤보박스 (화살표, Enter, Escape)
+  const DOC = 'M4 2h6l4 4v10H4zM10 2v4h4M6.5 9.500h5M6.5 12.500h5'
+  const articles = [
+    ...items.map((item) => ({ title: item.querySelector('.qa span').textContent, topic: item.dataset.topic, item })),
+    { title: 'Change your password', topic: 'Account' },
+    { title: 'Set up calendar sync on a phone', topic: 'Syncing' },
+    { title: 'Why an invoice shows tax', topic: 'Billing' },
+    { title: 'Repeat an event every other week', topic: 'Calendars' },
+    { title: 'Remove someone from a workspace', topic: 'Teams' },
+  ]
+  const form = document.getElementById('search'), q = document.getElementById('q'), sug = document.getElementById('sug')
+  let options = [], active = -1
+  function close() {
+    sug.hidden = true
+    q.setAttribute('aria-expanded', 'false')
+    q.removeAttribute('aria-activedescendant')
+    active = -1
+  }
+  function setActive(i) {
+    active = i
+    options.forEach((o, n) => o.el.setAttribute('aria-selected', n === i))
+    if (i >= 0) q.setAttribute('aria-activedescendant', options[i].el.id); else q.removeAttribute('aria-activedescendant')
+  }
+  function open() {
+    const needle = q.value.trim().toLowerCase()
+    const found = needle ? articles.filter((a) => (a.title + ' ' + a.topic).toLowerCase().includes(needle)).slice(0, 5) : articles.slice(0, 4)
+    sug.textContent = ''
+    const cap = document.createElement('li')
+    cap.className = 'cap'; cap.setAttribute('role', 'presentation')
+    cap.textContent = !needle ? 'Popular articles' : found.length ? found.length + (found.length === 1 ? ' article' : ' articles') : 'No article matches'
+    sug.append(cap)
+    options = found.map((a) => ({ a }))
+    if (needle && !found.length) options = [{ ask: true }]
+    options.forEach((o, i) => {
+      const li = document.createElement('li'), text = document.createElement('span'), small = document.createElement('small')
+      li.id = 'sug-' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false')
+      if (o.ask) { text.textContent = 'Ask the team about “' + q.value.trim() + '”'; small.textContent = 'Contact' }
+      else {
+        const at = needle ? o.a.title.toLowerCase().indexOf(needle) : -1
+        if (at < 0) text.textContent = o.a.title
+        else text.append(o.a.title.slice(0, at), Object.assign(document.createElement('mark'), { textContent: o.a.title.slice(at, at + needle.length) }), o.a.title.slice(at + needle.length))
+        small.textContent = o.a.topic
+      }
+      li.append(icon(o.ask ? 'M3 4h12v8H8l-3 3v-3H3z' : DOC, 18), text, small)
+      li.addEventListener('mousedown', (event) => event.preventDefault())
+      li.addEventListener('click', () => choose(i))
+      li.addEventListener('pointermove', () => active !== i && setActive(i))
+      o.el = li
+      sug.append(li)
+    })
+    sug.hidden = false
+    q.setAttribute('aria-expanded', 'true')
+    setActive(-1)
+  }
+  function flash(el) {
+    el.classList.add('hit')
+    setTimeout(() => el.classList.remove('hit'), 1800)
+  }
+  function choose(i) {
+    const o = options[i]
+    close()
+    if (o.ask) { document.getElementById('contact').scrollIntoView(); TobiGlass.toast('No article yet', { description: 'Ask the team below and we will write one.' }) }
+    else if (o.a.item) { q.value = o.a.title; setOpen(o.a.item, true); o.a.item.scrollIntoView(); flash(o.a.item); o.a.item.querySelector('.qa').focus({ preventScroll: true }) }
+    else { q.value = o.a.title; TobiGlass.toast('Opens the article', { description: o.a.title + ' · ' + o.a.topic }) }
+  }
+  q.addEventListener('input', open)
+  q.addEventListener('focus', open)
+  q.addEventListener('blur', close)
+  q.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      if (sug.hidden) open()
+      if (!options.length) return
+      const step = event.key === 'ArrowDown' ? 1 : -1
+      setActive(active < 0 ? (step > 0 ? 0 : options.length - 1) : (active + step + options.length) % options.length)
+    } else if (event.key === 'Escape') {
+      if (!sug.hidden) { event.preventDefault(); close() } else if (q.value) { q.value = '' }
+    }
+  })
+  form.addEventListener('submit', (event) => {
+    event.preventDefault()
+    if (!sug.hidden && active >= 0) return choose(active)
+    const text = q.value.trim()
+    if (!text) { q.focus(); return TobiGlass.toast('Type a few words first', { type: 'warning', description: 'For example “move an event”.' }) }
+    if (sug.hidden) open()
+    if (options.length === 1) return choose(0)
+    setActive(0)
+    TobiGlass.toast('Opens the results for “' + text + '”', { description: options[0].ask ? 'No article matches yet.' : options.length + ' matching articles are listed under the box.' })
+  })
+  for (const chip of document.querySelectorAll('[data-try]')) chip.addEventListener('click', () => { q.value = chip.dataset.try; q.focus(); open() })
+</script>
+</body>
+</html>

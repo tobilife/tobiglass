@@ -1,0 +1,323 @@
+Port this tobiglass template into my project.
+
+Template: Session timeout warning (#217, Feedback)
+What it is: An idle session about to expire: a countdown dialog with stay signed in and sign out, a live session clock, and the signed-out state with the draft kept.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 217 "Session timeout warning" · MIT · https://tobilife.github.io/tobiglass/templates/#217 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Session timeout warning</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1f1530,#fff);--soft:light-dark(rgb(31 21 48/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.58),rgb(22 14 34/.5));--line:light-dark(rgb(255 255 255/.78),rgb(255 255 255/.15));--accent:light-dark(#6232c8,#c9b0ff);--solid:#6a3bd4;--warm:light-dark(#9b4500,#ffbf86);--rule:light-dark(rgb(31 21 48/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(31 21 48/.06),rgb(255 255 255/.08));--field:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.28));--bg:linear-gradient(160deg,light-dark(#f4eeff,#130a22),light-dark(#fff0e2,#1d0e05))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#dccbff,#3b1a73)}.scene .m2{fill:light-dark(#ffd3ad,#6b2f0a)}.scene .m3{fill:light-dark(#f6c9e6,#4c1240)}
+  .scene .face{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.04));stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.2));stroke-width:3}
+  .scene .tick{fill:none;stroke:light-dark(rgb(31 21 48/.26),rgb(255 255 255/.26));stroke-width:26;stroke-dasharray:3 24.4}
+  .scene .tick2{fill:none;stroke:light-dark(rgb(31 21 48/.42),rgb(255 255 255/.4));stroke-width:40;stroke-dasharray:6 99}
+  .scene .hand{stroke:light-dark(#b6adf3,#8b6bc8);stroke-width:12;stroke-linecap:round}
+  .scene .hand2{stroke:light-dark(#eaa67a,#bb681c);stroke-width:7;stroke-linecap:round}
+  .scene .arc{fill:none;stroke:light-dark(rgb(100 89 153/.35),rgb(183 152 249/.35));stroke-width:60}
+  .scene .ring{fill:none;stroke:light-dark(rgb(31 21 48/.14),rgb(255 255 255/.1));stroke-width:2}
+  .scene .pin{fill:light-dark(#ffffff,#2a1846);stroke:light-dark(#b6adf3,#8b6bc8);stroke-width:5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .bar{width:min(1080px,calc(100% - 32px));margin:16px auto 0;min-height:60px;padding:8px 10px 8px 18px;border-radius:22px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;border-radius:10px;margin-right:auto}
+  .brand svg{width:28px;height:28px}
+  .bar nav{display:flex;flex-wrap:wrap;gap:2px}
+  .bar nav a{color:var(--ink);text-decoration:none;font-weight:500;font-size:14.5px;padding:8px 12px;border-radius:10px;opacity:.78;transition:opacity .2s,background-color .2s}
+  .bar nav a:hover,.bar nav a[aria-current]{opacity:1;background-color:var(--hover)}
+  .pill{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 12px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,color .2s}
+  .pill:hover{background-color:light-dark(rgb(31 21 48/.1),rgb(255 255 255/.14))}
+  .pill i{width:8px;height:8px;border-radius:50%;background:#2fae6a;transition:background-color .3s}
+  .pill.low{color:var(--warm)}.pill.low i{background:#e0802e}
+
+  main{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:30px 0 80px}
+  .work{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+  .doc{border-radius:30px;padding:28px 30px}
+  .doc header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px 20px;align-items:flex-end;padding-bottom:20px;border-bottom:1px solid var(--rule)}
+  .doc .status{font-size:13.5px;color:var(--soft);display:flex;align-items:center;gap:7px}
+  .doc .status .ic{width:16px;height:16px;color:var(--accent)}
+  h1{font-size:clamp(28px,4.6vw,40px);line-height:1.05;letter-spacing:-.035em}
+  .to{margin-top:6px;color:var(--soft)}
+  .to b{color:var(--ink);font-weight:600}
+  .total{text-align:right}
+  .total span{display:block;font-size:13.5px;color:var(--soft)}
+  .total strong{font-size:clamp(28px,4vw,36px);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14.5px}
+  th{text-align:left;font-weight:600;font-size:13px;color:var(--soft);padding:12px 8px 8px 0}
+  td{padding:12px 8px 12px 0;border-top:1px solid var(--rule);vertical-align:top}
+  td:last-child,th:last-child{text-align:right;padding-right:0;white-space:nowrap}
+  td small{display:block;color:var(--soft);font-size:13px}
+  .note{display:grid;gap:6px;margin-top:20px}
+  .note label{font-weight:600;font-size:14.5px}
+  textarea{width:100%;min-height:92px;resize:vertical;border:0;border-radius:16px;padding:12px 14px;color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);line-height:1.45;transition:box-shadow .2s}
+  textarea:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+
+  .side{display:grid;gap:18px}
+  .sess{position:relative;border-radius:28px;padding:24px;scroll-margin-top:20px}
+  .sess::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%)}
+  .sess h2{font-size:18px;letter-spacing:-.015em}
+  .clock{display:flex;align-items:baseline;gap:8px;margin-top:14px}
+  .clock b{font-size:44px;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;transition:color .3s}
+  .clock.low b{color:var(--warm)}
+  .meter{height:8px;border-radius:99px;background:var(--rule);margin-top:12px;overflow:hidden}
+  .meter i{display:block;height:100%;width:100%;border-radius:inherit;background:var(--solid);transform-origin:left;transition:transform .9s linear,background-color .3s}
+  .clock.low+.meter i{background:#e0802e}
+  .facts{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:9px;font-size:14px}
+  .facts li{display:flex;gap:10px;align-items:flex-start}
+  .facts .ic{width:18px;height:18px;margin-top:1px;color:var(--accent)}
+  .demo{border-radius:24px;padding:20px 22px;font-size:14.5px}
+  .demo h2{font-size:16px}
+  .demo .sw{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px;cursor:pointer;font-weight:500}
+  tobi-switch{--switch-on:var(--solid)}
+  .demo .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .demo .btn{height:40px;padding:0 16px;font-size:14px}
+
+  .out{max-width:620px;margin:6vh auto 0;border-radius:34px;padding:38px 36px;text-align:center;animation:rise .35s ease-out}
+  @keyframes rise{from{opacity:0;translate:0 12px}}
+  .lock{width:64px;height:64px;border-radius:20px;margin:0 auto;display:grid;place-items:center;color:#fff;background:var(--solid)}
+  .lock .ic{width:30px;height:30px}
+  .out h2{font-size:clamp(28px,5vw,40px);letter-spacing:-.035em;line-height:1.05;margin-top:18px;border-radius:6px}
+  .out h2:focus{outline:none}
+  .out>p{margin:10px auto 0;max-width:46ch;color:var(--soft)}
+  .kept{display:flex;gap:12px;align-items:center;text-align:left;margin:22px auto 0;max-width:420px;padding:12px 14px;border-radius:16px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);font-size:14px}
+  .kept .ic{color:var(--accent)}
+  .out .acts{justify-content:center}
+  .link{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:14.5px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+
+  tobi-dialog{color:#fff;--dialog-width:420px}
+  .warn{text-align:center}
+  .warn h2{font-size:24px;letter-spacing:-.02em}
+  .warn p{color:rgb(255 255 255/.82);margin-top:6px}
+  .ringbox{position:relative;width:148px;height:148px;margin:22px auto 6px}
+  .ringbox svg{width:100%;height:100%;rotate:-90deg}
+  .ringbox circle{fill:none;stroke-width:9}
+  .ringbox .bg{stroke:rgb(255 255 255/.18)}
+  .ringbox .fg{stroke:#ffb36b;stroke-linecap:round;stroke-dasharray:364.4;transition:stroke-dashoffset 1s linear}
+  .ringbox b{position:absolute;inset:0;display:grid;place-items:center;font-size:38px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .warn .acts{justify-content:center}
+  tobi-dialog .btn{color:#fff;--glass-tint:rgb(255 255 255/.14)}
+  tobi-dialog .btn.primary{--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid)}
+  @media (prefers-reduced-motion:reduce){.out{animation:none}.ringbox .fg,.meter i{transition:none}.bar nav a,.pill,.pill i,.clock b,textarea,.link{transition:none}}
+  @media (max-width:900px){.work{grid-template-columns:1fr}}
+  @media (max-width:560px){.doc{padding:22px 18px}.out{padding:30px 20px}.bar nav{display:none}th:nth-child(2),td:nth-child(2){display:none}.total{text-align:left}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="480" ry="320"/><ellipse class="m2" cx="1340" cy="760" rx="460" ry="320"/><ellipse class="m3" cx="1240" cy="120" rx="340" ry="200"/></g><circle class="ring" cx="1250" cy="380" r="520"/><circle class="ring" cx="1250" cy="380" r="600"/><circle class="ring" cx="1250" cy="380" r="690"/><g transform="translate(1250 380)"><circle class="face" r="330"/><circle class="tick" r="300"/><circle class="tick2" r="290"/><path class="arc" d="M0 -230A230 230 0 0 1 199 115"/><line class="hand" x1="0" y1="0" x2="0" y2="-210"/><line class="hand" x1="0" y1="0" x2="150" y2="86"/><line class="hand2" x1="0" y1="40" x2="-190" y2="-120"/><circle class="pin" r="16"/></g><g transform="translate(250 760)"><circle class="face" r="190"/><circle class="tick" r="170"/><path class="arc" d="M0 -120A120 120 0 1 1 -104 60" style="stroke-width:34"/><line class="hand" x1="0" y1="0" x2="-110" y2="-50"/><line class="hand2" x1="0" y1="0" x2="60" y2="-130"/><circle class="pin" r="11"/></g><g transform="translate(560 140)"><circle class="face" r="86"/><circle class="tick" r="76" style="stroke-width:14;stroke-dasharray:2 10"/><line class="hand2" x1="0" y1="0" x2="46" y2="-38"/><circle class="pin" r="7"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<header class="bar glass" data-glass>
+  <a class="brand" href="#top"><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="8" fill="#6a3bd4"/><path d="M8 19V9m0 10h7m-3-6h8m-8 6h8" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>Ledgerline</a>
+  <nav aria-label="Main"><a href="#invoice" aria-current="page">Invoices</a><a href="#clients" data-toast="Opens the client list">Clients</a><a href="#reports" data-toast="Opens monthly reports">Reports</a></nav>
+  <a class="pill" id="pill" href="#session" aria-label="Session time left, open session details"><i aria-hidden="true"></i><span id="pill-t">15:00</span></a>
+</header>
+
+<main>
+  <div class="work" id="work">
+    <article class="doc glass" data-glass id="invoice" data-reveal aria-labelledby="inv-h">
+      <header>
+        <div>
+          <p class="status"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="saved" role="status">Draft saved at 14:06</span></p>
+          <h1 id="inv-h">Invoice INV-2041</h1>
+          <p class="to">To <b>Harbour &amp; Finch Joinery</b> · due 24 January</p>
+        </div>
+        <p class="total"><span>Amount due</span><strong data-count>$4,860.00</strong></p>
+      </header>
+      <table>
+        <caption class="vh">Line items</caption>
+        <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Amount</th></tr></thead>
+        <tbody>
+          <tr><td>Kitchen cabinet fitting<small>Oak, 14 units, site in Brayfield</small></td><td>14</td><td>$3,220.00</td></tr>
+          <tr><td>Worktop templating<small>Two visits, laser measured</small></td><td>2</td><td>$640.00</td></tr>
+          <tr><td>Removal of old units<small>Includes skip hire</small></td><td>1</td><td>$1,000.00</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><label for="note">Note to client</label><textarea id="note">Thank you for the quick sign-off on the oak samples. Payment by bank transfer within 30 days, please.</textarea></div>
+      <div class="acts">
+        <button class="btn primary" data-glass data-glass-press type="button" id="save">Save draft</button>
+        <button class="btn" data-glass data-glass-press type="button" data-toast="Sends INV-2041 to Harbour &amp; Finch" data-toast-description="A PDF copy would be emailed to accounts@harbourfinch.example.">Send invoice</button>
+      </div>
+    </article>
+
+    <aside class="side">
+      <section class="sess glass" data-glass id="session" data-tilt="4" data-reveal data-reveal-delay="100" aria-labelledby="sess-h">
+        <h2 id="sess-h">Your session</h2>
+        <div class="clock" id="clock"><b id="clock-t">15:00</b><span class="muted">until sign-out</span></div>
+        <div class="meter" aria-hidden="true"><i id="meter"></i></div>
+        <ul class="facts">
+          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>After 15 minutes without activity we sign you out. Typing or clicking resets the clock.</span></li>
+          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z"/></svg><span>A warning appears 60 seconds before, so you can stay.</span></li>
+          <li><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l4 4v12H6zM14 4v5h5"/></svg><span>Drafts are kept on this device if the session ends.</span></li>
+        </ul>
+      </section>
+      <section class="demo glass" data-glass data-reveal data-reveal-delay="180" aria-labelledby="demo-h" data-demo>
+        <h2 id="demo-h">Try it</h2>
+        <label class="sw"><span>Time out after 20 seconds</span><tobi-switch id="short"></tobi-switch></label>
+        <div class="row">
+          <button class="btn" data-glass data-glass-press type="button" id="warn-now">Show the warning</button>
+          <button class="btn" data-glass data-glass-press type="button" id="expire-now">Expire now</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <section class="out glass" data-glass id="out" aria-labelledby="out-h" hidden>
+    <span class="lock" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8.5 11V8a3.5 3.5 0 017 0v3"/></svg></span>
+    <h2 id="out-h" tabindex="-1">You have been signed out</h2>
+    <p id="out-p">We signed you out after 15 minutes without activity, to keep your accounts safe on shared computers.</p>
+    <p class="kept"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l4 4v12H6zM14 4v5h5M9 14l2 2 4-4"/></svg><span>Your draft of <b>Invoice INV-2041</b> is kept on this device and opens again after you sign in.</span></p>
+    <div class="acts">
+      <button class="btn primary" data-glass data-glass-press type="button" id="again">Sign in again</button>
+      <button class="link" type="button" data-toast="Opens the account chooser" data-toast-description="Pick another Ledgerline account on this device.">Use another account</button>
+    </div>
+  </section>
+</main>
+
+<tobi-dialog id="dlg" label="Your session is about to end" no-light-dismiss>
+  <div class="warn">
+    <h2>Still there?</h2>
+    <p>For your security we will sign you out soon. Anything you have not saved is kept as a draft.</p>
+    <div class="ringbox" aria-hidden="true"><svg viewBox="0 0 132 132"><circle class="bg" cx="66" cy="66" r="58"/><circle class="fg" id="ring" cx="66" cy="66" r="58"/></svg><b id="ring-t">0:60</b></div>
+    <p id="left-text">Signing out in 60 seconds</p>
+    <p class="vh" id="announce" aria-live="assertive"></p>
+    <div class="acts">
+      <button class="btn" data-glass data-glass-press type="button" data-close="out">Sign out now</button>
+      <button class="btn primary" data-glass data-glass-press type="button" data-close="stay">Stay signed in</button>
+    </div>
+  </div>
+</tobi-dialog>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const dlg = $('dlg'), work = $('work'), out = $('out'), pill = $('pill')
+  const WARN = 60, C = 364.4
+  let limit = 15 * 60, start = Date.now(), state = 'active', why = 'stay', lastSaid = 0
+  const fmt = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+  const left = () => Math.max(0, limit - Math.floor((Date.now() - start) / 1000))
+  const warnAt = () => Math.min(WARN, Math.round(limit / 2))
+  const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
+  function tick() {
+    if (state === 'out') return
+    const l = left(), w = warnAt(), low = l <= w
+    $('pill-t').textContent = $('clock-t').textContent = fmt(l)
+    pill.classList.toggle('low', low)
+    $('clock').classList.toggle('low', low)
+    $('meter').style.transform = `scaleX(${l / limit})`
+    if (state === 'active' && low) openWarning()
+    if (state === 'warning') {
+      $('ring-t').textContent = fmt(l)
+      $('ring').style.strokeDashoffset = String(C * (1 - l / w))
+      $('left-text').textContent = l === 1 ? 'Signing out in 1 second' : `Signing out in ${l} seconds`
+      // announce at a few points only, not every second
+      if ([30, 10].includes(l) && lastSaid !== l) { lastSaid = l; $('announce').textContent = `You will be signed out in ${l} seconds.` }
+    }
+    if (l === 0) expire('idle')
+  }
+
+  function openWarning() {
+    state = 'warning'
+    why = 'stay'
+    lastSaid = 0
+    $('announce').textContent = ''
+    tick()
+    dlg.show()
+    // the safe choice gets focus first
+    requestAnimationFrame(() => dlg.querySelector('[data-close=stay]').focus())
+  }
+  function reset() { start = Date.now(); tick() }
+
+  function expire(how) {
+    if (state === 'out') return
+    const wasOpen = state === 'warning'
+    state = 'out'
+    if (wasOpen) { why = 'expired'; dlg.close('expired') }
+    $('out-h').textContent = how === 'manual' ? 'You signed out' : 'You have been signed out'
+    $('out-p').textContent = how === 'manual'
+      ? `Signed out at ${now()}. Close the browser if this is a shared computer.`
+      : `We signed you out at ${now()} after ${limit >= 60 ? limit / 60 + ' minutes' : limit + ' seconds'} without activity, to keep your accounts safe on shared computers.`
+    work.hidden = true
+    pill.hidden = true
+    out.hidden = false
+    $('out-h').focus()
+  }
+
+  dlg.addEventListener('click', (e) => { const b = e.target.closest('[data-close]'); if (b) why = b.dataset.close })
+  dlg.addEventListener('close', () => {
+    if (why === 'expired') return
+    if (why === 'out') return expire('manual')
+    // stay: the Escape key counts as staying too
+    state = 'active'
+    reset()
+    TobiGlass.toast('You are still signed in', { type: 'success', description: `Your session runs for another ${limit >= 60 ? limit / 60 + ' minutes' : limit + ' seconds'} of inactivity.` })
+  })
+
+  // activity in the workspace resets the clock; the demo controls do not
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, (e) => {
+    if (state === 'active' && !e.target.closest('[data-demo]')) reset()
+  })
+
+  $('short').addEventListener('change', (e) => {
+    limit = e.target.checked ? 20 : 15 * 60
+    reset()
+    TobiGlass.toast(e.target.checked ? 'Session now ends after 20 seconds idle' : 'Session back to 15 minutes', { description: e.target.checked ? 'Keep your hands off the page to see the warning.' : 'The usual setting for this workspace.' })
+  })
+  $('warn-now').addEventListener('click', () => { start = Date.now() - (limit - warnAt()) * 1000; openWarning() })
+  $('expire-now').addEventListener('click', () => expire('idle'))
+  $('save').addEventListener('click', () => { $('saved').textContent = 'Draft saved at ' + now() })
+  $('again').addEventListener('click', () => {
+    state = 'active'
+    out.hidden = true
+    work.hidden = false
+    pill.hidden = false
+    reset()
+    $('note').focus()
+    TobiGlass.toast('Signed in as Mara Quell', { type: 'success', description: 'Your draft of INV-2041 is back where you left it.' })
+  })
+
+  setInterval(tick, 250)
+  tick()
+</script>
+</body>
+</html>

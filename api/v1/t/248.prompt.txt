@@ -1,0 +1,415 @@
+Port this tobiglass template into my project.
+
+Template: OKR tracker (#248, Data)
+What it is: Quarterly objectives and key results with progress meters against the time gone, confidence labels, a status filter and a check-in dialog that updates the page.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 248 "OKR tracker" · MIT · https://tobilife.github.io/tobiglass/templates/#248 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OKR tracker</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d1a0f,#f5f1e4);--soft:light-dark(rgb(29 26 15/.72),rgb(245 241 228/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(22 20 10/.46));--panel:light-dark(rgb(255 254 249/.8),rgb(20 18 9/.76));--line:light-dark(rgb(255 255 255/.8),rgb(255 240 200/.16));--rule:light-dark(rgb(29 26 15/.13),rgb(245 241 228/.14));--accent:light-dark(#2f6a3a,#8fd69d);--primary:#2f6a3a;--bg:linear-gradient(170deg,light-dark(#f7f0df,#15110a),light-dark(#e4eee2,#08130d));--fill:light-dark(#2f6a3a,#8fd69d);--on:light-dark(#1e6c2e,#7fdc8f);--risk:light-dark(#81530d,#f5c24a);--off:light-dark(#ae2d28,#ff8f86);--track:light-dark(rgb(29 26 15/.1),rgb(245 241 228/.12))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f5d79a,#5a4008)}.scene .m2{fill:light-dark(#bfe0c0,#11401f)}.scene .m3{fill:light-dark(#f2c9b4,#4a1f10)}
+  .scene .r1{fill:light-dark(#e9e3cd,#1d1a0e);stroke:light-dark(#ffffff,rgb(255 240 200/.18));stroke-width:2}
+  .scene .r2{fill:light-dark(#d7e6d2,#11241a);stroke:light-dark(#ffffff,rgb(200 255 210/.16));stroke-width:2}
+  .scene .r3{fill:light-dark(#cbdcc6,#0c1b12);stroke:light-dark(#ffffff,rgb(200 255 210/.14));stroke-width:2}
+  .scene .ct{fill:none;stroke:light-dark(rgb(29 26 15/.14),rgb(245 241 228/.12));stroke-width:1.5}
+  .scene .trail{fill:none;stroke:light-dark(rgb(29 26 15/.35),rgb(245 241 228/.3));stroke-width:2.5;stroke-dasharray:2 9;stroke-linecap:round}
+  .scene .pole{stroke:light-dark(#1d1a0f,#f5f1e4);stroke-width:3}
+  .scene .flag{fill:light-dark(#e1ac6f,#a07a11)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn.small{height:34px;padding:0 14px;font-size:13.5px}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:clamp(24px,5vw,52px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:22px 26px;align-items:start}
+  main>*{min-width:0}
+  .top{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 30px;align-items:center}
+  .crumb{font-size:14px;font-weight:600;color:var(--accent)}
+  h1{font-size:clamp(30px,5vw,50px);line-height:1.04;letter-spacing:-.035em;margin-top:6px;text-wrap:balance}
+  .top p.muted{margin-top:10px;font-size:16px;max-width:52ch}
+  .overall{display:flex;align-items:center;gap:16px;border-radius:28px;padding:14px 22px 14px 14px;--glass-tint:var(--panel);--glass-blur:12}
+  .ring{width:92px;height:92px;flex:none}
+  .ring circle{fill:none;stroke-width:9}
+  .ring .bg{stroke:var(--track)}
+  .ring .fg{stroke:var(--fill);stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset .6s}
+  .ring .ex{stroke:var(--ink);stroke-width:2}
+  .overall b{display:block;font-size:34px;letter-spacing:-.03em;line-height:1}
+  .overall div>span{font-size:13.5px}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+  .tools h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  .list{display:grid;gap:18px;min-width:0}
+  .obj{border-radius:28px;padding:20px 22px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:4px;min-width:0}
+  .obj[hidden]{display:none}
+  .ohead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding-bottom:10px}
+  .ohead h3{font-size:19px;letter-spacing:-.02em;line-height:1.25}
+  .ohead .pc{font-size:24px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .ohead p{font-size:13.5px}
+  .kr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 16px;align-items:center;padding:14px 0;border-top:1px solid var(--rule);transition:background-color .3s}
+  .kr[hidden]{display:none}
+  .kr.flash{background-color:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .kr h4{margin:0;font-size:15px;font-weight:600}
+  .kr .nums{font-size:13.5px;font-variant-numeric:tabular-nums}
+  .kr .nums b{color:var(--ink)}
+  .meter{grid-column:1/-1;position:relative;height:10px;border-radius:99px;background:var(--track)}
+  .meter i{position:absolute;inset:0 auto 0 0;border-radius:99px;background:var(--c,var(--fill));transition:width .6s cubic-bezier(.3,.9,.3,1)}
+  .meter .exp{position:absolute;top:-4px;bottom:-4px;width:2px;border-radius:2px;background:var(--ink);opacity:.55}
+  .row2{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+  .conf{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:650;padding:3px 10px 3px 7px;border-radius:999px;transition:color .3s,background-color .3s}
+  .conf svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+  .conf.on{color:var(--on);background:color-mix(in srgb,var(--on) 14%,transparent)}
+  .conf.risk{color:var(--risk);background:color-mix(in srgb,var(--risk) 16%,transparent)}
+  .conf.off{color:var(--off);background:color-mix(in srgb,var(--off) 14%,transparent)}
+  .when{font-size:12.5px}
+  .side{display:grid;gap:18px;align-content:start}
+  .card{position:relative;border-radius:26px;padding:18px 20px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:10px}
+  .card h2{font-size:16px}
+  .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%);opacity:0;transition:opacity .3s}
+  .card:hover::after{opacity:1}
+  .due b{font-size:26px;letter-spacing:-.02em;line-height:1.1}
+  .feed{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .feed li{display:grid;grid-template-columns:32px minmax(0,1fr);gap:2px 10px;font-size:13.5px}
+  .feed .av{grid-row:span 2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--c)}
+  .feed b{font-weight:600}
+  .feed q{quotes:none;color:var(--soft)}
+  .feed li.new{animation:slide .45s both}
+  @keyframes slide{from{opacity:0}}
+  .legend{list-style:none;margin:0;padding:0;display:grid;gap:6px;font-size:13.5px}
+  .legend li{display:flex;align-items:center;gap:8px}
+  .legend .bar{width:28px;height:8px;border-radius:9px;background:var(--track);position:relative}
+  .legend .bar::after{content:"";position:absolute;left:60%;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+  tobi-dialog{--dialog-tint:light-dark(rgb(255 253 246/.72),rgb(24 22 12/.7));--dialog-width:480px;--dialog-padding:26px}
+  tobi-dialog h2{font-size:22px;letter-spacing:-.02em}
+  tobi-dialog form{display:grid;gap:14px;margin-top:16px}
+  .field{display:grid;gap:6px;font-size:14px;font-weight:600}
+  .field input,.field select,.field textarea{font:inherit;font-weight:400;font-size:15px;color:var(--ink);background:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.07));border:1px solid var(--rule);border-radius:12px;padding:10px 12px;width:100%;transition:border-color .2s,box-shadow .2s}
+  .field textarea{min-height:84px;resize:vertical}
+  .field input[aria-invalid=true]{border-color:var(--off);box-shadow:0 0 0 1px var(--off)}
+  .unit{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+  .unit span{font-weight:400;color:var(--soft);font-size:14px}
+  .hint,.err{font-size:13px;font-weight:400}
+  .err{color:var(--off);transition:opacity .25s}
+  @starting-style{.err{opacity:0}}
+  fieldset{border:0;margin:0;padding:0;display:grid;gap:6px;min-width:0}
+  legend{font-size:14px;font-weight:600;padding:0;margin-bottom:6px}
+  .dlg-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
+  .dlg-acts .btn{padding:0 18px}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.overall{justify-self:start}.side{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}}
+  @media (max-width:520px){.obj{padding:18px 16px}.ohead h3{font-size:17px}.btn{padding:0 18px}.btn.small{padding:0 14px}.dlg-acts .btn{flex:1}tobi-dialog{--dialog-padding:20px}}
+  @media (max-width:360px){#filter>button,#f-conf>button{padding-inline:10px}}
+  @media (prefers-reduced-motion:reduce){.btn,.ring .fg,.kr,.meter i,.conf,.card::after,.field input,.field select,.field textarea,.err{transition:none}.feed li.new{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1260" cy="180" rx="460" ry="280"/><ellipse class="m2" cx="300" cy="760" rx="480" ry="300"/><ellipse class="m3" cx="240" cy="160" rx="320" ry="200"/></g><path class="ct" d="M-20 150C260 110 520 200 800 160S1300 90 1620 140M-20 220C260 180 520 270 800 230S1300 160 1620 210M-20 290C260 250 520 340 800 300S1300 230 1620 280"/><path class="r1" d="M-40 1000V620L180 470 330 560 560 330 760 520 900 430 1120 600 1300 420 1460 520 1640 400V1000Z"/><path class="r2" d="M-40 1000V760L220 640 420 720 640 560 860 700 1080 610 1300 720 1500 640 1640 700V1000Z"/><path class="r3" d="M-40 1000V880L260 800 520 860 800 780 1080 850 1360 790 1640 840V1000Z"/><path class="trail" d="M820 990C940 920 1040 880 1120 800S1260 680 1240 590 1280 470 1298 430"/><path class="pole" d="M1300 420V360"/><path class="flag" d="M1302 362 1340 372 1302 384Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top">
+    <div data-reveal>
+      <p class="crumb">Product design · Q4 2026</p>
+      <h1>Objectives and key results</h1>
+      <p class="muted">Three objectives for the quarter. Each bar shows how far a key result has come; the thin mark shows where it should be with 71% of the quarter gone.</p>
+    </div>
+    <div class="overall glass" data-glass data-tilt="4" data-reveal data-reveal-delay="80" aria-live="polite">
+      <svg class="ring" viewBox="0 0 92 92" aria-hidden="true"><circle class="bg" cx="46" cy="46" r="38"/><circle class="fg" id="ring" cx="46" cy="46" r="38" stroke-dasharray="238.76" stroke-dashoffset="238.76"/><path class="ex" id="ringx" d=""/></svg>
+      <div><b id="overall"></b><span class="muted" id="overall-s"></span></div>
+    </div>
+  </header>
+  <section class="list" aria-labelledby="okr-h">
+    <div class="tools" data-reveal>
+      <h2 id="okr-h">This quarter</h2>
+      <tobi-segmented id="filter" value="all" aria-label="Show key results">
+        <button value="all">All</button>
+        <button value="risk">Needs attention</button>
+        <button value="on">On track</button>
+      </tobi-segmented>
+    </div>
+    <div class="list" id="list" data-reveal-stagger="90"></div>
+    <p class="muted" id="empty" hidden>Nothing here: every key result is on track.</p>
+  </section>
+  <aside class="side" aria-label="Check-ins">
+    <section class="card glass due" data-glass data-reveal data-reveal-delay="120" aria-labelledby="d-h">
+      <h2 id="d-h">Next check-in</h2>
+      <p><b>Friday, 11 December</b></p>
+      <p class="muted"><span id="stale"></span> key results have not been updated for a week.</p>
+      <button class="btn primary" data-glass data-glass-press type="button" id="quick">Check in now</button>
+    </section>
+    <section class="card glass" data-glass data-reveal data-reveal-delay="180" aria-labelledby="f-h">
+      <h2 id="f-h">Recent check-ins</h2>
+      <ol class="feed" id="feed"></ol>
+    </section>
+    <section class="card glass" data-glass data-reveal data-reveal-delay="240" aria-labelledby="k-h">
+      <h2 id="k-h">Reading the page</h2>
+      <ul class="legend">
+        <li><span class="bar" aria-hidden="true"></span>The mark is where a steady pace would be today</li>
+        <li><span class="conf on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg>On track</span></li>
+        <li><span class="conf risk"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2 15 14H1ZM8 7v3"/></svg>At risk</span></li>
+        <li><span class="conf off"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8"/></svg>Off track</span></li>
+      </ul>
+    </section>
+  </aside>
+</main>
+<tobi-dialog id="dialog" label="Check in on a key result">
+  <h2>Check in</h2>
+  <p class="muted" id="dlg-obj"></p>
+  <form id="form" novalidate>
+    <label class="field">Key result
+      <select id="f-kr"></select>
+    </label>
+    <label class="field">Where it stands today
+      <span class="unit"><input id="f-val" type="number" inputmode="decimal" step="any" required aria-describedby="f-hint f-err"><span id="f-unit"></span></span>
+      <span class="hint muted" id="f-hint"></span>
+      <span class="err" id="f-err" hidden></span>
+    </label>
+    <fieldset>
+      <legend id="c-l">Confidence</legend>
+      <tobi-segmented id="f-conf" value="on" aria-labelledby="c-l">
+        <button value="on">On track</button>
+        <button value="risk">At risk</button>
+        <button value="off">Off track</button>
+      </tobi-segmented>
+    </fieldset>
+    <label class="field"><span>Note for the team <span class="muted" style="font-weight:400">(optional)</span></span>
+      <textarea id="f-note" maxlength="280" placeholder="What changed, and what you need"></textarea>
+    </label>
+    <div class="dlg-acts">
+      <button class="btn" data-glass data-glass-press type="button" data-close="cancel">Cancel</button>
+      <button class="btn primary" data-glass data-glass-press type="submit">Save check-in</button>
+    </div>
+  </form>
+</tobi-dialog>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const byId = (id) => document.getElementById(id)
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  // 큰 숫자는 처음 한 번만 센다: 다시 그릴 때는 새 span으로 바꿔서, 세던 값이 새 값을 덮어쓰지 못하게 한다
+  let counted = false
+  setTimeout(() => { counted = true })
+  const fig = (id, text) => {
+    const s = document.createElement('span')
+    if (!counted) s.setAttribute('data-count', '1100')
+    s.textContent = text
+    byId(id).replaceChildren(s)
+  }
+  const ELAPSED = .71
+  const CONF = { on: 'On track', risk: 'At risk', off: 'Off track' }
+  const ICON = { on: 'M3 8.5 6.5 12 13 4.5', risk: 'M8 2 15 14H1ZM8 7v3', off: 'M4 4l8 8M12 4l-8 8' }
+  const PEOPLE = { 'Ama Osei': '#2f6a3a', 'Felix Brandt': '#7a4bc9', 'Mira Castell': '#b0542a', You: '#1d5fa8' }
+  // 핵심 결과: 시작값, 목표, 지금, 단위, 확신, 마지막 체크인(일 전). 목표가 시작보다 작으면 줄이는 것이 목표
+  const OKRS = [
+    { title: 'Make the first week feel effortless', owner: 'Ama Osei', krs: [
+      ['Raise week-one activation', 41, 55, 50, '%', 'on', 2],
+      ['Cut median time to first project', 18, 8, 12.5, ' min', 'risk', 9],
+      ['Roll out guided setup to new teams', 0, 100, 70, '%', 'on', 4],
+    ] },
+    { title: 'Earn the trust of larger teams', owner: 'Felix Brandt', krs: [
+      ['Run design reviews with enterprise customers', 0, 12, 6, ' reviews', 'risk', 3],
+      ['Lift admin console satisfaction', 3.4, 4.2, 3.6, ' of 5', 'off', 11],
+      ['Fix accessibility audit issues', 0, 60, 46, ' issues', 'on', 1],
+    ] },
+    { title: 'Build a calmer design system', owner: 'Mira Castell', krs: [
+      ['Document usage for every component', 52, 120, 101, ' components', 'on', 5],
+      ['Move screens onto the new tokens', 10, 80, 38, '%', 'risk', 8],
+    ] },
+  ].map((o, oi) => ({ ...o, oi, krs: o.krs.map(([t, start, target, now, unit, conf, ago], ki) => ({ id: oi + '-' + ki, o: oi, t, start, target, now, unit, conf, ago })) }))
+  const ALL = OKRS.flatMap((o) => o.krs)
+  const prog = (k) => Math.max(0, Math.min(1, (k.now - k.start) / (k.target - k.start)))
+  const val = (k, v = k.now) => (Number.isInteger(v) ? v : v.toFixed(1)) + k.unit
+  const objProg = (o) => o.krs.reduce((s, k) => s + prog(k), 0) / o.krs.length
+  const when = (d) => d === 0 ? 'just now' : d === 1 ? 'yesterday' : d + ' days ago'
+  const filter = byId('filter'), list = byId('list'), dialog = byId('dialog'), form = byId('form')
+  let opener = null
+  function confChip(c) {
+    const s = tag('span', 'conf ' + c), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICON[c]); svg.append(p)
+    s.append(svg, document.createTextNode(CONF[c]))
+    return s
+  }
+  function krRow(k) {
+    const row = tag('div', 'kr'), h = tag('h4', '', k.t), nums = tag('p', 'nums muted'), meter = tag('div', 'meter'), bar = tag('i'), exp = tag('span', 'exp')
+    row.dataset.id = k.id
+    h.id = 'kr-' + k.id
+    nums.append(tag('b', '', val(k)), document.createTextNode(' of ' + val(k, k.target) + ' · ' + Math.round(prog(k) * 100) + '%'))
+    meter.setAttribute('role', 'meter')
+    meter.setAttribute('aria-labelledby', h.id)
+    meter.setAttribute('aria-valuemin', '0'); meter.setAttribute('aria-valuemax', '100')
+    meter.setAttribute('aria-valuenow', String(Math.round(prog(k) * 100)))
+    meter.setAttribute('aria-valuetext', Math.round(prog(k) * 100) + '% of the way, ' + val(k) + ' against a target of ' + val(k, k.target) + '; a steady pace would be ' + Math.round(ELAPSED * 100) + '%')
+    bar.style.width = '0%'
+    bar.style.setProperty('--c', 'var(--' + k.conf + ')')
+    exp.style.left = ELAPSED * 100 + '%'
+    meter.append(bar, exp)
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = prog(k) * 100 + '%' }))
+    const r2 = tag('div', 'row2'), left = tag('span'), b = tag('button', 'btn small', 'Check in')
+    left.append(confChip(k.conf), tag('span', 'when muted', '  Updated ' + when(k.ago)))
+    left.style.display = 'inline-flex'; left.style.flexWrap = 'wrap'; left.style.gap = '4px 10px'; left.style.alignItems = 'center'
+    b.type = 'button'
+    b.setAttribute('data-glass', ''); b.setAttribute('data-glass-press', '')
+    b.setAttribute('aria-label', 'Check in on ' + k.t)
+    b.addEventListener('click', () => openFor(k, b))
+    r2.append(left, b)
+    const head = tag('div')
+    head.append(h)
+    row.append(head, nums, meter, r2)
+    return row
+  }
+  function build() {
+    list.replaceChildren(...OKRS.map((o) => {
+      const art = tag('article', 'obj glass'), head = tag('header', 'ohead'), h = tag('h3', '', o.title), pc = tag('span', 'pc')
+      art.setAttribute('data-glass', '')
+      art.dataset.o = o.oi
+      pc.id = 'pc-' + o.oi
+      head.append(h, pc, tag('p', 'muted', 'Owner ' + o.owner + ' · ' + o.krs.length + ' key results'))
+      art.append(head, ...o.krs.map(krRow))
+      return art
+    }))
+    totals()
+    apply()
+  }
+  function totals() {
+    OKRS.forEach((o) => { byId('pc-' + o.oi).textContent = Math.round(objProg(o) * 100) + '%' })
+    const all = OKRS.reduce((s, o) => s + objProg(o), 0) / OKRS.length, C = 238.76
+    byId('ring').style.strokeDashoffset = C * (1 - all)
+    const a = ELAPSED * Math.PI * 2 - Math.PI / 2
+    byId('ringx').setAttribute('d', 'M' + (46 + Math.cos(a) * 31) + ' ' + (46 + Math.sin(a) * 31) + 'L' + (46 + Math.cos(a) * 45) + ' ' + (46 + Math.sin(a) * 45))
+    fig('overall', Math.round(all * 100) + '%')
+    const risky = ALL.filter((k) => k.conf !== 'on').length
+    byId('overall-s').textContent = 'done overall · ' + risky + ' of ' + ALL.length + ' need attention'
+    byId('stale').textContent = String(ALL.filter((k) => k.ago >= 7).length)
+  }
+  function apply() {
+    const f = filter.value
+    let shown = 0
+    list.querySelectorAll('.obj').forEach((art) => {
+      let any = 0
+      art.querySelectorAll('.kr').forEach((row) => {
+        const k = ALL.find((x) => x.id === row.dataset.id), ok = f === 'all' || (f === 'on' ? k.conf === 'on' : k.conf !== 'on')
+        row.hidden = !ok
+        any += ok
+      })
+      art.hidden = !any
+      shown += any
+    })
+    byId('empty').hidden = shown > 0
+  }
+  // 체크인 대화상자
+  const sel = byId('f-kr'), inp = byId('f-val'), err = byId('f-err'), conf = byId('f-conf')
+  sel.replaceChildren(...OKRS.map((o) => {
+    const g = document.createElement('optgroup')
+    g.label = o.title
+    g.append(...o.krs.map((k) => { const op = document.createElement('option'); op.value = k.id; op.textContent = k.t; return op }))
+    return g
+  }))
+  function fill(k) {
+    sel.value = k.id
+    byId('dlg-obj').textContent = OKRS[k.o].title + ' · owner ' + OKRS[k.o].owner
+    inp.value = k.now
+    byId('f-unit').textContent = k.unit.trim() || 'value'
+    byId('f-hint').textContent = 'Started at ' + val(k, k.start) + ', target ' + val(k, k.target) + '.'
+    conf.value = k.conf
+    err.hidden = true
+    inp.removeAttribute('aria-invalid')
+  }
+  function openFor(k, from) {
+    opener = from
+    fill(k)
+    byId('f-note').value = ''
+    dialog.show()
+  }
+  sel.addEventListener('change', () => fill(ALL.find((k) => k.id === sel.value)))
+  function check() {
+    const k = ALL.find((x) => x.id === sel.value), v = inp.value.trim() === '' ? NaN : Number(inp.value)
+    const lo = Math.min(k.start, k.target), hi = Math.max(k.start, k.target)
+    let msg = ''
+    if (Number.isNaN(v)) msg = 'Enter a number, for example ' + k.now + '.'
+    else if (v < lo - (hi - lo) * .5 || v > hi + (hi - lo) * .5) msg = 'That is far outside ' + val(k, lo) + ' to ' + val(k, hi) + '. Check the unit.'
+    err.textContent = msg
+    err.hidden = !msg
+    msg ? inp.setAttribute('aria-invalid', 'true') : inp.removeAttribute('aria-invalid')
+    return !msg
+  }
+  inp.addEventListener('input', () => { if (inp.hasAttribute('aria-invalid')) check() })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!check()) return inp.focus()
+    const k = ALL.find((x) => x.id === sel.value), before = prog(k), note = byId('f-note').value.trim()
+    k.now = Number(inp.value)
+    k.conf = conf.value
+    k.ago = 0
+    const old = list.querySelector('.kr[data-id="' + k.id + '"]'), row = krRow(k)
+    old.querySelector('.meter i').style.width = prog(k) * 100 + '%'
+    row.querySelector('.meter i').style.width = before * 100 + '%'
+    old.replaceWith(row)
+    row.classList.add('flash')
+    setTimeout(() => row.classList.remove('flash'), 900)
+    totals()
+    apply()
+    const li = tag('li', 'new'), av = tag('span', 'av', 'YO'), line = tag('span')
+    av.style.setProperty('--c', PEOPLE.You)
+    line.append(tag('b', '', 'You'), document.createTextNode(' moved ' + k.t.toLowerCase() + ' to ' + val(k) + ', ' + CONF[k.conf].toLowerCase()))
+    li.append(av, line, note ? tag('q', '', note) : tag('span', 'muted', 'just now'))
+    byId('feed').prepend(li)
+    dialog.close('saved')
+    TobiGlass.toast('Check-in saved', { type: 'success', description: k.t + ': ' + Math.round(before * 100) + '% → ' + Math.round(prog(k) * 100) + '%. Nothing was sent; this page keeps it.' })
+    row.querySelector('button').focus()
+  })
+  dialog.addEventListener('close', () => { if (dialog.returnValue !== 'saved' && opener) opener.focus() })
+  byId('quick').addEventListener('click', (e) => {
+    const k = [...ALL].sort((a, b) => b.ago - a.ago)[0]
+    openFor(k, e.currentTarget)
+  })
+  filter.addEventListener('change', apply)
+  // 최근 체크인 몇 개
+  byId('feed').replaceChildren(...[
+    ['Felix Brandt', 'FB', 'Fix accessibility audit issues to 46 issues, on track', 'Contrast fixes landed in the billing pages.'],
+    ['Ama Osei', 'AO', 'Raise week-one activation to 50%, on track', ''],
+    ['Felix Brandt', 'FB', 'Run design reviews to 6 reviews, at risk', 'Two customers moved their sessions to January.'],
+  ].map(([who, ini, what, note], i) => {
+    const li = tag('li'), av = tag('span', 'av', ini), line = tag('span')
+    av.style.setProperty('--c', PEOPLE[who])
+    line.append(tag('b', '', who), document.createTextNode(' moved ' + what.charAt(0).toLowerCase() + what.slice(1)))
+    li.append(av, line, note ? tag('q', '', note) : tag('span', 'muted', when([1, 2, 3][i])))
+    return li
+  }))
+  build()
+</script>
+</body>
+</html>

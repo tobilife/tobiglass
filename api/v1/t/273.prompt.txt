@@ -1,0 +1,411 @@
+Port this tobiglass template into my project.
+
+Template: Open-source library landing (#273, Marketing)
+What it is: A JavaScript library page with install tabs and copy, a live parsing demo you can type into, contributors drawn as avatars and a roadmap you can vote on.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 273 "Open-source library landing" · MIT · https://tobilife.github.io/tobiglass/templates/#273 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open-source library landing</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1d1609,#fbf4e6);--soft:light-dark(rgb(29 22 9/.68),rgb(251 244 230/.72));--tint:light-dark(rgb(255 252 244/.5),rgb(22 18 10/.5));--line:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.14));--rule:light-dark(rgb(29 22 9/.12),rgb(255 255 255/.13));--accent:light-dark(#9b4404,#ffb366);--abtn:light-dark(#b0500a,#b3560c);--teal:light-dark(#006964,#6fe0d4);--card:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.06));--code:light-dark(#fffaf0,#120f09);--bg:linear-gradient(165deg,light-dark(#fdf3e1,#17110a),light-dark(#e6f4f0,#061a19))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd59e,#6b3a07)}.scene .m2{fill:light-dark(#b5eadf,#0b4f49)}.scene .m3{fill:light-dark(#ffc9c0,#4a1a22)}
+  .scene .hr{fill:none;stroke:light-dark(rgb(159 93 57/.16),rgb(255 179 102/.14));stroke-width:1.5}
+  .scene .rim{fill:none;stroke:light-dark(rgb(159 93 57/.3),rgb(255 179 102/.26));stroke-width:3}
+  .scene .rim2{fill:none;stroke:light-dark(rgb(14 111 106/.24),rgb(111 224 212/.22));stroke-width:26}
+  .scene .tk{stroke:light-dark(rgb(29 22 9/.34),rgb(255 255 255/.3));stroke-width:3;stroke-linecap:round}
+  .scene .sh{fill:light-dark(rgb(14 111 106/.16),rgb(111 224 212/.13))}
+  .scene .gn{fill:light-dark(#eaa67a,#bc6806)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#a24b11,#b3560c) 92%,transparent);--glass-solid:light-dark(#a24b11,#b3560c);--glass-solid-text:#fff}
+  .btn.sm{height:36px;padding:0 14px;font-size:13.5px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,ul,ol{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  code,kbd,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  .wrap{width:min(1100px,calc(100% - 32px));margin:0 auto}
+  .top{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;padding:18px 0}
+  .brand{display:inline-flex;align-items:center;gap:10px;margin-right:auto;color:var(--ink);text-decoration:none;font-weight:750;font-size:17px;border-radius:8px}
+  .brand svg{width:30px;height:30px}
+  .top nav{display:flex;gap:20px;flex-wrap:wrap}
+  .top nav a{color:var(--ink);opacity:.74;text-decoration:none;font-weight:500;border-radius:6px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:720px){.top nav{display:none}}
+  .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:36px;align-items:center;padding:56px 0 40px}
+  .ver{display:inline-flex;gap:8px;align-items:center;font-size:13px;font-weight:600;padding:6px 12px 6px 8px;border-radius:999px;color:var(--ink);text-decoration:none}
+  .ver b{background:var(--teal);color:light-dark(#fff,#061a19);border-radius:999px;padding:2px 8px;font-size:12px}
+  h1{font-size:clamp(40px,6.4vw,76px);line-height:.98;letter-spacing:-.045em;margin:18px 0 18px;text-wrap:balance}
+  h1 span{color:var(--accent)}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:50ch;text-wrap:pretty}
+  .facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:22px;font-size:14px}
+  .facts strong{font-size:22px;letter-spacing:-.02em;margin-right:5px;font-variant-numeric:tabular-nums}
+  .install{border-radius:26px;padding:16px;display:grid;gap:12px}
+  .tabs{display:flex;gap:4px;flex-wrap:wrap}
+  .tabs button{appearance:none;border:0;background:none;font:inherit;font-size:13.5px;font-weight:600;color:var(--soft);padding:7px 12px;border-radius:999px;cursor:pointer}
+  .tabs button:hover{color:var(--ink);background:var(--card)}
+  .tabs button[aria-selected=true]{color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .cmd{display:flex;align-items:center;gap:10px;background:var(--code);border-radius:16px;padding:12px 12px 12px 16px;box-shadow:inset 0 0 0 1px var(--rule);min-width:0}
+  .cmd code{flex:1;min-width:0;overflow-x:auto;white-space:nowrap;font-size:14px}
+  .cmd code i{font-style:normal;color:var(--accent);user-select:none}
+  .install p{font-size:13px}
+  .sec{padding:54px 0 0;scroll-margin-top:12px}
+  .sec>h2{font-size:clamp(28px,3.8vw,42px);letter-spacing:-.035em;line-height:1.05}
+  .sec>p.sub{margin:8px 0 22px;max-width:56ch}
+  .demo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:28px;overflow:hidden}
+  .ed{padding:22px;display:grid;gap:14px;align-content:start;border-right:1px solid var(--rule)}
+  .ed label{font-size:13px;font-weight:600}
+  .line{display:flex;align-items:center;flex-wrap:wrap;gap:2px;font-size:14.5px;background:var(--code);border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--rule)}
+  .line .k{color:var(--teal)}.line .s{color:var(--accent)}
+  .line input{font:inherit;color:var(--accent);background:none;border:0;border-bottom:1.5px dashed var(--accent);padding:2px 0;min-width:0;width:16ch;flex:1 1 12ch}
+  .line input:focus-visible{outline:none;border-bottom-style:solid}
+  .tries{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{appearance:none;border:0;font:inherit;font-size:13px;color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--rule);border-radius:999px;padding:6px 11px;cursor:pointer}
+  .chip:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .ref{font-size:12.5px}
+  .out{padding:22px;display:grid;gap:12px;align-content:start;background:light-dark(rgb(255 255 255/.3),rgb(0 0 0/.18))}
+  .out h3{font-size:13px;font-weight:600;color:var(--soft)}
+  .when{font-size:clamp(22px,2.6vw,30px);letter-spacing:-.025em;line-height:1.15;font-weight:650;transition:opacity .2s}
+  .when.bad{color:var(--soft);font-weight:500}
+  pre{margin:0;background:var(--code);border-radius:14px;padding:14px;font-size:13px;line-height:1.6;overflow-x:auto;box-shadow:inset 0 0 0 1px var(--rule)}
+  pre .p{color:var(--teal)}pre .v{color:var(--accent)}
+  .dial{display:flex;align-items:center;gap:12px;font-size:13px}
+  .dial svg{width:54px;height:54px;flex:none}
+  .hand{transition:rotate .5s cubic-bezier(.2,.8,.2,1);transform-origin:27px 27px}
+  .people{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;align-items:start}
+  .wall{display:flex;flex-wrap:wrap;gap:10px;padding:18px;border-radius:26px}
+  .av{appearance:none;border:0;padding:0;width:54px;height:54px;border-radius:50%;cursor:pointer;background:none;box-shadow:0 0 0 2px transparent;transition:box-shadow .18s,opacity .18s}
+  .av svg{width:100%;height:100%;border-radius:50%;display:block}
+  .av:hover{box-shadow:0 0 0 2px var(--rule)}
+  .av[aria-pressed=true]{box-shadow:0 0 0 3px var(--accent)}
+  .wall .more{width:auto;height:54px;padding:0 16px;border-radius:999px;font-size:13.5px}
+  .who{position:relative;border-radius:26px;padding:22px;display:grid;gap:10px}
+  .who::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .who:hover::after{opacity:1}
+  .who .big{width:78px;height:78px}
+  .who .big svg{width:100%;height:100%;border-radius:50%}
+  .who h3{font-size:20px;letter-spacing:-.02em}
+  .who dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:13.5px}
+  .who dt{color:var(--soft)}.who dd{margin:0;font-weight:600}
+  .road{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .col{border-radius:26px;padding:18px;display:grid;gap:10px;align-content:start}
+  .col h3{display:flex;align-items:center;gap:8px;font-size:15px}
+  .col h3 i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+  .col ol{list-style:none;padding:0;display:grid;gap:8px}
+  .col li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;background:var(--card);border-radius:16px;padding:12px 12px 12px 14px;box-shadow:inset 0 0 0 1px var(--rule)}
+  .col li b{font-size:14.5px;font-weight:600}
+  .col li small{grid-column:1;color:var(--soft);font-size:12.5px}
+  .vote{grid-row:1/3;grid-column:2;appearance:none;border:0;font:inherit;font-size:13px;font-weight:650;color:var(--ink);background:none;box-shadow:inset 0 0 0 1px var(--rule);border-radius:12px;padding:6px 9px;cursor:pointer;display:grid;justify-items:center;gap:1px;min-width:46px;font-variant-numeric:tabular-nums}
+  .vote:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .vote[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 16%,transparent);box-shadow:inset 0 0 0 1.5px var(--accent);color:var(--accent)}
+  .vote svg{transition:translate .2s}
+  .vote[aria-pressed=true] svg{translate:0 -2px}
+  .shipped{font-size:12px;font-weight:700;color:var(--teal);grid-row:1/3;grid-column:2}
+  footer{padding:56px 0 44px;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:13px}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:900px){.hero,.people{grid-template-columns:minmax(0,1fr)}.road{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:700px){.demo{grid-template-columns:minmax(0,1fr)}.ed{border-right:0;border-bottom:1px solid var(--rule)}.hero{padding-top:28px}.av{width:46px;height:46px}.wall .more{height:46px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.av,.vote,.chip,.when,.who::after{transition:none}.hand{transition:none}.vote svg{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1260" cy="220" rx="480" ry="300"/><ellipse class="m2" cx="260" cy="820" rx="520" ry="280"/><ellipse class="m3" cx="200" cy="120" rx="320" ry="170"/></g><g id="scene-dial"></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15L15 5" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/><path d="M15 15l7 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>sundial</a>
+    <nav aria-label="Main"><a href="#demo">Try it</a><a href="#people">Contributors</a><a href="#roadmap">Roadmap</a></nav>
+    <a class="btn sm" data-glass data-glass-press href="#repo" data-toast="Opens the source repository" data-toast-description="MIT licensed. Issues and pull requests welcome."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/></svg>Star · 8.4k</a>
+  </header>
+
+  <section class="hero" aria-labelledby="h1">
+    <div>
+      <a class="ver glass" data-glass data-glass-press href="#roadmap" data-reveal><b>v3.2</b>Time zones without the guesswork</a>
+      <h1 id="h1" data-reveal data-reveal-delay="60">Dates, the way <span>people write them.</span></h1>
+      <p class="lead muted" data-reveal data-reveal-delay="120">sundial turns “next friday at 3pm” and “end of month” into real dates. No locale files, no dependencies, one function to learn.</p>
+      <p class="facts muted" data-reveal data-reveal-delay="180"><span><strong data-count>2.1 kB</strong>gzipped</span><span><strong data-count>412k</strong>weekly installs</span><span><strong data-count>186</strong>contributors</span></p>
+    </div>
+    <div class="install glass" data-glass data-reveal="left" data-reveal-delay="120" id="install">
+      <div class="tabs" role="tablist" aria-label="Package manager" id="pm"></div>
+      <div class="cmd" role="tabpanel" id="pm-panel"><code id="cmd"></code><button class="btn sm" data-glass data-glass-press type="button" id="copy"><svg class="ic" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span>Copy</span></button></div>
+      <p class="muted">Works in browsers, Node 18+, Deno and Bun. Types included.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="demo" aria-labelledby="demo-h">
+    <h2 id="demo-h" data-reveal>Type a date. Watch it parse.</h2>
+    <p class="sub muted" data-reveal>This is the real parser running in your browser, against a fixed clock so the examples stay honest.</p>
+    <div class="demo glass" data-glass data-reveal>
+      <div class="ed">
+        <label for="q" id="q-l">Your phrase</label>
+        <div class="line mono"><span class="k">sundial</span>.parse(<span class="s">"</span><input id="q" aria-labelledby="q-l" value="next friday at 3pm" autocomplete="off" spellcheck="false"><span class="s">"</span>)</div>
+        <div class="tries" aria-label="Examples" role="group" id="tries"></div>
+        <p class="ref muted">Reference clock: Thursday 10 December 2026, 09:00 local time.</p>
+      </div>
+      <div class="out" aria-live="polite">
+        <h3>Result</h3>
+        <p class="when" id="when"></p>
+        <div class="dial"><svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="24" fill="var(--card)" stroke="var(--rule)" stroke-width="2"/><path class="hand" id="hand" d="M27 27V9" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round"/><circle cx="27" cy="27" r="3" fill="var(--ink)"/></svg><span class="muted" id="rel"></span></div>
+        <pre class="mono" id="json"></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="people" aria-labelledby="people-h">
+    <h2 id="people-h" data-reveal>Made by 186 people</h2>
+    <p class="sub muted" data-reveal>Every avatar is someone who landed a change. Pick one to see what they worked on.</p>
+    <div class="people">
+      <div class="wall glass" data-glass data-reveal id="wall" role="group" aria-label="Contributors"></div>
+      <aside class="who glass" data-glass data-tilt="5" data-reveal aria-live="polite" id="who"></aside>
+    </div>
+  </section>
+
+  <section class="sec" id="roadmap" aria-labelledby="road-h">
+    <h2 id="road-h" data-reveal>Roadmap</h2>
+    <p class="sub muted" data-reveal>Vote for what should come next. Votes decide the order of the planned column every month.</p>
+    <div class="road" data-reveal-stagger="80" id="road"></div>
+  </section>
+
+  <footer class="muted"><span>sundial · MIT licence · maintained by volunteers</span><a href="#top">Back to top</a><a href="#docs" data-toast="Opens the documentation" data-toast-description="Guides, the full grammar and migration notes from v2.">Documentation</a><a href="#sponsor" data-toast="Opens the sponsor page" data-toast-description="Sponsorships pay for review time and CI minutes.">Sponsor</a></footer>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 배경: 시간선이 있는 해시계 판
+  const g = $('scene-dial'), cx = 1180, cy = 1100
+  let s = ''
+  for (let i = 0; i <= 12; i++) { const a = Math.PI + (i / 12) * Math.PI, x = cx + Math.cos(a) * 1500, y = cy + Math.sin(a) * 1500; s += `<path class="hr" d="M${cx} ${cy}L${x.toFixed(0)} ${y.toFixed(0)}"/>` }
+  s += `<circle class="rim2" cx="${cx}" cy="${cy}" r="560"/><circle class="rim" cx="${cx}" cy="${cy}" r="680"/><circle class="rim" cx="${cx}" cy="${cy}" r="430"/>`
+  for (let i = 0; i <= 48; i++) { const a = Math.PI + (i / 48) * Math.PI, r1 = i % 4 ? 660 : 640, c = Math.cos(a), n = Math.sin(a); s += `<path class="tk" d="M${(cx + c * r1).toFixed(0)} ${(cy + n * r1).toFixed(0)}L${(cx + c * 680).toFixed(0)} ${(cy + n * 680).toFixed(0)}"/>` }
+  s += `<path class="sh" d="M${cx} ${cy}L${cx - 420} ${cy - 250}L${cx - 390} ${cy - 290}Z"/><path class="gn" d="M${cx - 18} ${cy}L${cx} ${cy - 300}L${cx + 18} ${cy}Z"/>`
+  g.innerHTML = s
+
+  // 설치 탭
+  const PM = [['npm', 'npm install sundial-time'], ['pnpm', 'pnpm add sundial-time'], ['yarn', 'yarn add sundial-time'], ['bun', 'bun add sundial-time'], ['deno', 'deno add npm:sundial-time']]
+  const pm = $('pm')
+  PM.forEach(([n], i) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.role = 'tab'; b.id = 'tab-' + n; b.textContent = n
+    b.setAttribute('aria-controls', 'pm-panel')
+    pm.append(b)
+  })
+  function pick(i, focus) {
+    ;[...pm.children].forEach((b, j) => { b.setAttribute('aria-selected', String(i === j)); b.tabIndex = i === j ? 0 : -1 })
+    $('pm-panel').setAttribute('aria-labelledby', pm.children[i].id)
+    $('cmd').innerHTML = '<i>$ </i>'
+    $('cmd').append(PM[i][1])
+    $('copy').lastElementChild.textContent = 'Copy'
+    if (focus) pm.children[i].focus()
+  }
+  pm.addEventListener('click', (e) => { const b = e.target.closest('[role=tab]'); if (b) pick([...pm.children].indexOf(b)) })
+  pm.addEventListener('keydown', (e) => {
+    const i = [...pm.children].indexOf(document.activeElement), n = PM.length
+    const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]
+    if (to !== undefined) { e.preventDefault(); pick(to, true) }
+  })
+  pick(0)
+  $('copy').addEventListener('click', async () => {
+    const text = $('cmd').textContent.replace(/^\$ /, '')
+    try { await navigator.clipboard.writeText(text) } catch {}
+    $('copy').lastElementChild.textContent = 'Copied'
+    TobiGlass.toast('Install command copied', { type: 'success', description: text })
+  })
+
+  // 파서: 문법의 작은 부분만, 정직하게
+  const NOW = new Date(2026, 11, 10, 9, 0)
+  const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday']
+  const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+  const UNIT = { minute: 6e4, hour: 36e5, day: 864e5, week: 6048e5 }
+  function parse(raw) {
+    let t = raw.toLowerCase().trim().replace(/\s+/g, ' ')
+    if (!t) return null
+    let d = new Date(NOW), timeSet = false, matched = false
+    const time = /(?:at )?(\d{1,2})(?::(\d{2}))? ?(am|pm)\b|(?:at )?(\d{1,2}):(\d{2})\b|\b(noon|midnight)\b/.exec(t)
+    if (time) {
+      let h, m = 0
+      if (time[6]) h = time[6] === 'noon' ? 12 : 0
+      else if (time[4]) { h = +time[4]; m = +time[5] }
+      else { h = +time[1] % 12 + (time[3] === 'pm' ? 12 : 0); m = +(time[2] || 0) }
+      if (h > 23 || m > 59) return null
+      t = (t.slice(0, time.index) + t.slice(time.index + time[0].length)).trim()
+      d.setHours(h, m, 0, 0); timeSet = matched = true
+    }
+    let r
+    if (!t) {} else if (t === 'today' || t === 'tonight') { matched = true; if (t === 'tonight' && !timeSet) { d.setHours(20, 0); timeSet = true } }
+    else if (t === 'tomorrow') { d.setDate(d.getDate() + 1); matched = true }
+    else if (t === 'yesterday') { d.setDate(d.getDate() - 1); matched = true }
+    else if ((r = /^(next |this |last )?(sunday|monday|tuesday|wednesday|thursday|friday|saturday)$/.exec(t))) {
+      const want = DAYS.indexOf(r[2]), cur = d.getDay()
+      let diff = (want - cur + 7) % 7
+      if (r[1] === 'next ') diff = diff === 0 ? 7 : diff + (diff < 3 ? 7 : 0)
+      if (r[1] === 'last ') diff = diff - 7 || -7
+      d.setDate(d.getDate() + diff); matched = true
+    } else if ((r = /^in (\d+|a|an) (minute|hour|day|week)s?$/.exec(t)) || (r = /^(\d+|a|an) (minute|hour|day|week)s? ago$/.exec(t))) {
+      const n = /^\d/.test(r[1]) ? +r[1] : 1
+      d = new Date(+NOW + (t.endsWith('ago') ? -1 : 1) * n * UNIT[r[2]]); matched = true
+      if (r[2] === 'minute' || r[2] === 'hour') timeSet = true
+    } else if (t === 'end of month' || t === 'end of the month') { d = new Date(d.getFullYear(), d.getMonth() + 1, 0, timeSet ? d.getHours() : 17, timeSet ? d.getMinutes() : 0); matched = true; timeSet = true }
+    else if (t === 'next week') { d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); matched = true }
+    else if ((r = /^(\d{1,2}) ([a-z]{3})[a-z]*$/.exec(t)) || (r = /^([a-z]{3})[a-z]* (\d{1,2})$/.exec(t))) {
+      const num = /^\d/.test(r[1]) ? +r[1] : +r[2], mon = MON.indexOf(/^\d/.test(r[1]) ? r[2] : r[1])
+      if (mon < 0 || num < 1 || num > 31) return null
+      d = new Date(d.getFullYear(), mon, num, d.getHours(), d.getMinutes())
+      if (d < NOW) d.setFullYear(d.getFullYear() + 1)
+      matched = true
+    } else return null
+    if (!matched) return null
+    if (!timeSet && t && !/^in |ago$/.test(t)) d.setHours(9, 0, 0, 0)
+    return { date: d, timeSet }
+  }
+  const pad = (n) => String(n).padStart(2, '0')
+  const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:00`
+  function rel(d) {
+    const m = Math.round((d - NOW) / 6e4), a = Math.abs(m)
+    const txt = a < 60 ? a + ' minutes' : a < 2880 ? Math.round(a / 60) + ' hours' : Math.round(a / 1440) + ' days'
+    return m === 0 ? 'Exactly now' : m > 0 ? txt + ' from the reference clock' : txt + ' before the reference clock'
+  }
+  function run() {
+    const q = $('q').value, res = parse(q)
+    $('when').classList.toggle('bad', !res)
+    if (!res) {
+      $('when').textContent = q.trim() ? 'Not a date sundial understands yet' : 'Type a phrase to parse'
+      $('rel').textContent = 'parse() returns null'
+      $('json').innerHTML = '<span class="v">null</span>'
+      $('q').setAttribute('aria-invalid', String(!!q.trim()))
+      return
+    }
+    $('q').removeAttribute('aria-invalid')
+    const d = res.date
+    $('when').textContent = d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
+    $('rel').textContent = rel(d)
+    $('hand').style.rotate = ((d.getHours() % 12) * 30 + d.getMinutes() / 2) + 'deg'
+    $('json').innerHTML = `{\n  <span class="p">date</span>: <span class="v">"${iso(d)}"</span>,\n  <span class="p">weekday</span>: <span class="v">"${DAYS[d.getDay()]}"</span>,\n  <span class="p">certain</span>: { <span class="p">day</span>: <span class="v">true</span>, <span class="p">time</span>: <span class="v">${res.timeSet}</span> }\n}`
+  }
+  ;['next friday at 3pm', 'tomorrow noon', 'in 3 weeks', 'end of month', '24 dec 18:30', '2 hours ago', 'someday'].forEach((ex) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.className = 'chip mono'; b.textContent = ex
+    b.addEventListener("click", () => { $("q").value = ex; run(); $("q").focus() })
+    $('tries').append(b)
+  })
+  $('q').addEventListener('input', run)
+  run()
+
+  // 기여자 얼굴을 그린다
+  const FIRST = ['Ines', 'Tomasz', 'Amara', 'Kenji', 'Lucía', 'Bram', 'Odile', 'Sefa', 'Mirela', 'Dov', 'Hana', 'Pietro', 'Yusra', 'Callum', 'Thandi', 'Rosa', 'Aleks', 'Nnamdi', 'Elin', 'Marco', 'Saoirse', 'Vikram', 'Juno', 'Felix', 'Wren', 'Oskar', 'Leila', 'Mateo', 'Ayla', 'Ruben']
+  const LAST = ['Okafor', 'Lindqvist', 'Moreau', 'Takeda', 'Varga', 'Ferreira', 'Halloran', 'Novak', 'Brandt', 'Achebe', 'Sato', 'Rinaldi']
+  const WORK = ['the relative-time grammar', 'Deno support', 'month-end rounding', 'the docs site', 'week-start options', 'time-zone offsets', 'a 30% smaller bundle', 'the test suite on CI', 'Portuguese phrasings', 'the TypeScript types', 'ambiguity warnings', 'the playground']
+  const BG = ['#f4b860', '#7fd6c8', '#f29b8c', '#9fb6ff', '#c8a2f0', '#9ad48a', '#f7d06a', '#86c7e8']
+  const SKIN = ['#f3d3b5', '#e2b48e', '#c68c62', '#9a6340', '#6b4128']
+  const HAIR = ['#20170f', '#5b3a1f', '#a5652a', '#d9b26a', '#8a8f99', '#b23a2a']
+  function face(i) {
+    const r = (n) => (i * 7919 + n * 104729) % 997
+    const bg = BG[r(1) % BG.length], sk = SKIN[r(2) % SKIN.length], hr = HAIR[r(3) % HAIR.length], st = r(4) % 4
+    const hair = [`<path d="M14 30c0-12 7-19 18-19s18 7 18 19c-5-6-11-8-18-8s-13 2-18 8z" fill="${hr}"/>`,
+      `<path d="M12 34c-1-15 7-24 20-24s21 9 20 24l-4-2c0-8-6-13-16-13s-16 5-16 13z" fill="${hr}"/><path d="M12 34c0 10 2 18 6 22h-8c-2-8-1-16 2-22zM52 34c0 10-2 18-6 22h8c2-8 1-16-2-22z" fill="${hr}"/>`,
+      `<circle cx="32" cy="14" r="8" fill="${hr}"/><path d="M15 30c0-11 7-17 17-17s17 6 17 17c-6-5-11-6-17-6s-11 1-17 6z" fill="${hr}"/>`,
+      `<path d="M16 26c2-9 8-13 16-13s14 4 16 13z" fill="${hr}"/>`][st]
+    const glasses = r(5) % 3 === 0 ? '<g fill="none" stroke="#1d1609" stroke-width="2"><circle cx="26" cy="33" r="4.5"/><circle cx="38" cy="33" r="4.5"/><path d="M30.5 33h3"/></g>' : '<circle cx="26.5" cy="33" r="1.8" fill="#1d1609"/><circle cx="37.5" cy="33" r="1.8" fill="#1d1609"/>'
+    return `<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/><path d="M10 64c2-11 11-16 22-16s20 5 22 16z" fill="${BG[(r(6) + 3) % BG.length]}" stroke="#1d1609" stroke-opacity=".15"/><rect x="27" y="40" width="10" height="10" fill="${sk}"/><ellipse cx="32" cy="32" rx="14" ry="16" fill="${sk}"/>${hair}${glasses}<path d="M27 41q5 4 10 0" fill="none" stroke="#1d1609" stroke-width="2" stroke-linecap="round"/></svg>`
+  }
+  const PEOPLE = FIRST.map((f, i) => ({ name: f + ' ' + LAST[(i * 5) % LAST.length], handle: (f[0] + LAST[(i * 5) % LAST.length]).toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''), commits: Math.round(420 / (i + 1.4) + (i * 13) % 9), since: 2019 + (i % 7), work: WORK[i % WORK.length] }))
+  const wall = $('wall')
+  let shown = 18, current = 0
+  function drawWall() {
+    wall.innerHTML = ''
+    PEOPLE.slice(0, shown).forEach((p, i) => {
+      const b = document.createElement('button')
+      b.type = 'button'; b.className = 'av'; b.innerHTML = face(i)
+      b.setAttribute('aria-label', p.name); b.title = p.name
+      b.setAttribute('aria-pressed', String(i === current))
+      b.addEventListener('click', () => { current = i; show(); [...wall.querySelectorAll('.av')].forEach((x, j) => x.setAttribute('aria-pressed', String(j === i))) })
+      wall.append(b)
+    })
+    const m = document.createElement('button')
+    m.type = 'button'; m.className = 'btn sm more'; m.setAttribute('data-glass', ''); m.setAttribute('data-glass-press', '')
+    m.textContent = shown < PEOPLE.length ? 'Show ' + (PEOPLE.length - shown) + ' more' : 'Show fewer'
+    m.setAttribute('aria-expanded', String(shown >= PEOPLE.length))
+    m.addEventListener('click', () => { const grow = shown < PEOPLE.length; shown = grow ? PEOPLE.length : 18; if (current >= shown) current = 0; drawWall(); show(); wall.querySelector('.more').focus() })
+    wall.append(m)
+  }
+  function show() {
+    const p = PEOPLE[current]
+    $('who').innerHTML = `<div class="big">${face(current)}</div><h3></h3><p class="muted mono" style="font-size:13px"></p><dl><dt>Commits</dt><dd>${p.commits}</dd><dt>First change</dt><dd>${p.since}</dd><dt>Known for</dt><dd></dd></dl><a class="btn sm" data-glass data-glass-press href="#profile" style="justify-self:start">View their changes</a>`
+    $('who').querySelector('h3').textContent = p.name
+    $('who').querySelector('p').textContent = '@' + p.handle
+    $('who').querySelectorAll('dd')[2].textContent = p.work
+    const a = $('who').querySelector('a')
+    a.dataset.toast = 'Opens the change history for @' + p.handle
+  }
+  drawWall(); show()
+
+  // 투표하는 로드맵
+  const ROAD = [
+    ['Shipped', 'var(--teal)', [['Time-zone offsets', 'v3.2 · “9am in Lisbon”'], ['Smaller bundle', 'v3.1 · down to 2.1 kB'], ['Week-start option', 'v3.0']]],
+    ['In progress', 'var(--accent)', [['Date ranges', '“from monday to thursday”', 214], ['Recurring dates', '“every other tuesday”', 188]]],
+    ['Planned', 'light-dark(#7a5cc4,#c4aaff)', [['Spanish phrasings', 'Community translation', 302], ['Fiscal quarters', '“end of Q3”', 97], ['Business days', '“in 5 working days”', 251], ['Strict mode', 'Refuse ambiguous input', 64]]],
+  ]
+  const arrow = '<svg class="ic" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 14l6-6 6 6"/></svg>'
+  const road = $('road')
+  ROAD.forEach(([title, c, items]) => {
+    const col = document.createElement('section')
+    col.className = 'col glass'; col.setAttribute('data-glass', ''); col.style.setProperty('--c', c)
+    col.innerHTML = `<h3><i aria-hidden="true"></i>${title}</h3><ol></ol>`
+    const ol = col.querySelector('ol')
+    const draw = () => {
+      ol.innerHTML = ''
+      const list = title === 'Planned' ? [...items].sort((a, b) => b[2] + (b[3] ? 1 : 0) - a[2] - (a[3] ? 1 : 0)) : items
+      for (const it of list) {
+        const li = document.createElement('li')
+        li.innerHTML = '<b></b><small></small>'
+        li.children[0].textContent = it[0]; li.children[1].textContent = it[1]
+        if (it[2] === undefined) { const s = document.createElement('span'); s.className = 'shipped'; s.textContent = 'Shipped'; li.append(s) }
+        else {
+          const b = document.createElement('button')
+          b.type = 'button'; b.className = 'vote'
+          const n = it[2] + (it[3] ? 1 : 0)
+          b.innerHTML = arrow + '<span>' + n + '</span>'
+          b.setAttribute('aria-pressed', String(!!it[3]))
+          b.setAttribute('aria-label', (it[3] ? 'Remove your vote for ' : 'Vote for ') + it[0] + ', ' + n + ' votes')
+          b.addEventListener('click', () => { it[3] = !it[3]; draw(); ol.querySelectorAll('.vote')[list === items ? items.indexOf(it) : [...ol.querySelectorAll('li b')].findIndex((x) => x.textContent === it[0])]?.focus(); if (it[3]) TobiGlass.toast('Vote counted for ' + it[0], { type: 'success' }) })
+          li.append(b)
+        }
+        ol.append(li)
+      }
+    }
+    draw()
+    road.append(col)
+  })
+</script>
+</body>
+</html>

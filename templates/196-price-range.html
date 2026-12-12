@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Price range filter</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#13261b,#fff);--soft:light-dark(rgb(19 38 27/.72),rgb(255 255 255/.75));--tint:light-dark(rgb(255 255 255/.6),rgb(9 22 15/.56));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#1b6a43,#93e2b4);--solid:#1f7a4d;--danger:light-dark(#b0261c,#ffab9c);--rule:light-dark(rgb(19 38 27/.13),rgb(255 255 255/.14));--hover:light-dark(rgb(27 106 67/.09),rgb(147 226 180/.13));--field:light-dark(rgb(255 255 255/.78),rgb(0 0 0/.32));--bg:linear-gradient(170deg,light-dark(#e9f3e6,#0a1a12),light-dark(#fdf1de,#1b130a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#147346,#1f7a4d) 92%,transparent);--glass-solid:light-dark(#147346,#1f7a4d);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input,select{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(34px,6.2vw,60px);line-height:1;letter-spacing:-.04em;margin-top:10px;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,18px);max-width:54ch;margin-top:14px}
+  .link{appearance:none;border:0;background:none;padding:8px 10px;border-radius:10px;color:var(--accent);font-weight:600;font-size:14.5px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  .foot{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+  @media (prefers-reduced-motion:reduce){.link{transition:none}}
+  .scene .m1{fill:light-dark(#c4e6c6,#12492c)}.scene .m2{fill:light-dark(#ffe2b0,#6a3c0e)}.scene .m3{fill:light-dark(#c6e4ee,#0f3d4c)}
+  .scene .sun{fill:light-dark(rgb(255 255 255/.85),rgb(255 196 120/.4))}
+  .scene .halo{fill:none;stroke:light-dark(rgb(255 255 255/.9),rgb(255 210 150/.24));stroke-width:2}
+  .scene .r1{fill:light-dark(rgb(150 190 176/.5),rgb(30 70 62/.7))}.scene .r2{fill:light-dark(rgb(108 164 132/.5),rgb(20 56 40/.8))}.scene .r3{fill:light-dark(rgb(70 134 96/.5),rgb(12 40 26/.9))}
+    .scene .contour{fill:none;stroke:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.12));stroke-width:1.5}
+  .scene .pine{fill:light-dark(rgb(138 200 162/.62),rgb(60 130 92/.6));stroke:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.14));stroke-width:1}
+
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:44px 0 90px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px 20px;align-items:start}
+  .intro{grid-column:1/-1;margin-bottom:14px}
+  .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .stats div{position:relative;border-radius:20px;padding:12px 18px;min-width:112px}
+  .stats div::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .stats strong{display:block;font-size:24px;letter-spacing:-.03em;line-height:1.2}
+  .stats span{font-size:13px;color:var(--soft)}
+  .card{border-radius:30px;padding:24px 28px 26px}
+  .filter{position:sticky;top:16px}
+  .hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .hd h2{font-size:18px;letter-spacing:-.01em}
+  .hd output{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums;color:var(--accent)}
+  /* two native range inputs share one track; only their thumbs take the pointer */
+  .range{position:relative;margin-top:14px;padding-top:112px;height:138px;--t:26px}
+  .hist{position:absolute;left:calc(var(--t)/2);right:calc(var(--t)/2);top:0;height:112px;display:flex;align-items:flex-end;gap:2px}
+  .hist i{flex:1;min-width:0;border-radius:4px 4px 0 0;background:var(--rule);transition:background-color .2s}
+  .hist i.on{background:color-mix(in srgb,var(--solid) 72%,transparent)}
+  .track{position:absolute;left:0;right:0;top:122px;height:6px;border-radius:3px;background:var(--rule)}
+  .track i{position:absolute;top:0;bottom:0;border-radius:3px;background:var(--solid)}
+  .range input{position:absolute;left:0;top:112px;width:100%;height:26px;margin:0;appearance:none;-webkit-appearance:none;background:none;pointer-events:none;outline:none}
+  .range input::-webkit-slider-runnable-track{height:26px;background:none}
+  .range input::-moz-range-track{height:26px;background:none}
+  .range input::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:26px;height:26px;border-radius:50%;border:0;background:#fff;box-shadow:0 0 0 2px var(--solid),0 4px 10px -2px rgb(0 0 0/.4);cursor:grab;transition:box-shadow .15s}
+  .range input::-moz-range-thumb{pointer-events:auto;width:26px;height:26px;border-radius:50%;border:0;background:#fff;box-shadow:0 0 0 2px var(--solid),0 4px 10px -2px rgb(0 0 0/.4);cursor:grab}
+  .range input:hover::-webkit-slider-thumb{box-shadow:0 0 0 2px var(--solid),0 0 0 7px var(--hover),0 4px 10px -2px rgb(0 0 0/.4)}
+  .range input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--accent)}
+  .range input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--accent)}
+  .range input:active::-webkit-slider-thumb{cursor:grabbing}
+  .axis{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .nums{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:end;margin-top:16px}
+  .nums label{display:grid;gap:6px;font-weight:600;font-size:14px;min-width:0}
+  .nums .dash{padding-bottom:13px;color:var(--soft)}
+  .cur{display:flex;align-items:center;height:48px;border-radius:14px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);padding-left:14px;font-weight:600;color:var(--soft);transition:box-shadow .2s}
+  .cur:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .cur:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+  .cur input{flex:1;min-width:0;width:0;height:100%;border:0;background:none;color:var(--ink);font-weight:650;font-size:17px;padding:0 10px 0 4px;outline:none;font-variant-numeric:tabular-nums}
+  .note{min-height:20px;margin-top:8px;font-size:13.5px;color:var(--soft)}
+  .presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .presets button{appearance:none;border:0;height:36px;padding:0 14px;border-radius:999px;background:var(--hover);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,color .2s,box-shadow .2s}
+  .presets button:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .presets button[aria-pressed=true]{background:var(--solid);color:#fff;box-shadow:none}
+  .res{scroll-margin-top:16px}
+  .count{font-size:15px;color:var(--soft)}
+  .count strong{font-size:34px;letter-spacing:-.03em;color:var(--ink);font-variant-numeric:tabular-nums;margin-right:4px}
+  .res ul{list-style:none;margin:14px 0 0;padding:0}
+  .res li{border-top:1px solid var(--rule)}
+  .res li a{display:flex;align-items:center;gap:12px;padding:11px 8px;margin:0 -8px;border-radius:12px;color:var(--ink);text-decoration:none;transition:background-color .2s}
+  .res li a:hover{background-color:var(--hover)}
+  .res .nm{flex:1;min-width:0}
+  .res .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .res .nm span{font-size:13.5px;color:var(--soft)}
+  .res .pr{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .res .pr small{font-weight:500;color:var(--soft)}
+  .res .ico{width:38px;height:38px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--hover);color:var(--accent)}
+  .none{padding:22px 0 6px;color:var(--soft)}
+  .res .foot{margin-top:6px;padding-top:16px;border-top:1px solid var(--rule)}
+  @media (prefers-reduced-motion:reduce){.hist i,.range input::-webkit-slider-thumb,.cur,.presets button,.res li a{transition:none}}
+  @media (max-width:860px){main{grid-template-columns:1fr}.filter{position:static}}
+  @media (max-width:560px){.card{padding:22px 18px 24px}main{padding-top:30px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="200" rx="460" ry="280"/><ellipse class="m2" cx="1200" cy="320" rx="440" ry="320"/><ellipse class="m3" cx="800" cy="960" rx="620" ry="200"/></g><circle class="sun" cx="1130" cy="300" r="150"/><circle class="halo" cx="1130" cy="300" r="205"/><path class="r1" d="M-20 1020V560L-20 230.6L145.7 507.3L325.1 330.3L583.3 499.9L757.6 363.9L934.6 505.3L1164 343.1L1361.3 485.2L1574.8 372.1L1640 1020z"/><path class="r2" d="M-20 1020V700L-20 498.7L141 653L268.4 515.8L451.6 685.6L615.7 559.6L796.9 663.8L963.4 524.6L1087.9 673.1L1239 561.7L1356.3 677.9L1471.8 506L1640 1020z"/><path class="contour" d="M-20 760Q400 700 800 770T1620 740"/><path class="contour" d="M-20 812Q400 760 800 818T1620 796"/><path class="contour" d="M-20 864Q400 820 800 866T1620 852"/><path class="r3" d="M-20 1020V850Q300 760 620 840T1200 820T1620 790V1020z"/><path class="pine" d="M39.8 708.5l32 55.2h-14.5l23.2 43.6h-17.4l26.1 43.6h-98.8l26.1 -43.6h-17.4l23.2 -43.6h-14.5z"/><path class="pine" d="M89.4 760.4l22.7 39.3h-10.3l16.5 31h-12.4l18.6 31h-70.3l18.6 -31h-12.4l16.5 -31h-10.3z"/><path class="pine" d="M161.7 769.7l22.6 39.1h-10.3l16.5 30.9h-12.3l18.5 30.9h-69.9l18.5 -30.9h-12.3l16.5 -30.9h-10.3z"/><path class="pine" d="M232.5 774.4l20.3 35.1h-9.2l14.8 27.7h-11.1l16.6 27.7h-62.7l16.6 -27.7h-11.1l14.8 -27.7h-9.2z"/><path class="pine" d="M292.4 734.7l26.1 45h-11.9l19 35.6h-14.2l21.3 35.6h-80.6l21.3 -35.6h-14.2l19 -35.6h-11.9z"/><path class="pine" d="M356.1 719.9l24.8 42.9h-11.3l18.1 33.9h-13.5l20.3 33.9h-76.8l20.3 -33.9h-13.5l18.1 -33.9h-11.3z"/><path class="pine" d="M396.2 686.1l31.8 54.9h-14.5l23.1 43.4h-17.3l26 43.4h-98.3l26 -43.4h-17.3l23.1 -43.4h-14.5z"/><path class="pine" d="M516.4 727.5l21.3 36.8h-9.7l15.5 29.1h-11.6l17.5 29.1h-65.9l17.5 -29.1h-11.6l15.5 -29.1h-9.7z"/><path class="pine" d="M1082 726.1l24.8 42.8h-11.3l18 33.8h-13.5l20.3 33.8h-76.5l20.3 -33.8h-13.5l18 -33.8h-11.3z"/><path class="pine" d="M1155.9 708l29.7 51.2h-13.5l21.6 40.5h-16.2l24.3 40.5h-91.7l24.3 -40.5h-16.2l21.6 -40.5h-13.5z"/><path class="pine" d="M1212.7 774.1l20.5 35.4h-9.3l14.9 27.9h-11.2l16.8 27.9h-63.3l16.8 -27.9h-11.2l14.9 -27.9h-9.3z"/><path class="pine" d="M1336.7 765.2l23.2 40.2h-10.6l16.9 31.7h-12.7l19 31.7h-71.8l19 -31.7h-12.7l16.9 -31.7h-10.6z"/><path class="pine" d="M1384.2 780.2l17.2 29.7h-7.8l12.5 23.4h-9.4l14 23.4h-53.1l14 -23.4h-9.4l12.5 -23.4h-7.8z"/><path class="pine" d="M1452.1 756.4l16.7 28.9h-7.6l12.2 22.8h-9.1l13.7 22.8h-51.7l13.7 -22.8h-9.1l12.2 -22.8h-7.6z"/><path class="pine" d="M1526.8 714.7l24.7 42.7h-11.2l18 33.7h-13.5l20.2 33.7h-76.4l20.2 -33.7h-13.5l18 -33.7h-11.2z"/><path class="pine" d="M1591.3 692.4l29.4 50.7h-13.3l21.4 40h-16l24 40h-90.8l24 -40h-16l21.4 -40h-13.3z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <div class="intro">
+    <p class="eyebrow" data-reveal>Tarnwood · cabins in the high valleys</p>
+    <h1 data-reveal data-reveal-delay="60">Find a cabin that fits the budget</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">Drag either end of the range, or type the numbers. The bars show how many cabins sit at each price, so you can see where the choice is.</p>
+    <div class="stats" data-reveal-stagger="70" data-reveal-delay="160">
+      <div class="glass" data-glass data-tilt="5"><strong data-count>140</strong><span>cabins</span></div>
+      <div class="glass" data-glass data-tilt="5"><strong data-count>12</strong><span>valleys</span></div>
+      <div class="glass" data-glass data-tilt="5"><strong data-count>$45</strong><span>lowest nightly price</span></div>
+    </div>
+  </div>
+
+  <section class="card filter glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="f-h">
+    <form id="form" novalidate>
+      <div class="hd"><h2 id="f-h">Price per night</h2><output id="span" for="lo hi lo-n hi-n"></output></div>
+      <div class="range" id="range">
+        <div class="hist" id="hist" aria-hidden="true"></div>
+        <div class="track" aria-hidden="true"><i id="fill"></i></div>
+        <input type="range" id="lo" min="40" max="500" step="5" value="90" aria-label="Minimum price per night">
+        <input type="range" id="hi" min="40" max="500" step="5" value="240" aria-label="Maximum price per night">
+      </div>
+      <div class="axis" aria-hidden="true"><span>$40</span><span>$270</span><span>$500</span></div>
+      <div class="nums">
+        <label>Minimum<span class="cur">$<input type="number" id="lo-n" min="40" max="500" step="5" inputmode="numeric" aria-describedby="note"></span></label>
+        <span class="dash" aria-hidden="true">to</span>
+        <label>Maximum<span class="cur">$<input type="number" id="hi-n" min="40" max="500" step="5" inputmode="numeric" aria-describedby="note"></span></label>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+      <div class="presets" id="presets" role="group" aria-label="Quick ranges">
+        <button type="button" data-lo="40" data-hi="100" aria-pressed="false">Under $100</button>
+        <button type="button" data-lo="100" data-hi="200" aria-pressed="false">$100 to $200</button>
+        <button type="button" data-lo="200" data-hi="350" aria-pressed="false">$200 to $350</button>
+        <button type="button" data-lo="40" data-hi="500" aria-pressed="false">Any price</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="card res glass" data-glass id="results" data-reveal data-reveal-delay="260" aria-labelledby="count">
+    <p class="count" id="count" role="status"></p>
+    <ul id="list"></ul>
+    <p class="none" id="none" hidden>No cabin sits in that range. Widen it a little, or try “Any price”.</p>
+    <div class="foot"><button class="btn primary" data-glass data-glass-press type="button" id="all">Show cabins</button><a class="link" href="#form">Change the range</a></div>
+  </section>
+</main>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const MIN = 40, MAX = 500, STEP = 5, GAP = 20, BUCKET = 20
+  // 140 invented cabins; prices bunch around $130 with a long tail, from a fixed seed
+  let seed = 196
+  const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+  const A = ['Alder', 'Birch', 'Cedar', 'Fern', 'Heron', 'Juniper', 'Larch', 'Otter', 'Pine', 'Rowan', 'Tarn', 'Wren'], B = ['Hollow', 'Rise', 'Bothy', 'Lodge', 'Nook', 'Point', 'Reach', 'Steading', 'Fold', 'Garth', 'Holm', 'Croft']
+  const V = ['Marrow Valley', 'Upper Tarn', 'Skellow Beck', 'Quiet Fell', 'Low Hazel', 'Thrush Water']
+  const CABINS = Array.from({ length: 140 }, (_, i) => {
+    const price = i === 0 ? 45 : Math.min(MAX - 20, Math.max(50, Math.round(Math.exp(4.85 + (rand() + rand() + rand() - 1.5) * .95) / 5) * 5))
+    return { name: `${A[i % 12]} ${B[i / 12 | 0]}`, where: V[(i * 5) % 6], sleeps: 2 + ((i * 3) % 5), price }
+  }).sort((a, b) => a.price - b.price)
+  const $ = (id) => document.getElementById(id)
+  const lo = $('lo'), hi = $('hi'), loN = $('lo-n'), hiN = $('hi-n'), hist = $('hist'), note = $('note')
+  const money = (n) => '$' + n
+
+  const buckets = Array.from({ length: Math.ceil((MAX - MIN) / BUCKET) }, (_, i) => CABINS.filter((c) => c.price >= MIN + i * BUCKET && c.price < MIN + (i + 1) * BUCKET + (i === 22 ? 1 : 0)).length)
+  const tallest = Math.max(...buckets)
+  hist.replaceChildren(...buckets.map((n) => { const bar = document.createElement('i'); bar.style.height = Math.max(3, (n / tallest) * 100) + '%'; return bar }))
+
+  function render(skip) {
+    const a = +lo.value, b = +hi.value, pa = (a - MIN) / (MAX - MIN), pb = (b - MIN) / (MAX - MIN)
+    $('fill').style.left = `calc(var(--t)/2 + (100% - var(--t)) * ${pa})`
+    $('fill').style.right = `calc(var(--t)/2 + (100% - var(--t)) * ${1 - pb})`
+    // near the right end the minimum thumb must stay on top, or it could not be dragged back
+    lo.style.zIndex = a > (MIN + MAX) / 2 ? 2 : 1; hi.style.zIndex = a > (MIN + MAX) / 2 ? 1 : 2
+    lo.setAttribute('aria-valuetext', money(a) + ' per night'); hi.setAttribute('aria-valuetext', money(b) + ' per night')
+    if (skip !== loN) loN.value = a
+    if (skip !== hiN) hiN.value = b
+    $('span').textContent = a === MIN && b === MAX ? 'Any price' : `${money(a)} – ${money(b)}`
+    ;[...hist.children].forEach((bar, i) => bar.classList.toggle('on', MIN + (i + 1) * BUCKET > a && MIN + i * BUCKET < b))
+    for (const p of $('presets').children) p.setAttribute('aria-pressed', String(+p.dataset.lo === a && +p.dataset.hi === b))
+    const hits = CABINS.filter((c) => c.price >= a && c.price <= b)
+    $('count').innerHTML = `<strong>${hits.length}</strong> of ${CABINS.length} cabins between ${money(a)} and ${money(b)} a night`
+    $('list').replaceChildren(...hits.slice(0, 6).map((c) => {
+      const li = document.createElement('li')
+      li.innerHTML = `<a href="#cabin" data-toast="Opens ${c.name}" data-toast-description="${c.where}, sleeps ${c.sleeps}, ${money(c.price)} a night."><span class="ico" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 20h18M5 20v-8l7-6 7 6v8M10 20v-5h4v5"/></svg></span><span class="nm"><b>${c.name}</b><span>${c.where} · sleeps ${c.sleeps}</span></span><span class="pr">${money(c.price)} <small>/ night</small></span></a>`
+      return li
+    }))
+    $('none').hidden = hits.length > 0
+    $('all').textContent = hits.length > 6 ? `Show all ${hits.length} cabins` : hits.length ? 'Show on the map' : 'Show cabins'
+    $('all').dataset.n = hits.length
+  }
+
+  // one place sets both ends: snap to the step, keep the gap, say so when a value had to move
+  function setRange(a, b, moved, skip) {
+    const snap = (n) => Math.round(n / STEP) * STEP
+    a = Math.min(MAX - GAP, Math.max(MIN, snap(a))); b = Math.max(MIN + GAP, Math.min(MAX, snap(b)))
+    if (b - a < GAP) moved === 'lo' ? (a = b - GAP) : (b = a + GAP)
+    lo.value = a; hi.value = b
+    render(skip)
+    return [a, b]
+  }
+  lo.addEventListener('input', () => { setRange(Math.min(+lo.value, +hi.value - GAP), +hi.value, 'lo'); note.textContent = '' })
+  hi.addEventListener('input', () => { setRange(+lo.value, Math.max(+hi.value, +lo.value + GAP), 'hi'); note.textContent = '' })
+  for (const [box, which] of [[loN, 'lo'], [hiN, 'hi']]) {
+    // while typing, follow along when the number is usable; tidy the field itself on commit
+    box.addEventListener('input', () => {
+      const n = +box.value
+      if (!box.value || n < MIN || n > MAX) return
+      which === 'lo' ? n <= +hi.value - GAP && setRange(n, +hi.value, 'lo', box) : n >= +lo.value + GAP && setRange(+lo.value, n, 'hi', box)
+    })
+    box.addEventListener('change', () => {
+      const typed = box.value === '' ? (which === 'lo' ? MIN : MAX) : +box.value
+      const [a, b] = which === 'lo' ? setRange(Math.min(typed, +hi.value - GAP), +hi.value, 'lo') : setRange(+lo.value, Math.max(typed, +lo.value + GAP), 'hi')
+      const now = which === 'lo' ? a : b
+      note.textContent = now === typed ? '' : `${which === 'lo' ? 'Minimum' : 'Maximum'} set to ${money(now)}: prices run from ${money(MIN)} to ${money(MAX)} in steps of ${money(STEP)}, and the two ends stay ${money(GAP)} apart.`
+    })
+  }
+  $('presets').addEventListener('click', (e) => {
+    const p = e.target.closest('button')
+    if (!p) return
+    setRange(+p.dataset.lo, +p.dataset.hi)
+    note.textContent = `Range set to ${p.textContent.toLowerCase()}.`
+  })
+  $('form').addEventListener('submit', (e) => e.preventDefault())
+  $('all').addEventListener('click', (e) => {
+    const n = +e.currentTarget.dataset.n
+    if (!n) { note.textContent = 'No cabins in this range yet: widen it first.'; lo.focus(); return }
+    TobiGlass.toast(`Opens ${n} ${n === 1 ? 'cabin' : 'cabins'} on the map`, { description: `${money(+lo.value)} to ${money(+hi.value)} a night.` })
+  })
+  render()
+</script>
+</body>
+</html>

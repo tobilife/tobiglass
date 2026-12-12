@@ -1,0 +1,90 @@
+<!-- tobiglass template 62 "How it works" · MIT · https://tobilife.github.io/tobiglass/templates/#62 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>How it works</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#15143a,#fff);--soft:light-dark(rgb(21 20 58/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(18 16 54/.44));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--rule:light-dark(rgb(21 20 58/.13),rgb(255 255 255/.14));--accent:light-dark(#4338ca,#b4c0ff);--abtn:light-dark(#4338ca,#5145d6);--bg:linear-gradient(160deg,light-dark(#f5f4ff,#0d0c2a),light-dark(#fff3ea,#1d0f12))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd7b8,#7a3415)}.scene .m2{fill:light-dark(#cfd4ff,#282d89)}.scene .m3{fill:light-dark(#e9d6ff,#3c1a6e)}
+  .scene .t1{fill:light-dark(rgb(255 255 255/.5),rgb(125 136 230/.1));stroke:light-dark(rgb(74 80 142/.22),rgb(165 180 252/.28));stroke-width:1.5}.scene .t2{fill:light-dark(rgb(199 204 255/.55),rgb(92 94 185/.2));stroke:light-dark(rgb(74 80 142/.22),rgb(165 180 252/.3));stroke-width:1.5}.scene .t3{fill:light-dark(rgb(255 205 170/.6),rgb(189 91 43/.3));stroke:light-dark(rgb(172 103 72/.3),rgb(255 180 130/.4));stroke-width:1.5}
+  .scene .moon{fill:light-dark(#ffc59a,#c06324)}.scene .orb{fill:none;stroke:light-dark(rgb(172 103 72/.28),rgb(255 180 130/.3));stroke-width:1.5}
+  .scene .hop{fill:none;stroke:light-dark(rgb(74 80 142/.5),rgb(110 123 190/.6));stroke-width:2.5;stroke-dasharray:2 10;stroke-linecap:round}.scene .peg{fill:light-dark(#a7b2f7,#6e7bbe);stroke:light-dark(#ffffff,#15143a);stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  main{width:min(1140px,calc(100% - 32px));margin:0 auto;padding:84px 0 80px;display:grid;gap:22px}
+  header{display:grid;gap:16px;justify-items:center;text-align:center;margin-bottom:26px}
+  h1{font-size:clamp(34px,5.6vw,64px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance;max-width:16ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:52ch;text-wrap:pretty}
+  .steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;counter-reset:step}
+  .step{border-radius:28px;padding:14px 14px 24px;display:grid;gap:6px;align-content:start;counter-increment:step}
+  .art{display:block;width:100%;height:auto;border-radius:18px;background:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.06));margin-bottom:14px}
+  .art .pa{fill:light-dark(#fff,#2b2a5c);stroke:light-dark(#4338ca,#a5b4fc);stroke-width:2.5;stroke-linejoin:round}.art .ln{fill:none;stroke:light-dark(rgb(67 56 202/.35),rgb(165 180 252/.45));stroke-width:2.5;stroke-linecap:round}.art .ac{fill:light-dark(#f08a4b,#ff9d60)}.art .as{fill:none;stroke:light-dark(#e8702a,#ff9d60);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.art .in{fill:light-dark(#4338ca,#a5b4fc)}.art .so{fill:light-dark(#dfe2ff,#3a3990)}.art .wh{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  .meta{display:flex;align-items:center;gap:10px;padding:0 10px}
+  .meta::before{content:counter(step);flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;color:#fff;background:var(--abtn)}
+  .meta span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+  .step h2{font-size:19px;letter-spacing:-.015em;padding:0 10px;margin-top:8px}
+  .step p{font-size:14px;color:var(--soft);padding:0 10px;text-wrap:pretty}
+  .cta{border-radius:30px;padding:26px 30px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+  .cta div{flex:1 1 300px;display:grid;gap:4px}
+  .cta h2{font-size:22px;letter-spacing:-.02em}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  .step{position:relative}
+  .step::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .step:hover::after{opacity:1}
+  .meta::before{transition:box-shadow .2s}
+  .step:hover .meta::before{box-shadow:0 0 0 5px light-dark(rgb(67 56 202/.16),rgb(165 180 252/.22))}
+  @media (prefers-reduced-motion:reduce){.step::after,.meta::before{transition:none}}
+  @media (max-width:980px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){main{padding-top:52px}.steps{grid-template-columns:minmax(0,1fr);gap:14px}.cta{padding:22px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1350" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="220" cy="300" rx="420" ry="280"/><ellipse class="m3" cx="760" cy="900" rx="560" ry="200"/></g><circle class="moon" cx="1330" cy="170" r="92"/><circle class="orb" cx="1330" cy="170" r="140"/><circle class="orb" cx="1330" cy="170" r="200"/><path class="t1" d="M-10 1010V760H195V698H400V636H605V574H810V512H1015V450H1220V388H1425V326H1630V264H1610V1010z"/><path class="t2" d="M-10 1010V880H260V830H530V780H800V730H1070V680H1340V630H1610V580H1610V1010z"/><path class="t3" d="M-10 1010V965H320V931H650V897H980V863H1310V829H1640V795H1610V1010z"/><path class="hop" d="M110 730q95 -150 190 -62q95 -150 205 -62q95 -150 205 -62q95 -150 205 -62"/><circle class="peg" cx="108" cy="740" r="8"/><circle class="peg" cx="313" cy="678" r="8"/><circle class="peg" cx="518" cy="616" r="8"/><circle class="peg" cx="723" cy="554" r="8"/><circle class="peg" cx="928" cy="492" r="8"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header data-reveal-stagger="80">
+    <span class="eyebrow">How Quire works</span>
+    <h1>From manuscript to doorstep in four steps.</h1>
+    <p class="lead muted">Quire prints paperbacks and hardbacks in runs of 1 to 500. You keep the rights, the files and the margin; we handle the press.</p>
+  </header>
+  <ol class="steps" data-reveal-stagger="110" data-reveal-delay="200">
+    <li class="step glass" data-glass data-tilt="5"><svg class="art" viewBox="0 0 240 150" aria-hidden="true" focusable="false"><path class="pa" d="M78 26h56l28 28v72H78z"/><path class="pa" d="M134 26v28h28"/><path class="ln" d="M92 70h40M92 84h56M92 98h56M92 112h30"/><circle class="ac" cx="170" cy="108" r="24"/><path class="wh" d="M170 119V98m-9 8l9-9 9 9"/></svg><div class="meta"><span>About 2 minutes</span></div><h2>Upload your manuscript</h2><p>Drop in a document or a print-ready file. We check margins, fonts and page count as it uploads.</p></li>
+    <li class="step glass" data-glass data-tilt="5"><svg class="art" viewBox="0 0 240 150" aria-hidden="true" focusable="false"><rect class="pa" x="40" y="30" width="70" height="92" rx="6"/><path class="so" d="M40 36a6 6 0 0 1 6-6h10v92H46a6 6 0 0 1-6-6z"/><path class="ln" d="M70 56h28M70 70h20"/><rect class="pa" x="132" y="30" width="30" height="40" rx="6"/><rect class="ac" x="170" y="30" width="30" height="40" rx="6"/><rect class="in" x="132" y="82" width="30" height="40" rx="6"/><rect class="so" x="170" y="82" width="30" height="40" rx="6"/><circle class="pa" cx="185" cy="50" r="15" style="fill:none"/></svg><div class="meta"><span>Same day</span></div><h2>Choose paper and cover</h2><p>Six trim sizes, three paper stocks, matte or gloss. The price updates with every choice.</p></li>
+    <li class="step glass" data-glass data-tilt="5"><svg class="art" viewBox="0 0 240 150" aria-hidden="true" focusable="false"><path class="pa" d="M120 40c-22-12-48-12-72-4v82c24-8 50-8 72 4z"/><path class="pa" d="M120 40c22-12 48-12 72-4v82c-24-8-50-8-72 4z"/><path class="ln" d="M62 58c14-4 28-4 42 0M62 74c14-4 28-4 42 0M62 90c14-4 28-4 42 0M136 58c14-4 28-4 42 0M136 74c10-3 18-3 26-2"/><circle class="ac" cx="176" cy="104" r="22"/><path class="wh" d="M166 104l7 7 13-14"/></svg><div class="meta"><span>Day 2 or 3</span></div><h2>Approve the proof</h2><p>Page through a true-to-print proof online, or have one bound copy posted before you commit.</p></li>
+    <li class="step glass" data-glass data-tilt="5"><svg class="art" viewBox="0 0 240 150" aria-hidden="true" focusable="false"><path class="pa" d="M30 50h104v62H30z"/><path class="so" d="M30 50h104v16H30z"/><path class="pa" d="M134 68h40l28 24v20h-68z"/><path class="ln" d="M150 80v14h36"/><circle class="in" cx="66" cy="114" r="14"/><circle class="in" cx="170" cy="114" r="14"/><circle class="so" cx="66" cy="114" r="5"/><circle class="so" cx="170" cy="114" r="5"/><path class="as" d="M14 76h-8M20 92H2M14 108h-6"/><path class="ac" d="M68 76h30v20H68z"/></svg><div class="meta"><span>Within 5 working days</span></div><h2>We print and ship</h2><p>Books are bound, boxed and tracked to you or straight to your readers in 40 countries.</p></li>
+  </ol>
+  <section class="cta glass" data-glass data-reveal aria-labelledby="cta-h">
+    <div>
+      <h2 id="cta-h">A 200-page paperback from <span data-count>$4.10</span> a copy.</h2>
+      <p class="muted">No setup fee and no minimum order. Get an exact quote before you upload anything.</p>
+    </div>
+    <a class="btn" data-glass data-glass-press href="#samples" data-toast="Adds a sample pack to your order" data-toast-description="Six paper stocks and two cover finishes, posted free.">Order a sample pack</a>
+    <a class="btn primary" data-glass data-glass-press href="#quote" data-toast="Opens the quote form" data-toast-description="Trim size, page count and quantity. The price shows before you upload.">Get a quote <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+</body>
+</html>

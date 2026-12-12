@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan usage</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#052228,#effdff);--soft:light-dark(rgb(5 34 40/.72),rgb(239 253 255/.76));--tint:light-dark(rgb(255 255 255/.6),rgb(4 22 30/.5));--line:light-dark(rgb(255 255 255/.78),rgb(200 245 255/.17));--accent:light-dark(#0a6470,#6fe0e6);--bg:linear-gradient(180deg,light-dark(#eafaf8,#04151a),light-dark(#e8f0ff,#070c1c));--ok:light-dark(#096b40,#5fdc9c);--warn:light-dark(#8a4e0f,#f5c05a);--bad:light-dark(#b3261e,#ff8f84)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b8efe6,#0a4a50)}.scene .m2{fill:light-dark(#c4d8ff,#12286a)}.scene .m3{fill:light-dark(#ffd6c4,#5a2414)}
+  .scene .wv{stroke:light-dark(rgb(255 255 255/.95),rgb(200 245 255/.26));stroke-width:2.5}
+  .scene .w1{fill:light-dark(#a9e4e0,#0e5560)}.scene .w2{fill:light-dark(#7fd0dc,#0b3f5e)}.scene .w3{fill:light-dark(#8fbde8,#0a2a52)}
+  .scene .tk{stroke:light-dark(rgb(5 34 40/.34),rgb(239 253 255/.32));stroke-width:2;stroke-linecap:round}
+  .scene .bb{fill:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05));stroke:light-dark(rgb(255 255 255/.95),rgb(200 245 255/.4));stroke-width:2}
+  .scene .buoy{fill:light-dark(#efa189,#c55d40);stroke:light-dark(#ffffff,#99776c);stroke-width:3}.scene .mast{stroke:light-dark(#9ebec5,#effdff);stroke-width:3;stroke-linecap:round}.scene .flag{fill:light-dark(#9ebec5,#effdff)}
+  .scene .sunr{fill:none;stroke:light-dark(rgb(10 100 112/.26),rgb(111 224 230/.24));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,#0a6470 92%,transparent);--glass-solid:#0a6470;--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;gap:22px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(36px,7vw,58px);line-height:1;letter-spacing:-.04em;margin:8px 0 10px}
+  .top p.muted{font-size:16.5px;max-width:52ch}
+  .cols{display:grid;grid-template-columns:1.55fr 1fr;gap:22px;align-items:start}
+  .stack{display:grid;gap:22px;min-width:0}
+  .card{border-radius:28px;padding:22px 24px;min-width:0;--glass-blur:10}
+  .card h2{font-size:18px;letter-spacing:-.01em}
+  .alert{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:start;--glass-tint:light-dark(rgb(255 244 232/.78),rgb(60 22 12/.62));--glass-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--bad) 55%,transparent),0 18px 50px -18px rgb(0 0 0/.35)}
+  .alert>svg{color:var(--bad);margin-top:2px}
+  .alert p{margin-top:4px;max-width:58ch;text-wrap:pretty}
+  .alert .row{grid-column:2;display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+  .alert .btn{height:40px;padding:0 18px;font-size:14px}
+  .usage{--glass-tint:light-dark(rgb(255 255 255/.72),rgb(4 20 27/.66))}
+  .usage header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 14px;margin-bottom:6px}
+  .rows{list-style:none;margin:0;padding:0}
+  .rows li{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:baseline;padding:16px 0;border-top:1px solid light-dark(rgb(5 34 40/.12),rgb(239 253 255/.13))}
+  .rows li:first-child{border-top:0}
+  .rows b{font-size:15.5px}
+  .rows .num{font-variant-numeric:tabular-nums;font-size:14.5px;white-space:nowrap}
+  .rows .num strong{font-size:17px}
+  .rows meter{grid-column:1/-1}
+  .rows .state{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;font-size:13.5px}
+  .st{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+  .st.ok{color:var(--ok)}.st.warn{color:var(--warn)}.st.bad{color:var(--bad)}
+  meter,progress{appearance:none;-webkit-appearance:none;display:block;width:100%;height:12px;border:0;border-radius:12px;overflow:hidden;background:light-dark(rgb(5 34 40/.13),rgb(239 253 255/.15))}
+  meter::-webkit-meter-inner-element{display:block;height:12px}
+  meter::-webkit-meter-bar{background:transparent;border:0;height:12px;border-radius:12px}
+  meter::-webkit-meter-optimum-value{background:var(--ok);border-radius:12px}
+  meter::-webkit-meter-suboptimum-value{background:var(--warn);border-radius:12px}
+  meter::-webkit-meter-even-less-good-value{background:repeating-linear-gradient(135deg,rgb(255 255 255/.34) 0 3px,transparent 3px 8px),var(--bad);border-radius:12px}
+  meter::-moz-meter-bar{background:var(--ok);border-radius:12px}
+  meter:-moz-meter-sub-optimum::-moz-meter-bar{background:var(--warn)}
+  meter:-moz-meter-sub-sub-optimum::-moz-meter-bar{background:var(--bad)}
+  progress{height:8px;color:var(--accent)}
+  progress::-webkit-progress-bar{background:transparent}
+  progress::-webkit-progress-value{background:var(--accent);border-radius:12px}
+  progress::-moz-progress-bar{background:var(--accent);border-radius:12px}
+  .cycle{display:grid;gap:10px}
+  .cycle .big{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .cycle .ends{display:flex;justify-content:space-between;font-size:13px;color:var(--soft)}
+  .up{display:grid;gap:12px}
+  .up .price{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+  .up .price small{font-size:14px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .up ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+  .up li{display:grid;grid-template-columns:18px 1fr;gap:8px;align-items:start}
+  .up li svg{margin-top:3px;color:var(--ok)}
+  .up .btn{width:100%}
+  .up a.more{justify-self:center;color:var(--ink);font-weight:600;font-size:14px;text-underline-offset:3px;border-radius:6px}
+  .pref{display:flex;align-items:center;justify-content:space-between;gap:14px;border-radius:22px;padding:14px 18px 14px 22px;cursor:pointer}
+  .pref small{display:block;color:var(--soft);font-size:13px}
+  tobi-switch{flex:none;--switch-on:light-dark(#0a6470,#1f9aa6)}
+  @media (max-width:860px){.cols{grid-template-columns:1fr}}
+  @media (max-width:520px){.card{padding:18px}.alert{grid-template-columns:1fr}.alert>svg{display:none}.alert .row{grid-column:1}.alert .btn{flex:1 1 auto}}
+  html{scroll-behavior:smooth}
+  .up a.more{transition:color .2s ease}
+  .up a.more:hover{color:var(--accent)}
+  .up{scroll-margin-top:16px}
+  @keyframes up-ping{from{outline-color:var(--accent)}to{outline-color:transparent}}
+  .up:target{outline:2px solid transparent;outline-offset:4px;animation:up-ping 1.8s ease-out}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.up:target{animation:none;outline-color:var(--accent)}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="320" cy="220" rx="440" ry="280"/><ellipse class="m2" cx="1300" cy="260" rx="440" ry="300"/><ellipse class="m3" cx="1180" cy="120" rx="200" ry="120"/></g><circle class="sunr" cx="1240" cy="470" r="150"/><circle class="sunr" cx="1240" cy="470" r="220"/><circle class="sunr" cx="1240" cy="470" r="300"/><path class="tk" d="M64 60v900M64 100h44M64 160h22M64 220h22M64 280h44M64 340h22M64 400h22M64 460h44M64 520h22M64 580h22M64 640h44M64 700h22M64 760h22M64 820h44M64 880h22"/><path class="wv w1" d="M-10 470q105-64 210 0t210 0 210 0 210 0 210 0 210 0 210 0 210 0V1010H-10z"/><path class="mast" d="M1520 474V356"/><path class="flag" d="M1522 358l52 18-52 20z"/><circle class="buoy" cx="1520" cy="490" r="28"/><path class="wv w2" d="M-10 620q134-74 268 0t268 0 268 0 268 0 268 0 268 0 268 0V1010H-10z"/><circle class="bb" cx="250" cy="560" r="16"/><circle class="bb" cx="300" cy="520" r="8"/><circle class="bb" cx="980" cy="560" r="22"/><circle class="bb" cx="1040" cy="510" r="10"/><circle class="bb" cx="1450" cy="580" r="14"/><path class="wv w3" d="M-10 790q82-44 164 0t164 0 164 0 164 0 164 0 164 0 164 0 164 0 164 0 164 0V1010H-10z"/><circle class="bb" cx="620" cy="730" r="18"/><circle class="bb" cx="680" cy="690" r="9"/><circle class="bb" cx="1280" cy="740" r="12"/><circle class="bb" cx="140" cy="900" r="20"/><circle class="bb" cx="860" cy="910" r="14"/><circle class="bb" cx="1500" cy="880" r="24"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="top" data-reveal>
+    <p class="eyebrow">Tessera Cloud · Team plan</p>
+    <h1>Usage this cycle</h1>
+    <p class="muted">What the Orrery Labs workspace has used since 1 December, measured against the limits of your plan.</p>
+  </div>
+  <div class="cols">
+    <div class="stack" data-reveal-stagger="100">
+      <section class="card alert glass" data-glass aria-labelledby="alert-title">
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 3.5 24 22.5H2zM13 10.5v6M13 19.5v.2"/></svg>
+        <div>
+          <h2 id="alert-title">API requests are at 92% of the limit</h2>
+          <p class="muted">At the current pace of about 4,900 a day you will reach 50,000 around <b>11 December</b>. After that, requests are slowed to 10 a minute until the cycle resets. Nothing extra is billed.</p>
+        </div>
+        <div class="row">
+          <a class="btn primary" data-glass data-glass-press href="#upgrade">See the Scale plan</a>
+          <button class="btn" id="snooze" data-glass data-glass-press type="button">Remind me tomorrow</button>
+        </div>
+      </section>
+      <section class="card usage glass" data-glass aria-labelledby="usage-title">
+        <header><h2 id="usage-title">Limits</h2><span class="muted">Updated 10 Dec 2026, 09:40</span></header>
+        <ul class="rows" data-reveal-stagger="70">
+          <li><b id="m-api">API requests</b><span class="num"><strong data-count>46,120</strong> of 50,000</span>
+            <meter aria-labelledby="m-api" min="0" max="50000" low="35000" high="42500" optimum="0" value="46120">92%</meter>
+            <span class="state"><span class="st bad"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1.5 13 12.5H1zM7 6v3M7 10.800v.1"/></svg>Near limit · 92%</span><span class="muted">3,880 left</span></span></li>
+          <li><b id="m-seats">Seats</b><span class="num"><strong>9</strong> of 10</span>
+            <meter aria-labelledby="m-seats" min="0" max="10" low="7" high="8.5" optimum="0" value="9">90%</meter>
+            <span class="state"><span class="st bad"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 1.5 13 12.5H1zM7 6v3M7 10.800v.1"/></svg>Near limit · 90%</span><span class="muted">1 seat left</span></span></li>
+          <li><b id="m-band">Bandwidth</b><span class="num"><strong>382 GB</strong> of 500 GB</span>
+            <meter aria-labelledby="m-band" min="0" max="500" low="350" high="425" optimum="0" value="382">76%</meter>
+            <span class="state"><span class="st warn"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.5"/><path d="M7 4v3.5l2 1.5"/></svg>Watch · 76%</span><span class="muted">118 GB left</span></span></li>
+          <li><b id="m-store">Storage</b><span class="num"><strong>61.4 GB</strong> of 100 GB</span>
+            <meter aria-labelledby="m-store" min="0" max="100" low="70" high="85" optimum="0" value="61.4">61%</meter>
+            <span class="state"><span class="st ok"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 3.5"/></svg>On track · 61%</span><span class="muted">38.6 GB left</span></span></li>
+          <li><b id="m-build">Build minutes</b><span class="num"><strong>1,240</strong> of 3,000</span>
+            <meter aria-labelledby="m-build" min="0" max="3000" low="2100" high="2550" optimum="0" value="1240">41%</meter>
+            <span class="state"><span class="st ok"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5 5.5 10.5 11.5 3.5"/></svg>On track · 41%</span><span class="muted">1,760 left</span></span></li>
+        </ul>
+      </section>
+    </div>
+    <div class="stack" data-reveal-stagger="100">
+      <section class="card cycle glass" data-glass aria-labelledby="cycle-title">
+        <h2 id="cycle-title">Billing cycle</h2>
+        <p class="big" data-count>21 days left</p>
+        <progress aria-labelledby="cycle-title" max="31" value="10">Day 10 of 31</progress>
+        <p class="ends"><span>1 Dec</span><span>Day 10 of 31</span><span>Resets 1 Jan</span></p>
+      </section>
+      <section class="card up glass" data-glass id="upgrade" aria-labelledby="up-title">
+        <p class="eyebrow">Recommended</p>
+        <h2 id="up-title">Scale plan</h2>
+        <p class="price">$79 <small>a month, billed monthly</small></p>
+        <ul>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span><b>250,000</b> API requests, five times today's limit</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span><b>25</b> seats and <b>500 GB</b> of storage</span></li>
+          <li><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4.5"/></svg><span>Takes effect at once; the difference for this month is <b>$33.87</b>, pro rata</span></li>
+        </ul>
+        <button class="btn primary" id="go" data-glass data-glass-press type="button">Upgrade to Scale</button>
+        <a class="more" href="#plans" data-toast="Opens the plan comparison" data-toast-description="Team, Scale and Enterprise side by side.">Compare all plans</a>
+      </section>
+      <label class="pref glass" data-glass><span><b>Email me at 80%</b><small>One message per limit, per cycle</small></span><tobi-switch name="alert80" checked></tobi-switch></label>
+    </div>
+  </div>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  // 이 템플릿은 아무것도 결제하지 않는다. 버튼은 무슨 일이 일어날지만 알린다
+  document.getElementById('go').addEventListener('click', () =>
+    TobiGlass.toast('Upgrade not started', { description: 'This is a template: connect your billing flow here.' }))
+  document.getElementById('snooze').addEventListener('click', () =>
+    TobiGlass.toast('Reminder set', { description: 'We will show this again on 11 December.' }))
+  document.querySelector('tobi-switch').addEventListener('change', (e) =>
+    TobiGlass.toast(e.target.checked ? 'Alerts at 80% are on' : 'Alerts at 80% are off'))
+</script>
+</body>
+</html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sleep log</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#17143a,#fff);--soft:light-dark(rgb(23 20 58/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(14 12 40/.55));--line:light-dark(rgb(255 255 255/.58),rgb(255 255 255/.16));--accent:light-dark(#4b3fc9,#5a4fe0);--hi:light-dark(#3e33b0,#b9b2ff);--moon:light-dark(#855107,#ffd78a);--good:light-dark(#156a49,#7fe0b4);--rule:light-dark(rgb(23 20 58/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--off:light-dark(rgb(75 63 201/.28),rgb(185 178 255/.28));--bg:linear-gradient(180deg,light-dark(#ece9ff,#07061a),light-dark(#ffeede,#170d1c))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#cfc8ff,#271f7a)}.scene .m2{fill:light-dark(#ffd3b8,#5a1f3c)}.scene .m3{fill:light-dark(#c6e3ff,#0f2a5c)}
+  .scene .ph{fill:light-dark(#fff6e2,#907f50)}.scene .sh{fill:light-dark(#b9b0ef,#1a1648)}
+  .scene .orb{fill:none;stroke:light-dark(rgb(66 70 131/.22),rgb(185 178 255/.18));stroke-width:2;stroke-dasharray:3 10;stroke-linecap:round}
+  .scene .h1{fill:light-dark(#d9d2fb,#1d1850)}.scene .h2{fill:light-dark(#c4baf3,#161241)}.scene .h3{fill:light-dark(#baabf2,#100d33)}
+  .scene .st{fill:light-dark(rgb(66 70 131/.35),rgb(255 255 255/.75))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:2px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:26px 0 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px);gap:18px;align-items:start}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 12px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp:hover{border-color:var(--soft)}
+  .inp[aria-invalid=true]{border-color:light-dark(#b42318,#ff9b8f)}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  .head{grid-column:1/-1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding:0 4px 4px}
+  .brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand .ico{color:var(--moon)}
+  .head h1{font-size:clamp(30px,4.8vw,50px);letter-spacing:-.045em;line-height:1.02;margin-top:12px;max-width:16ch;text-wrap:balance}
+  .head .btn{height:42px;padding:0 18px;font-size:14px}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card h2{font-size:19px;letter-spacing:-.02em}
+  .row{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+  /* chart */
+  .chart-card{padding:24px 24px 18px}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px;background:var(--hi)}
+  .legend .o i{background:var(--off)}
+  .scroll{position:relative;overflow-x:auto;margin-top:8px;padding:12px 0 4px}
+  .plot{position:relative;min-width:560px;height:300px;margin-left:46px;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:0 6px}
+  .grid{position:absolute;left:-46px;right:0;border-top:1px solid var(--rule);font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .grid span{position:absolute;left:0;top:-9px}
+  .goal{position:absolute;left:0;right:0;border-top:2px dashed var(--moon);z-index:1;pointer-events:none;transition:top .3s cubic-bezier(.2,.8,.2,1)}
+  .goal span{position:absolute;right:0;top:-24px;font-size:12px;font-weight:700;color:var(--moon);background:var(--well);padding:1px 8px;border-radius:999px}
+  .col{position:relative}
+  .col.wk::before{content:"";position:absolute;inset:-6px -3px;border-radius:12px;background:rgb(120 120 128/.07)}
+  .col.wk:last-child::before{right:0}
+  .bar{appearance:none;border:0;position:absolute;left:12%;right:12%;border-radius:10px;background:var(--off);cursor:pointer;padding:0;transition:background-color .3s,box-shadow .2s,top .4s cubic-bezier(.2,.8,.2,1),height .4s cubic-bezier(.2,.8,.2,1)}
+  .bar.on{background:linear-gradient(var(--hi),color-mix(in srgb,var(--hi) 70%,var(--moon)))}
+  .bar:hover{box-shadow:0 0 0 3px color-mix(in srgb,var(--hi) 30%,transparent)}
+  .bar[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+  .miss{position:absolute;inset:30% 12% 30%;border-radius:10px;border:1.5px dashed var(--rule);display:grid;place-items:center;font-size:12px;color:var(--soft);writing-mode:vertical-rl}
+  .days{min-width:560px;margin-left:46px;display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:0 6px;margin-top:8px;font-size:12px;text-align:center;color:var(--soft);line-height:1.25}
+  .days b{display:block;color:var(--ink);font-size:12.5px}
+  .read{margin-top:14px;padding:12px 14px;border-radius:18px;background:var(--well);box-shadow:inset 0 0 0 1px var(--rule);display:flex;gap:6px 18px;flex-wrap:wrap;align-items:baseline;font-size:14px;min-height:48px}
+  .read b{font-size:15px}
+  /* goal */
+  .goalc{display:grid;gap:12px}
+  .goalc .big{font-size:42px;font-weight:650;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  tobi-slider{--slider-width:100%;--slider-fill:var(--hi);--slider-rail:rgb(120 120 128/.3);--slider-ring:var(--hi)}
+  .ends{display:flex;justify-content:space-between;font-size:12.5px}
+  .hit{font-size:14px;padding-top:12px;border-top:1px solid var(--rule)}
+  .hit b{color:var(--good)}
+  /* averages */
+  .avg{grid-column:1}
+  table{width:100%;border-collapse:collapse;margin-top:12px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:11px 8px;border-top:1px solid var(--rule);font-size:14.5px}
+  thead th{border-top:0;font-size:13px;color:var(--soft);font-weight:600;padding-top:0}
+  td.v{font-weight:650;font-size:16px}
+  .d{font-size:12.5px;font-weight:650;padding:2px 8px;border-radius:999px;white-space:nowrap}
+  .d.up{color:var(--good);background:color-mix(in srgb,var(--good) 14%,transparent)}
+  .d.dn{color:light-dark(#b42318,#ff9b8f);background:color-mix(in srgb,light-dark(#b42318,#ff9b8f) 12%,transparent)}
+  .d.eq{color:var(--soft);background:rgb(120 120 128/.12)}
+  /* log */
+  .side{display:grid;gap:16px;grid-column:2;grid-row:2/4}
+  form{display:grid;gap:12px;margin-top:12px}
+  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13.5px;min-width:0}
+  .q{display:grid;gap:8px;font-weight:600;font-size:13.5px}
+  tobi-segmented{--segmented-ring:var(--hi);font-size:13.5px;font-weight:600;max-width:100%}
+  tobi-segmented button{padding:6px 10px}
+  .err{color:light-dark(#b42318,#ff9b8f);font-size:13px;font-weight:600}
+  .deep{position:relative;display:grid;gap:2px}
+  .deep::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .deep:hover::after{opacity:1}
+  .deep strong{font-size:36px;font-weight:650;letter-spacing:-.035em;line-height:1.1;color:var(--hi)}
+  .deep p{font-size:13.5px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.bar,.goal,.deep::after{transition:none}.pop{animation:none}}
+  @media (max-width:880px){.app{grid-template-columns:minmax(0,1fr)}.side,.avg{grid-column:1;grid-row:auto}}
+  @media (max-width:520px){.card{padding:18px 14px;border-radius:28px}.chart-card{padding:20px 14px 14px}.head .btn{width:100%}th,td{padding:10px 4px;font-size:13.5px}td.v{font-size:14.5px}.pair{grid-template-columns:minmax(0,1fr)}.plot,.days{min-width:0;gap:0 3px;margin-left:40px}.grid{left:-40px}.days{font-size:12px;letter-spacing:-.02em}.days b{font-size:0}.days b::before{content:attr(data-s);font-size:12px}.bar{left:4%;right:4%;border-radius:7px}.miss{inset:30% 4%}.col.wk::before{inset:-6px -1.5px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="800" cy="200" rx="620" ry="300"/><ellipse class="m2" cx="250" cy="760" rx="440" ry="260"/><ellipse class="m3" cx="1380" cy="560" rx="400" ry="300"/></g><g transform="translate(0 170)"><path class="orb" d="M60 560Q800 -40 1540 560"/><circle class="ph" cx="150" cy="474" r="34"/><path class="sh" d="M150 440a34 34 0 0 1 0 68a22 34 0 0 0 0-68z"/><circle class="ph" cx="350" cy="320" r="38"/><path class="sh" d="M350 282a38 38 0 0 1 0 76a6 38 0 0 0 0-76z"/><circle class="ph" cx="570" cy="226" r="42"/><path class="sh" d="M570 184a42 42 0 0 0 0 84a20 42 0 0 1 0-84z" transform="rotate(180 570 226)"/><circle class="ph" cx="800" cy="194" r="48"/><circle class="ph" cx="1030" cy="226" r="42"/><path class="sh" d="M1030 184a42 42 0 0 1 0 84a20 42 0 0 0 0-84z"/><circle class="ph" cx="1250" cy="320" r="38"/><path class="sh" d="M1250 282a38 38 0 0 0 0 76a6 38 0 0 1 0-76z"/><circle class="ph" cx="1450" cy="474" r="34"/><path class="sh" d="M1450 440a34 34 0 0 0 0 68a22 34 0 0 1 0-68z"/></g><circle class="st" cx="240" cy="120" r="2.5"/><circle class="st" cx="460" cy="80" r="2"/><circle class="st" cx="700" cy="60" r="1.6"/><circle class="st" cx="1120" cy="90" r="2.4"/><circle class="st" cx="1380" cy="140" r="2"/><circle class="st" cx="1530" cy="70" r="1.8"/><circle class="st" cx="90" cy="260" r="1.8"/><circle class="st" cx="940" cy="360" r="1.6"/><path class="h1" d="M0 760C220 680 420 700 620 750S1040 820 1260 720S1520 650 1600 670V1000H0z"/><path class="h2" d="M0 840C260 770 480 800 760 850S1200 880 1600 790V1000H0z"/><path class="h3" d="M0 930C300 880 620 900 900 930S1400 950 1600 900V1000H0z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="head" data-reveal="down">
+    <div>
+      <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/></svg>Nocturne</a>
+      <h1 id="title">You slept <span id="t-avg">7 h 6 m</span> a night this week</h1>
+    </div>
+    <a class="btn" data-glass data-glass-press href="#log">Log last night</a>
+  </header>
+
+  <main class="card chart-card glass" data-glass data-reveal data-reveal-delay="60" aria-labelledby="chart-h">
+    <div class="row"><h2 id="chart-h">Fourteen nights</h2><p class="legend muted"><span><i></i>In bed by the goal</span><span class="o"><i></i>Later than the goal</span></p></div>
+    <div class="scroll"><div class="plot" id="plot"><div class="goal" id="goal"><span id="goal-l"></span></div></div><div class="days" id="days" aria-hidden="true"></div></div>
+    <p class="read" id="read" aria-live="polite"></p>
+  </main>
+
+  <div class="side">
+    <section class="card goalc glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="goal-h">
+      <h2 id="goal-h">Bedtime goal</h2>
+      <p class="big" id="goal-v">22:45</p>
+      <tobi-slider id="slider" min="0" max="12" step="1" value="5" aria-labelledby="goal-h"></tobi-slider>
+      <div class="ends muted" aria-hidden="true"><span>21:30</span><span>00:30</span></div>
+      <p class="hit muted" id="hit"></p>
+    </section>
+    <section class="card glass" data-glass data-reveal data-reveal-delay="140" id="log" aria-labelledby="log-h">
+      <h2 id="log-h" tabindex="-1">Last night</h2>
+      <p class="muted" style="font-size:13.5px">Wednesday 9 into Thursday 10 December</p>
+      <form id="form" novalidate>
+        <div class="pair">
+          <label class="field">Fell asleep<input class="inp" id="f-bed" type="time" value="23:05" aria-describedby="f-err"></label>
+          <label class="field">Woke up<input class="inp" id="f-up" type="time" value="06:40" aria-describedby="f-err"></label>
+        </div>
+        <div class="q"><span id="q-l">How rested do you feel?</span><tobi-segmented id="f-q" value="3" aria-labelledby="q-l"><button value="1">Poor</button><button value="2">Okay</button><button value="3">Good</button><button value="4">Great</button></tobi-segmented></div>
+        <p class="err" id="f-err" aria-live="polite"></p>
+        <button class="btn primary" data-glass data-glass-press type="submit" id="f-go">Save the night</button>
+      </form>
+    </section>
+    <section class="card deep glass" data-glass data-tilt="5" data-reveal aria-labelledby="deep-h">
+      <h2 id="deep-h" class="sr">Deep sleep</h2>
+      <strong data-count>21%</strong>
+      <p class="muted">of a typical night is deep sleep, from your last 30 nights. Adults usually land between 13 and 23%.</p>
+    </section>
+  </div>
+
+  <section class="card avg glass" data-glass data-reveal aria-labelledby="avg-h">
+    <div class="row"><h2 id="avg-h">Weekly averages</h2><span class="muted" style="font-size:13.5px">Fri to Thu</span></div>
+    <table><thead><tr><th scope="col">Average</th><th scope="col">This week</th><th scope="col">Last week</th><th scope="col"><span class="sr">Change</span></th></tr></thead><tbody id="avg"></tbody></table>
+  </section>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else if (k === 'style') n.style.cssText = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  // Times are minutes after 18:00, so a night never wraps past midnight
+  const T = (h, m) => ((h < 18 ? h + 24 : h) - 18) * 60 + m
+  const clock = (v) => { const h = Math.floor(v / 60 + 18) % 24, m = Math.round(v % 60); return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') }
+  const dur = (m) => Math.floor(m / 60) + ' h ' + Math.round(m % 60) + ' m'
+  const Q = ['', 'Poor', 'Okay', 'Good', 'Great']
+  // Each night is named by the morning you woke up
+  const nights = [['Fri', 27, T(23, 20), T(7, 0), 3], ['Sat', 28, T(0, 15), T(8, 30), 4], ['Sun', 29, T(23, 50), T(8, 10), 3], ['Mon', 30, T(23, 40), T(6, 45), 2], ['Tue', 1, T(23, 5), T(6, 50), 3], ['Wed', 2, T(23, 30), T(6, 50), 2], ['Thu', 3, T(22, 55), T(6, 45), 3],
+    ['Fri', 4, T(22, 40), T(6, 50), 4], ['Sat', 5, T(23, 55), T(8, 15), 3], ['Sun', 6, T(23, 10), T(7, 40), 4], ['Mon', 7, T(22, 35), T(6, 40), 4], ['Tue', 8, T(22, 50), T(6, 45), 3], ['Wed', 9, T(22, 40), T(6, 35), 4], ['Thu', 10, null, null, 0]].map(([wd, d, bed, up, q]) => ({ wd, d, mo: d > 20 ? 'Nov' : 'Dec', bed, up, q }))
+  const MIN = T(21, 0), MAX = T(10, 0), H = 300
+  const y = (v) => (v - MIN) / (MAX - MIN) * H
+  let goal = T(22, 45), sel = 12
+
+  ;[21, 23, 1, 3, 5, 7, 9].forEach((h) => { const v = T(h, 0); $('#plot').append(el('div', { class: 'grid', style: 'top:' + y(v) + 'px' }, el('span', { text: clock(v) }))) })
+  const cols = nights.map((n, i) => {
+    const col = el('div', { class: 'col' + (i >= 7 ? ' wk' : '') })
+    $('#plot').append(col)
+    $('#days').append(el('span', {}, el('b', { text: n.wd, 'data-s': n.wd[0] }), n.d + ''))
+    return col
+  })
+  const onGoal = (n) => n.bed != null && n.bed <= goal + 10
+  const paintChart = () => {
+    nights.forEach((n, i) => {
+      const col = cols[i]
+      let b = col.querySelector('.bar')
+      if (n.bed == null) { if (!col.querySelector('.miss')) { col.replaceChildren(el('span', { class: 'miss', text: 'not logged' })) } return }
+      col.querySelector('.miss')?.remove()
+      if (!b) {
+        b = el('button', { class: 'bar', type: 'button' })
+        b.addEventListener('click', () => { sel = i; paintChart(); paintRead() })
+        b.addEventListener('keydown', (e) => {
+          const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+          if (!step) return
+          e.preventDefault()
+          let j = i + step
+          while (nights[j] && nights[j].bed == null) j += step
+          if (nights[j]) { sel = j; paintChart(); paintRead(); cols[j].querySelector('.bar').focus() }
+        })
+        col.append(b)
+      }
+      b.style.top = y(n.bed) + 'px'
+      b.style.height = (y(n.up) - y(n.bed)) + 'px'
+      b.classList.toggle('on', onGoal(n))
+      b.setAttribute('aria-pressed', i === sel)
+      b.tabIndex = i === sel ? 0 : -1
+      b.setAttribute('aria-label', n.wd + ' ' + n.d + ' ' + n.mo + ': asleep ' + clock(n.bed) + ', up ' + clock(n.up) + ', ' + dur(n.up - n.bed) + (onGoal(n) ? ', on goal' : ''))
+    })
+    $('#goal').style.top = y(goal) + 'px'
+    $('#goal-l').textContent = 'Goal ' + clock(goal)
+  }
+  const paintRead = () => {
+    const n = nights[sel]
+    $('#read').replaceChildren(el('b', { text: n.wd + ' ' + n.d + ' ' + n.mo }), el('span', { text: clock(n.bed) + ' to ' + clock(n.up) }), el('span', { text: dur(n.up - n.bed) }), el('span', { class: 'muted', text: 'Felt ' + Q[n.q].toLowerCase() + (onGoal(n) ? ' · in bed by the goal' : ' · ' + (n.bed - goal) + ' min after the goal') }))
+  }
+  const paintGoal = () => {
+    const logged = nights.filter((n) => n.bed != null), hit = logged.filter(onGoal).length
+    const v = clock(goal)
+    $('#goal-v').textContent = v
+    $('#slider').setAttribute('aria-valuetext', v)
+    const avgUp = nights.slice(7).filter((n) => n.up != null).reduce((s, n, _, a) => s + n.up / a.length, 0)
+    $('#hit').replaceChildren(el('b', { text: hit + ' of ' + logged.length }), ' nights in bed by then. Waking at ' + clock(avgUp) + ' that gives you ' + dur(avgUp - goal) + '.')
+    paintChart(); paintRead()
+  }
+  const stats = (list) => {
+    const l = list.filter((n) => n.bed != null), avg = (f) => l.reduce((s, n) => s + f(n), 0) / l.length
+    const mb = avg((n) => n.bed), sd = Math.sqrt(avg((n) => (n.bed - mb) ** 2))
+    return { dur: avg((n) => n.up - n.bed), bed: mb, up: avg((n) => n.up), sd, q: avg((n) => n.q), n: l.length }
+  }
+  const paintAvg = () => {
+    const a = stats(nights.slice(7)), b = stats(nights.slice(0, 7))
+    const delta = (d, unit, better) => { const r = Math.round(d); if (!r) return el('span', { class: 'd eq', text: 'same' }); return el('span', { class: 'd ' + ((r > 0) === better ? 'up' : 'dn'), text: (r > 0 ? '+' : '−') + Math.abs(r) + unit }) }
+    const rows = [['Time asleep', dur(a.dur), dur(b.dur), delta(a.dur - b.dur, ' min', true)], ['Fell asleep', clock(a.bed), clock(b.bed), delta(a.bed - b.bed, ' min', false)], ['Woke up', clock(a.up), clock(b.up), delta(a.up - b.up, ' min', false)], ['Bedtime spread', '±' + Math.round(a.sd) + ' min', '±' + Math.round(b.sd) + ' min', delta(a.sd - b.sd, ' min', false)], ['Nights logged', a.n + ' of 7', b.n + ' of 7', delta(a.n - b.n, '', true)]]
+    $('#avg').replaceChildren(...rows.map(([k, x, z, d]) => el('tr', {}, el('th', { scope: 'row', text: k }), el('td', { class: 'v', text: x }), el('td', { class: 'muted', text: z }), el('td', {}, d))))
+    const t = $('#t-avg'), txt = dur(a.dur)
+    if (t.textContent !== txt) { t.textContent = txt; t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop') }
+  }
+  $('#slider').addEventListener('input', () => { goal = T(21, 30) + Number($('#slider').value) * 15; paintGoal() })
+  $('#form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bv = $('#f-bed').value, uv = $('#f-up').value
+    const toT = (v) => { const [h, m] = v.split(':').map(Number); return T(h, m) }
+    const bed = bv && toT(bv), up = uv && toT(uv)
+    const bad = !bv || !uv || bed < T(19, 0) || up <= bed || up > T(13, 0)
+    $('#f-err').textContent = bad ? 'Use a bedtime after 19:00 and a wake time before 13:00 the next day.' : ''
+    $('#f-bed').setAttribute('aria-invalid', bad); $('#f-up').setAttribute('aria-invalid', bad)
+    if (bad) { $('#f-bed').focus(); return }
+    const n = nights[13], fresh = n.bed == null
+    Object.assign(n, { bed, up, q: Number($('#f-q').value) })
+    sel = 13
+    paintGoal(); paintAvg()
+    $('#f-go').textContent = 'Update the night'
+    TobiGlass.toast.success(fresh ? 'Night saved' : 'Night updated', { description: clock(bed) + ' to ' + clock(up) + ', ' + dur(up - bed) + '.' })
+  })
+  paintGoal(); paintAvg()
+  $('.scroll').scrollLeft = $('.scroll').scrollWidth
+</script>
+</body>
+</html>

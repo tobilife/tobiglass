@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rate an answer</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#12241e,#fff);--soft:light-dark(rgb(18 36 30/.7),rgb(255 255 255/.75));--tint:light-dark(rgb(255 255 255/.6),rgb(10 24 22/.52));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#006c4f,#7fe0bd);--solid:#0f7a5c;--down:light-dark(#a3305a,#ff9ec0);--dsolid:#b23a66;--rule:light-dark(rgb(18 36 30/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(18 36 30/.05),rgb(255 255 255/.07));--field:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.28));--bg:linear-gradient(170deg,light-dark(#e8f6ef,#071612),light-dark(#efeaff,#120d22))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bdebd5,#0c4a38)}.scene .m2{fill:light-dark(#d9cffb,#2e1d6a)}.scene .m3{fill:light-dark(#f7e3c4,#3f2c0e)}
+  .scene .bub{stroke:light-dark(#ffffff,rgb(255 255 255/.22));stroke-width:3;stroke-linejoin:round}
+  .scene .k1{fill:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.06))}.scene .k2{fill:light-dark(rgb(120 200 165/.5),rgb(20 120 90/.45))}.scene .k3{fill:light-dark(rgb(169 155 224/.5),rgb(88 74 164/.45))}
+  .scene .bl{fill:none;stroke:light-dark(rgb(18 36 30/.2),rgb(255 255 255/.2));stroke-width:9;stroke-linecap:round}
+  .scene .bd{fill:light-dark(#ffffff,rgb(255 255 255/.55))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#007456,#0f7a5c) 92%,transparent);--glass-solid:light-dark(#007456,#0f7a5c);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [tabindex="-1"]:focus{outline:none}
+  button,input,textarea{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  main{width:min(760px,calc(100% - 32px));margin:0 auto;padding:40px 0 80px;display:grid;gap:16px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+  .top a{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:700;font-size:16px;border-radius:10px}
+  .top a svg{width:30px;height:30px}
+  .top span{font-size:14px;color:var(--soft)}
+  .q{justify-self:end;max-width:min(520px,92%);padding:14px 18px;border-radius:22px 22px 6px 22px;font-size:16px;color:#fff;background:var(--solid);box-shadow:0 12px 30px -14px var(--solid)}
+  .ans{position:relative;border-radius:28px 28px 28px 8px;padding:24px 26px}
+  .who{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14.5px}
+  .who i{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#0f7a5c,#6b4fd6)}
+  .who i .ic{width:17px;height:17px}
+  .who small{color:var(--soft);font-weight:500}
+  .body{margin-top:14px;display:grid;gap:12px;font-size:15.5px;line-height:1.6}
+  .body ol{margin:0;padding-left:22px;display:grid;gap:6px}
+  .split{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:baseline;padding:14px 16px;border-radius:18px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule)}
+  .split b{font-size:30px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .split span{color:var(--soft);font-size:14px}
+  .tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+  .tool{appearance:none;border:0;background:none;color:var(--soft);font-weight:600;font-size:13.5px;display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;cursor:pointer;transition:background-color .2s,color .2s}
+  .tool:hover{background-color:var(--hover);color:var(--ink)}
+  .tool .ic{width:17px;height:17px}
+  .src{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:14px;animation:in .25s ease-out}
+  .src a{color:var(--accent);font-weight:600;text-underline-offset:3px;border-radius:4px;transition:opacity .2s}
+  .src a:hover{opacity:.72}
+
+  .rate{border-radius:26px;padding:18px 20px;scroll-margin-top:20px}
+  .ask{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px}
+  .ask h2{font-size:16px;font-weight:600}
+  .thumbs{display:flex;gap:8px}
+  .thumb{appearance:none;border:0;width:48px;height:48px;border-radius:16px;display:grid;place-items:center;cursor:pointer;color:var(--ink);background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,color .2s,box-shadow .2s}
+  .thumb:hover{background-color:light-dark(rgb(18 36 30/.1),rgb(255 255 255/.12))}
+  .thumb .ic{width:22px;height:22px}
+  .thumb[aria-pressed=true]{color:#fff;background:var(--solid);box-shadow:none}
+  .thumb.no[aria-pressed=true]{background:var(--dsolid)}
+  .thumb[aria-pressed=true] .ic{fill:rgb(255 255 255/.25)}
+  .more{margin-top:16px;padding-top:16px;border-top:1px solid var(--rule);display:grid;gap:14px;animation:in .25s ease-out}
+  @keyframes in{from{opacity:0;translate:0 -6px}}
+  .more h3{font-size:14.5px;font-weight:600}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .chip{appearance:none;border:0;height:38px;padding:0 14px;border-radius:999px;cursor:pointer;color:var(--ink);font-weight:500;font-size:14px;display:inline-flex;align-items:center;gap:7px;background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s,box-shadow .2s,color .2s}
+  .chip:hover{background-color:light-dark(rgb(18 36 30/.09),rgb(255 255 255/.12))}
+  .chip .ic{width:15px;height:15px;stroke-width:2.4;display:none}
+  .chip[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent);background-color:color-mix(in srgb,var(--solid) 9%,transparent);font-weight:600}
+  .chip[aria-pressed=true] .ic{display:block}
+  .note{display:grid;gap:6px}
+  .note label{font-weight:600;font-size:14.5px}
+  .note label span{font-weight:500;color:var(--soft)}
+  textarea{width:100%;min-height:84px;resize:vertical;border:0;border-radius:16px;padding:11px 14px;color:var(--ink);background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);line-height:1.45;transition:box-shadow .2s}
+  textarea:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .count{font-size:12.5px;color:var(--soft);justify-self:end;font-variant-numeric:tabular-nums}
+  .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .link{appearance:none;border:0;background:none;color:var(--accent);font-weight:600;font-size:14.5px;padding:10px 12px;border-radius:10px;cursor:pointer;transition:background-color .2s}
+  .link:hover{background-color:var(--hover)}
+  .thanks{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 14px;align-items:start;animation:in .25s ease-out}
+  .thanks .tick{width:40px;height:40px;border-radius:13px;display:grid;place-items:center;color:#fff;background:var(--solid)}
+  .thanks p{font-size:14px;color:var(--soft)}
+  .thanks b{font-size:15.5px}
+  .timer{grid-column:1/-1;height:3px;border-radius:9px;background:var(--rule);overflow:hidden;margin-top:8px}
+  .timer i{display:block;height:100%;background:var(--solid);transform-origin:left;animation:drain 6s linear forwards}
+  @keyframes drain{to{transform:scaleX(0)}}
+  .hist{border-radius:24px;padding:18px 22px}
+  .hist h2{font-size:15px;font-weight:600;color:var(--soft)}
+  .hist ul{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
+  .hist li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule);animation:in .25s ease-out}
+  .hist li:first-child{border-top:0}
+  .hist li .ic{width:17px;height:17px}
+  .hist .up{color:var(--accent)}.hist .dn{color:var(--down)}
+  .hist time{margin-left:auto;color:var(--soft);font-size:13px;white-space:nowrap}
+  @media (prefers-reduced-motion:reduce){.more,.thanks,.src,.hist li{animation:none}.timer i{animation:none;transform:scaleX(.5)}.thumb,.chip,.tool,.link,textarea,.src a{transition:none}}
+  @media (max-width:560px){.ans{padding:20px 18px}.rate{padding:16px}.thanks{grid-template-columns:40px minmax(0,1fr)}.thanks .link{grid-column:2;justify-self:start;padding-left:0}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="320" rx="460" ry="320"/><ellipse class="m2" cx="1340" cy="420" rx="440" ry="340"/><ellipse class="m3" cx="780" cy="960" rx="520" ry="180"/></g><path class="bub k1" d="M90 208l-18 34l50-34Z"/><path class="bub k1" d="M94 90H326a34 34 0 0 1 34 34V176a34 34 0 0 1-34 34H94a34 34 0 0 1-34-34V124a34 34 0 0 1 34-34Z"/><path class="bl" d="M88 118H332M88 144H257M88 170H332"/><path class="bub k2" d="M1490 218l18 34l-50-34Z"/><path class="bub k2" d="M1214 70H1486a34 34 0 0 1 34 34V186a34 34 0 0 1-34 34H1214a34 34 0 0 1-34-34V104a34 34 0 0 1 34-34Z"/><path class="bl" d="M1208 98H1492M1208 124H1407M1208 150H1492M1208 176H1407"/><path class="bub k3" d="M170 648l-18 34l50-34Z"/><path class="bub k3" d="M174 560H326a34 34 0 0 1 34 34V616a34 34 0 0 1-34 34H174a34 34 0 0 1-34-34V594a34 34 0 0 1 34-34Z"/><path class="bub k1" d="M1470 628l18 34l-50-34Z"/><path class="bub k1" d="M1274 520H1466a34 34 0 0 1 34 34V596a34 34 0 0 1-34 34H1274a34 34 0 0 1-34-34V554a34 34 0 0 1 34-34Z"/><path class="bl" d="M1268 548H1472M1268 574H1407M1268 600H1472"/><path class="bub k3" d="M1230 938l18 34l-50-34Z"/><path class="bub k3" d="M1114 860H1226a34 34 0 0 1 34 34V906a34 34 0 0 1-34 34H1114a34 34 0 0 1-34-34V894a34 34 0 0 1 34-34Z"/><path class="bub k3" d="M1430 388l-18 34l50-34Z"/><path class="bub k3" d="M1434 320H1526a34 34 0 0 1 34 34V356a34 34 0 0 1-34 34H1434a34 34 0 0 1-34-34V354a34 34 0 0 1 34-34Z"/><path class="bub k1" d="M190 928l18 34l-50-34Z"/><path class="bub k1" d="M-6 820H186a34 34 0 0 1 34 34V896a34 34 0 0 1-34 34H-6a34 34 0 0 1-34-34V854a34 34 0 0 1 34-34Z"/><path class="bl" d="M-12 848H192M-12 874H127M-12 900H192"/><path class="bd" d="M213 605a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M241 605a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M269 605a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1133 900a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1161 900a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1189 900a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1443 355a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1471 355a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M1499 355a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<main>
+  <header class="top">
+    <a href="#top"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#0f7a5c"/><path d="M8 20V10l7 5 7-5v10" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/></svg>Ledgerly Help</a>
+    <span>Shared expenses · answered just now</span>
+  </header>
+
+  <p class="q" data-reveal="left">We paid $186.40 for the cabin cleaning, and three of us stayed. How do I split it so Priya pays less? She only came for one night of three.</p>
+
+  <article class="ans glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="ans-h">
+    <p class="who" id="ans-h"><i aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3l2.2 5.3L20 9l-4.4 3.8L17 18.5 12 15.6 7 18.5l1.4-5.7L4 9l5.8-.7z"/></svg></i><span>Ledgerly assistant <small>· based on 2 help articles</small></span></p>
+    <div class="body">
+      <p>Split by nights instead of evenly. Three people across three nights makes 7 person-nights here (you and Sam stayed 3 each, Priya 1), so each night is worth $186.40 ÷ 7.</p>
+      <div class="split"><b data-count>$26.63</b><span>per person-night</span><span>You and Sam: <strong>$79.89</strong> each · Priya: <strong>$26.62</strong></span></div>
+      <ol>
+        <li>Open the expense and choose <strong>Split by shares</strong>.</li>
+        <li>Give yourself and Sam 3 shares each, and Priya 1.</li>
+        <li>Save. Ledgerly rounds the last cent onto the person who paid.</li>
+      </ol>
+    </div>
+    <div class="tools">
+      <button class="tool" type="button" id="copy"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V5.5A1.5 1.5 0 0014.5 4h-9A1.5 1.5 0 004 5.5v9A1.5 1.5 0 005.5 16H8"/></svg><span>Copy answer</span></button>
+      <button class="tool" type="button" id="src-btn" aria-expanded="false" aria-controls="src"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM9 12h6M9 16h4"/></svg><span>Show sources</span></button>
+      <button class="tool" type="button" data-toast="Opens the expense to split" data-toast-description="Cabin cleaning, $186.40, paid by you."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg><span>Open the expense</span></button>
+    </div>
+    <ul class="src" id="src" hidden>
+      <li><a href="#shares" data-toast="Opens the help article" data-toast-description="Split an expense by shares or nights.">Split an expense by shares or nights</a></li>
+      <li><a href="#rounding" data-toast="Opens the help article" data-toast-description="How Ledgerly rounds uneven splits.">How Ledgerly rounds uneven splits</a></li>
+    </ul>
+  </article>
+
+  <section class="rate glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="rate-h" id="rate">
+    <div id="ask">
+      <div class="ask">
+        <h2 id="rate-h">Was this answer helpful?</h2>
+        <div class="thumbs" role="group" aria-labelledby="rate-h">
+          <button class="thumb yes" type="button" aria-pressed="false" data-v="up" aria-label="Yes, helpful"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7c1.7 0 2.5 1.2 2.2 2.8L12.6 10H18a2 2 0 012 2.3l-1.2 6A2 2 0 0116.8 20H7"/></svg></button>
+          <button class="thumb no" type="button" aria-pressed="false" data-v="down" aria-label="No, not helpful"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13V4H4v9zM7 13l4 7c1.7 0 2.5-1.2 2.2-2.8L12.6 14H18a2 2 0 002-2.3l-1.2-6A2 2 0 0016.8 4H7"/></svg></button>
+        </div>
+      </div>
+      <form class="more" id="more" hidden>
+        <div>
+          <h3 id="why-h">What made it helpful?</h3>
+          <div class="chips" id="chips" role="group" aria-labelledby="why-h"></div>
+        </div>
+        <div class="note">
+          <label for="note" id="note-l">Anything else? <span>(optional)</span></label>
+          <textarea id="note" maxlength="300" aria-labelledby="note-l" aria-describedby="count" placeholder="Tell us what you expected to see"></textarea>
+          <span class="count" id="count">0 / 300</span>
+        </div>
+        <div class="acts">
+          <button class="btn primary" data-glass data-glass-press type="submit">Send feedback</button>
+          <button class="link" type="button" id="skip">Skip</button>
+        </div>
+      </form>
+    </div>
+    <div class="thanks" id="thanks" role="status" hidden>
+      <span class="tick" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <div><b id="thanks-h">Thanks for the feedback</b><p id="thanks-p"></p></div>
+      <button class="link" type="button" id="undo">Undo</button>
+      <div class="timer" aria-hidden="true"><i id="timer"></i></div>
+    </div>
+  </section>
+
+  <section class="hist glass" data-glass data-reveal data-reveal-delay="200" aria-labelledby="hist-h">
+    <h2 id="hist-h">Your recent ratings</h2>
+    <ul id="hist">
+      <li><svg class="ic up" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-7c1.7 0 2.5 1.2 2.2 2.8L12.6 10H18a2 2 0 012 2.3l-1.2 6A2 2 0 0116.8 20H7"/></svg><span>Export a group to a spreadsheet · Clear steps</span><time>Tuesday</time></li>
+      <li><svg class="ic dn" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13V4H4v9zM7 13l4 7c1.7 0 2.5-1.2 2.2-2.8L12.6 14H18a2 2 0 002-2.3l-1.2-6A2 2 0 0016.8 4H7"/></svg><span>Settle up in two currencies · Out of date</span><time>3 Dec</time></li>
+    </ul>
+  </section>
+</main>
+
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const REASONS = {
+    up: ['Correct numbers', 'Clear steps', 'Answered my question', 'Saved me time'],
+    down: ['Numbers are wrong', 'Did not answer my question', 'Too long', 'Hard to follow', 'Out of date'],
+  }
+  const TICK = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+  let vote = null, last = null, timer = 0
+
+  function chips(v, keep = []) {
+    $('why-h').textContent = v === 'up' ? 'What made it helpful?' : 'What went wrong?'
+    $('note').placeholder = v === 'up' ? 'Anything we could still do better' : 'Tell us what you expected to see'
+    $('chips').replaceChildren(...REASONS[v].map((r) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'chip'
+      b.setAttribute('aria-pressed', String(keep.includes(r)))
+      b.innerHTML = TICK
+      b.append(r)
+      return b
+    }))
+  }
+  function setVote(v) {
+    vote = v
+    for (const t of document.querySelectorAll('.thumb')) t.setAttribute('aria-pressed', String(t.dataset.v === v))
+    $('more').hidden = !v
+    if (v) chips(v)
+  }
+  document.querySelector('.thumbs').addEventListener('click', (e) => {
+    const t = e.target.closest('.thumb')
+    if (!t) return
+    // pressing the chosen thumb again clears the choice
+    setVote(vote === t.dataset.v ? null : t.dataset.v)
+  })
+  $('chips').addEventListener('click', (e) => {
+    const c = e.target.closest('.chip')
+    if (c) c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'))
+  })
+  $('note').addEventListener('input', () => { $('count').textContent = `${$('note').value.length} / 300` })
+
+  function send(withDetails) {
+    const reasons = withDetails ? [...$('chips').querySelectorAll('[aria-pressed=true]')].map((c) => c.textContent) : []
+    last = { vote, reasons, note: withDetails ? $('note').value : '' }
+    $('thanks-h').textContent = vote === 'up' ? 'Glad it helped' : 'Thanks, we will look at this answer'
+    $('thanks-p').textContent = (reasons.length ? 'You said: ' + reasons.join(', ').toLowerCase() + '. ' : '') + (last.note.trim() ? 'Your comment is attached. ' : '') + 'Saving in a few seconds.'
+    $('ask').hidden = true
+    $('thanks').hidden = false
+    $('undo').hidden = false
+    document.querySelector('.timer').hidden = false
+    // restart the drain bar
+    const bar = $('timer')
+    bar.style.animation = 'none'
+    void bar.offsetWidth
+    bar.style.animation = ''
+    clearTimeout(timer)
+    timer = setTimeout(commit, still.matches ? 8000 : 6000)
+    $('undo').focus()
+  }
+  function commit() {
+    $('thanks-p').textContent = 'Saved. It goes to the team that writes the help articles.'
+    $('undo').hidden = true
+    document.querySelector('.timer').hidden = true
+    const li = $('hist').firstElementChild.cloneNode(true)
+    const up = last.vote === 'up'
+    li.querySelector('svg').outerHTML = (up ? $('hist').querySelector('.up') : $('hist').querySelector('.dn')).outerHTML
+    li.querySelector('span').textContent = 'Split a cost by nights' + (last.reasons[0] ? ' · ' + last.reasons[0] : up ? ' · Helpful' : ' · Not helpful')
+    li.querySelector('time').textContent = 'Just now'
+    $('hist').prepend(li)
+  }
+  $('more').addEventListener('submit', (e) => { e.preventDefault(); send(true) })
+  $('skip').addEventListener('click', () => send(false))
+  $('undo').addEventListener('click', () => {
+    clearTimeout(timer)
+    $('thanks').hidden = true
+    $('ask').hidden = false
+    setVote(last.vote)
+    chips(last.vote, last.reasons)
+    $('note').value = last.note
+    $('count').textContent = `${last.note.length} / 300`
+    document.querySelector(`.thumb[data-v="${last.vote}"]`).focus()
+    TobiGlass.toast('Feedback not sent', { description: 'Change it and send again, or leave it.' })
+  })
+
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(document.querySelector('.body').innerText) } catch {}
+    $('copy').querySelector('span').textContent = 'Copied'
+    setTimeout(() => ($('copy').querySelector('span').textContent = 'Copy answer'), 1600)
+  })
+  $('src-btn').addEventListener('click', () => {
+    const open = $('src').hidden
+    $('src').hidden = !open
+    $('src-btn').setAttribute('aria-expanded', String(open))
+    $('src-btn').querySelector('span').textContent = open ? 'Hide sources' : 'Show sources'
+  })
+</script>
+</body>
+</html>

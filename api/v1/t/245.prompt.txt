@@ -1,0 +1,295 @@
+Port this tobiglass template into my project.
+
+Template: Small multiples (#245, Data)
+What it is: Nine small SVG line charts of bike-share trips by district, with a shared or own scale switch, sorting, a crosshair synced across every chart and a table.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 245 "Small multiples" · MIT · https://tobilife.github.io/tobiglass/templates/#245 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Small multiples</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1710,#f8eee8);--soft:light-dark(rgb(42 23 16/.72),rgb(248 238 232/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(30 16 10/.46));--panel:light-dark(rgb(255 252 249/.8),rgb(26 14 9/.76));--line:light-dark(rgb(255 255 255/.8),rgb(255 220 200/.16));--rule:light-dark(rgb(42 23 16/.13),rgb(248 238 232/.14));--accent:light-dark(#a8441c,#ff9e6e);--primary:#a8441c;--bg:linear-gradient(150deg,light-dark(#f8eee4,#170d08),light-dark(#edf0df,#0e1208));--series:light-dark(#a8441c,#ff9e6e);--up:light-dark(#3c680d,#a9d86a);--down:light-dark(#a3271b,#ff8d80)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#f8c9ad,#6a2810)}.scene .m2{fill:light-dark(#d9e3b4,#33410f)}.scene .m3{fill:light-dark(#f3dca8,#4d3a0c)}
+  .scene .blk{fill:light-dark(#f6e4d6,#2a160d);stroke:light-dark(#ffffff,rgb(255 220 200/.16));stroke-width:2}
+  .scene .blk2{fill:light-dark(#e6ebcf,#1b230d);stroke:light-dark(#ffffff,rgb(230 255 200/.15));stroke-width:2}
+  .scene .rv{fill:none;stroke:light-dark(#cfe0e4,#12303a);stroke-width:70;stroke-linecap:round}
+  .scene .rve{fill:none;stroke:light-dark(rgb(255 255 255/.95),rgb(200 240 255/.2));stroke-width:2}
+  .scene .st{fill:light-dark(#efa286,#bf6433)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn{transition:color .2s,box-shadow .2s}
+  .btn:hover{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,64px) 0 80px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px}
+  main>*{min-width:0}
+  .intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr);gap:18px 40px;align-items:end}
+  h1{font-size:clamp(32px,5.4vw,56px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance}
+  .intro p{font-size:16.5px}
+  .tools{position:sticky;top:12px;z-index:3;border-radius:24px;padding:10px 12px 10px 18px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+  .tools .now{margin-right:auto;font-size:14px;min-width:0}
+  .tools .now b{font-size:16px}
+  .sw{--switch-on:var(--primary);display:inline-flex;align-items:center;gap:9px;font-weight:600;font-size:14px;cursor:pointer}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent);max-width:100%}
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(14 14 44/.14))}
+  .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:0}
+  .grid>li{min-width:0}
+  .sm{border-radius:22px;padding:14px 14px 8px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:4px;min-width:0;transition:box-shadow .25s}
+  .sm:hover,.sm:focus-within{box-shadow:var(--glass-shadow),0 0 0 1.5px color-mix(in srgb,var(--accent) 45%,transparent)}
+  .sm header{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px}
+  .sm h3{font-size:15px;letter-spacing:-.01em}
+  .sm .v{font-size:20px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .sm .d{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .d.up{color:var(--up)}.d.down{color:var(--down)}
+  .mini{position:relative;border-radius:10px;touch-action:pan-y}
+  .mini svg{display:block;width:100%;height:120px;overflow:visible}
+  .mini text{font:11px/1 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft);font-variant-numeric:tabular-nums}
+  .mini .grid0{stroke:var(--rule)}
+  .mini .ar{fill:color-mix(in srgb,var(--series) 16%,transparent);transition:d .5s}
+  .mini .ln{fill:none;stroke:var(--series);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:d .5s}
+  .mini .top{stroke:var(--rule);stroke-dasharray:2 3}
+  .mini .cx{stroke:var(--ink);stroke-width:1;opacity:.5}
+  .mini .dot{fill:var(--series);stroke:var(--panel);stroke-width:2}
+  .mini .end{fill:var(--series)}
+  .summary{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+  .card{position:relative;border-radius:26px;padding:20px 22px;--glass-tint:var(--panel);--glass-blur:12;display:grid;gap:6px;align-content:start}
+  .card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%);opacity:0;transition:opacity .3s}
+  .card:hover::after{opacity:1}
+  .card .big{font-size:clamp(34px,5vw,48px);font-weight:700;letter-spacing:-.04em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .card h2{font-size:16px}
+  .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  .tablewrap{position:relative;overflow:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5px}
+  th,td{text-align:right;padding:8px 8px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child{text-align:left;position:sticky;left:0;background:light-dark(#fffaf6,#1d100a)}
+  thead th{font-size:12px;color:var(--soft);border-top:0}
+  tbody th{font-weight:600}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 5%,transparent)}
+  td.hot,th.hot{background-color:color-mix(in srgb,var(--accent) 16%,transparent)}
+  details{border-radius:24px;padding:16px 20px;--glass-tint:var(--panel);--glass-blur:12}
+  summary{cursor:pointer;font-weight:600;border-radius:8px;width:fit-content;padding:4px 6px;margin-left:-6px;transition:background-color .2s}
+  summary:hover{background-color:color-mix(in srgb,var(--ink) 7%,transparent)}
+  /* 표 펼침: 꺾쇠 줄은 <tobi-disclosure>의 것. 표는 들여 쓰지 않고 카드 폭을 다 써서 320px에서도 가로로 넘겨 읽는다 */
+  tobi-disclosure{--tobi-ink:var(--ink);--tobi-soft:var(--soft);--tobi-accent:var(--accent)}
+  tobi-disclosure>details>:not(summary){margin:10px 0 0;color:inherit;font-size:inherit;line-height:inherit}
+  details .tablewrap{margin-top:10px}
+  .src{font-size:12.5px;margin-top:10px}
+  @media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.intro,.summary{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.grid{gap:10px}.sm{padding:10px 10px 6px;border-radius:18px}.sm h3{font-size:13.5px}.sm .v{font-size:17px}.mini svg{height:96px}.tools{border-radius:20px;padding:10px 12px}.tools .now{flex:1 0 100%}.btn{padding:0 18px}}
+  @media (prefers-reduced-motion:reduce){.btn,.sm,.mini .ar,.mini .ln,.card::after,tbody tr,summary{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="1340" cy="760" rx="480" ry="300"/><ellipse class="m3" cx="1350" cy="140" rx="320" ry="180"/></g><g transform="rotate(-8 800 500)"><rect class="blk" x="40" y="60" width="220" height="150" rx="18"/><rect class="blk2" x="290" y="60" width="160" height="150" rx="18"/><rect class="blk" x="480" y="60" width="260" height="150" rx="18"/><rect class="blk" x="40" y="240" width="140" height="200" rx="18"/><rect class="blk" x="210" y="240" width="240" height="200" rx="18"/><rect class="blk2" x="1080" y="80" width="200" height="160" rx="18"/><rect class="blk" x="1310" y="80" width="260" height="160" rx="18"/><rect class="blk" x="1080" y="270" width="140" height="180" rx="18"/><rect class="blk2" x="1250" y="270" width="320" height="180" rx="18"/><rect class="blk" x="100" y="760" width="260" height="170" rx="18"/><rect class="blk2" x="390" y="760" width="180" height="170" rx="18"/><rect class="blk" x="1100" y="740" width="220" height="190" rx="18"/><rect class="blk" x="1350" y="740" width="200" height="190" rx="18"/></g><path class="rv" d="M-40 620C300 560 520 700 820 600S1300 470 1660 560"/><path class="rve" d="M-40 585C300 525 520 665 820 565S1300 435 1660 525M-40 655C300 595 520 735 820 635S1300 505 1660 595"/><circle class="st" cx="300" cy="300" r="7"/><circle class="st" cx="450" cy="120" r="7"/><circle class="st" cx="1180" cy="200" r="7"/><circle class="st" cx="1420" cy="360" r="7"/><circle class="st" cx="240" cy="830" r="7"/><circle class="st" cx="1220" cy="840" r="7"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="intro" data-reveal>
+    <h1>Bike-share trips, district by district</h1>
+    <p class="muted">Average trips a day each month at Pedalwick’s nine districts, December 2025 to November 2026. On a shared scale the busy districts dwarf the rest; give each its own scale to compare the shape of the year.</p>
+  </header>
+  <div class="tools glass" data-glass role="toolbar" aria-label="Chart options">
+    <p class="now" aria-live="polite"><span class="muted">Showing </span><b id="now">November 2026</b></p>
+    <label class="sw"><tobi-switch id="shared" checked></tobi-switch>Shared scale</label>
+    <tobi-segmented id="sort" value="size" aria-label="Sort districts">
+      <button value="size">Busiest</button>
+      <button value="growth">Growth</button>
+      <button value="name">A–Z</button>
+    </tobi-segmented>
+  </div>
+  <ul class="grid" id="grid" data-reveal-stagger="50" aria-label="Districts"></ul>
+  <div class="summary" data-reveal-stagger="80">
+    <section class="card glass" data-glass data-tilt="4" aria-labelledby="t-h">
+      <h2 id="t-h">Whole network, November</h2>
+      <p class="big"><span data-count>10,539</span></p>
+      <p class="muted" id="t-sub"></p>
+    </section>
+    <section class="card glass" data-glass aria-labelledby="g-h">
+      <h2 id="g-h">Fastest climber</h2>
+      <p class="big" id="g-big"></p>
+      <p class="muted" id="g-sub"></p>
+      <div class="acts">
+        <button class="btn primary" data-glass data-glass-press type="button" id="focus">Show it first</button>
+        <button class="btn" data-glass data-glass-press type="button" data-toast="Downloads district-trips-2026.csv" data-toast-description="108 rows: district, month and average trips a day.">Export CSV</button>
+      </div>
+    </section>
+  </div>
+  <tobi-disclosure>
+    <details class="glass" data-glass id="data" data-reveal>
+      <summary>Show all nine districts as a table</summary>
+      <div class="tablewrap" tabindex="0" role="region" aria-label="Trips a day by district and month, table">
+        <table>
+          <caption class="sr">Average trips a day by district and month</caption>
+          <thead><tr id="thead"></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p class="src muted">Source: Pedalwick Bikes dock records. Growth compares November 2026 with December 2025. Sample data.</p>
+    </details>
+  </tobi-disclosure>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const el = (name, attrs, text) => {
+    const node = document.createElementNS(NS, name)
+    for (const key in attrs) node.setAttribute(key, attrs[key])
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const tag = (name, cls, text) => {
+    const node = document.createElement(name)
+    if (cls) node.className = cls
+    if (text !== undefined) node.textContent = text
+    return node
+  }
+  const fmt = (n) => Math.round(n).toLocaleString('en-US')
+  const MONTHS = ['Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov']
+  const LONG = (i) => ['December 2025', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November'][i] + (i ? ' 2026' : '')
+  const SEASON = [.62, .58, .64, .78, .92, 1.06, 1.14, 1.18, 1.16, 1.04, .9, .74]
+  // [구역, 기본값, 한 해 성장, 계절 모양 보정]
+  const DISTRICTS = [
+    ['Old Town', 2600, .14, (m) => 1], ['Harbourside', 2300, .1, (m) => (m >= 6 && m <= 8 ? 1.28 : 1)], ['University', 2100, .12, (m) => (m === 7 || m === 8 ? .52 : m === 1 ? .8 : 1.08)],
+    ['Canal Quarter', 1700, .2, (m) => 1], ['Millbrook', 1150, .08, (m) => 1], ['Riverside', 980, .16, (m) => (m >= 5 && m <= 8 ? 1.15 : .95)],
+    ['Northgate', 760, .05, (m) => 1.02], ['Ashfield', 520, .11, (m) => 1], ['Eastmoor', 190, 1.9, (m) => 1],
+  ].map(([name, base, growth, shape], k) => ({
+    name, v: MONTHS.map((_, m) => base * SEASON[m] * shape(m) * (1 + growth * m / 11) * (1 + Math.sin(k * 7 + m * 3.1) * .035)),
+  }))
+  DISTRICTS.forEach((d) => { d.growth = d.v[11] / d.v[0] - 1 })
+  const nice = (v) => { const mag = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].map((s) => s * mag).find((s) => s >= v) }
+  const SHARED = nice(Math.max(...DISTRICTS.flatMap((d) => d.v)))
+  const grid = byId('grid'), shared = byId('shared'), sort = byId('sort')
+  let at = 11, cards = []
+  const pct = (g) => (g >= 0 ? '+' : '−') + Math.abs(Math.round(g * 100)) + '%'
+  function build() {
+    cards = DISTRICTS.map((d) => {
+      const li = tag('li'), art = tag('article', 'sm glass'), head = tag('header'), mini = tag('div', 'mini')
+      art.setAttribute('data-glass', '')
+      const h = tag('h3', '', d.name), v = tag('b', 'v'), dd = tag('span', 'd ' + (d.growth >= 0 ? 'up' : 'down'), pct(d.growth) + ' since Dec')
+      const wrap = tag('div')
+      wrap.append(h, dd)
+      head.append(wrap, v)
+      mini.tabIndex = 0
+      mini.setAttribute('role', 'img')
+      const svg = el('svg', { 'aria-hidden': 'true' })
+      mini.append(svg)
+      art.append(head, mini)
+      li.append(art)
+      const card = { d, li, svg, mini, v }
+      mini.addEventListener('pointermove', (e) => {
+        const box = mini.getBoundingClientRect(), i = Math.round((e.clientX - box.left - 4) / ((box.width - 8) / 11))
+        move(Math.max(0, Math.min(11, i)))
+      })
+      mini.addEventListener('keydown', (e) => {
+        const step = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: -1, ArrowUp: 1 }[e.key]
+        if (step) move(Math.max(0, Math.min(11, at + step)))
+        else if (e.key === 'Home') move(0)
+        else if (e.key === 'End') move(11)
+        else return
+        e.preventDefault()
+      })
+      return card
+    })
+    grid.addEventListener('pointerleave', () => move(11))
+  }
+  function draw(card) {
+    const { d, svg, mini } = card, W = Math.max(120, mini.clientWidth), H = svg.clientHeight || 120
+    const top = 16, bottom = 16, l = 4, r = 4, max = shared.checked ? SHARED : nice(Math.max(...d.v) * 1.05)
+    const x = (i) => l + i * (W - l - r) / 11, y = (v) => top + (H - top - bottom) * (1 - v / max)
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H)
+    const pts = d.v.map((v, i) => x(i).toFixed(1) + ' ' + y(v).toFixed(1))
+    // 같은 개수의 점으로 경로를 만들어서, 척도가 바뀔 때 d 가 부드럽게 바뀐다
+    const line = 'M' + pts.join('L'), area = line + 'L' + x(11) + ' ' + y(0) + 'L' + x(0) + ' ' + y(0) + 'Z'
+    let ln = svg.querySelector('.ln'), ar = svg.querySelector('.ar')
+    if (!ln) {
+      svg.append(el('line', { class: 'grid0' }), el('line', { class: 'top' }), el('text', { class: 'tt', x: W - r, 'text-anchor': 'end' }), ar = el('path', { class: 'ar' }), ln = el('path', { class: 'ln' }), el('line', { class: 'cx' }), el('circle', { class: 'dot', r: 4 }), el('text', { class: 'm0', y: H - 2 }, 'Dec'), el('text', { class: 'm1', 'text-anchor': 'end', y: H - 2 }, 'Nov'))
+    }
+    const set = (sel, attrs) => { const n = svg.querySelector(sel); for (const k in attrs) n.setAttribute(k, attrs[k]) }
+    set('.grid0', { x1: 0, x2: W, y1: y(0), y2: y(0) })
+    set('.top', { x1: 0, x2: W, y1: y(max), y2: y(max) })
+    set('.tt', { x: W - r, y: y(max) - 4 })
+    svg.querySelector('.tt').textContent = fmt(max) + ' a day'
+    set('.m0', { x: l, y: H - 2 }); set('.m1', { x: W - r, y: H - 2 })
+    ln.style.d = 'path("' + line + '")'; ar.style.d = 'path("' + area + '")'
+    set('.cx', { x1: x(at), x2: x(at), y1: top - 4, y2: y(0) })
+    set('.dot', { cx: x(at), cy: y(d.v[at]) })
+    card.v.textContent = fmt(d.v[at])
+    card.mini.setAttribute('aria-label', d.name + ': ' + fmt(d.v[0]) + ' trips a day in December 2025, ' + fmt(d.v[11]) + ' in November 2026, peak ' + fmt(Math.max(...d.v)) + ' in ' + LONG(d.v.indexOf(Math.max(...d.v))) + '. Now showing ' + LONG(at) + ': ' + fmt(d.v[at]) + '. Left and right arrows change the month for every chart.')
+  }
+  function move(i) {
+    if (i === at) return
+    at = i
+    byId('now').textContent = LONG(at)
+    cards.forEach(draw)
+    document.querySelectorAll('#data .hot').forEach((c) => c.classList.remove('hot'))
+    document.querySelectorAll('#data [data-m="' + at + '"]').forEach((c) => c.classList.add('hot'))
+  }
+  function order() {
+    const by = { size: (a, b) => b.d.v[11] - a.d.v[11], growth: (a, b) => b.d.growth - a.d.growth, name: (a, b) => a.d.name.localeCompare(b.d.name) }[sort.value]
+    grid.replaceChildren(...[...cards].sort(by).map((c) => c.li))
+    cards.forEach(draw)
+  }
+  build()
+  order()
+  // 표: 구역 × 달
+  byId('thead').replaceChildren(tag('th', '', 'District'), ...MONTHS.map((m, i) => { const th = tag('th', '', m + (i ? '' : ' ’25')); th.dataset.m = i; return th }))
+  byId('thead').querySelectorAll('th').forEach((th) => th.setAttribute('scope', 'col'))
+  byId('rows').replaceChildren(...DISTRICTS.map((d) => {
+    const row = tag('tr'), th = tag('th', '', d.name)
+    th.scope = 'row'
+    row.append(th, ...d.v.map((v, i) => { const td = tag('td', i === 11 ? 'hot' : '', fmt(v)); td.dataset.m = i; return td }))
+    return row
+  }))
+  byId('thead').lastChild.classList.add('hot')
+  const tot = (m) => DISTRICTS.reduce((s, d) => s + d.v[m], 0)
+  byId('t-sub').textContent = 'trips a day across all nine districts, up ' + pct(tot(11) / tot(0) - 1).slice(1) + ' on December 2025.'
+  const best = [...DISTRICTS].sort((a, b) => b.growth - a.growth)[0]
+  byId('g-big').textContent = best.name
+  byId('g-sub').textContent = 'Up ' + pct(best.growth).slice(1) + ' since the new docks opened, from ' + fmt(best.v[0]) + ' to ' + fmt(best.v[11]) + ' trips a day. On a shared scale it still looks flat.'
+  shared.addEventListener('change', () => cards.forEach(draw))
+  sort.addEventListener('change', order)
+  byId('focus').addEventListener('click', () => {
+    sort.value = 'growth'
+    order()
+    const c = cards.find((c) => c.d === best)
+    shared.checked = false
+    cards.forEach(draw)
+    c.mini.focus({ preventScroll: true })
+    c.li.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    TobiGlass.toast('Sorted by growth, own scales', { description: best.name + ' is first; each chart now uses its own scale.' })
+  })
+  new ResizeObserver(() => cards.forEach(draw)).observe(grid)
+</script>
+</body>
+</html>

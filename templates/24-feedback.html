@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rate your order</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--accent:light-dark(#b22816,#ffa392);--on-accent:light-dark(#fff,#2a0a06);--bg:linear-gradient(160deg,light-dark(#fff1e9,#260909),light-dark(#ffe3ea,#1c0614))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.72;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  tobi-checkbox{--checkbox-on:#b42a18}tobi-switch{--switch-on:#b42a18}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-size:12px;font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:48px;padding:0 16px;border-radius:16px;width:100%;--glass-tint:var(--tint);--glass-bevel:8;--glass-depth:12;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{--glass-shadow:inset 0 0 0 2px #ff453a}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .link{color:var(--accent);font-weight:600;border-radius:6px;text-underline-offset:3px}
+  .card{padding:32px;border-radius:32px;display:grid;gap:16px}
+  @media (max-width:480px){.card{padding:24px 20px;border-radius:28px}}
+  .scene .m1{fill:light-dark(#ffc9d4,#6a1230)}.scene .m2{fill:light-dark(#ffd2a8,#7a2a0a)}
+  .scene .y1{fill:light-dark(rgb(255 190 170/.55),rgb(120 30 30/.5))}.scene .y2{fill:light-dark(rgb(255 255 255/.4),rgb(60 10 30/.4))}
+  .scene .d1{fill:light-dark(#f4a58f,#b8503b)}.scene .d2{fill:light-dark(#ffc4b0,#7a2418)}
+  .scene .st{fill:light-dark(#ffffff,#a27648)}.scene .sto{fill:none;stroke:light-dark(rgb(150 77 65/.45),rgb(255 163 146/.5));stroke-width:2.5;stroke-linejoin:round}
+  main{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+  .card{width:min(460px,100%);gap:20px}
+  .order{display:flex;gap:14px;align-items:center}
+  .thumb{flex:none;width:56px;height:56px;border-radius:16px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .thumb svg{width:30px;height:30px}
+  .order p{font-size:13px}
+  .order b{display:block;font-size:15px}
+  h1{font-size:30px;letter-spacing:-.025em;line-height:1.12}
+  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
+  legend{padding:0;font-weight:600;font-size:13px;margin-bottom:10px}
+  /* 별 하나가 tobi-radio 하나: 유리 점은 숨기고 별 자체가 선택을 보여 준다 */
+  .stars{display:flex;gap:6px;align-items:center}
+  .stars tobi-radio{position:relative;cursor:pointer;border-radius:14px;display:grid;place-items:center;width:52px;height:52px;color:light-dark(rgb(11 16 32/.38),rgb(255 255 255/.45))}
+  .stars tobi-radio::part(box){display:none}
+  .stars svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round;pointer-events:none}
+  /* 고른 별과 그 앞의 별을 모두 채운다 */
+  .stars tobi-radio[checked],.stars tobi-radio:has(~ tobi-radio[checked]){color:light-dark(#d9820a,#ffc24a)}
+  .stars tobi-radio[checked] svg,.stars tobi-radio:has(~ tobi-radio[checked]) svg{fill:currentColor}
+  .stars tobi-radio:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .stars[aria-invalid=true] tobi-radio{color:light-dark(#b00012,#ff8f88)}
+  .word{font-weight:600;min-height:1.5em}
+  textarea.input{height:auto;min-height:104px;padding:12px 16px;resize:vertical;line-height:1.5;display:block}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:16px;border-top:1px solid var(--line);cursor:pointer}
+  .item span{display:grid;font-weight:600}
+  .item small{font-weight:400;color:var(--soft);font-size:13px}
+  .btn{width:100%}
+  [hidden]{display:none!important}
+  @media (max-width:400px){.stars{gap:2px;justify-content:space-between}.stars tobi-radio{width:48px;height:48px}}
+  /* motion */
+  html{scroll-behavior:smooth}
+  .stars tobi-radio:not([data-revealed=in]){transition:color .2s,background-color .2s}.stars svg{transition:fill .2s}
+  .stars tobi-radio:hover{background-color:light-dark(rgb(11 16 32/.06),rgb(255 255 255/.08))}
+  .item span{transition:color .2s}.item:hover span{color:var(--accent)}.item:hover small{color:var(--soft)}
+  .word,.error{transition:opacity .25s}
+  #reach{transition:translate .35s cubic-bezier(.2,.7,.2,1)}
+  #reach label{transition:opacity .35s}
+  @starting-style{#reach{translate:0 -10px}#reach label,.error{opacity:0}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.stars tobi-radio,.stars svg,.item span,.word,.error,#reach,#reach label{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1260" cy="200" rx="440" ry="300"/><ellipse class="m2" cx="360" cy="940" rx="520" ry="300"/></g><path class="y2" d="M330 1010L-1771.7 1660.1L-1842.9 1354.4ZM330 1010L-1869.8 1041.7L-1851.9 728.3ZM330 1010L-1789.6 420.6L-1684.1 125ZM330 1010L-1537.7 -152.6L-1353.2 -406.6ZM330 1010L-1134.5 -631.7L-885.9 -823.4ZM330 1010L-612.6 -977.8L-320.1 -1091.7ZM330 1010L-14.4 -1162.9L298.3 -1189.8ZM330 1010L611.7 -1171.9L919.4 -1109.6ZM330 1010L1215 -1004.1L1492.6 -857.7ZM330 1010L1746.6 -673.2L1971.7 -454.5ZM330 1010L2163.4 -205.9L2317.8 67.4ZM330 1010L2431.7 359.9L2502.9 665.6ZM330 1010L2529.8 978.3L2511.9 1291.7Z"/><path class="y1" d="M330 1010L-1842.9 1354.4L-1869.8 1041.7ZM330 1010L-1851.9 728.3L-1789.6 420.6ZM330 1010L-1684.1 125L-1537.7 -152.6ZM330 1010L-1353.2 -406.6L-1134.5 -631.7ZM330 1010L-885.9 -823.4L-612.6 -977.8ZM330 1010L-320.1 -1091.7L-14.4 -1162.9ZM330 1010L298.3 -1189.8L611.7 -1171.9ZM330 1010L919.4 -1109.6L1215 -1004.1ZM330 1010L1492.6 -857.7L1746.6 -673.2ZM330 1010L1971.7 -454.5L2163.4 -205.9ZM330 1010L2317.8 67.4L2431.7 359.9ZM330 1010L2502.9 665.6L2529.8 978.3ZM330 1010L2511.9 1291.7L2449.6 1599.4Z"/><circle class="ln" cx="330" cy="1010" r="520"/><circle class="ln" cx="330" cy="1010" r="400"/><circle class="d2" cx="330" cy="1010" r="300"/><circle class="d1" cx="330" cy="1010" r="210"/><path class="st" d="M1199.1 120L1210.1 182.9L1271.5 200.4L1215.1 230.2L1217.4 294L1171.6 249.6L1111.6 271.6L1139.7 214.2L1100.3 164L1163.5 173Z"/><path class="sto" d="M1410.6 416.8L1430.4 448.6L1467.7 444.6L1443.5 473.3L1458.8 507.5L1424.1 493.4L1396.3 518.5L1399 481.2L1366.5 462.5L1402.9 453.5Z"/><path class="st" d="M1339.7 730.7L1351.4 777.8L1398.9 787.8L1357.7 813.5L1362.9 861.8L1325.7 830.5L1281.4 850.4L1299.7 805.3L1267.1 769.3L1315.5 772.8Z"/><path class="st" d="M1530 130L1537.8 149.3L1558.5 150.7L1542.6 164.1L1547.6 184.3L1530 173.2L1512.4 184.3L1517.4 164.1L1501.5 150.7L1522.2 149.3Z"/><path class="sto" d="M193.9 136.4L209.1 162.9L239.5 160.7L219.1 183.4L230.6 211.7L202.7 199.2L179.3 218.8L182.6 188.5L156.7 172.4L186.6 166.1Z"/><path class="sto" d="M1508.4 868.1L1524.1 885.6L1546.8 879.1L1535 899.5L1548.2 919L1525.1 914.1L1510.6 932.7L1508.2 909.2L1486 901.2L1507.6 891.6Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <form class="card glass" data-glass data-reveal="scale" novalidate id="form">
+    <div class="order"><div class="thumb" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 11.5 16 6l11 5.5v10L16 27 5 21.5Zm0 0L16 17l11-5.5M16 17v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></div>
+      <p class="muted"><b style="color:var(--ink)">Order 48-2071 · Brindle Pantry</b>Delivered yesterday at 18:40</p></div>
+    <h1>How did the delivery go?</h1>
+    <fieldset>
+      <legend id="l-rating">Your rating</legend>
+      <tobi-radio-group class="stars" id="stars" name="rating" required orientation="horizontal" data-reveal-stagger="50" data-reveal-delay="300" aria-labelledby="l-rating" aria-describedby="e-rating">
+        <tobi-radio value="1"><span class="vh">1 star, poor</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93Z"/></svg></tobi-radio>
+        <tobi-radio value="2"><span class="vh">2 stars, fair</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93Z"/></svg></tobi-radio>
+        <tobi-radio value="3"><span class="vh">3 stars, fine</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93Z"/></svg></tobi-radio>
+        <tobi-radio value="4"><span class="vh">4 stars, good</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93Z"/></svg></tobi-radio>
+        <tobi-radio value="5"><span class="vh">5 stars, excellent</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.8 2.85 5.78 6.38.93-4.62 4.5 1.09 6.35L12 17.36l-5.7 3 1.09-6.35-4.62-4.5 6.38-.93Z"/></svg></tobi-radio>
+      </tobi-radio-group>
+      <p class="word muted" id="word" aria-hidden="true">Tap a star, or use the arrow keys.</p>
+      <p class="error" id="e-rating" role="alert"></p>
+    </fieldset>
+    <div class="field"><label for="comment" id="l-comment">What should we know? <small>(optional)</small></label>
+      <textarea class="input" data-glass id="comment" name="comment" maxlength="400" placeholder="The courier, the packaging, the food…" aria-labelledby="l-comment"></textarea>
+    </div>
+    <label class="item"><span>Contact me about this<small>A person from support will write back</small></span><tobi-switch name="contact" id="contact" aria-controls="reach"></tobi-switch></label>
+    <div class="field" id="reach" hidden><label for="email" id="l-email">Email for the reply</label>
+      <input class="input" data-glass id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" aria-labelledby="l-email" aria-describedby="e-email">
+      <p class="error" id="e-email"></p>
+    </div>
+    <button class="btn primary" data-glass data-glass-press type="submit">Send feedback</button>
+  </form>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('form'), f = form.elements, stars = document.getElementById('stars'), word = document.getElementById('word')
+  const contact = document.getElementById('contact'), reach = document.getElementById('reach')
+  const words = ['', 'Poor', 'Fair', 'Fine', 'Good', 'Excellent']
+  const fail = (id, el, msg) => {
+    document.getElementById(id).textContent = msg
+    msg ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')
+    return !msg
+  }
+  // 별 묶음의 값은 group.value로 읽는다 (change는 정의 전에도 걸어 둘 수 있다)
+  stars.addEventListener('change', () => {
+    word.textContent = stars.value + ' of 5 · ' + words[stars.value]
+    fail('e-rating', stars, '')
+  })
+  // 스위치를 켜면 이메일 칸이 나타나고, 그때만 필수가 된다
+  contact.addEventListener('change', () => {
+    reach.hidden = !contact.checked
+    if (!contact.checked) fail('e-email', f.email, '')
+  })
+  f.email.addEventListener('input', () => { if (f.email.hasAttribute('aria-invalid')) fail('e-email', f.email, '') })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    const rated = fail('e-rating', stars, stars.value ? '' : 'Choose a rating from 1 to 5 stars.')
+    const reachable = !contact.checked || fail('e-email', f.email, /^\S+@\S+\.\S+$/.test(f.email.value.trim()) ? '' : 'Enter an email address so we can reply.')
+    if (!rated) return stars.querySelector('tobi-radio').focus()
+    if (!reachable) return f.email.focus()
+    TobiGlass.toast.success('Thanks for the feedback', { description: stars.value + ' of 5 · ' + (contact.checked ? 'we will write to ' + f.email.value.trim() : 'no reply requested') + '. Demo only: nothing was sent.' })
+    form.reset()
+    reach.hidden = true
+    word.textContent = 'Tap a star, or use the arrow keys.'
+  })
+</script>
+</body>
+</html>

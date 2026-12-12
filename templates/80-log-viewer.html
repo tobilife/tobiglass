@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Log viewer</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1b1c1f,#f3f2ee);--soft:light-dark(rgb(27 28 31/.72),rgb(243 242 238/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(16 17 19/.44));--panel:light-dark(rgb(255 255 255/.84),rgb(15 16 18/.82));--line:light-dark(rgb(255 255 255/.74),rgb(255 235 215/.16));--rule:light-dark(rgb(27 28 31/.13),rgb(243 242 238/.14));--accent:light-dark(#9b4411,#ffae6b);--primary:#a8480a;--bg:linear-gradient(165deg,light-dark(#f0f0ec,#0e0f11),light-dark(#fbece0,#1b1208));--info:light-dark(#115cb6,#6fb0f6);--warn:light-dark(#805408,#fbb315);--error:light-dark(#b81e23,#fd8b8b);--debug:light-dark(#5c5e65,#a9abb3)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(940px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,52px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top p.muted{font-size:16.5px;max-width:56ch}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent)}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .fact{border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;--glass-tint:var(--panel);--glass-blur:12}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact span{font-size:13.5px}
+  .tablewrap{overflow-x:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  @media (max-width:640px){.facts{grid-template-columns:1fr;gap:14px}}
+  .scene .m1{fill:light-dark(#ffd2ad,#5e2c08)}.scene .m2{fill:light-dark(#d5d8e0,#23262e)}.scene .m3{fill:light-dark(#f7e2b6,#4a3808)}
+  .scene .d0{fill:light-dark(#ffffff,#2a2c31)}.scene .d1{fill:light-dark(#e9a777,#8a430e)}.scene .d2{fill:light-dark(#c2c6cf,#3a3d45)}.scene .d3{fill:light-dark(#f0cf8a,#6b5210)}
+  .scene .br{fill:none;stroke:light-dark(#eda381,#b66b23);stroke-width:14;stroke-linecap:round;stroke-linejoin:round}
+  .scene .br2{stroke:light-dark(rgb(27 28 31/.3),rgb(243 242 238/.3));stroke-width:6}
+  .scene .gut{stroke:light-dark(rgb(27 28 31/.16),rgb(243 242 238/.14));stroke-width:1.5}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+  .tools{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:center;justify-content:space-between}
+  .tools .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .follow{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:14px;cursor:pointer}
+  tobi-switch{--switch-on:var(--accent)}
+  .statusline{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px}
+  .live{display:inline-flex;align-items:center;gap:8px;font-weight:700}
+  /* 실시간 점: 네 번 깜박이고 켜진 채로 멈춘다. 일시정지했다가 다시 켜면 처음부터 한 번 더 깜박인다 */
+  .live i{width:10px;height:10px;border-radius:50%;background:light-dark(#0a8f22,#2fc447);animation:blink 1.6s ease-in-out 4}
+  .live.paused i{border-radius:2px;background:var(--soft);animation:none}
+  .counts{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .log{height:min(56vh,460px);min-height:280px;overflow:auto;border-radius:14px;background:light-dark(rgb(255 255 255/.6),rgb(0 0 0/.34));box-shadow:inset 0 0 0 1px var(--rule);font-size:12.5px;line-height:1.55;padding:6px 0}
+  .row{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:0 12px;padding:3px 14px;border-left:3px solid transparent}
+  .row time{color:var(--soft);white-space:nowrap}
+  .row .lv{font-weight:700;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;min-width:6.4ch}
+  .row .lv svg{width:9px;height:9px;flex:none;fill:currentColor}
+  .row .msg{overflow-wrap:anywhere;min-width:0}
+  .row .svc{color:var(--soft)}
+  .row.info .lv{color:var(--info)}.row.debug .lv{color:var(--debug)}
+  .row.warn{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,transparent)}.row.warn .lv{color:var(--warn)}
+  .row.error{border-left-color:var(--error);background:color-mix(in srgb,var(--error) 11%,transparent)}.row.error .lv{color:var(--error)}
+  .row.new{animation:arrive .5s ease-out}
+  .row[hidden]{display:none}
+  .none{padding:40px 16px;text-align:center;color:var(--soft);font-size:14px}
+  .none[hidden]{display:none}
+  .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 16px;align-items:center}
+  @keyframes arrive{from{opacity:0;translate:0 6px}}
+  @keyframes blink{50%{opacity:.35}}
+  @media (prefers-reduced-motion:reduce){.row.new,.live i{animation:none}}
+  @media (max-width:560px){.row{grid-template-columns:auto minmax(0,1fr);padding:4px 10px}.row .msg{grid-column:1/-1}}
+  .row{transition:background-color .15s}
+  .row:hover{background-color:color-mix(in srgb,var(--ink) 6%,transparent)}
+  .live{transition:color .2s,opacity .2s}
+  @media (prefers-reduced-motion:reduce){.row,.live{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1380" cy="240" rx="400" ry="300"/><ellipse class="m2" cx="200" cy="300" rx="420" ry="320"/><ellipse class="m3" cx="700" cy="980" rx="560" ry="200"/></g><path class="gut" d="M24 0V1000M1074 0V1000"/><rect class="d2" x="40" y="302" width="39" height="14" rx="7"/><rect class="d0" x="93" y="302" width="55" height="14" rx="7"/><rect class="d3" x="162" y="302" width="100" height="14" rx="7"/><rect class="d1" x="84" y="386" width="54" height="14" rx="7"/><rect class="d1" x="152" y="386" width="47" height="14" rx="7"/><rect class="d1" x="40" y="428" width="107" height="14" rx="7"/><rect class="d1" x="161" y="428" width="104" height="14" rx="7"/><rect class="d0" x="84" y="638" width="59" height="14" rx="7"/><rect class="d1" x="40" y="890" width="57" height="14" rx="7"/><rect class="d2" x="111" y="890" width="108" height="14" rx="7"/><rect class="d1" x="84" y="974" width="78" height="14" rx="7"/><rect class="d1" x="1409" y="50" width="103" height="14" rx="7"/><rect class="d3" x="1279" y="134" width="162" height="14" rx="7"/><rect class="d3" x="1455" y="134" width="101" height="14" rx="7"/><rect class="d0" x="1472" y="176" width="129" height="14" rx="7"/><rect class="d2" x="1518" y="218" width="51" height="14" rx="7"/><rect class="d1" x="1312" y="386" width="161" height="14" rx="7"/><rect class="d1" x="1487" y="386" width="93" height="14" rx="7"/><rect class="d2" x="1394" y="512" width="83" height="14" rx="7"/><rect class="d0" x="1491" y="512" width="134" height="14" rx="7"/><rect class="d0" x="1357" y="638" width="95" height="14" rx="7"/><rect class="d1" x="1466" y="638" width="48" height="14" rx="7"/><rect class="d2" x="1438" y="764" width="58" height="14" rx="7"/><rect class="d2" x="1510" y="764" width="148" height="14" rx="7"/><path class="br" d="M700 330 590 500 700 670M900 330 1010 500 900 670"/><path class="br br2" d="M840 300 760 700"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="top" data-reveal>
+    <p class="eyebrow">Kiln Deploy · production</p>
+    <h1>Logs: checkout-api</h1>
+    <p class="muted">The live tail from three instances in fra-2. Pause to read; lines that arrive while paused are kept and added when you resume.</p>
+  </div>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="log-title">
+    <h2 class="sr" id="log-title">Log stream</h2>
+    <div class="tools">
+      <tobi-segmented id="level" value="all" aria-label="Show level">
+        <button value="all">All</button>
+        <button value="info">Info</button>
+        <button value="warn">Warn</button>
+        <button value="error">Error</button>
+      </tobi-segmented>
+      <div class="acts">
+        <label class="follow"><tobi-switch id="follow" checked></tobi-switch>Follow newest</label>
+        <button class="btn small" data-glass data-glass-press type="button" id="pause" aria-pressed="false">Pause</button>
+        <button class="btn small" data-glass data-glass-press type="button" id="clear">Clear</button>
+      </div>
+    </div>
+    <div class="statusline">
+      <span class="live" id="live"><i aria-hidden="true"></i><span id="live-text">Live</span></span>
+      <span class="counts mono" id="counts"></span>
+    </div>
+    <div class="log mono" id="log" role="log" aria-labelledby="log-title" aria-live="off" tabindex="0">
+      <p class="none" id="none" hidden></p>
+    </div>
+    <div class="foot">
+      <p class="src muted" id="summary" role="status"></p>
+      <p class="src muted">Simulated lines; nothing is fetched. Keeps the newest 300.</p>
+    </div>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const SHAPE = { info: 'M4.5 0a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9z', warn: 'M4.5 0 9 9H0z', error: 'M0 0h9v9H0z', debug: 'M4.5 0 9 4.5 4.5 9 0 4.5z' }
+  const LINES = [
+    ['info', 'http', 'GET /v2/cart/{id} 200 {ms}ms'],
+    ['info', 'http', 'POST /v2/checkout/session 201 {ms}ms'],
+    ['info', 'http', 'GET /healthz 200 2ms'],
+    ['debug', 'cache', 'hit price:sku-{n} ttl=41s'],
+    ['debug', 'db', 'pool acquire wait=0ms in_use=7/20'],
+    ['info', 'worker', 'receipt queued order=ord_{id}'],
+    ['info', 'http', 'PATCH /v2/cart/{id}/items 200 {ms}ms'],
+    ['warn', 'db', 'slow query 4{ms}ms: select from orders where customer_id = $1'],
+    ['warn', 'http', 'retrying tax-service attempt=2 after timeout 800ms'],
+    ['info', 'http', 'POST /v2/checkout/{id}/confirm 200 1{ms}ms'],
+    ['error', 'http', 'POST /v2/checkout/{id}/confirm 502 upstream tax-service: connection reset'],
+    ['debug', 'cache', 'miss stock:sku-{n}, refilled in 12ms'],
+    ['warn', 'limits', 'rate limit 80% for key pk_live_…{n} (480/600 per min)'],
+    ['info', 'deploy', 'instance fra-2c passed readiness, taking traffic'],
+    ['error', 'worker', 'receipt failed order=ord_{id}: template "refund" not found, will retry in 30s'],
+  ]
+  const MAX = 300, NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const log = byId('log'), none = byId('none'), level = byId('level'), follow = byId('follow'), pause = byId('pause'), live = byId('live')
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  let seed = 80, clock = Date.UTC(2026, 11, 10, 9, 41, 12, 300), paused = false, held = [], rows = []
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296
+  const two = (n, w = 2) => String(n).padStart(w, '0')
+  function make() {
+    // 오류와 경고는 드물게: 목록 앞쪽(평범한 줄)이 더 자주 나온다
+    const [lv, svc, text] = LINES[Math.floor(rnd() * rnd() * 1.6 * LINES.length) % LINES.length]
+    clock += 40 + Math.floor(rnd() * 900)
+    const t = new Date(clock)
+    const msg = text.replace('{ms}', 12 + Math.floor(rnd() * 80)).replace('{id}', Math.floor(rnd() * 0xfffff).toString(16).padStart(5, '0')).replace('{n}', 1000 + Math.floor(rnd() * 8999))
+    return { lv, svc, msg, time: two(t.getUTCHours()) + ':' + two(t.getUTCMinutes()) + ':' + two(t.getUTCSeconds()) + '.' + two(t.getUTCMilliseconds(), 3) }
+  }
+  const shown = (line) => level.value === 'all' || line.lv === level.value
+  function add(line, fresh) {
+    const row = document.createElement('div'), time = document.createElement('time'), lv = document.createElement('span'), msg = document.createElement('span'), svc = document.createElement('span')
+    const svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path')
+    row.className = 'row ' + line.lv + (fresh && !calm.matches ? ' new' : '')
+    row.hidden = !shown(line)
+    time.textContent = line.time
+    svg.setAttribute('viewBox', '0 0 9 9')
+    svg.setAttribute('aria-hidden', 'true')
+    path.setAttribute('d', SHAPE[line.lv])
+    svg.append(path)
+    lv.className = 'lv'
+    lv.append(svg, line.lv.toUpperCase())
+    svc.className = 'svc'
+    svc.textContent = '[' + line.svc + '] '
+    msg.className = 'msg'
+    msg.append(svc, line.msg)
+    row.append(time, lv, msg)
+    log.append(row)
+    rows.push({ line, row })
+    if (rows.length > MAX) rows.shift().row.remove()
+  }
+  function report() {
+    const n = { info: 0, warn: 0, error: 0, debug: 0 }
+    for (const r of rows) n[r.line.lv]++
+    byId('counts').textContent = n.error + ' error · ' + n.warn + ' warn · ' + n.info + ' info · ' + n.debug + ' debug'
+    const visible = rows.filter((r) => shown(r.line)).length
+    none.hidden = visible > 0
+    none.textContent = rows.length ? 'No ' + level.value + ' lines yet. They will appear here as they arrive.' : 'The view is empty. New lines will appear here.'
+    live.classList.toggle('paused', paused)
+    byId('live-text').textContent = paused ? 'Paused' + (held.length ? ', ' + held.length + ' new ' + (held.length === 1 ? 'line' : 'lines') + ' waiting' : '') : 'Live'
+  }
+  function flush(lines, fresh) {
+    for (const line of lines) add(line, fresh)
+    report()
+    // 따라가기: 부드러운 스크롤 없이 바로 끝으로
+    if (follow.checked) log.scrollTop = log.scrollHeight
+  }
+  function tick() {
+    // 움직임을 줄인 환경에서는 줄을 모아 3초에 한 번만 화면을 고친다
+    const batch = [make()]
+    if (rnd() < 0.3) batch.push(make())
+    held.push(...batch)
+    if (!paused && (!calm.matches || held.length >= 4)) flush(held.splice(0), true)
+    else if (paused) report()
+  }
+  level.addEventListener('change', () => {
+    for (const r of rows) r.row.hidden = !shown(r.line)
+    report()
+    byId('summary').textContent = 'Showing ' + (level.value === 'all' ? 'all levels' : level.value + ' only') + ': ' + rows.filter((r) => shown(r.line)).length + ' of ' + rows.length + ' lines.'
+    if (follow.checked) log.scrollTop = log.scrollHeight
+  })
+  pause.addEventListener('click', () => {
+    paused = !paused
+    pause.setAttribute('aria-pressed', String(paused))
+    pause.textContent = paused ? 'Resume' : 'Pause'
+    const waiting = held.length
+    if (!paused) flush(held.splice(0), true)
+    else report()
+    byId('summary').textContent = paused ? 'Stream paused. New lines are being held.' : 'Stream resumed' + (waiting ? ', ' + waiting + ' held lines added.' : '.')
+  })
+  byId('clear').addEventListener('click', () => {
+    for (const r of rows) r.row.remove()
+    rows = []
+    report()
+    byId('summary').textContent = 'View cleared.'
+  })
+  // 사용자가 위로 올려 읽으면 따라가기를 끈다
+  log.addEventListener('wheel', () => { if (log.scrollTop + log.clientHeight < log.scrollHeight - 40) follow.checked = false }, { passive: true })
+  log.addEventListener('keydown', (e) => { if (['ArrowUp', 'PageUp', 'Home'].includes(e.key)) follow.checked = false })
+  follow.addEventListener('change', () => { if (follow.checked) log.scrollTop = log.scrollHeight })
+  flush(Array.from({ length: 28 }, make), false)
+  byId('summary').textContent = 'Showing all levels.'
+  setInterval(tick, 900)
+</script>
+</body>
+</html>

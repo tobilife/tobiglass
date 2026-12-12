@@ -1,0 +1,307 @@
+Port this tobiglass template into my project.
+
+Template: Workshop finder (#260, Commerce)
+What it is: Find a bike workshop: search, service filters and an open-now switch narrow a list and the pins on a drawn map; pick one for its weekly hours.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 260 "Workshop finder" · MIT · https://tobilife.github.io/tobiglass/templates/#260 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workshop finder</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10201a,#f1f7f3);--soft:light-dark(rgb(16 32 26/.7),rgb(241 247 243/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--accent:light-dark(#17694f,#8fe0b8);--fill:light-dark(#1b7357,#1f7a5c);--pin:light-dark(#934a0a,#f09a4a);--ok:light-dark(#126a44,#7fe0ad);--shut:light-dark(#9f3f16,#ffb08a);--rule:light-dark(rgb(16 32 26/.15),rgb(255 255 255/.17));--field:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07));--bg:linear-gradient(160deg,light-dark(#ecf3ea,#08130e),light-dark(#f8efdf,#191107))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#c4e2c8,#0f4a33)}.scene .m2{fill:light-dark(#f6d9a8,#5a3a10)}.scene .m3{fill:light-dark(#d2e6dc,#163a40)}
+  .scene .ct{fill:none;stroke:light-dark(rgb(23 105 79/.26),rgb(143 224 184/.2));stroke-width:1.6}
+  .scene .ct2{fill:none;stroke:light-dark(rgb(162 104 53/.28),rgb(240 154 74/.22));stroke-width:1.6}
+  .scene .pk{fill:light-dark(#f3c58a,#8a5418)}
+  .scene .tr{fill:none;stroke:light-dark(rgb(16 32 26/.3),rgb(255 255 255/.22));stroke-width:2;stroke-dasharray:2 9;stroke-linecap:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#177155,#1f7a5c) 92%,transparent);--glass-solid:light-dark(#177155,#1f7a5c);--glass-solid-text:#fff}
+  .btn{white-space:nowrap;transition:opacity .2s ease}
+  button,input{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(1180px,calc(100% - 28px));min-height:58px;padding:9px 9px 9px 22px;border-radius:30px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:24px;height:24px;color:var(--accent)}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  @media (max-width:720px){.bar a.link{display:none}}
+  main{width:min(1180px,calc(100% - 28px));margin:0 auto;padding:40px 0 90px}
+  h1{font-size:clamp(32px,5.2vw,58px);line-height:1;letter-spacing:-.04em;max-width:16ch;text-wrap:balance}
+  .lead{margin:12px 0 22px;max-width:56ch;font-size:16.5px}
+  .filters{padding:14px;border-radius:28px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:18px}
+  .search{flex:1 1 260px;display:flex;align-items:center;gap:8px;height:46px;padding:0 6px 0 16px;border-radius:999px;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:box-shadow .2s ease;min-width:0}
+  .search:focus-within{box-shadow:inset 0 0 0 2px var(--accent)}
+  .search input{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;height:100%}
+  .search input:focus-visible{outline:none}
+  .search .btn{height:36px;padding:0 12px;font-size:13.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{appearance:none;border:0;height:38px;padding:0 14px;border-radius:999px;font:inherit;font-size:13.5px;font-weight:600;color:inherit;cursor:pointer;background:var(--field);box-shadow:inset 0 0 0 1px var(--rule);transition:background-color .2s ease,color .2s ease,box-shadow .2s ease}
+  .chip:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .chip[aria-pressed=true]{background:var(--ink);color:light-dark(#fff,#08130e);box-shadow:none}
+  .open{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer}
+  tobi-switch{--switch-on:var(--fill)}
+  .cols{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:18px;align-items:start}
+  .listp{padding:10px;border-radius:30px;display:grid;gap:4px}
+  .count{padding:10px 14px 6px;font-size:13.5px;font-weight:600}
+  .list{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+  .shop{width:100%;appearance:none;border:0;background:none;text-align:left;color:inherit;font:inherit;cursor:pointer;padding:12px 14px;border-radius:20px;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 12px;align-items:start;transition:background-color .2s ease,box-shadow .2s ease}
+  .shop:hover{background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.06))}
+  .shop[aria-current=true]{background:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.1));box-shadow:inset 0 0 0 2px var(--accent)}
+  .shop .no{width:30px;height:30px;border-radius:50% 50% 50% 4px;rotate:-45deg;display:grid;place-items:center;background:light-dark(#934a0a,#a85e02);color:#fff;font-size:13px;font-weight:700}
+  .shop .no span{rotate:45deg}
+  .shop h3{font-size:15.5px;letter-spacing:-.01em;line-height:1.3}
+  .shop .d{font-size:13px;font-weight:600;white-space:nowrap}
+  .shop .meta{grid-column:2/-1;font-size:13px;display:flex;flex-wrap:wrap;gap:2px 10px}
+  .st{font-weight:600}.st.on{color:var(--ok)}.st.off{color:var(--shut)}
+  .empty{padding:18px 14px;font-size:14px;display:grid;gap:10px;justify-items:start}
+  .right{display:grid;gap:18px}
+  .left{display:grid;gap:18px}
+  .promo{position:relative;padding:18px 20px;border-radius:26px;display:flex;gap:14px;align-items:flex-start}
+  .promo::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .promo svg.i{width:28px;height:28px;color:var(--pin)}
+  .promo strong{font-size:16px;letter-spacing:-.01em}
+  .promo p{font-size:13.5px}
+  .mapp{padding:10px;border-radius:30px}
+  .map{position:relative;border-radius:22px;overflow:hidden;aspect-ratio:600/420;background:light-dark(#eae6da,#16201b)}
+  .map svg{position:absolute;inset:0;width:100%;height:100%}
+  .map .land{fill:light-dark(#efeadf,#18221c)}.map .park{fill:light-dark(#cfe5c4,#1f3a28)}.map .water{fill:none;stroke:light-dark(#a9cbe0,#1d3f57);stroke-width:30;stroke-linecap:round}
+  .map .rd{fill:none;stroke:light-dark(#fff,#2b3832);stroke-width:7;stroke-linecap:round}.map .rd2{fill:none;stroke:light-dark(#fff,#26322c);stroke-width:3.5}
+  .map .blk{fill:light-dark(#e2dccd,#1d2822)}
+  .map text{fill:light-dark(rgb(16 32 26/.5),rgb(241 247 243/.45));font-size:12px;font-weight:700;letter-spacing:.12em}
+  .pin{position:absolute;width:34px;height:34px;margin:-34px 0 0 -17px;padding:0;border:0;background:none;cursor:pointer;transition:opacity .25s ease,transform .25s ease;transform-origin:50% 100%}
+  .pin span{position:absolute;inset:0;border-radius:50% 50% 50% 4px;rotate:-45deg;background:light-dark(#934a0a,#a84f0e);box-shadow:0 6px 14px -6px rgb(0 0 0/.6),inset 0 0 0 2px rgb(255 255 255/.85);transition:background-color .2s ease}
+  .pin b{position:relative;color:#fff;font-size:13px}
+  .pin[aria-pressed=true]{transform:scale(1.25);z-index:2}
+  .pin[aria-pressed=true] span{background:var(--fill)}
+  .pin.gone{opacity:0;pointer-events:none}
+  .pin:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:50%}
+  .me{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#2f7de1;box-shadow:0 0 0 5px rgb(47 125 225/.25),0 0 0 2px #fff inset;transition:opacity .3s ease}
+  .detail{padding:24px;border-radius:30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px 28px}
+  .detail h2{font-size:24px;letter-spacing:-.03em;line-height:1.1}
+  .detail .addr{display:grid;gap:12px;align-content:start}
+  .svc{display:flex;flex-wrap:wrap;gap:6px}
+  .svc span{font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:light-dark(rgb(23 105 79/.1),rgb(143 224 184/.12));color:var(--accent)}
+  .acts{display:flex;flex-wrap:wrap;gap:8px}
+  .acts .btn{height:42px;padding:0 16px;font-size:14px}
+  .acts .btn[aria-pressed=true]{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#177155,#1f7a5c) 92%,transparent);--glass-solid:light-dark(#177155,#1f7a5c);--glass-solid-text:#fff}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  caption{text-align:left;font-weight:650;font-size:14px;padding-bottom:6px}
+  th,td{padding:7px 8px;border-bottom:1px solid var(--rule);text-align:left}
+  td{text-align:right}
+  tr[aria-current=date]{background:color-mix(in srgb,var(--accent) 14%,transparent)}
+  tr[aria-current=date] th::after{content:" · today";color:var(--accent)}
+  .fade{animation:fade .35s ease}
+  @keyframes fade{from{opacity:0}}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.right{order:-1}}
+  @media (max-width:600px){.detail{grid-template-columns:minmax(0,1fr);padding:18px}.filters{padding:12px}.bar{padding-left:16px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn,.brand,.bar a.link,.search,.chip,.shop,.pin,.pin span,.me{transition:none}.fade{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="240" cy="840" rx="440" ry="280"/><ellipse class="m3" cx="860" cy="1000" rx="520" ry="200"/></g><g transform="translate(1380 230)"><ellipse class="ct" rx="70" ry="44" transform="rotate(-18)"/><ellipse class="ct" rx="140" ry="92" transform="rotate(-14)"/><ellipse class="ct" rx="215" ry="146" transform="rotate(-10)"/><ellipse class="ct" rx="295" ry="204" transform="rotate(-6)"/><ellipse class="ct" rx="380" ry="268" transform="rotate(-3)"/><ellipse class="ct" rx="470" ry="336"/></g><g transform="translate(210 880)"><ellipse class="ct2" rx="60" ry="38" transform="rotate(22)"/><ellipse class="ct2" rx="128" ry="84" transform="rotate(18)"/><ellipse class="ct2" rx="200" ry="134" transform="rotate(14)"/><ellipse class="ct2" rx="280" ry="190" transform="rotate(10)"/><ellipse class="ct2" rx="366" ry="250" transform="rotate(6)"/></g><path class="tr" d="M260 860C420 760 560 820 720 700S980 560 1120 520 1300 300 1380 230"/><circle class="pk" cx="1380" cy="230" r="9"/><circle class="pk" cx="210" cy="880" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16l4-8h6l3 8M9.5 8L12 16l3.5-8M8 6h3"/></g></svg>Cadence</a>
+  <a class="link" href="#bikes" data-toast="Opens the bike range" data-toast-description="Road, gravel, city and cargo.">Bikes</a>
+  <a class="link" href="#finder">Workshops</a>
+  <a class="btn" data-glass data-glass-press href="#book" data-toast="Opens service booking" data-toast-description="Pick a workshop first to see its free slots.">Book a service</a>
+</header>
+<main id="finder">
+  <h1 data-reveal>Find a workshop near your ride.</h1>
+  <p class="lead muted" data-reveal data-reveal-delay="60"><strong data-count>7</strong> Cadence workshops across Harlow Vale fix punctures while you wait, fit new bikes and service e-bike motors.</p>
+  <div class="filters glass" data-glass data-reveal data-reveal-delay="100" role="search">
+    <label class="search"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg><span class="sr">Town, area or postcode</span><input id="q" type="search" placeholder="Town, area or postcode" autocomplete="off"><button class="btn" data-glass data-glass-press type="button" id="locate"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>Near me</button></label>
+    <div class="chips" role="group" aria-label="Services">
+      <button class="chip" type="button" aria-pressed="false" data-svc="repair">Repairs</button>
+      <button class="chip" type="button" aria-pressed="false" data-svc="fit">Bike fitting</button>
+      <button class="chip" type="button" aria-pressed="false" data-svc="ebike">E-bike service</button>
+      <button class="chip" type="button" aria-pressed="false" data-svc="collect">Click &amp; collect</button>
+    </div>
+    <label class="open"><tobi-switch id="now" aria-label="Open now only"></tobi-switch><span aria-hidden="true">Open now</span></label>
+  </div>
+  <div class="cols">
+    <div class="left">
+    <section class="listp glass" data-glass data-reveal aria-labelledby="count">
+      <p class="count" id="count" aria-live="polite">7 workshops</p>
+      <ul class="list" id="list"></ul>
+      <div class="empty" id="empty" hidden><p>No workshop matches all of that.</p><button class="btn" data-glass data-glass-press type="button" id="reset">Clear filters</button></div>
+    </section>
+    <aside class="promo glass" data-glass data-tilt="4" data-reveal aria-label="Walk-in repairs"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><div><strong>Punctures while you wait</strong><p class="muted">About 20 minutes at any workshop, $12 with a new tube. No booking.</p></div></aside>
+    </div>
+    <div class="right">
+      <section class="mapp glass" data-glass data-reveal data-reveal-delay="80" aria-label="Map">
+        <div class="map" id="map">
+          <svg viewBox="0 0 600 420" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <rect class="land" width="600" height="420"/>
+            <path class="park" d="M380 40h150l20 90-60 40-110-20z"/><path class="park" d="M40 300l90-20 30 90H30z"/>
+            <rect class="blk" x="70" y="60" width="90" height="60" rx="6"/><rect class="blk" x="190" y="60" width="110" height="60" rx="6"/><rect class="blk" x="70" y="160" width="90" height="80" rx="6"/><rect class="blk" x="430" y="230" width="120" height="70" rx="6"/><rect class="blk" x="300" y="300" width="100" height="70" rx="6"/><rect class="blk" x="190" y="170" width="70" height="50" rx="6"/>
+            <path class="water" d="M-20 250C80 230 140 280 230 260S360 180 440 200 560 330 640 300"/>
+            <path class="rd" d="M0 140H600M180 0V420M420 0V420"/><path class="rd2" d="M0 40h600M0 340h600M60 0v420M300 0v420M520 0v420M0 12L180 140"/>
+            <text x="78" y="52">NORTHGATE</text><text x="440" y="222">RIVERSIDE</text><text x="210" y="400">OLD MILLS</text><text x="400" y="30">HIGH PARK</text>
+          </svg>
+          <span class="me" id="me" hidden></span>
+        </div>
+      </section>
+      <section class="detail glass" data-glass data-reveal data-reveal-delay="120" id="detail" aria-live="polite" aria-labelledby="d-name"></section>
+    </div>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const H = (o, c) => [o, c]
+  const WEEK = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+  const shops = [
+    { name: 'Northgate', area: 'Northgate', post: 'HV1 4AD', addr: '12 Kiln Street, Northgate', x: 22, y: 22, svc: ['repair', 'fit', 'collect'], hours: [null, H(8, 18), H(8, 18), H(8, 18), H(8, 20), H(8, 18), H(9, 17)] },
+    { name: 'Riverside Yard', area: 'Riverside', post: 'HV3 9RB', addr: 'Arch 6, Towpath Yard', x: 78, y: 60, svc: ['repair', 'ebike', 'collect'], hours: [H(10, 16), H(7, 19), H(7, 19), H(7, 19), H(7, 19), H(7, 19), H(8, 18)] },
+    { name: 'High Park Pavilion', area: 'High Park', post: 'HV2 1PP', addr: 'The Pavilion, High Park', x: 74, y: 16, svc: ['repair', 'collect'], hours: [H(9, 17), null, H(9, 17), H(9, 17), H(9, 17), H(9, 17), H(8, 18)] },
+    { name: 'Old Mills', area: 'Old Mills', post: 'HV5 2MW', addr: 'Unit 3, Weavers Mill', x: 56, y: 80, svc: ['repair', 'fit', 'ebike'], hours: [null, null, H(10, 19), H(10, 19), H(10, 19), H(10, 19), H(9, 18)] },
+    { name: 'Canal Basin', area: 'Riverside', post: 'HV3 2CB', addr: '41 Wharf Road, Canal Basin', x: 40, y: 58, svc: ['repair', 'collect'], hours: [H(10, 16), H(8, 18), H(8, 18), H(8, 18), H(8, 18), H(8, 18), H(9, 17)] },
+    { name: 'Station Hub', area: 'Northgate', post: 'HV1 8SH', addr: 'Platform 1 concourse, Vale Central', x: 34, y: 34, svc: ['repair', 'collect'], hours: [H(8, 20), H(6, 21), H(6, 21), H(6, 21), H(6, 21), H(6, 21), H(7, 20)] },
+    { name: 'Westbrook Fitting Studio', area: 'Westbrook', post: 'HV6 7WF', addr: '2 Linden Parade, Westbrook', x: 10, y: 74, svc: ['fit', 'ebike'], hours: [null, H(10, 18), H(10, 18), null, H(10, 20), H(10, 18), H(9, 16)] },
+  ]
+  const SVC = { repair: 'Repairs', fit: 'Bike fitting', ebike: 'E-bike service', collect: 'Click & collect' }
+  const t = (h) => (h % 12 || 12) + (h < 12 ? ' am' : ' pm')
+  let me = null, current = 0, mine = -1
+  const now = new Date(), day = now.getDay(), hr = now.getHours() + now.getMinutes() / 60
+  const isOpen = (s) => { const h = s.hours[day]; return !!h && hr >= h[0] && hr < h[1] }
+  const state = (s) => {
+    const h = s.hours[day]
+    if (isOpen(s)) return ['on', 'Open until ' + t(h[1])]
+    if (h && hr < h[0]) return ['off', 'Opens ' + t(h[0])]
+    for (let i = 1; i < 8; i++) { const n = s.hours[(day + i) % 7]; if (n) return ['off', 'Closed · opens ' + (i === 1 ? 'tomorrow' : WEEK[(day + i) % 7]) + ' ' + t(n[0])] }
+  }
+  // 지도 좌표(%)로 거리를 대충 마일로 바꾼다
+  const dist = (s) => { const o = me || { x: 50, y: 50 }; return Math.hypot((s.x - o.x) * 0.06, (s.y - o.y) * 0.042) }
+  const pins = shops.map((s, i) => {
+    const b = document.createElement('button')
+    b.type = 'button'; b.className = 'pin'; b.style.left = s.x + '%'; b.style.top = s.y + '%'
+    b.setAttribute('aria-label', s.name + ' on the map'); b.setAttribute('aria-pressed', 'false')
+    b.innerHTML = '<span></span><b class="num"></b>'
+    b.addEventListener('click', () => select(i, true))
+    $('map').append(b)
+    return b
+  })
+  const visible = () => {
+    const q = $('q').value.trim().toLowerCase(), want = [...document.querySelectorAll('.chip[aria-pressed=true]')].map((c) => c.dataset.svc), open = $('now').checked
+    return shops.map((s, i) => i).filter((i) => {
+      const s = shops[i]
+      return (!q || (s.name + ' ' + s.area + ' ' + s.post + ' ' + s.addr).toLowerCase().includes(q)) && want.every((w) => s.svc.includes(w)) && (!open || isOpen(s))
+    }).sort((a, b) => dist(shops[a]) - dist(shops[b]))
+  }
+  const render = () => {
+    const show = visible()
+    $('count').textContent = show.length + (show.length === 1 ? ' workshop' : ' workshops') + (me ? ' near you' : '')
+    $('empty').hidden = show.length > 0
+    $('list').replaceChildren(...show.map((i, n) => {
+      const s = shops[i], [cls, txt] = state(s), li = document.createElement('li'), b = document.createElement('button')
+      b.type = 'button'; b.className = 'shop'; b.dataset.i = i
+      b.setAttribute('aria-current', String(i === current))
+      b.innerHTML = '<span class="no num" aria-hidden="true"><span></span></span><h3></h3><span class="d num"></span><span class="meta"><span class="st"></span><span class="muted"></span></span>'
+      b.querySelector('.no span').textContent = n + 1
+      b.querySelector('h3').textContent = s.name + (i === mine ? ' · yours' : '')
+      b.querySelector('.d').textContent = dist(s).toFixed(1) + ' mi'
+      b.querySelector('.st').className = 'st ' + cls
+      b.querySelector('.st').textContent = txt
+      b.querySelector('.meta .muted').textContent = s.svc.map((k) => SVC[k]).join(' · ')
+      b.addEventListener('click', () => select(i))
+      li.append(b)
+      return li
+    }))
+    pins.forEach((p, i) => {
+      const n = show.indexOf(i)
+      p.classList.toggle('gone', n < 0)
+      p.tabIndex = n < 0 ? -1 : 0
+      if (n >= 0) p.querySelector('b').textContent = n + 1
+    })
+    if (show.length && !show.includes(current)) select(show[0])
+  }
+  const select = (i, fromMap) => {
+    current = i
+    const s = shops[i], [cls, txt] = state(s)
+    pins.forEach((p, n) => p.setAttribute('aria-pressed', String(n === i)))
+    for (const b of document.querySelectorAll('.shop')) b.setAttribute('aria-current', String(Number(b.dataset.i) === i))
+    const d = $('detail')
+    d.innerHTML = '<div class="addr"><h2 id="d-name"></h2><p class="muted" data-k="addr"></p><p class="st" data-k="st"></p><div class="svc" data-k="svc"></div><div class="acts"><button class="btn primary" data-glass data-glass-press type="button" data-k="dir">Directions</button><button class="btn" data-glass data-glass-press type="button" data-k="mine" aria-pressed="false">Make this my workshop</button><button class="btn" data-glass data-glass-press type="button" data-k="call">Call</button></div></div><table class="num"><caption>Opening hours</caption><tbody data-k="hours"></tbody></table>'
+    d.classList.remove('fade'); void d.offsetWidth; d.classList.add('fade')
+    const k = (n) => d.querySelector('[data-k=' + n + ']')
+    d.querySelector('h2').textContent = s.name
+    k('addr').textContent = s.addr + ', ' + s.post + ' · ' + dist(s).toFixed(1) + ' mi'
+    k('st').className = 'st ' + cls; k('st').textContent = txt
+    for (const key of s.svc) { const span = document.createElement('span'); span.textContent = SVC[key]; k('svc').append(span) }
+    for (const n of [1, 2, 3, 4, 5, 6, 0]) {
+      const tr = document.createElement('tr'), th = document.createElement('th'), td = document.createElement('td'), h = s.hours[n]
+      th.scope = 'row'; th.textContent = WEEK[n]; td.textContent = h ? t(h[0]) + ' – ' + t(h[1]) : 'Closed'
+      if (n === day) tr.setAttribute('aria-current', 'date')
+      tr.append(th, td); k('hours').append(tr)
+    }
+    const mb = k('mine')
+    const setMine = () => { mb.setAttribute('aria-pressed', String(mine === i)); mb.textContent = mine === i ? 'Your workshop' : 'Make this my workshop' }
+    setMine()
+    mb.addEventListener('click', () => {
+      mine = mine === i ? -1 : i
+      setMine(); render()
+      TobiGlass.toast(mine === i ? s.name + ' is now your workshop' : 'Workshop cleared', { description: mine === i ? 'Service reminders and click & collect will default here.' : 'Pick another whenever you like.' })
+    })
+    k('dir').addEventListener('click', () => TobiGlass.toast('Opens directions to ' + s.name, { description: 'By bike, about ' + Math.max(2, Math.round(dist(s) * 5)) + ' minutes.' }))
+    k('call').addEventListener('click', () => TobiGlass.toast('Calls ' + s.name, { description: '0117 496 0' + (100 + i * 37) }))
+    if (fromMap) document.querySelector('.shop[aria-current=true]')?.scrollIntoView({ block: 'nearest' })
+  }
+  $('q').addEventListener('input', render)
+  $('now').addEventListener('change', render)
+  for (const chip of document.querySelectorAll('.chip')) chip.addEventListener('click', () => { chip.setAttribute('aria-pressed', String(chip.getAttribute('aria-pressed') !== 'true')); render() })
+  $('locate').addEventListener('click', () => {
+    me = me ? null : { x: 30, y: 46 }
+    $('me').hidden = !me
+    if (me) { $('me').style.left = me.x + '%'; $('me').style.top = me.y + '%' }
+    $('locate').lastChild.textContent = me ? 'Clear' : 'Near me'
+    render()
+    TobiGlass.toast(me ? 'Sorted by distance from you' : 'Location cleared', { description: me ? 'Using a demo location near Vale Central.' : 'Distances are from the town centre again.' })
+  })
+  $('reset').addEventListener('click', () => {
+    $('q').value = ''
+    $('now').checked = false
+    for (const chip of document.querySelectorAll('.chip')) chip.setAttribute('aria-pressed', 'false')
+    render()
+    $('q').focus()
+  })
+  render()
+  select(visible()[0])
+</script>
+</body>
+</html>

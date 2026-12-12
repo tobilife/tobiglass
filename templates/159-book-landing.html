@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book landing page</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#201a0e,#fbf4e2);--soft:light-dark(rgb(32 26 14/.72),rgb(251 244 226/.76));--tint:light-dark(rgb(255 252 242/.56),rgb(40 32 14/.5));--line:light-dark(rgb(255 255 255/.75),rgb(255 226 160/.17));--accent:light-dark(#895110,#ffc861);--fill:light-dark(#9c5a00,#a3610a);--hair:light-dark(rgb(32 26 14/.14),rgb(251 244 226/.15));--paper:light-dark(rgb(255 253 246/.95),rgb(24 20 12/.93));--bg:linear-gradient(165deg,light-dark(#fbf2d8,#17130b),light-dark(#efece6,#0b0c10))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffdd8c,#6b4a06)}.scene .m2{fill:light-dark(#d9d4c6,#2a2c3a)}.scene .m3{fill:light-dark(#f7c9a2,#5c2c10)}
+  .scene .shelf{fill:light-dark(#c9b68f,#3a2f1a)}.scene .shade{fill:light-dark(rgb(32 26 14/.12),rgb(0 0 0/.4))}
+  .scene .b1{fill:light-dark(#dab06b,#9a6c08)}.scene .b2{fill:light-dark(#3a3528,#55503f)}.scene .b3{fill:light-dark(#f4ecd6,#2b2718)}.scene .b4{fill:light-dark(#efa286,#7d3214)}.scene .b5{fill:light-dark(#b0bd9c,#3d4a32)}
+  .scene .sp{stroke:light-dark(rgb(32 26 14/.3),rgb(251 244 226/.22));stroke-width:2;fill:none}
+  .scene .lbl{fill:light-dark(rgb(255 255 255/.7),rgb(251 244 226/.3))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#92560d,#a3610a) 92%,transparent);--glass-solid:light-dark(#92560d,#a3610a);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button{font-family:inherit}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .wrap{width:min(1040px,calc(100% - 28px));margin:0 auto;padding-bottom:90px}
+  .top{position:sticky;top:12px;z-index:5;margin-top:12px;min-height:56px;border-radius:999px;padding:8px 8px 8px 22px;display:flex;align-items:center;gap:20px;--glass-blur:10}
+  .brand{font:700 17px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;border-radius:8px;margin-right:auto;white-space:nowrap}
+  .top a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s}
+  .top a.link:hover{opacity:1}
+  .top .btn{height:40px;padding:0 16px;font-size:14px;white-space:nowrap}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:clamp(24px,5vw,64px);align-items:center;padding:56px 0 30px}
+  h1{font:700 clamp(44px,7.4vw,88px)/.95 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.035em;margin:14px 0 12px}
+  .sub{font:italic 500 clamp(19px,2.4vw,25px)/1.3 ui-serif,Georgia,serif;text-wrap:balance}
+  .lead{font-size:clamp(16px,1.8vw,18px);max-width:50ch;margin-top:18px;text-wrap:pretty}
+  .by{margin-top:16px;font-size:15px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+  .cover{position:relative;border-radius:26px;padding:14px;justify-self:center;width:min(100%,340px)}
+  .cover::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .cover svg{display:block;width:100%;height:auto;border-radius:6px 14px 14px 6px;box-shadow:0 24px 50px -20px rgb(0 0 0/.6)}
+  .figs{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .fig{border-radius:22px;padding:16px 20px}
+  .fig strong{display:block;font:700 30px/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em}
+  .fig span{font-size:13.5px}
+  section{scroll-margin-top:88px}
+  .head{display:flex;align-items:end;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin:76px 0 18px}
+  h2{font:700 clamp(28px,4vw,40px)/1.08 ui-serif,Georgia,serif;letter-spacing:-.025em;text-wrap:balance}
+  .head p{max-width:46ch;margin-top:6px}
+  .mini{appearance:none;cursor:pointer;height:38px;padding:0 15px;border-radius:999px;border:1px solid var(--hair);background:light-dark(rgb(255 255 255/.4),rgb(0 0 0/.2));color:var(--ink);font-size:14px;font-weight:600;transition:background-color .2s}
+  .mini:hover{background:light-dark(rgb(32 26 14/.08),rgb(251 244 226/.12))}
+  .chapters{list-style:none;margin:0;padding:8px;border-radius:28px;display:grid}
+  .chapters li+li{border-top:1px solid var(--hair)}
+  .ch{appearance:none;border:0;background:none;color:var(--ink);cursor:pointer;width:100%;text-align:left;display:grid;grid-template-columns:44px minmax(0,1fr) auto 20px;gap:12px;align-items:center;padding:14px 12px;border-radius:18px;font-size:15px;transition:background-color .2s}
+  .ch:hover{background:light-dark(rgb(32 26 14/.06),rgb(251 244 226/.08))}
+  .ch i{font:700 15px/1 ui-serif,Georgia,serif;font-style:normal;color:var(--accent);font-variant-numeric:tabular-nums}
+  .ch b{font:700 18px/1.25 ui-serif,Georgia,serif}
+  .ch small{font-size:13px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .ch svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:rotate .3s ease}
+  .ch[aria-expanded=true] svg{rotate:180deg}
+  .fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s ease}
+  .fold.open{grid-template-rows:1fr}
+  .fold>div{overflow:hidden;min-height:0;visibility:hidden;transition:visibility 0s .35s}
+  /* 접힌 글은 숨겨 둔다: 잘린 글이 뒤 내용 위에 겹쳐 읽히지 않게. 닫히는 동안은 보인다 */
+  .fold.open>div{visibility:visible;transition-delay:0s}
+  .chapters .fold p{padding:0 44px 16px 68px;font-size:15px;line-height:1.6;color:var(--soft);max-width:74ch}
+  .reader{border-radius:30px;background:var(--paper);box-shadow:inset 0 1px 0 light-dark(rgb(255 255 255/.9),rgb(255 226 160/.08)),0 30px 70px -40px rgb(0 0 0/.55)}
+  .reader .in{padding:clamp(24px,6vw,60px)}
+  .prose{font:clamp(17px,2vw,19px)/1.72 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;display:grid;gap:1.1em;max-width:62ch;margin:0 auto}
+  .prose h3{font:700 clamp(24px,3.4vw,32px)/1.15 ui-serif,Georgia,serif;letter-spacing:-.015em}
+  .prose .drop::first-letter{float:left;font-size:3.5em;line-height:.82;font-weight:700;padding:.08em .1em 0 0;color:var(--accent)}
+  .prose .endrow{display:flex;gap:10px;flex-wrap:wrap;font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;padding-top:10px;border-top:1px solid var(--hair)}
+  .teaser{border-radius:28px;padding:22px 24px;display:flex;align-items:center;gap:14px 24px;flex-wrap:wrap;margin-bottom:14px}
+  .teaser p{flex:1 1 280px}
+  .teaser b{font:700 20px/1.25 ui-serif,Georgia,serif;display:block}
+  /* 판형 카드: tobi-radio 하나가 유리 카드 하나. 고른 카드는 색과 테두리로 보여 주므로 유리 점은 숨긴다 */
+  .formats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;justify-items:stretch;min-width:0}
+  .fmt{position:relative;border-radius:24px;padding:18px;display:grid;gap:4px;align-content:start;font-size:15px;color:var(--ink);transition:box-shadow .25s}
+  .fmt::part(box){display:none}
+  .fmt[checked]{--glass-tint:light-dark(rgb(255 226 150/.72),rgb(120 78 8/.6));--glass-shadow:inset 0 0 0 2px var(--accent),0 18px 50px -18px rgb(0 0 0/.35)}
+  .fmt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  .fmt svg{width:30px;height:30px;fill:none;stroke:var(--accent);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
+  .fmt b{font-size:16px}
+  .fmt .price{font:700 26px/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em}
+  .fmt small{font-size:13px;color:var(--soft)}
+  .buy{margin-top:14px;border-radius:26px;padding:16px 16px 16px 24px;display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+  .buy p{flex:1 1 240px;font-size:15px}
+  .buy p b{font-size:17px}
+  .praise{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .praise figure{margin:0;border-radius:26px;padding:24px}
+  .praise blockquote{margin:0;font:italic 500 20px/1.4 ui-serif,Georgia,serif;text-wrap:pretty}
+  .praise figcaption{margin-top:12px;font-size:14px;color:var(--soft)}
+  .author{margin-top:14px;border-radius:26px;padding:22px 24px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:18px;align-items:center}
+  .author svg{width:72px;height:72px;border-radius:50%}
+  .author h3{font:700 20px/1.2 ui-serif,Georgia,serif}
+  .author p{font-size:14.5px;margin-top:4px;max-width:60ch}
+  @media (max-width:820px){.top a.link{display:none}.hero{grid-template-columns:minmax(0,1fr);padding-top:32px}.cover{order:-1;width:min(240px,70%)}.formats{grid-template-columns:1fr 1fr}.praise{grid-template-columns:1fr}.head{margin-top:56px}}
+  @media (max-width:520px){.figs{grid-template-columns:1fr}.fig{display:flex;align-items:baseline;gap:10px}.ch{grid-template-columns:30px minmax(0,1fr) 20px;padding:14px 8px}.ch small{display:none}.chapters .fold p{padding:0 12px 16px 50px}.author{grid-template-columns:56px minmax(0,1fr)}.author svg{width:56px;height:56px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.fold,.ch,.ch svg,.fmt,.mini,.top a.link{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="220" rx="440" ry="320"/><ellipse class="m2" cx="220" cy="560" rx="400" ry="340"/><ellipse class="m3" cx="820" cy="1010" rx="560" ry="180"/></g><path class="shelf" d="M860 430h760v20h-760zM-20 900h1640v22h-1640z"/><path class="shade" d="M860 450h760v26h-760zM-20 922h1640v30h-1640z"/><path class="b1" d="M994 210h46v220h-46zM1216 250h34v180h-34zM166 720h42v180h-42zM330 900h250v-44H330zM350 856h220v-40H350zM1302 640h76v260h-76z"/><path class="b2" d="M930 170h64v260h-64zM1262 430l70-232 50 15-70 232zM208 670h60v230h-60zM1060 700h50v200h-50zM1378 720h44v180h-44z"/><path class="b3" d="M1040 150h78v280h-78zM1400 200h52v230h-52zM96 650h70v250h-70zM340 816h200v-36H340zM1176 730h40v170h-40zM1422 690h58v210h-58z"/><path class="b4" d="M1118 230h40v200h-40zM1452 160h70v270h-70zM40 690h56v210h-56zM1110 660h66v240h-66z"/><path class="b5" d="M1158 190h58v240h-58zM1522 240h44v190h-44zM268 740h36v160h-36zM1240 680h62v220h-62z"/><path class="sp" d="M930 210h64M930 390h64M1040 190h78M1040 400h78M1158 230h58M1452 200h70M1452 390h70M96 690h70M96 860h70M208 710h60M1110 700h66M1110 860h66M1302 680h76M1302 860h76"/><path class="lbl" d="M948 250h28v90h-28zM1060 230h38v60h-38zM1470 240h34v80h-34zM114 730h34v70h-34zM1322 720h36v90h-36z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+<header class="top glass" data-glass>
+  <a class="brand" href="#top">Fernhill Press</a>
+  <a class="link" href="#chapters">Chapters</a>
+  <a class="link" href="#sample">Sample</a>
+  <a class="link" href="#praise">Praise</a>
+  <a class="btn primary" data-glass data-glass-press href="#formats">Pre-order</a>
+</header>
+<main>
+  <section class="hero" aria-labelledby="title">
+    <div>
+      <p class="kicker" data-reveal>New · published <time datetime="2027-01-14">14 January 2027</time></p>
+      <h1 id="title" data-reveal data-reveal-delay="60">Slow Machines</h1>
+      <p class="sub" data-reveal data-reveal-delay="100">A field guide to tools that outlast the people who bought them</p>
+      <p class="lead muted" data-reveal data-reveal-delay="140">Why does a 1950s sewing machine still run while last year's kettle does not? A repairer's tour of fourteen objects built to be opened, understood and handed on.</p>
+      <p class="by" data-reveal data-reveal-delay="180">by <b>Ottoline Brandt-Imafidon</b></p>
+      <div class="row" data-reveal data-reveal-delay="220">
+        <a class="btn primary" data-glass data-glass-press href="#formats">Choose a format</a>
+        <a class="btn" data-glass data-glass-press href="#sample" id="hero-sample">Read a sample</a>
+      </div>
+    </div>
+    <div class="cover glass" data-glass data-tilt="7" data-reveal="scale" data-reveal-delay="120">
+      <svg viewBox="0 0 300 440" role="img" aria-label="Book cover: Slow Machines by Ottoline Brandt-Imafidon. Two meshing cog wheels on a saffron background."><rect width="300" height="440" fill="#e9a820"/><rect width="14" height="440" fill="#c98c0c"/><g font-family="ui-serif,Georgia,'Times New Roman',serif" font-weight="700" fill="#201a0e"><text x="34" y="86" font-size="58" letter-spacing="-2">Slow</text><text x="34" y="140" font-size="50" letter-spacing="-2">Machines</text></g><path d="M34 160h232" stroke="#201a0e" stroke-width="3"/><text x="34" y="184" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="600" letter-spacing="1.5" fill="#201a0e">A FIELD GUIDE TO TOOLS</text><text x="34" y="200" font-family="ui-sans-serif,system-ui,sans-serif" font-size="11.5" font-weight="600" letter-spacing="1.5" fill="#201a0e">THAT OUTLAST US</text><circle cx="190" cy="318" r="74" fill="none" stroke="#201a0e" stroke-width="22" stroke-dasharray="19.4 19.350"/><circle cx="190" cy="318" r="62" fill="#201a0e"/><circle cx="190" cy="318" r="20" fill="#e9a820"/><circle cx="190" cy="318" r="6" fill="#201a0e"/><circle cx="84" cy="262" r="40" fill="none" stroke="#fbf4e2" stroke-width="16" stroke-dasharray="15.7 15.716"/><circle cx="84" cy="262" r="32" fill="#fbf4e2"/><circle cx="84" cy="262" r="9" fill="#e9a820"/><text x="34" y="414" font-family="ui-sans-serif,system-ui,sans-serif" font-size="13" font-weight="700" letter-spacing="1" fill="#201a0e">OTTOLINE BRANDT-IMAFIDON</text></svg>
+    </div>
+  </section>
+  <div class="figs" data-reveal-stagger="80">
+    <div class="fig glass" data-glass><strong data-count>312</strong><span class="muted">pages, 60 drawings</span></div>
+    <div class="fig glass" data-glass><strong data-count>14</strong><span class="muted">machines taken apart</span></div>
+    <div class="fig glass" data-glass><strong data-count>4.7</strong><span class="muted">from 280 early readers</span></div>
+  </div>
+
+  <section id="chapters" aria-labelledby="ch-h">
+    <div class="head" data-reveal><div><h2 id="ch-h">Inside the book</h2><p class="muted">Seven of the fourteen chapters. Open one for a summary.</p></div><button class="mini" id="all" type="button" aria-pressed="false">Open all</button></div>
+    <ol class="chapters glass" data-glass data-reveal>
+      <li><button class="ch" type="button" aria-expanded="false" aria-controls="c1"><i>01</i><b>The treadle</b><small>22 pages</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button><div class="fold" id="c1"><div inert><p>A cast-iron sewing machine from 1954, eleven moving parts you can see, and the oil-can habit that kept three generations of one family in school uniforms.</p></div></div></li>
+      <li><button class="ch" type="button" aria-expanded="false" aria-controls="c2"><i>02</i><b>A kettle with a screw in it</b><small>18 pages</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button><div class="fold" id="c2"><div inert><p>What one visible fastener tells you about a maker's intentions, and how to read the underside of an appliance before you buy it.</p></div></div></li>
+      <li><button class="ch" type="button" aria-expanded="false" aria-controls="c3"><i>03</i><b>The bicycle is finished</b><small>26 pages</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button><div class="fold" id="c3"><div inert><p>A design that stopped changing in any way that matters a century ago, and why standard threads are a form of generosity between strangers.</p></div></div></li>
+      <li><button class="ch" type="button" aria-expanded="false" aria-controls="c4"><i>04</i><b>Radios that came with a diagram</b><small>20 pages</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button><div class="fold" id="c4"><div inert><p>The circuit drawing glued inside the back panel, the repair trade it supported, and the year the drawings quietly stopped.</p></div></div></li>
+      <li><button class="ch" type="button" aria-expanded="false" aria-controls="c5"><i>05</i><b>The clock that wants winding</b><small>24 pages</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button><div class="fold" id="c5"><div inert><p>On machines that ask for a small weekly attention, and the argument that being needed a little is what keeps an object in a house.</p></div></div></li>
+      <li><button class="ch" type="button" aria-expanded="false" aria-controls="c6"><i>06</i><b>Parts counters</b><small>16 pages</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button><div class="fold" id="c6"><div inert><p>A morning behind the counter of a shop that has stocked the same forty gaskets since 1971, and what its ledger says about what breaks.</p></div></div></li>
+      <li><button class="ch" type="button" aria-expanded="false" aria-controls="c7"><i>07</i><b>How to buy the last one</b><small>28 pages</small><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg></button><div class="fold" id="c7"><div inert><p>A practical closing chapter: twelve questions to ask of any tool, and a short list of things worth repairing badly rather than replacing well.</p></div></div></li>
+    </ol>
+  </section>
+
+  <section id="sample" aria-labelledby="sm-h">
+    <div class="head" data-reveal><div><h2 id="sm-h">Read the first chapter</h2><p class="muted">The opening eight pages, free. No sign-up.</p></div></div>
+    <div class="teaser glass" data-glass data-reveal>
+      <p><b>Chapter 1 · The treadle</b><span class="muted">About 4 minutes. Opens here on the page.</span></p>
+      <button class="btn primary" id="sample-btn" data-glass data-glass-press type="button" aria-expanded="false" aria-controls="reader">Open the sample</button>
+    </div>
+    <div class="fold" id="reader"><div inert>
+      <article class="reader"><div class="in"><div class="prose">
+        <p class="kicker" style="font-family:ui-sans-serif,system-ui,sans-serif">Chapter 1</p>
+        <h3>The treadle</h3>
+        <p class="drop">My grandmother's sewing machine weighs nineteen kilograms and has never been plugged into anything. It lives in a walnut cabinet that folds out into a table, and when you rock the iron plate under your feet a leather belt turns a wheel, the wheel turns a shaft, and a needle goes up and down eight hundred times a minute.</p>
+        <p>I can tell you this not because I am clever but because all of it is visible. Tip the head back on its hinges and the whole mechanism is there, black and oiled, eleven parts doing one thing each. Nothing is hidden behind a moulded cover. Nothing is glued.</p>
+        <p>The manual, which is still in the drawer, has a page titled <em>To Oil the Machine</em> and another titled <em>If the Machine Runs Heavily</em>. There is no page titled <em>Contact Support</em>. The manufacturer assumed that the person who owned the machine would also be the person who looked after it, and built it so that she could.</p>
+        <p>That assumption is what this book is about. It is not nostalgia; some old machines were dreadful, and I will introduce you to a few. It is the simpler observation that an object you are allowed to understand tends to stay in your life, and an object you are not tends to leave it in a skip.</p>
+        <div class="endrow"><button class="mini" id="sample-close" type="button">Close the sample</button><a class="mini" href="#formats" style="display:inline-flex;align-items:center;text-decoration:none">Keep reading: choose a format</a></div>
+      </div></div></article>
+    </div></div>
+  </section>
+
+  <section id="formats" aria-labelledby="fm-h">
+    <div class="head" data-reveal><div><h2 id="fm-h">Choose a format</h2><p class="muted">Pre-orders ship on publication day. Ebook and audio arrive at midnight.</p></div></div>
+    <form id="order">
+      <tobi-radio-group class="formats" id="format" name="format" value="Hardcover" aria-labelledby="fm-h" data-reveal-stagger="70">
+        <tobi-radio class="fmt glass" data-glass data-glass-press value="Hardcover" data-price="£24.00"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M6 4h16a2 2 0 0 1 2 2v20H8a2 2 0 0 1-2-2zM6 22h18M11 4v18"/></svg><b>Hardcover</b><span class="price">£24.00</span><small>Cloth-bound, sewn, ribbon marker</small></tobi-radio>
+        <tobi-radio class="fmt glass" data-glass data-glass-press value="Paperback" data-price="£13.99"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M7 5h14l3 3v17H7zM7 21h17M21 5v3h3"/></svg><b>Paperback</b><span class="price">£13.99</span><small>Out 20 May 2027</small></tobi-radio>
+        <tobi-radio class="fmt glass" data-glass data-glass-press value="Ebook" data-price="£9.99"><svg viewBox="0 0 30 30" aria-hidden="true"><rect x="7" y="3" width="16" height="24" rx="3"/><path d="M11 9h8M11 13h8M11 17h5M14 23h2"/></svg><b>Ebook</b><span class="price">£9.99</span><small>EPUB and PDF, no DRM</small></tobi-radio>
+        <tobi-radio class="fmt glass" data-glass data-glass-press value="Audiobook" data-price="£16.50"><svg viewBox="0 0 30 30" aria-hidden="true"><path d="M5 18v-3a10 10 0 0 1 20 0v3"/><rect x="4" y="17" width="5" height="8" rx="2"/><rect x="21" y="17" width="5" height="8" rx="2"/></svg><b>Audiobook</b><span class="price">£16.50</span><small>Read by the author, 8 h 40 min</small></tobi-radio>
+      </tobi-radio-group>
+      <div class="buy glass" data-glass data-reveal>
+        <p role="status"><b id="buy-line">Hardcover · £24.00</b><br><span class="muted" id="buy-note">Free delivery in the UK. Signed bookplate with the first 500.</span></p>
+        <button class="btn primary" data-glass data-glass-press type="submit">Pre-order</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="praise" aria-labelledby="pr-h">
+    <div class="head" data-reveal><h2 id="pr-h">Early readers</h2></div>
+    <div class="praise" data-reveal-stagger="90">
+      <figure class="glass" data-glass><blockquote>"I read it with a screwdriver in my other hand. By chapter three the toaster was working again."</blockquote><figcaption>Casimir Adeyinka, <i>The Workbench Review</i></figcaption></figure>
+      <figure class="glass" data-glass><blockquote>"A generous, exact book about attention. It will make you look at the underside of everything you own."</blockquote><figcaption>Marguerite Solheim, bookseller</figcaption></figure>
+    </div>
+    <div class="author glass" data-glass data-reveal>
+      <svg viewBox="0 0 72 72" aria-hidden="true"><rect width="72" height="72" fill="#201a0e"/><circle cx="56" cy="16" r="26" fill="#e9a820"/><text x="36" y="46" text-anchor="middle" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="24" fill="#fbf4e2">OB</text></svg>
+      <div><h3>Ottoline Brandt-Imafidon</h3><p class="muted">Runs a repair café in a former tram depot and has mended, by her own count, a little over 9,000 things. This is her first book.</p></div>
+    </div>
+  </section>
+</main>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  // 접힌 곳은 inert 로 두어 탭 순서에서 뺀다
+  function setFold(fold, open) {
+    fold.classList.toggle('open', open)
+    fold.firstElementChild.inert = !open
+  }
+  // 장 목록
+  const chapters = [...document.querySelectorAll('.ch')], all = document.getElementById('all')
+  function syncAll() {
+    const every = chapters.every((b) => b.getAttribute('aria-expanded') === 'true')
+    all.setAttribute('aria-pressed', every)
+    all.textContent = every ? 'Close all' : 'Open all'
+  }
+  function setChapter(button, open) {
+    button.setAttribute('aria-expanded', open)
+    setFold(document.getElementById(button.getAttribute('aria-controls')), open)
+  }
+  for (const button of chapters) button.addEventListener('click', () => { setChapter(button, button.getAttribute('aria-expanded') !== 'true'); syncAll() })
+  all.addEventListener('click', () => {
+    const open = all.getAttribute('aria-pressed') !== 'true'
+    for (const button of chapters) setChapter(button, open)
+    syncAll()
+  })
+  // 맛보기 읽기
+  const reader = document.getElementById('reader'), sampleBtn = document.getElementById('sample-btn')
+  function setSample(open) {
+    setFold(reader, open)
+    sampleBtn.setAttribute('aria-expanded', open)
+    sampleBtn.textContent = open ? 'Close the sample' : 'Open the sample'
+  }
+  sampleBtn.addEventListener('click', () => setSample(sampleBtn.getAttribute('aria-expanded') !== 'true'))
+  document.getElementById('hero-sample').addEventListener('click', () => setSample(true))
+  document.getElementById('sample-close').addEventListener('click', () => { setSample(false); sampleBtn.focus() })
+  // 판형 고르기: 아무 데도 보내지 않는다
+  const order = document.getElementById('order'), line = document.getElementById('buy-line'), note = document.getElementById('buy-note')
+  const notes = { Hardcover: 'Free delivery in the UK. Signed bookplate with the first 500.', Paperback: 'Ships on 20 May 2027. Free delivery in the UK.', Ebook: 'In your library at midnight on 14 January. Read on any device.', Audiobook: 'In your library at midnight on 14 January. Stream or download.' }
+  // 고른 판형: 묶음의 값과 같은 tobi-radio (가격은 그 data-price)
+  const format = document.getElementById('format')
+  const chosen = () => format.radios.find((radio) => radio.value === format.value)
+  format.addEventListener('change', () => {
+    const pick = chosen()
+    line.textContent = pick.value + ' · ' + pick.dataset.price
+    note.textContent = notes[pick.value]
+  })
+  order.addEventListener('submit', (event) => {
+    event.preventDefault()
+    const pick = chosen()
+    TobiGlass.toast('Opens the checkout', { description: 'Slow Machines, ' + pick.value.toLowerCase() + ', ' + pick.dataset.price + '. Nothing is charged in this demo.' })
+  })
+</script>
+</body>
+</html>

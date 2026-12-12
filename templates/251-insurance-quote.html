@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home insurance quote</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0d1726,#fff);--soft:light-dark(rgb(13 23 38/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(13 23 38/.18),rgb(255 255 255/.22));--field:light-dark(rgb(255 255 255/.62),rgb(0 0 0/.26));--accent:light-dark(#1d4ed8,#93b4ff);--on-accent:light-dark(#fff,#0b1a45);--warm:light-dark(#9c440a,#ffb37a);--bad:light-dark(#b42318,#ff9b8f);--bg:linear-gradient(180deg,light-dark(#e8f1ff,#06101f),light-dark(#fff1e4,#1a0e08))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd0a8,#7a3510)}.scene .m2{fill:light-dark(#bcd4ff,#16357a)}.scene .m3{fill:light-dark(#ffe3c4,#3a1f52)}
+  .scene .rain{fill:none;stroke:light-dark(rgb(67 94 152/.28),rgb(147 180 255/.3));stroke-width:2.5;stroke-linecap:round}
+  .scene .u1{fill:light-dark(#eca57c,#bb5c25)}.scene .ue{fill:none;stroke:light-dark(#eda381,#b36d33);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+  .scene .h1{fill:light-dark(#dfe9fb,#142a52)}.scene .h2{fill:light-dark(#f4e4d4,#2a1a2e)}
+  .scene .win{fill:light-dark(#ffd59a,rgb(171 115 7/.62))}
+  .scene .ln{stroke:light-dark(rgb(13 23 38/.12),rgb(255 255 255/.1));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  h2:focus{outline:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .bar{width:min(1120px,calc(100% - 32px));margin:18px auto 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s}
+  .brand:hover,.bar a.link:hover{opacity:.75}
+  .brand svg{width:30px;height:30px;color:var(--accent)}
+  .bar a.link{color:var(--ink);font-weight:600;text-decoration:none;display:inline-flex;gap:8px;align-items:center;border-radius:8px;transition:opacity .2s}
+  .bar a.link svg{width:18px;height:18px;color:var(--accent)}
+  .intro{width:min(1120px,calc(100% - 32px));margin:48px auto 26px;max-width:min(1120px,calc(100% - 32px))}
+  .intro h1{font-size:clamp(34px,5.6vw,60px);line-height:1;letter-spacing:-.04em;max-width:15ch;text-wrap:balance}
+  .intro p{font-size:17px;margin-top:14px;max-width:46ch}
+  .wrap{width:min(1120px,calc(100% - 32px));margin:0 auto 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:22px;align-items:start}
+  .card{padding:30px;border-radius:32px;display:grid;gap:22px;min-width:0}
+  .track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .track button{appearance:none;border:0;background:none;font:inherit;color:var(--soft);text-align:left;padding:0;cursor:pointer;display:grid;gap:8px;font-size:13px;font-weight:600;border-radius:8px;transition:color .25s}
+  .track button::before{content:"";height:5px;border-radius:5px;background:var(--edge);transition:background-color .3s}
+  .track button.done::before,.track button[aria-current=step]::before{background:var(--accent)}
+  .track button[aria-current=step]{color:var(--ink)}
+  .track button:disabled{cursor:default}
+  .step{display:grid;gap:22px;min-width:0}
+  .step h2{font-size:24px;letter-spacing:-.02em}
+  .q{display:grid;gap:10px;min-width:0}
+  .q > span,.q > label{font-weight:600;font-size:14px}
+  .q small{font-weight:400;color:var(--soft);font-size:13px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  tobi-segmented{--segmented-bg:var(--field);--segmented-ring:var(--accent);max-width:100%;flex-wrap:wrap;justify-self:start}
+  tobi-slider{--slider-fill:var(--accent);width:100%}
+  tobi-switch{--switch-on:var(--accent);flex:none}
+  tobi-checkbox{--checkbox-on:var(--accent);flex:none}
+  .val{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .val output{font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-size:15px;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  select.input{padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 18px center,right 13px center;background-size:5px 5px;background-repeat:no-repeat}
+  #pc{max-width:260px}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .error{color:var(--bad);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  .addons{display:grid;gap:0}
+  .addon{display:flex;align-items:center;gap:14px;padding:14px 0;border-top:1px solid var(--edge);cursor:pointer}
+  .addon:first-child{border-top:0}
+  .addon div{flex:1;min-width:0}
+  .addon b{display:block;font-size:15px}
+  .addon span{font-size:13px;color:var(--soft)}
+  .addon em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .opt{display:flex;gap:12px;align-items:center;font-size:14.5px;cursor:pointer}
+  .nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;border-top:1px solid var(--edge);padding-top:18px}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:6px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.72}
+  .est{position:sticky;top:18px;padding:26px;border-radius:32px;display:grid;gap:16px;--glass-bevel:22}
+  .est .lbl{font-size:13px;font-weight:600;color:var(--warm)}
+  .price{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .price strong{font-size:54px;line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums;transition:color .3s}
+  .price strong.bump{color:var(--accent)}
+  .rows{display:grid;gap:12px}
+  .rows div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
+  .rows i{grid-column:1/-1;height:6px;border-radius:6px;background:var(--edge);overflow:hidden;display:block}
+  .rows i b{display:block;height:100%;width:0;border-radius:inherit;background:var(--accent);transition:width .4s cubic-bezier(.2,.7,.2,1)}
+  .rows div:nth-child(2) i b{background:var(--warm)}
+  .rows div:nth-child(3) i b{background:light-dark(#0f766e,#5eead4)}
+  .rows span:last-of-type{font-weight:600;font-variant-numeric:tabular-nums}
+  .est p.fine{font-size:12.5px;color:var(--soft)}
+  .proof{width:min(1120px,calc(100% - 32px));margin:0 auto 64px;display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px}
+  .proof > *{padding:20px 22px;border-radius:26px}
+  .proof strong{display:block;font-size:30px;letter-spacing:-.03em;line-height:1.1}
+  .proof span{font-size:13.5px;color:var(--soft)}
+  .proof blockquote{margin:0;font-size:15px;display:grid;gap:8px}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .tilt:hover::after{opacity:1}
+  .proof cite{font-style:normal;font-size:13px;color:var(--soft)}
+  .quote-done{display:grid;gap:14px;justify-items:start}
+  .quote-done dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;font-size:14px;width:100%}
+  .quote-done dt{color:var(--soft)}
+  .quote-done dd{margin:0}
+  .quote-done .row{display:flex;flex-wrap:wrap;gap:10px}
+  @keyframes step-in{from{translate:0 12px}}
+  .step-in{animation:step-in .4s cubic-bezier(.2,.7,.2,1)}
+  @media (max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.est{position:static}.proof{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){.card{padding:22px 18px;border-radius:26px}.two{grid-template-columns:minmax(0,1fr)}.intro{margin-top:32px}.nav .btn{flex:1}}
+  @media (prefers-reduced-motion:reduce){.step-in{animation:none}.track button,.track button::before,.input,.text,.brand,.bar a.link,.price strong{transition:none}.rows i b{transition:none}.tilt::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="220" rx="460" ry="320"/><ellipse class="m2" cx="260" cy="300" rx="400" ry="280"/><ellipse class="m3" cx="800" cy="980" rx="700" ry="200"/></g><path class="rain" d="M1020.2 46.6l-14 48.7M1159.6 309.5l-14 59.6M1313.4 26.9l-14 37.7M1644.3 533.1l-14 39.1M1506.4 43l-14 55.7M1289.3 483.4l-14 43.2M1587 43.3l-14 64.3M1205.6 155l-14 61.3M1168 200.9l-14 61.5M1193.8 537.6l-14 58.1M1160.8 376.9l-14 40.1M1321.7 491.1l-14 41.3M1411.5 269.2l-14 57.7M1228.3 394.9l-14 49.8M1277.6 212.4l-14 41.9M1182.1 348.4l-14 48.8M1310.6 317.3l-14 58.8M1538.2 222.6l-14 51.7M1107.8 97l-14 38.5M1549.5 111.3l-14 62.3M1048.3 384.1l-14 36.2M1589.6 351.5l-14 45.4M1180.3 487.6l-14 47.4M1203.2 313.2l-14 63.3M1397.3 197l-14 48.7M1274.6 102.2l-14 52.6M1408.4 525.8l-14 55.9M1587.2 295.1l-14 46.3M1606 309.5l-14 60.7M1332.2 589.9l-14 52.4M1166.6 297.6l-14 62.4M1603.4 194.7l-14 42.8M1515.7 52.1l-14 46.5M1581.4 393.9l-14 51.2M1598.3 316.9l-14 59M1481.6 524.7l-14 36.7M1383.5 271.7l-14 54.5M1146.1 115.3l-14 54.4M1257 61.9l-14 64.6M1401 93.6l-14 37.3M1545.2 307.3l-14 38.8M1559.6 499.9l-14 36.1M1067.9 262.3l-14 54.2M1560 298l-14 42.4M1442.6 73l-14 64.8M1032.5 295.2l-14 53.2"/><g class="umb"><path d="M1180 360A230 230 0 0 1 1640 360Z" class="u1"/><path d="M1180 360Q1237 330 1295 360Q1352 330 1410 360Q1467 330 1525 360Q1582 330 1640 360" class="ue"/><path d="M1410 130V560q0 40-40 40t-40-40" class="ue"/></g><path class="ln" d="M0 786H1600"/><path class="h1" d="M-40 1000V870.8L29.1 809.1L98.3 870.8V1000Z"/><path class="win" d="M-9.3 894.8h24.4a3 3 0 0 1 3 3v24.4a3 3 0 0 1-3 3h-24.4a3 3 0 0 1-3-3v-24.4a3 3 0 0 1 3-3zM43.2 894.8h24.4a3 3 0 0 1 3 3v24.4a3 3 0 0 1-3 3h-24.4a3 3 0 0 1-3-3v-24.4a3 3 0 0 1 3-3z"/><path class="h2" d="M112.3 1000V846.6L198.9 769.7L285.6 846.6V1000Z"/><rect class="h2" x="230.1" y="777.4" width="18" height="46.1"/><path class="win" d="M149.9 870.6h32.1a3 3 0 0 1 3 3v32.1a3 3 0 0 1-3 3h-32.1a3 3 0 0 1-3-3v-32.1a3 3 0 0 1 3-3zM215.8 870.6h32.1a3 3 0 0 1 3 3v32.1a3 3 0 0 1-3 3h-32.1a3 3 0 0 1-3-3v-32.1a3 3 0 0 1 3-3z"/><path class="h1" d="M299.6 1000V877L396.3 811.6L493 877V1000Z"/><rect class="h1" x="431.1" y="818.2" width="18" height="39.2"/><path class="win" d="M341.3 901h36.6a3 3 0 0 1 3 3v36.6a3 3 0 0 1-3 3h-36.6a3 3 0 0 1-3-3v-36.6a3 3 0 0 1 3-3zM414.8 901h36.6a3 3 0 0 1 3 3v36.6a3 3 0 0 1-3 3h-36.6a3 3 0 0 1-3-3v-36.6a3 3 0 0 1 3-3z"/><path class="h1" d="M507 1000V809.3L575.7 739L644.3 809.3V1000Z"/><path class="win" d="M537.5 833.3h24.2a3 3 0 0 1 3 3v24.2a3 3 0 0 1-3 3h-24.2a3 3 0 0 1-3-3v-24.2a3 3 0 0 1 3-3zM589.7 833.3h24.2a3 3 0 0 1 3 3v24.2a3 3 0 0 1-3 3h-24.2a3 3 0 0 1-3-3v-24.2a3 3 0 0 1 3-3z"/><path class="h1" d="M658.3 1000V809.4L730.5 732.1L802.7 809.4V1000Z"/><path class="win" d="M690.2 833.4h25.8a3 3 0 0 1 3 3v25.8a3 3 0 0 1-3 3h-25.8a3 3 0 0 1-3-3v-25.8a3 3 0 0 1 3-3zM745.1 833.4h25.8a3 3 0 0 1 3 3v25.8a3 3 0 0 1-3 3h-25.8a3 3 0 0 1-3-3v-25.8a3 3 0 0 1 3-3z"/><path class="h2" d="M816.7 1000V810.8L890.2 722.8L963.8 810.8V1000Z"/><path class="win" d="M849.1 834.8h26.4a3 3 0 0 1 3 3v26.4a3 3 0 0 1-3 3h-26.4a3 3 0 0 1-3-3v-26.4a3 3 0 0 1 3-3zM905 834.8h26.4a3 3 0 0 1 3 3v26.4a3 3 0 0 1-3 3h-26.4a3 3 0 0 1-3-3v-26.4a3 3 0 0 1 3-3z"/><path class="h2" d="M977.8 1000V825.2L1054.5 772.6L1131.3 825.2V1000Z"/><rect class="h2" x="1082.1" y="777.8" width="18" height="31.6"/><path class="win" d="M1011.5 849.2h27.8a3 3 0 0 1 3 3v27.8a3 3 0 0 1-3 3h-27.8a3 3 0 0 1-3-3v-27.8a3 3 0 0 1 3-3zM1069.8 849.2h27.8a3 3 0 0 1 3 3v27.8a3 3 0 0 1-3 3h-27.8a3 3 0 0 1-3-3v-27.8a3 3 0 0 1 3-3z"/><path class="h1" d="M1145.3 1000V871.7L1206.5 808.7L1267.8 871.7V1000Z"/><path class="win" d="M1172.8 895.7h21a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3h-21a3 3 0 0 1-3-3v-21a3 3 0 0 1 3-3zM1219.3 895.7h21a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3h-21a3 3 0 0 1-3-3v-21a3 3 0 0 1 3-3z"/><path class="h2" d="M1281.8 1000V879.7L1354.3 796.3L1426.8 879.7V1000Z"/><path class="win" d="M1313.8 903.7h25.9a3 3 0 0 1 3 3v25.9a3 3 0 0 1-3 3h-25.9a3 3 0 0 1-3-3v-25.9a3 3 0 0 1 3-3zM1368.9 903.7h25.9a3 3 0 0 1 3 3v25.9a3 3 0 0 1-3 3h-25.9a3 3 0 0 1-3-3v-25.9a3 3 0 0 1 3-3z"/><path class="h2" d="M1440.8 1000V871.9L1540.5 795L1640.2 871.9V1000Z"/><path class="win" d="M1483.7 895.9h37.9a3 3 0 0 1 3 3v37.9a3 3 0 0 1-3 3h-37.9a3 3 0 0 1-3-3v-37.9a3 3 0 0 1 3-3zM1559.4 895.9h37.9a3 3 0 0 1 3 3v37.9a3 3 0 0 1-3 3h-37.9a3 3 0 0 1-3-3v-37.9a3 3 0 0 1 3-3z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar" data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="currentColor"/><path d="M8 16.5 16 9l8 7.5V24H8z" fill="none" stroke="var(--on-accent)" stroke-width="2.2" stroke-linejoin="round"/><path d="M14 24v-5h4v5" fill="none" stroke="var(--on-accent)" stroke-width="2.2"/></svg>Hearthwell</a>
+  <a class="link" href="#call" data-toast="Calls 0800 014 2290" data-toast-description="Lines open 8 am to 8 pm, Monday to Saturday."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>0800 014 2290</a>
+</header>
+<section class="intro" aria-labelledby="h">
+  <h1 id="h" data-reveal>Home insurance, priced while you answer.</h1>
+  <p class="muted" data-reveal data-reveal-delay="80">Three short steps. The estimate on the right moves with every answer, so you can see what each choice costs.</p>
+</section>
+<div class="wrap">
+  <form class="card glass" id="quote" data-glass data-reveal novalidate aria-labelledby="step-h">
+    <div class="track" role="group" aria-label="Steps">
+      <button type="button" data-go="0" aria-current="step">1. Your home</button>
+      <button type="button" data-go="1">2. Cover</button>
+      <button type="button" data-go="2">3. About you</button>
+    </div>
+
+    <div class="step" data-step="0">
+      <h2 id="step-h" tabindex="-1">Your home</h2>
+      <div class="q"><span id="type-l">What kind of home is it?</span>
+        <tobi-segmented id="type" name="type" value="house" aria-labelledby="type-l"><button type="button" value="house">House</button><button type="button" value="flat">Flat</button><button type="button" value="bungalow">Bungalow</button></tobi-segmented>
+      </div>
+      <div class="two">
+        <div class="q"><div class="val"><span id="beds-l">Bedrooms</span><output id="beds-o">3</output></div><tobi-slider id="beds" name="beds" min="1" max="6" step="1" value="3" aria-labelledby="beds-l"></tobi-slider></div>
+        <div class="q"><label id="built-l" for="built">When was it built?</label>
+          <select class="input" id="built" name="built" aria-labelledby="built-l"><option value="1.2">Before 1920</option><option value="1.08">1920 to 1979</option><option value="1" selected>1980 to 1999</option><option value="0.92">2000 or later</option></select>
+        </div>
+      </div>
+      <div class="q"><label id="pc-l" for="pc">Postcode <small>We use it for local flood and crime data</small></label>
+        <input class="input" id="pc" name="postcode" autocomplete="postal-code" placeholder="For example BS3 4QT" aria-labelledby="pc-l" aria-describedby="e-pc">
+        <span class="error" id="e-pc"></span>
+      </div>
+    </div>
+
+    <div class="step" data-step="1" hidden>
+      <h2 tabindex="-1">Cover</h2>
+      <div class="q"><div class="val"><span id="rb-l">Rebuild cost <small>Not the sale price</small></span><output id="rb-o">£300,000</output></div><tobi-slider id="rb" name="rebuild" min="100000" max="600000" step="10000" value="300000" aria-labelledby="rb-l"></tobi-slider></div>
+      <div class="q"><div class="val"><span id="ct-l">Contents value</span><output id="ct-o">£40,000</output></div><tobi-slider id="ct" name="contents" min="10000" max="100000" step="5000" value="40000" aria-labelledby="ct-l"></tobi-slider></div>
+      <div class="q"><span id="ex-l">Excess you pay on a claim <small>Higher means a lower price</small></span>
+        <tobi-segmented id="ex" name="excess" value="250" aria-labelledby="ex-l"><button type="button" value="100">£100</button><button type="button" value="250">£250</button><button type="button" value="500">£500</button><button type="button" value="1000">£1,000</button></tobi-segmented>
+      </div>
+      <div class="q"><span>Extras</span>
+        <div class="addons">
+          <label class="addon"><div><b>Accidental damage</b><span>Spilt paint, a dropped laptop, a foot through the ceiling</span></div><em>+£4.50</em><tobi-switch name="acc" data-add="4.5" aria-label="Accidental damage"></tobi-switch></label>
+          <label class="addon"><div><b>Home emergency</b><span>A plumber or electrician within 4 hours, day or night</span></div><em>+£3.20</em><tobi-switch name="emg" data-add="3.2" checked aria-label="Home emergency"></tobi-switch></label>
+          <label class="addon"><div><b>Legal expenses</b><span>Up to £50,000 for disputes about your home</span></div><em>+£2.10</em><tobi-switch name="legal" data-add="2.1" aria-label="Legal expenses"></tobi-switch></label>
+          <label class="addon"><div><b>Bikes away from home</b><span>Up to two bikes, £1,500 each</span></div><em>+£1.60</em><tobi-switch name="bikes" data-add="1.6" aria-label="Bikes away from home"></tobi-switch></label>
+        </div>
+      </div>
+    </div>
+
+    <div class="step" data-step="2" hidden>
+      <h2 tabindex="-1">About you</h2>
+      <div class="q"><span id="cl-l">Claims on any home in the last five years</span>
+        <tobi-segmented id="cl" name="claims" value="0" aria-labelledby="cl-l"><button type="button" value="0">None</button><button type="button" value="1">One</button><button type="button" value="2">Two or more</button></tobi-segmented>
+      </div>
+      <label class="opt"><tobi-checkbox id="alarm" name="alarm"></tobi-checkbox>The home has a monitored burglar alarm</label>
+      <label class="opt"><tobi-checkbox id="locks" name="locks" checked></tobi-checkbox>External doors have five-lever locks</label>
+      <div class="two">
+        <div class="q"><label id="start-l" for="start">Cover starts</label><input class="input" id="start" name="start" type="date" aria-labelledby="start-l" aria-describedby="e-start"><span class="error" id="e-start"></span></div>
+        <div class="q"><label id="mail-l" for="mail">Email for your quote</label><input class="input" id="mail" name="email" type="email" autocomplete="email" aria-labelledby="mail-l" aria-describedby="e-mail"><span class="error" id="e-mail"></span></div>
+      </div>
+    </div>
+
+    <div class="step quote-done" data-step="3" hidden>
+      <h2 tabindex="-1">Your quote is ready</h2>
+      <p class="muted" id="done-p"></p>
+      <dl id="done-dl"></dl>
+      <div class="row">
+        <button class="btn primary" data-glass data-glass-press type="button" data-toast="Opens the policy documents to read and sign" data-toast-description="Payment is taken on the next page, never in this form.">Continue to documents</button>
+        <button class="btn" data-glass data-glass-press type="button" id="restart">Change answers</button>
+      </div>
+    </div>
+
+    <div class="nav" id="nav">
+      <button class="text" type="button" id="back" hidden>Back</button>
+      <button class="text" type="button" id="sample">Use a sample home</button>
+      <button class="btn primary" data-glass data-glass-press type="submit" id="next">Next: cover<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-5-5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <p class="vh" id="live" role="status"></p>
+  </form>
+
+  <aside class="est glass" data-glass data-reveal data-reveal-delay="120" aria-labelledby="est-l">
+    <span class="lbl" id="est-l">Estimated price</span>
+    <div class="price"><strong id="price" aria-live="polite">£0.00</strong><span class="muted">a month</span></div>
+    <p class="muted" id="year"></p>
+    <div class="rows">
+      <div><span>Buildings</span><span id="r-b"></span><i><b id="b-b"></b></i></div>
+      <div><span>Contents</span><span id="r-c"></span><i><b id="b-c"></b></i></div>
+      <div><span>Extras</span><span id="r-x"></span><i><b id="b-x"></b></i></div>
+    </div>
+    <p class="fine">An estimate from your answers so far. Insurance premium tax is included. The final price is confirmed before you pay.</p>
+  </aside>
+</div>
+<section class="proof" aria-label="Why people choose Hearthwell" data-reveal-stagger="80">
+  <blockquote class="glass tilt" data-glass data-tilt="4"><p>“A tree came through the conservatory on a Sunday. Someone was there by six and the claim was paid in nine days.”</p><cite>Halima, Stroud, customer since 2021</cite></blockquote>
+  <div class="glass" data-glass><strong data-count>9 days</strong><span>average time to settle a claim</span></div>
+  <div class="glass" data-glass><strong data-count>4.8</strong><span>out of 5 from 12,400 reviews</span></div>
+</section>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const form = $('quote'), steps = [...form.querySelectorAll('.step')], tabs = [...form.querySelectorAll('[data-go]')]
+  const NEXT = ['Next: cover', 'Next: about you', 'See my quote']
+  const gbp = (n, d = 2) => '£' + n.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d })
+  let at = 0, reached = 0
+  // 가격 계산: 건물, 가재, 추가 보장을 따로 내고 위험 계수를 곱한다
+  function price() {
+    const type = { house: 1, flat: 0.8, bungalow: 0.95 }[$('type').value]
+    const beds = 1 + Math.max(0, $('beds').value - 2) * 0.03
+    const age = Number($('built').value)
+    const excess = { 100: 1.1, 250: 1, 500: 0.9, 1000: 0.82 }[$('ex').value]
+    const claims = [1, 1.18, 1.4][Number($('cl').value)]
+    const safe = ($('alarm').checked ? 0.95 : 1) * ($('locks').checked ? 0.97 : 1)
+    const risk = excess * claims * safe
+    const b = $('rb').value * 0.000045 * type * beds * age * risk
+    const c = $('ct').value * 0.00022 * risk
+    const x = [...form.querySelectorAll('tobi-switch[data-add]')].reduce((s, el) => s + (el.checked ? Number(el.dataset.add) : 0), 0)
+    return { b, c, x, total: b + c + x }
+  }
+  let last = 0
+  function update() {
+    $('beds-o').textContent = $('beds').value
+    $('rb-o').textContent = gbp(Number($('rb').value), 0)
+    $('ct-o').textContent = gbp(Number($('ct').value), 0)
+    const p = price()
+    $('price').textContent = gbp(p.total)
+    $('year').textContent = 'or ' + gbp(p.total * 11.4) + ' a year if you pay once'
+    $('r-b').textContent = gbp(p.b); $('r-c').textContent = gbp(p.c); $('r-x').textContent = gbp(p.x)
+    const max = Math.max(p.b, p.c, p.x, 1)
+    $('b-b').style.width = (p.b / max) * 100 + '%'; $('b-c').style.width = (p.c / max) * 100 + '%'; $('b-x').style.width = (p.x / max) * 100 + '%'
+    if (last && Math.abs(p.total - last) > 0.005) { $('price').classList.add('bump'); clearTimeout(update.t); update.t = setTimeout(() => $('price').classList.remove('bump'), 450) }
+    last = p.total
+  }
+  form.addEventListener('input', update)
+  form.addEventListener('change', update)
+
+  function go(i, focus = true) {
+    at = i
+    reached = Math.max(reached, i)
+    steps.forEach((s, k) => { s.hidden = k !== i; s.classList.toggle('step-in', k === i) })
+    tabs.forEach((t, k) => { t.toggleAttribute('aria-current', k === i); if (k === i) t.setAttribute('aria-current', 'step'); t.classList.toggle('done', k < i); t.disabled = k > reached || i === 3 })
+    $('nav').hidden = i === 3
+    $('back').hidden = i === 0
+    $('sample').hidden = i !== 0
+    $('next').firstChild.textContent = NEXT[i] || ''
+    if (focus) steps[i].querySelector('h2').focus()
+  }
+  for (const t of tabs) t.addEventListener('click', () => go(Number(t.dataset.go)))
+  $('back').addEventListener('click', () => go(at - 1))
+
+  const err = (el, msg) => { el.setAttribute('aria-invalid', String(!!msg)); $('e-' + el.id).textContent = msg; return !msg }
+  function valid(i) {
+    if (i === 0) {
+      const v = $('pc').value.trim().toUpperCase()
+      return err($('pc'), !v ? 'Enter the postcode of the home.' : /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/.test(v) ? '' : 'Enter a full postcode, like BS3 4QT.') || ($('pc').focus(), false)
+    }
+    if (i === 2) {
+      const today = new Date().toISOString().slice(0, 10), d = $('start').value
+      const okStart = err($('start'), !d ? 'Choose the day cover should start.' : d < today ? 'Cover cannot start in the past.' : '')
+      const m = $('mail').value.trim()
+      const okMail = err($('mail'), !m ? 'Enter an email so we can send the quote.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(m) ? '' : 'Enter an email like name@example.com.')
+      if (!okStart) $('start').focus(); else if (!okMail) $('mail').focus()
+      return okStart && okMail
+    }
+    return true
+  }
+  for (const el of [$('pc'), $('start'), $('mail')]) el.addEventListener('input', () => { if (el.getAttribute('aria-invalid') === 'true') { el.removeAttribute('aria-invalid'); $('e-' + el.id).textContent = '' } })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!valid(at)) return
+    if (at < 2) return go(at + 1)
+    const p = price()
+    $('done-p').textContent = 'We have emailed a copy to ' + $('mail').value.trim() + ' (demo only: nothing was sent). The price holds for 30 days.'
+    const extras = [...form.querySelectorAll('tobi-switch[data-add]')].filter((s) => s.checked).map((s) => s.getAttribute('aria-label'))
+    const rows = [['Home', $('type').value[0].toUpperCase() + $('type').value.slice(1) + ', ' + $('beds').value + ' bedrooms, ' + $('pc').value.trim().toUpperCase()], ['Rebuild cost', gbp(Number($('rb').value), 0)], ['Contents', gbp(Number($('ct').value), 0)], ['Excess', gbp(Number($('ex').value), 0)], ['Extras', extras.join(', ') || 'None'], ['Starts', new Date($('start').value).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })], ['Monthly', gbp(p.total)]]
+    $('done-dl').replaceChildren(...rows.flatMap(([k, v]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = k; dd.textContent = v; return [dt, dd] }))
+    go(3)
+    TobiGlass.toast.success('Quote saved', { description: gbp(p.total) + ' a month, held for 30 days.' })
+  })
+  $('restart').addEventListener('click', () => go(0))
+  $('sample').addEventListener('click', () => {
+    $('pc').value = 'BS3 4QT'
+    $('pc').removeAttribute('aria-invalid'); $('e-pc').textContent = ''
+    const d = new Date(); d.setDate(d.getDate() + 14)
+    $('start').value = d.toISOString().slice(0, 10)
+    $('mail').value = 'sam.oduya@inbox.example'
+    $('live').textContent = 'Sample answers filled in. Press Next to continue.'
+    $('next').focus()
+  })
+  $('start').min = new Date().toISOString().slice(0, 10)
+  update()
+  go(0, false)
+</script>
+</body>
+</html>

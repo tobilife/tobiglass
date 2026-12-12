@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trusted-by strip and call to action</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.4),rgb(4 20 14/.3));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.14));--accent:light-dark(#126a4d,#4ade9f);--bg:linear-gradient(160deg,light-dark(#ecfbf2,#03150f),light-dark(#f3f9e4,#0b1505))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#9df0c4,#0a6b47)}.scene .m2{fill:light-dark(#d8f59b,#4c6608)}.scene .m3{fill:light-dark(#a5e9ee,#0a5560)}
+  .scene .ring{fill:none;stroke-width:46}
+  .scene .g1{stroke:light-dark(#86d7ae,#089864)}.scene .g2{stroke:light-dark(#cbe49a,#6f8d1a)}.scene .g3{stroke:light-dark(#86dde4,#0e8792)}.scene .g4{stroke:light-dark(#ffffff,#123a2a)}.scene .g5{stroke:light-dark(#fdd990,#a87518)}
+  .scene .pip{fill:light-dark(#7ccba1,#558e72)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#087251,#198057) 92%,transparent);--glass-solid:light-dark(#087251,#198057);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  button.btn{font-family:inherit;font-size:15px;font-weight:600}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .btn.primary{--glass-tint:color-mix(in srgb,light-dark(#087251,#0a805a) 92%,transparent);--glass-solid:light-dark(#087251,#0a805a)}
+  main{width:min(1040px,calc(100% - 32px));margin:0 auto;padding:96px 0 104px;display:grid;gap:28px}
+  .trusted{text-align:center;display:grid;gap:18px}
+  .trusted p{font-size:13px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+  .names{list-style:none;margin:0;padding:22px 30px;border-radius:28px;display:grid;grid-template-columns:repeat(6,auto);justify-content:space-between;align-items:center;gap:18px 28px}
+  .names li{font-size:19px;white-space:nowrap;opacity:.82;transition:opacity .2s}
+  .names li:hover{opacity:1}
+  .serif{font-family:ui-serif,"Iowan Old Style",Georgia,serif;font-weight:600}
+  .wide{font-weight:800;letter-spacing:.18em;font-size:15px!important}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-weight:600;letter-spacing:-.04em}
+  .tight{font-weight:700;letter-spacing:-.04em}
+  .spaced{font-weight:300;letter-spacing:.42em;font-size:20px!important}
+  .ital{font-family:ui-serif,"Iowan Old Style",Georgia,serif;font-style:italic;font-weight:500;font-size:21px!important}
+  .banner{border-radius:40px;padding:64px 56px;display:grid;grid-template-columns:1.25fr auto;gap:40px;align-items:center;--glass-bevel:26;--glass-depth:44}
+  h1{font-size:clamp(32px,5vw,56px);line-height:1.02;letter-spacing:-.035em;text-wrap:balance;margin:14px 0 16px}
+  .lead{font-size:clamp(16px,1.7vw,18px);max-width:46ch;text-wrap:pretty}
+  .act{display:grid;gap:12px;justify-items:stretch;min-width:220px}
+  .act small{text-align:center;color:var(--soft)}
+  .btn.lg{height:54px;font-size:16px;padding:0 28px}
+  .assure{list-style:none;margin:28px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:10px 24px;font-weight:500}
+  .assure li{display:flex;align-items:center;gap:8px}
+  .assure .ic{width:18px;height:18px;color:var(--accent);stroke-width:2.4}
+  @media (max-width:900px){.names{grid-template-columns:repeat(3,auto)}.banner{grid-template-columns:1fr;padding:48px 36px}.act{justify-items:start;grid-auto-flow:column;justify-content:start;align-items:center}.act small{grid-column:1/-1;grid-row:2;text-align:left}}
+  @media (max-width:560px){main{padding:56px 0 64px}.names{grid-template-columns:repeat(2,minmax(0,1fr));justify-items:center;padding:22px 12px;gap:16px 8px}.names li{font-size:16px}.names .wide{font-size:13px!important}.names .spaced,.names .ital{font-size:17px!important}.banner{padding:36px 24px;border-radius:32px}.act{grid-auto-flow:row;justify-items:stretch;width:100%}.act small{grid-row:auto;text-align:center}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="220" rx="460" ry="320"/><ellipse class="m2" cx="260" cy="820" rx="480" ry="300"/><ellipse class="m3" cx="320" cy="120" rx="300" ry="200"/></g><circle class="ring g4" cx="1010" cy="560" r="150"/><circle class="ring g1" cx="250" cy="800" r="270"/><circle class="ring g2" cx="560" cy="170" r="180"/><circle class="ring g3" cx="1340" cy="250" r="310"/><circle class="ring g5" cx="1190" cy="830" r="200"/><circle class="ring g2" cx="760" cy="760" r="110"/><circle class="ring g3" cx="60" cy="300" r="170"/><circle class="ring g1" cx="1560" cy="700" r="130"/><circle class="pip" cx="560" cy="170" r="16"/><circle class="pip" cx="1340" cy="250" r="22"/><circle class="pip" cx="250" cy="800" r="18"/><circle class="pip" cx="1190" cy="830" r="12"/><circle class="pip" cx="880" cy="330" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <section class="trusted" aria-labelledby="trusted-h">
+    <p id="trusted-h" data-reveal>Trusted by finance teams at <span data-count>1,400</span> companies</p>
+    <ul class="names glass" data-glass data-reveal data-reveal-delay="80">
+      <li class="serif">Halvorsen &amp; Pike</li>
+      <li class="wide">NORTHLOOM</li>
+      <li class="mono">quietmill</li>
+      <li class="tight">Abernathy Freight</li>
+      <li class="spaced">OSTRA</li>
+      <li class="ital">Wren &amp; Tallis</li>
+    </ul>
+  </section>
+  <section class="banner glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="cta-h">
+    <div>
+      <span class="eyebrow">Close the month in days, not weeks</span>
+      <h1 id="cta-h">Send your last late invoice.</h1>
+      <p class="lead muted">Oakline drafts, sends and chases invoices for you, then matches every payment to the right customer. Most teams are live before lunch.</p>
+      <ul class="assure">
+        <li><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Free for 30 days</li>
+        <li><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>No card needed</li>
+        <li><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Import from a spreadsheet</li>
+      </ul>
+    </div>
+    <div class="act">
+      <a class="btn primary lg" data-glass data-glass-press href="#start" data-toast="Starts your 30-day free trial" data-toast-description="No card needed. Set-up takes about 12 minutes.">Start free trial <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="btn lg" data-glass data-glass-press href="#demo" data-toast="Opens the demo calendar" data-toast-description="Pick a 20-minute slot with the Oakline team.">Book a 20-minute demo</a>
+      <small>Set-up takes about 12 minutes.</small>
+    </div>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+
+</body>
+</html>

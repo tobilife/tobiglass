@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendar heatmap</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10240f,#f2fbee);--soft:light-dark(rgb(16 36 15/.74),rgb(242 251 238/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(8 22 10/.44));--panel:light-dark(rgb(255 255 255/.8),rgb(9 20 11/.76));--line:light-dark(rgb(255 255 255/.74),rgb(220 255 215/.16));--rule:light-dark(rgb(16 36 15/.13),rgb(242 251 238/.14));--accent:light-dark(#1b6b29,#8fe08a);--primary:#1f6e2c;--bg:linear-gradient(160deg,light-dark(#edf7e4,#07140b),light-dark(#f8f6dc,#12140a));--h0:light-dark(rgb(16 36 15/.09),rgb(242 251 238/.09));--h1:light-dark(#b9e4b1,#1d4a28);--h2:light-dark(#7ccb79,#2c7639);--h3:light-dark(#3d9c48,#4aa954);--h4:light-dark(#1b6628,#93e38d)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(940px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,52px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top p.muted{font-size:16.5px;max-width:56ch}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent)}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .fact{border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;--glass-tint:var(--panel);--glass-blur:12}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact span{font-size:13.5px}
+  .tablewrap{overflow-x:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  @media (max-width:640px){.facts{grid-template-columns:1fr;gap:14px}}
+  .scene .m1{fill:light-dark(#c4ecb4,#0f4a1e)}.scene .m2{fill:light-dark(#f3efaa,#4a480a)}.scene .m3{fill:light-dark(#bfe9dc,#0a4038)}
+  .scene .tile{stroke:light-dark(rgb(255 255 255/.9),rgb(220 255 215/.14));stroke-width:1.5}
+  .scene rect.grain{stroke:none}
+  .scene .c1{fill:light-dark(#cdeec2,#17401f)}.scene .c2{fill:light-dark(#a7db9d,#1f5c2b)}.scene .c3{fill:light-dark(#f0eaa0,#5a5510)}
+  .cal{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 8px;align-items:end}
+  .days{display:grid;grid-template-rows:repeat(7,13px);gap:3px;font-size:12px;line-height:13px;color:var(--soft);padding-bottom:12px}
+  .scroller{overflow-x:auto;padding:4px 4px 12px;border-radius:10px}
+  .months{display:grid;grid-auto-columns:13px;grid-auto-flow:column;gap:3px;font-size:12px;color:var(--soft);height:18px;width:max-content}
+  .months span{white-space:nowrap;width:0}
+  .grid{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;width:max-content;border-radius:4px}
+  .cell{border-radius:3px;background:var(--h0)}
+  .l1{background:var(--h1)}.l2{background:var(--h2)}.l3{background:var(--h3)}.l4{background:var(--h4)}
+  .cell.on{outline:2px solid var(--ink);outline-offset:1px}
+  .under{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 24px;align-items:center}
+  .readout{font-size:14px;font-weight:600;min-height:1.5em}
+  .legend{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px;color:var(--soft)}
+  .legend li{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .legend .cell{width:13px;height:13px;flex:none;box-shadow:inset 0 0 0 1px var(--rule)}
+  .summary{font-size:15.5px;max-width:70ch}
+  .summary b{font-variant-numeric:tabular-nums}
+  table{min-width:420px}
+  .meter{display:inline-block;height:8px;border-radius:4px;background:var(--h3);vertical-align:middle;margin-right:8px}
+  tbody tr{transition:background-color .2s}
+  tbody tr:hover{background-color:color-mix(in srgb,var(--ink) 4%,transparent)}
+  .legend li{transition:color .2s}
+  .legend li:hover{color:var(--ink)}
+  @media (prefers-reduced-motion:reduce){tbody tr,.legend li{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="180" rx="440" ry="300"/><ellipse class="m2" cx="260" cy="840" rx="460" ry="300"/><ellipse class="m3" cx="300" cy="140" rx="340" ry="200"/></g><g transform="rotate(-12 800 500)"><path class="c1 tile" d="M-188 696h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-188 952h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-124 824h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-124 1080h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-60 952h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-60 1144h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM4 1080h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM68 568h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM68 632h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM68 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM68 1144h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM132 888h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM196 504h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM196 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM260 696h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM260 824h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM260 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM324 824h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM324 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM388 760h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM388 824h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM388 888h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM452 760h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM452 1080h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM516 888h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM516 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM516 1144h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM580 952h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM580 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1028 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1092 -200h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1092 -136h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1092 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1092 312h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1156 -200h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1156 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1156 120h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1156 312h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1156 440h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1220 184h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1220 248h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1220 312h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1284 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1284 312h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 312h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 504h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 568h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1476 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1476 376h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1476 440h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1540 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1540 184h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1540 248h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1604 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1604 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1604 248h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 120h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 184h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 248h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 312h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 440h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1732 -136h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1732 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1732 248h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1796 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1796 248h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12z"/><path class="c2 tile" d="M-188 888h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-124 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-60 760h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-60 888h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-60 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM4 568h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM4 632h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM4 760h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM4 888h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM4 952h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM4 1144h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM68 504h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM68 760h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM68 824h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM68 1080h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM132 504h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM132 824h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM196 632h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM196 824h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM324 632h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM324 952h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM388 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM452 952h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM516 824h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM644 1016h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1092 120h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1156 -136h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1156 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1220 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1284 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1284 504h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1412 -200h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1412 -136h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1412 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1412 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1476 184h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1540 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1540 120h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1540 504h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1604 312h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1604 632h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 -200h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1796 -136h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1796 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12z"/><path class="c3 tile" d="M-188 568h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-188 1144h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-124 696h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-124 888h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-60 568h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-60 632h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM-60 824h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM4 696h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM68 696h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM132 376h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM132 760h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM132 952h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM132 1080h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM196 440h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM196 952h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM260 632h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM260 1080h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM324 760h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM324 888h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM324 1080h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM388 952h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM452 888h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM644 1080h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1092 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1220 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1284 -136h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1284 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 -136h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 120h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 248h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1348 440h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1412 -8h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1412 120h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1476 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1540 -136h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1540 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1540 312h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1604 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1604 184h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1604 376h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 -72h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1668 376h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1732 56h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1732 120h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12zM1796 184h30a12 12 0 0 1 12 12v30a12 12 0 0 1-12 12h-30a12 12 0 0 1-12-12v-30a12 12 0 0 1 12-12z"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="top" data-reveal>
+    <p class="eyebrow">Tessel Piano · practice log</p>
+    <h1>A year at the keys</h1>
+    <p class="muted">Minutes practised each day, from 1 December 2025 to 6 December 2026. Darker squares in light theme, brighter in dark, mean longer sessions.</p>
+  </div>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="cal-title">
+    <div class="bar">
+      <h2 id="cal-title">Daily practice</h2>
+      <span class="muted src">Scroll sideways on a small screen</span>
+    </div>
+    <div class="cal">
+      <div class="days" aria-hidden="true"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div>
+      <div class="scroller" id="scroller">
+        <div class="months" id="months" aria-hidden="true"></div>
+        <div class="grid" id="grid" tabindex="0" role="group" aria-describedby="readout" aria-label="Practice calendar, 53 weeks. Use the arrow keys to move between days."></div>
+      </div>
+    </div>
+    <div class="under">
+      <p class="readout" id="readout" aria-live="polite">Point at a day, or focus the calendar and use the arrow keys.</p>
+      <ul class="legend" aria-label="Legend: minutes per day" data-reveal-stagger="60" data-reveal-delay="300">
+        <li><span class="cell"></span>None</li>
+        <li><span class="cell l1"></span>1–14 min</li>
+        <li><span class="cell l2"></span>15–29</li>
+        <li><span class="cell l3"></span>30–59</li>
+        <li><span class="cell l4"></span>60 or more</li>
+      </ul>
+    </div>
+    <p class="summary" id="summary"></p>
+  </section>
+  <section class="panel glass" data-glass data-reveal aria-labelledby="month-title">
+    <h2 id="month-title">The same year, by month</h2>
+    <div class="tablewrap" tabindex="0" role="region" aria-labelledby="month-title">
+      <table>
+        <thead><tr><th scope="col">Month</th><th scope="col">Days practised</th><th scope="col">Minutes</th><th scope="col">Average on those days</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="src muted">Source: Tessel Piano session history. Sample data, generated from a fixed seed.</p>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+  const DOW = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+  const START = Date.UTC(2025, 11, 1), COUNT = 53 * 7
+  // 고정 시드: 열 때마다 같은 한 해가 나온다
+  let seed = 20261206
+  const rnd = () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296
+  const WEIGHT = [0.8, 0.9, 0.55, 0.9, 0.5, 1.2, 1.1]
+  const days = Array.from({ length: COUNT }, (_, i) => {
+    const date = new Date(START + i * 864e5), dow = i % 7
+    const away = (i >= 230 && i < 243) || (i >= 22 && i < 27)
+    const keen = i > 280 ? 1.35 : i < 60 ? 0.7 : 1
+    const skip = away || rnd() > 0.62 * WEIGHT[dow] * keen
+    const minutes = skip ? 0 : Math.max(5, Math.round((8 + rnd() * rnd() * 95) * WEIGHT[dow] * keen / 5) * 5)
+    return { date, dow, minutes, level: minutes === 0 ? 0 : minutes < 15 ? 1 : minutes < 30 ? 2 : minutes < 60 ? 3 : 4 }
+  })
+  const byId = (id) => document.getElementById(id)
+  const grid = byId('grid'), readout = byId('readout'), scroller = byId('scroller')
+  const dayText = (d) => DOW[d.dow] + ' ' + d.date.getUTCDate() + ' ' + FULL[d.date.getUTCMonth()] + ' ' + d.date.getUTCFullYear()
+  const cells = days.map((d, i) => {
+    const cell = document.createElement('div')
+    cell.className = 'cell l' + d.level
+    cell.dataset.i = i
+    return cell
+  })
+  grid.append(...cells)
+  // 달 이름은 그 달 1일이 든 주 위에
+  byId('months').append(...days.filter((d, i) => d.date.getUTCDate() === 1 && i < COUNT - 14).map((d) => {
+    const label = document.createElement('span')
+    label.textContent = MON[d.date.getUTCMonth()]
+    label.style.gridColumn = Math.floor(days.indexOf(d) / 7) + 1
+    return label
+  }))
+  let at = -1
+  function show(i, scroll) {
+    if (at >= 0) cells[at].classList.remove('on')
+    at = Math.max(0, Math.min(COUNT - 1, i))
+    const d = days[at]
+    cells[at].classList.add('on')
+    readout.textContent = dayText(d) + ': ' + (d.minutes ? d.minutes + ' minutes' : 'no practice')
+    if (scroll) cells[at].scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }
+  grid.addEventListener('pointermove', (e) => { if (e.target.dataset.i) show(Number(e.target.dataset.i)) })
+  grid.addEventListener('click', (e) => { if (e.target.dataset.i) show(Number(e.target.dataset.i)) })
+  grid.addEventListener('focus', () => { if (at < 0) show(COUNT - 1, true) })
+  grid.addEventListener('keydown', (e) => {
+    const move = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[e.key]
+    if (move) show(at + move, true)
+    else if (e.key === 'Home') show(0, true)
+    else if (e.key === 'End') show(COUNT - 1, true)
+    else return
+    e.preventDefault()
+  })
+  scroller.scrollLeft = scroller.scrollWidth
+
+  const active = days.filter((d) => d.minutes), total = active.reduce((a, d) => a + d.minutes, 0)
+  let run = 0, best = 0, bestEnd = 0
+  days.forEach((d, i) => { run = d.minutes ? run + 1 : 0; if (run > best) { best = run; bestEnd = i } })
+  const longest = active.reduce((a, d) => (d.minutes > a.minutes ? d : a))
+  const perDow = DOW.map((_, k) => days.filter((d) => d.dow === k).reduce((a, d) => a + d.minutes, 0))
+  const busy = perDow.indexOf(Math.max(...perDow))
+  const parts = ['Practised on ', [active.length + ' of ' + COUNT + ' days'], ' for ', [Math.round(total / 60) + ' hours'], ' in all. The longest run was ', [best + ' days in a row'],
+    ', ending ' + dayText(days[bestEnd]) + '. The longest single day was ', [longest.minutes + ' minutes'], ' on ' + dayText(longest) + ', and ' + DOW[busy] + ' is the busiest weekday. No practice from 19 to 31 July while away.']
+  byId('summary').append(...parts.map((p) => {
+    if (typeof p === 'string') return p
+    const strong = document.createElement('b')
+    strong.textContent = p[0]
+    return strong
+  }))
+  const months = []
+  for (const d of days) {
+    const key = FULL[d.date.getUTCMonth()] + ' ' + d.date.getUTCFullYear()
+    let m = months.find((x) => x.key === key)
+    if (!m) months.push(m = { key, on: 0, minutes: 0 })
+    if (d.minutes) { m.on++; m.minutes += d.minutes }
+  }
+  const most = Math.max(...months.map((m) => m.minutes))
+  byId('rows').append(...months.map((m) => {
+    const row = document.createElement('tr')
+    const cells = [m.key, m.on, m.minutes.toLocaleString('en-US'), m.on ? Math.round(m.minutes / m.on) + ' min' : '–']
+    cells.forEach((value, c) => {
+      const cell = document.createElement(c ? 'td' : 'th')
+      if (!c) cell.scope = 'row'
+      if (c === 2) {
+        const meter = document.createElement('span')
+        meter.className = 'meter'
+        meter.style.width = Math.round(m.minutes / most * 70) + 'px'
+        cell.append(meter)
+      }
+      cell.append(value)
+      row.append(cell)
+    })
+    return row
+  }))
+</script>
+</body>
+</html>

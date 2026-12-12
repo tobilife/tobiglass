@@ -1,0 +1,81 @@
+<!-- tobiglass template 09 "Feature grid" · MIT · https://tobilife.github.io/tobiglass/templates/#09 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feature grid</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.34),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.14));--accent:light-dark(#4338ca,#a5a8ff);--bg:linear-gradient(160deg,light-dark(#eef0ff,#090a22),light-dark(#e8f8fb,#04131c))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b9c0ff,#2d3692)}.scene .m2{fill:light-dark(#a8ecf0,#0b5d73)}.scene .m3{fill:light-dark(#fff0b8,#5c4a08)}
+  .scene .hx{fill:none;stroke:light-dark(rgb(46 58 116/.16),rgb(170 190 255/.16));stroke-width:1.5}
+  .scene .hf{stroke:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.12));stroke-width:1.5}
+  .scene .h1{fill:light-dark(#abb5fb,#4250a7)}.scene .h2{fill:light-dark(#8fe3ea,#0e8aa0)}.scene .h3{fill:light-dark(#d4d8ff,#1d2170)}.scene .h4{fill:light-dark(#fce094,#a27900)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#4338ca,#6868b9) 92%,transparent);--glass-solid:light-dark(#4338ca,#6868b9);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  button.btn{font-family:inherit;font-size:15px;font-weight:600}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .btn.primary{--glass-tint:color-mix(in srgb,light-dark(#4338ca,#4f46e5) 92%,transparent);--glass-solid:light-dark(#4338ca,#4f46e5)}
+  main{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:88px 0 96px}
+  header{max-width:640px;margin-bottom:48px}
+  h1{font-size:clamp(34px,5.6vw,60px);line-height:1.02;letter-spacing:-.035em;text-wrap:balance;margin:14px 0 18px}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:54ch;text-wrap:pretty}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+  .card{padding:26px 26px 28px;border-radius:28px;display:grid;gap:10px;align-content:start}
+  .badge{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;margin-bottom:10px;color:var(--accent);background:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px var(--line);transition:background-color .25s,color .25s}
+  .card:hover .badge{background:light-dark(#4338ca,#6868b9);color:#fff}
+  h3{font-size:18px;letter-spacing:-.015em}
+  .card p{color:var(--soft)}
+  .proof{margin-top:18px;border-radius:28px;padding:22px 30px;display:grid;grid-template-columns:repeat(3,1fr) auto;gap:24px;align-items:center}
+  .proof div{display:grid}
+  .proof strong{font-size:30px;line-height:1.1;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .proof span{color:var(--soft);font-size:14px}
+  @media (max-width:900px){.grid{grid-template-columns:repeat(2,1fr)}.proof{grid-template-columns:repeat(3,1fr)}.proof .btn{grid-column:1/-1}}
+  @media (max-width:600px){main{padding:56px 0 64px}header{margin-bottom:32px}.grid{grid-template-columns:1fr}.proof{grid-template-columns:1fr;gap:16px;padding:24px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="160" rx="460" ry="320"/><ellipse class="m2" cx="200" cy="900" rx="480" ry="300"/><ellipse class="m3" cx="1050" cy="640" rx="220" ry="150"/></g><polygon class="hf h3" points="1327.6,-65.5 1274.8,-35 1222,-65.5 1222,-126.5 1274.8,-157 1327.6,-126.5"/><polygon class="hf h2" points="1438.5,-65.5 1385.6,-35 1332.8,-65.5 1332.8,-126.5 1385.6,-157 1438.5,-126.5"/><polygon class="hf h3" points="1549.3,-65.5 1496.5,-35 1443.7,-65.5 1443.7,-126.5 1496.5,-157 1549.3,-126.5"/><polygon class="hf h3" points="1383,30.5 1330.2,61 1277.4,30.5 1277.4,-30.5 1330.2,-61 1383,-30.5"/><polygon class="hf h4" points="1493.9,30.5 1441.1,61 1388.2,30.5 1388.2,-30.5 1441.1,-61 1493.9,-30.5"/><polygon class="hf h3" points="1327.6,126.5 1274.8,157 1222,126.5 1222,65.5 1274.8,35 1327.6,65.5"/><polygon class="hf h4" points="1549.3,126.5 1496.5,157 1443.7,126.5 1443.7,65.5 1496.5,35 1549.3,65.5"/><polygon class="hx" points="385.4,222.5 332.6,253 279.7,222.5 279.7,161.5 332.6,131 385.4,161.5"/><polygon class="hf h3" points="1493.9,222.5 1441.1,253 1388.2,222.5 1388.2,161.5 1441.1,131 1493.9,161.5"/><polygon class="hf h3" points="1604.7,222.5 1551.9,253 1499.1,222.5 1499.1,161.5 1551.9,131 1604.7,161.5"/><polygon class="hf h3" points="1715.6,222.5 1662.8,253 1609.9,222.5 1609.9,161.5 1662.8,131 1715.6,161.5"/><polygon class="hf h4" points="1438.5,318.5 1385.6,349 1332.8,318.5 1332.8,257.5 1385.6,227 1438.5,257.5"/><polygon class="hf h2" points="1549.3,318.5 1496.5,349 1443.7,318.5 1443.7,257.5 1496.5,227 1549.3,257.5"/><polygon class="hf h3" points="1660.2,318.5 1607.3,349 1554.5,318.5 1554.5,257.5 1607.3,227 1660.2,257.5"/><polygon class="hf h1" points="52.8,606.5 0,637 -52.8,606.5 -52.8,545.5 0,515 52.8,545.5"/><polygon class="hf h4" points="163.7,606.5 110.9,637 58,606.5 58,545.5 110.9,515 163.7,545.5"/><polygon class="hf h1" points="219.1,702.5 166.3,733 113.4,702.5 113.4,641.5 166.3,611 219.1,641.5"/><polygon class="hf h1" points="440.8,702.5 388,733 335.2,702.5 335.2,641.5 388,611 440.8,641.5"/><polygon class="hf h3" points="52.8,798.5 0,829 -52.8,798.5 -52.8,737.5 0,707 52.8,737.5"/><polygon class="hf h1" points="163.7,798.5 110.9,829 58,798.5 58,737.5 110.9,707 163.7,737.5"/><polygon class="hf h3" points="274.5,798.5 221.7,829 168.9,798.5 168.9,737.5 221.7,707 274.5,737.5"/><polygon class="hf h1" points="385.4,798.5 332.6,829 279.7,798.5 279.7,737.5 332.6,707 385.4,737.5"/><polygon class="hf h4" points="108.3,894.5 55.4,925 2.6,894.5 2.6,833.5 55.4,803 108.3,833.5"/><polygon class="hf h4" points="440.8,894.5 388,925 335.2,894.5 335.2,833.5 388,803 440.8,833.5"/><polygon class="hf h4" points="163.7,990.5 110.9,1021 58,990.5 58,929.5 110.9,899 163.7,929.5"/><polygon class="hf h3" points="219.1,1086.5 166.3,1117 113.4,1086.5 113.4,1025.5 166.3,995 219.1,1025.5"/><polygon class="hf h1" points="330,1086.5 277.1,1117 224.3,1086.5 224.3,1025.5 277.1,995 330,1025.5"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header>
+    <span class="eyebrow" data-reveal>Why teams switch to Brindle</span>
+    <h1 data-reveal data-reveal-delay="60">Support that feels like one person answered.</h1>
+    <p class="lead muted" data-reveal data-reveal-delay="120">Brindle keeps every customer conversation, its history and its owner in one place, so replies are fast and nobody repeats themselves.</p>
+  </header>
+  <div class="grid" data-reveal-stagger="70" data-reveal-delay="160">
+    <article class="card glass" data-glass data-tilt="4"><span class="badge"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 13l3-8h12l3 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 13h5l1 3h6l1-3h5"/></svg></span><h3>One shared inbox</h3><p>Email, chat and form replies land in a single queue, sorted by who has been waiting longest.</p></article>
+    <article class="card glass" data-glass data-tilt="4"><span class="badge"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><h3>Replies in two keystrokes</h3><p>Saved answers fill in the customer’s name, plan and last order. Press Tab, check, send.</p></article>
+    <article class="card glass" data-glass data-tilt="4"><span class="badge"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.5 3.5 5.2"/></svg></span><h3>Clear ownership</h3><p>Every conversation has exactly one owner. Hand-offs carry a note, so nobody asks twice.</p></article>
+    <article class="card glass" data-glass data-tilt="4"><span class="badge"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 20h20M5 20v-8M10 20V5M15 20v-6M20 20V9"/></svg></span><h3>Reports people read</h3><p>First-reply time, backlog and satisfaction on one page, emailed to the team each Monday.</p></article>
+    <article class="card glass" data-glass data-tilt="4"><span class="badge"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span><h3>Private by default</h3><p>Card numbers and passwords are masked on arrival. Access is logged and reviewable.</p></article>
+    <article class="card glass" data-glass data-tilt="4"><span class="badge"><svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></span><h3>Fits your stack</h3><p>Connect your store, billing and status page in minutes with 60 ready-made integrations.</p></article>
+  </div>
+  <div class="proof glass" data-glass data-reveal>
+    <div><strong data-count>4 min</strong><span>median first reply</span></div>
+    <div><strong data-count>96%</strong><span>conversations rated good</span></div>
+    <div><strong data-count>3,100</strong><span>support teams</span></div>
+    <a class="btn primary" data-glass data-glass-press href="#tour" data-toast="Starts the three-minute product tour">Take the tour <svg class="ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+
+</body>
+</html>

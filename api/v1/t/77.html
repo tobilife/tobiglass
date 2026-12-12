@@ -1,0 +1,269 @@
+<!-- tobiglass template 77 "Data table" · MIT · https://tobilife.github.io/tobiglass/templates/#77 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Data table</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1f1a10,#fbf6ea);--soft:light-dark(rgb(31 26 16/.72),rgb(251 246 234/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(20 17 10/.44));--panel:light-dark(rgb(255 255 255/.8),rgb(18 17 13/.78));--line:light-dark(rgb(255 255 255/.74),rgb(255 240 210/.16));--rule:light-dark(rgb(31 26 16/.13),rgb(251 246 234/.14));--accent:light-dark(#076a5d,#7fdccc);--primary:#0b6b5e;--bg:linear-gradient(160deg,light-dark(#f6f0e2,#15110a),light-dark(#e4f1ed,#061512))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--primary) 92%,transparent);--glass-solid:var(--primary);--glass-solid-text:#fff}
+  .btn.small{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{width:min(940px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;gap:22px}
+  main>*{min-width:0}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(32px,6vw,52px);line-height:1.02;letter-spacing:-.04em;margin:8px 0 10px;text-wrap:balance}
+  .top p.muted{font-size:16.5px;max-width:56ch}
+  .panel{border-radius:32px;padding:clamp(16px,3vw,28px);--glass-blur:14;--glass-tint:var(--panel);display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-width:0}
+  .panel>*{min-width:0}
+  .bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px}
+  .bar h2,.panel>h2{font-size:18px;letter-spacing:-.01em}
+  tobi-segmented{--segmented-bg:color-mix(in srgb,var(--ink) 9%,transparent)}
+  .src{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+  .fact{border-radius:24px;padding:18px 20px;display:grid;gap:2px;min-width:0;--glass-tint:var(--panel);--glass-blur:12}
+  .fact b{font-size:30px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .fact span{font-size:13.5px}
+  .tablewrap{overflow-x:auto;border-radius:12px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+  caption{text-align:left;font-weight:700;padding-bottom:8px}
+  th,td{text-align:right;padding:11px 10px;border-top:1px solid var(--rule);white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  thead th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);border-top:0}
+  tbody th{font-weight:500}
+  @media (max-width:640px){.facts{grid-template-columns:1fr;gap:14px}}
+  .scene .m1{fill:light-dark(#f2dfb0,#4d3a0c)}.scene .m2{fill:light-dark(#b5e2d8,#0a4a40)}.scene .m3{fill:light-dark(#f4cdb8,#5a2412)}
+  .scene .sheet{fill:light-dark(#fffdf6,#221d12);stroke:light-dark(rgb(255 255 255/.95),rgb(255 240 210/.2));stroke-width:2}
+  .scene .sheet2{fill:light-dark(#eef7f3,#10231f)}
+  .scene .band{fill:light-dark(#9ed5c8,#0f5a4e)}.scene .band2{fill:light-dark(#ecc98a,#6b5010)}
+  .scene .rl{stroke:light-dark(rgb(31 26 16/.18),rgb(251 246 234/.16));stroke-width:1.5}
+  .scene .tick{fill:light-dark(#78c9ba,#309284)}
+  .scene .ro{fill:none;stroke:light-dark(rgb(31 26 16/.22),rgb(251 246 234/.2));stroke-width:1.5}
+  .tools{display:flex;flex-wrap:wrap;gap:12px 16px;align-items:end;justify-content:space-between}
+  .field{display:grid;gap:6px;flex:1 1 240px;max-width:360px;min-width:0}
+  .field label{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .search{position:relative}
+  .search svg{position:absolute;left:14px;top:50%;translate:0 -50%;width:18px;height:18px;fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;pointer-events:none}
+  .search input{width:100%;height:46px;border-radius:14px;border:1px solid light-dark(rgb(31 26 16/.28),rgb(251 246 234/.3));background:light-dark(rgb(255 255 255/.7),rgb(0 0 0/.25));color:var(--ink);font:inherit;padding:0 14px 0 42px}
+  .search input::placeholder{color:var(--soft)}
+  .count{font-size:14px;margin:0 0 12px}
+  table{min-width:640px}
+  th,td{padding:12px 10px}
+  thead th{padding:0}
+  .sort{appearance:none;border:0;background:none;font:inherit;font-weight:700;letter-spacing:inherit;text-transform:inherit;color:inherit;cursor:pointer;padding:10px;width:100%;display:flex;align-items:center;gap:6px;justify-content:flex-end;border-radius:8px}
+  th:first-child .sort,th.l .sort{justify-content:flex-start}
+  td.l,th.l{text-align:left}
+  .sort:hover{color:var(--ink)}
+  .sort svg{width:10px;height:14px;flex:none;fill:currentColor;opacity:.4}
+  [aria-sort=ascending] .sort,[aria-sort=descending] .sort{color:var(--ink)}
+  [aria-sort=ascending] .sort svg,[aria-sort=descending] .sort svg{opacity:1}
+  [aria-sort=ascending] .dn,[aria-sort=descending] .up{opacity:.2}
+  tbody tr:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+  tbody th{font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13.5px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:3px 10px 3px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--rule);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+  .pill svg{width:12px;height:12px;flex:none}
+  .paid svg{fill:light-dark(#087a1c,#3fcf56)}.due svg{fill:light-dark(#1b64be,#6aabf1)}.overdue svg{fill:light-dark(#c62f30,#f07a7b)}.draft svg{fill:none;stroke:var(--soft);stroke-width:2}
+  .empty td{text-align:center;padding:36px 10px;color:var(--soft);white-space:normal}
+  .pager{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+  .pager nav{display:flex;align-items:center;gap:10px}
+  .pager .btn[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+  .pager span{font-size:14px;font-variant-numeric:tabular-nums}
+  .sort{transition:color .2s}
+  tbody tr{transition:background-color .2s}
+  .search{transition:box-shadow .2s}
+  @media (prefers-reduced-motion:reduce){.sort,tbody tr,.search{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="220" rx="420" ry="300"/><ellipse class="m2" cx="1380" cy="700" rx="440" ry="320"/><ellipse class="m3" cx="1200" cy="60" rx="320" ry="160"/></g><circle class="ro" cx="1420" cy="160" r="120"/><circle class="ro" cx="1420" cy="160" r="170"/><g transform="rotate(-9 260 560)"><rect class="sheet" x="-40" y="250" width="520" height="700" rx="18"/><rect class="band" x="-40" y="250" width="520" height="64" rx="18"/><path class="rl" d="M-10 370H450M-10 420H450M-10 470H450M-10 520H450M-10 570H450M-10 620H450M-10 670H450M-10 720H450M-10 770H450M-10 820H450M120 330V930M330 330V930"/><rect class="tick" x="10" y="386" width="18" height="18" rx="5"/><rect class="tick" x="10" y="486" width="18" height="18" rx="5"/><rect class="tick" x="10" y="636" width="18" height="18" rx="5"/></g><g transform="rotate(7 1340 560)"><rect class="sheet sheet2" x="1130" y="300" width="500" height="640" rx="18"/><rect class="band2" x="1130" y="300" width="500" height="56" rx="18"/><path class="rl" d="M1160 410H1600M1160 460H1600M1160 510H1600M1160 560H1600M1160 610H1600M1160 660H1600M1160 710H1600M1160 760H1600M1160 810H1600M1160 860H1600M1300 372V920M1470 372V920"/><rect class="tick" x="1500" y="426" width="70" height="18" rx="9"/><rect class="tick" x="1500" y="576" width="52" height="18" rx="9"/><rect class="tick" x="1500" y="776" width="70" height="18" rx="9"/></g><g transform="rotate(14 900 -40)"><rect class="sheet" x="780" y="-140" width="300" height="220" rx="16"/><path class="rl" d="M800 0H1060M800 40H1060"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="top" data-reveal>
+    <p class="eyebrow">Saltmarsh Print Co. · accounts</p>
+    <h1>Invoices</h1>
+    <p class="muted">Everything billed since September. Filter by customer, number or status; press a column heading to sort by it.</p>
+  </div>
+  <section class="panel glass" data-glass data-reveal data-reveal-delay="100" aria-labelledby="table-title">
+    <div class="tools">
+      <div class="field">
+        <label for="q" id="q-label">Filter invoices</label>
+        <div class="search">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="6"/><path d="m14 14 4 4"/></svg>
+          <input id="q" aria-labelledby="q-label" type="search" placeholder="Try “overdue” or “Hollis”" autocomplete="off" aria-controls="rows" aria-describedby="count">
+        </div>
+      </div>
+      <a class="btn small" data-glass data-glass-press href="#export" id="export">Export CSV</a>
+    </div>
+    <div>
+      <p class="count muted" id="count" role="status"></p>
+      <div class="tablewrap" tabindex="0" role="region" aria-labelledby="table-title">
+        <table>
+          <caption class="sr" id="table-title">Invoices, sortable</caption>
+          <thead><tr id="heads"></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="pager">
+      <span class="muted" id="range"></span>
+      <nav aria-label="Pages">
+        <button class="btn small" data-glass data-glass-press type="button" id="prev">Previous</button>
+        <span id="page" aria-live="polite"></span>
+        <button class="btn small" data-glass data-glass-press type="button" id="next">Next</button>
+      </nav>
+    </div>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const RAW = `INV-2318|Hollis & Wren Bakery|2026-12-04|1840.00|due
+INV-2317|Tidewater Yoga|2026-12-02|460.50|due
+INV-2316|Corbel Architects|2026-11-28|6120.00|paid
+INV-2315|Pennywhistle Books|2026-11-25|975.20|paid
+INV-2314|Low Tide Brewing|2026-11-21|3310.00|overdue
+INV-2313|Hollis & Wren Bakery|2026-11-18|1425.75|paid
+INV-2312|Fenwick Dental|2026-11-14|820.00|paid
+INV-2311|Juniper Street Florist|2026-11-11|298.40|overdue
+INV-2310|Corbel Architects|2026-11-06|4480.00|paid
+INV-2309|Ostrander Cycles|2026-11-03|1260.00|paid
+INV-2308|Marigold Nursery School|2026-10-29|540.00|paid
+INV-2307|Low Tide Brewing|2026-10-24|2890.60|paid
+INV-2306|Quarry Lane Records|2026-10-20|715.00|overdue
+INV-2305|Tidewater Yoga|2026-10-15|460.50|paid
+INV-2304|Pennywhistle Books|2026-10-09|1130.00|paid
+INV-2303|Fenwick Dental|2026-10-02|820.00|paid
+INV-2302|Harbour Light Theatre|2026-09-27|5275.00|paid
+INV-2301|Ostrander Cycles|2026-09-22|388.90|paid
+INV-2300|Juniper Street Florist|2026-09-16|612.00|paid
+INV-2299|Marigold Nursery School|2026-09-10|540.00|paid
+INV-2298|Harbour Light Theatre|2026-09-04|2150.00|paid
+INV-2319|Quarry Lane Records|2026-12-08|930.00|draft
+INV-2320|Sable & Thread Tailors|2026-12-09|1675.30|draft`
+  const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const STATUS = { paid: 'Paid', due: 'Due', overdue: 'Overdue', draft: 'Draft' }
+  // 상태마다 모양이 다르다: 색만으로 구분하지 않는다
+  const SHAPE = { paid: 'M6 0a6 6 0 1 0 0 12A6 6 0 0 0 6 0zm3 4.6L5.4 8.4 3 6l.9-.9 1.5 1.5L8.1 3.7z', due: 'M6 0a6 6 0 1 0 0 12A6 6 0 0 0 6 0zm.7 6.6H3.4V5.4h2.1V2.6h1.2z', overdue: 'M6 .4l6 11.2H0zm-.7 4v3.2h1.4V4.4zm0 4.2v1.4h1.4V8.6z', draft: 'M2 2h8v8H2z' }
+  const INVOICES = RAW.split('\n').map((line) => {
+    const [id, customer, date, amount, status] = line.split('|')
+    return { id, customer, date, amount: Number(amount), status }
+  })
+  const COLS = [
+    { key: 'id', name: 'Invoice', left: true },
+    { key: 'customer', name: 'Customer', left: true },
+    { key: 'date', name: 'Issued' },
+    { key: 'amount', name: 'Amount' },
+    { key: 'status', name: 'Status', left: true },
+  ]
+  const PER = 6, NS = 'http://www.w3.org/2000/svg'
+  const byId = (id) => document.getElementById(id)
+  const q = byId('q'), body = byId('rows'), prev = byId('prev'), next = byId('next')
+  const usd = (n) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2 })
+  const day = (iso) => Number(iso.slice(8)) + ' ' + MON[Number(iso.slice(5, 7)) - 1] + ' ' + iso.slice(0, 4)
+  const icon = (d, cls) => {
+    const svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path')
+    svg.setAttribute('viewBox', cls ? '0 0 10 14' : '0 0 12 12')
+    svg.setAttribute('aria-hidden', 'true')
+    path.setAttribute('d', d)
+    svg.append(path)
+    return svg
+  }
+  let sort = { key: 'date', dir: -1 }, page = 0
+  const heads = COLS.map((col) => {
+    const th = document.createElement('th'), button = document.createElement('button')
+    th.scope = 'col'
+    if (col.left) th.className = 'l'
+    button.type = 'button'
+    button.className = 'sort'
+    const arrows = icon('M5 0l4 5H1z', true), down = document.createElementNS(NS, 'path')
+    arrows.firstChild.setAttribute('class', 'up')
+    down.setAttribute('class', 'dn')
+    down.setAttribute('d', 'M5 14l4-5H1z')
+    arrows.append(down)
+    button.append(col.name, arrows)
+    button.addEventListener('click', () => {
+      sort = { key: col.key, dir: sort.key === col.key ? -sort.dir : 1 }
+      page = 0
+      render()
+      byId('count').textContent += ' Sorted by ' + col.name.toLowerCase() + ', ' + (sort.dir > 0 ? 'ascending' : 'descending') + '.'
+    })
+    th.append(button)
+    byId('heads').append(th)
+    return th
+  })
+  function render() {
+    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean)
+    const found = INVOICES.filter((inv) => {
+      const hay = (inv.id + ' ' + inv.customer + ' ' + STATUS[inv.status] + ' ' + day(inv.date)).toLowerCase()
+      return words.every((w) => hay.includes(w))
+    }).sort((a, b) => {
+      const x = a[sort.key], y = b[sort.key]
+      return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * sort.dir || b.id.localeCompare(a.id)
+    })
+    const pages = Math.max(1, Math.ceil(found.length / PER))
+    page = Math.min(page, pages - 1)
+    const shown = found.slice(page * PER, page * PER + PER)
+    heads.forEach((th, i) => {
+      // aria-sort는 정렬된 열 하나에만 둔다
+      if (COLS[i].key === sort.key) th.setAttribute('aria-sort', sort.dir > 0 ? 'ascending' : 'descending')
+      else th.removeAttribute('aria-sort')
+    })
+    body.replaceChildren(...shown.map((inv) => {
+      const row = document.createElement('tr')
+      const pill = document.createElement('span')
+      pill.className = 'pill ' + inv.status
+      pill.append(icon(SHAPE[inv.status]), STATUS[inv.status])
+      const cells = [inv.id, inv.customer, day(inv.date), usd(inv.amount), pill]
+      cells.forEach((value, c) => {
+        const cell = document.createElement(c ? 'td' : 'th')
+        if (!c) cell.scope = 'row'
+        if (COLS[c].left) cell.className = 'l'
+        cell.append(value)
+        row.append(cell)
+      })
+      return row
+    }))
+    if (!found.length) {
+      const row = document.createElement('tr'), cell = document.createElement('td')
+      row.className = 'empty'
+      cell.colSpan = COLS.length
+      cell.textContent = 'No invoice matches “' + q.value.trim() + '”. Check the spelling or clear the filter.'
+      row.append(cell)
+      body.append(row)
+    }
+    const sum = found.reduce((a, inv) => a + inv.amount, 0)
+    byId('count').textContent = found.length + (found.length === 1 ? ' invoice' : ' invoices') + (words.length ? ' match' + (found.length === 1 ? 'es' : '') + ' the filter' : '') + ', ' + usd(sum) + ' in total.'
+    byId('range').textContent = found.length ? 'Showing ' + (page * PER + 1) + '–' + (page * PER + shown.length) + ' of ' + found.length : 'Nothing to show'
+    byId('page').textContent = 'Page ' + (page + 1) + ' of ' + pages
+    prev.setAttribute('aria-disabled', String(page === 0))
+    next.setAttribute('aria-disabled', String(page >= pages - 1))
+  }
+  q.addEventListener('input', () => { page = 0; render() })
+  prev.addEventListener('click', () => { if (page > 0) { page--; render() } })
+  next.addEventListener('click', () => { if (next.getAttribute('aria-disabled') !== 'true') { page++; render() } })
+  byId('export').addEventListener('click', (e) => {
+    e.preventDefault()
+    TobiGlass.toast('Nothing was downloaded', { description: 'This is a template: wire the export to your own data.' })
+  })
+  render()
+</script>
+</body>
+</html>

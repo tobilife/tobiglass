@@ -1,0 +1,145 @@
+Port this tobiglass template into my project.
+
+Template: Team grid (#60, Marketing)
+What it is: An about-us grid of eight glass cards with drawn SVG avatars, roles, one-line bios and contact links, closed by a hiring band.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 60 "Team grid" · MIT · https://tobilife.github.io/tobiglass/templates/#60 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Team grid</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#22101a,#fff);--soft:light-dark(rgb(34 16 26/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(34 12 24/.42));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--rule:light-dark(rgb(34 16 26/.13),rgb(255 255 255/.14));--accent:light-dark(#b0205a,#ff9cc0);--abtn:light-dark(#b0205a,#c22d69);--bg:linear-gradient(160deg,light-dark(#fff4f1,#1c0a14),light-dark(#f1f7ec,#0d1a14))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc9d6,#6b1238)}.scene .m2{fill:light-dark(#cfe5c4,#1d4032)}.scene .m3{fill:light-dark(#ffe3bd,#4a2a12)}
+  .scene .c1{fill:light-dark(rgb(199 120 137/.26),rgb(243 131 162/.2))}.scene .c2{fill:light-dark(rgb(110 160 110/.28),rgb(120 200 150/.17))}.scene .c3{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.06))}.scene .c4{fill:light-dark(rgb(227 175 113/.3),rgb(240 170 80/.18))}
+  .scene .hole{fill:light-dark(rgb(255 255 255/.75),rgb(20 10 16/.6))}.scene .ring{fill:none;stroke:light-dark(rgb(133 62 83/.32),rgb(255 170 200/.36));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:84px 0 80px;display:grid;gap:22px}
+  header{display:grid;gap:16px;justify-items:center;text-align:center;margin-bottom:26px}
+  h1{font-size:clamp(34px,5.6vw,64px);line-height:1.02;letter-spacing:-.04em;text-wrap:balance;max-width:17ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:54ch;text-wrap:pretty}
+  .grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .person{border-radius:28px;padding:26px 22px 22px;display:grid;gap:4px;justify-items:center;text-align:center;align-content:start}
+  .av{width:104px;height:104px;border-radius:50%;margin-bottom:14px;box-shadow:0 0 0 4px light-dark(rgb(255 255 255/.8),rgb(255 255 255/.14)),0 14px 28px -12px rgb(0 0 0/.4)}
+  .person h3{font-size:17px;letter-spacing:-.01em}
+  .role{font-size:13px;font-weight:700;color:var(--accent)}
+  .person p.bio{font-size:14px;color:var(--soft);margin-top:8px;text-wrap:pretty}
+  .links{display:flex;gap:6px;margin-top:12px}
+  .links a{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--ink);background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.1));box-shadow:inset 0 0 0 1px var(--line)}
+  .links a:hover{color:var(--accent)}
+  .hire{border-radius:30px;padding:26px 30px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+  .hire div{flex:1 1 300px;display:grid;gap:4px}
+  .hire h2{font-size:22px;letter-spacing:-.02em}
+  .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .tags span{font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.1))}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  .person{position:relative}
+  .person::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .person:hover::after{opacity:1}
+  .links a{position:relative;z-index:1}
+  .links a:hover{background:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.18))}
+  .hire .roles{flex:1 1 100%;display:grid;gap:0;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.2,.7,.2,1);scroll-margin-top:120px}
+  .hire .roles.open{grid-template-rows:1fr}
+  .roles ul{list-style:none;margin:0;padding:0;overflow:hidden;min-height:0;display:grid;opacity:0;transition:opacity .3s}
+  .roles.open ul{opacity:1}
+  .roles li{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;padding:14px 0;border-top:1px solid light-dark(rgb(20 20 40/.12),rgb(255 255 255/.14))}
+  .hire .roles li div{flex:1 1 220px;display:grid;gap:2px}
+  .roles li span{font-size:14px}
+  .roles .btn{height:38px;padding:0 16px;font-size:14px}
+  .hire .btn.primary svg{transition:rotate .25s}
+  .hire .btn.primary[aria-expanded=true] svg{rotate:90deg}
+  @media (prefers-reduced-motion:reduce){.person::after,.roles,.roles ul,.hire .btn.primary svg{transition:none}}
+  @media (max-width:960px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:560px){main{padding-top:52px}.grid{grid-template-columns:minmax(0,1fr);gap:12px}.person{grid-template-columns:76px minmax(0,1fr);justify-items:start;text-align:left;column-gap:16px;padding:18px;border-radius:24px}.av{width:76px;height:76px;grid-row:1/span 4;margin:0}.person p.bio{margin-top:4px}.links{margin-top:8px}.hire{padding:22px}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="180" cy="180" rx="420" ry="300"/><ellipse class="m2" cx="1420" cy="820" rx="460" ry="300"/><ellipse class="m3" cx="1300" cy="120" rx="340" ry="200"/></g><rect class="c4" x="20" y="-20" width="120" height="120"/><circle class="hole" cx="80" cy="40" r="26"/><rect class="c4" x="1300" y="-20" width="120" height="120"/><circle class="hole" cx="1360" cy="40" r="26"/><path class="c2" d="M160 280a80 80 0 0 1 160 0z"/><circle class="ring" cx="1360" cy="200" r="62"/><path class="c2" d="M1600 280v160h-160a160 160 0 0 1 160 -160z"/><rect class="c2" x="340" y="460" width="120" height="120"/><circle class="hole" cx="400" cy="520" r="26"/><path class="c3" d="M160 600h160a160 160 0 0 1 -160 160z"/><path class="c4" d="M320 600h160a160 160 0 0 1 -160 160z"/><path class="c2" d="M1280 760h-160v-160a160 160 0 0 1 160 160z"/><path class="c3" d="M1280 760a80 80 0 0 1 160 0z"/><circle class="c1" cx="1520" cy="680" r="66"/><circle class="ring" cx="80" cy="840" r="62"/><circle class="ring" cx="80" cy="840" r="34"/><circle class="c4" cx="240" cy="840" r="66"/><rect class="c2" x="340" y="780" width="120" height="120"/><circle class="hole" cx="400" cy="840" r="26"/><path class="c2" d="M480 920v-160a160 160 0 0 1 160 160z"/><path class="c4" d="M1280 760h160a160 160 0 0 1 -160 160z"/><path class="c2" d="M1440 920v-160a160 160 0 0 1 160 160z"/><rect class="c3" x="20" y="940" width="120" height="120"/><circle class="hole" cx="80" cy="1000" r="26"/><path class="c1" d="M480 920v160h-160a160 160 0 0 1 160 -160z"/><rect class="c2" x="1140" y="940" width="120" height="120"/><circle class="hole" cx="1200" cy="1000" r="26"/><path class="c3" d="M1600 920v160h-160a160 160 0 0 1 160 -160z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header data-reveal-stagger="80">
+    <span class="eyebrow">The people behind Pennant</span>
+    <h1>Eight of us, one shared to-do list.</h1>
+    <p class="lead muted">Pennant is built by a small team spread across five time zones. We answer our own support, ship on Tuesdays and use the product for everything, including this page.</p>
+  </header>
+  <ul class="grid" data-reveal-stagger="70">
+    <li class="person glass" data-glass data-tilt="4"><svg class="av" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="av-0" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3c7"/><stop offset="1" stop-color="#e8527f"/></linearGradient></defs><rect width="96" height="96" fill="url(#av-0)"/><path d="M12 104c2-22 16-32 36-32s34 10 36 32z" fill="#2b2f4a"/><rect x="41" y="54" width="14" height="22" rx="7" fill="#f3c9a8"/><ellipse cx="48" cy="44" rx="16" ry="18" fill="#f3c9a8"/><g fill="#2a1c18"><circle cx="48" cy="19" r="8"/><path d="M30 44a18 19 0 0 1 36 0c-3-8-10-12-18-12s-15 4-18 12z"/></g></svg><h3>Odalys Venter</h3><span class="role">Co-founder, design</span><p class="bio">Draws every screen twice: once for speed, once for the person using it one-handed on a bus.</p><span class="links"><a href="#mail-odalys" aria-label="Email Odalys" data-toast="Opens an email to Odalys" data-toast-description="odalys@pennant.example"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a><a href="#notes-odalys" aria-label="Odalys’s writing" data-toast="Opens Odalys’s writing" data-toast-description="Their posts on the Pennant team blog."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></a></span></li>
+    <li class="person glass" data-glass data-tilt="4"><svg class="av" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="av-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6e3c0"/><stop offset="1" stop-color="#3f9c6d"/></linearGradient></defs><rect width="96" height="96" fill="url(#av-1)"/><path d="M12 104c2-22 16-32 36-32s34 10 36 32z" fill="#f4efe6"/><rect x="41" y="54" width="14" height="22" rx="7" fill="#8d5a3c"/><ellipse cx="48" cy="44" rx="16" ry="18" fill="#8d5a3c"/><path d="M33 48c0 10 6 16 15 16s15-6 15-16c-4 5-9 6-15 6s-11-1-15-6z" fill="#111"/><g fill="#111"><path d="M31 40a17 17 0 0 1 34 0c-5-5-11-7-17-7s-12 2-17 7z"/></g><g fill="none" stroke="#1c1c22" stroke-width="1.8"><circle cx="41" cy="46" r="5.500"/><circle cx="55" cy="46" r="5.500"/><path d="M46.500 46h3"/></g></svg><h3>Tobenna Achike</h3><span class="role">Co-founder, engineering</span><p class="bio">Wrote the first sync engine on a ferry commute. Still reviews every database migration.</p><span class="links"><a href="#mail-tobenna" aria-label="Email Tobenna" data-toast="Opens an email to Tobenna" data-toast-description="tobenna@pennant.example"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a><a href="#notes-tobenna" aria-label="Tobenna’s writing" data-toast="Opens Tobenna’s writing" data-toast-description="Their posts on the Pennant team blog."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></a></span></li>
+    <li class="person glass" data-glass data-tilt="4"><svg class="av" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="av-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd9a0"/><stop offset="1" stop-color="#f08c2e"/></linearGradient></defs><rect width="96" height="96" fill="url(#av-2)"/><g fill="#7a4a22"><path d="M27 46a21 21 0 0 1 42 0v26h-9V44c-5 0-10-3-12-8-2 5-7 8-12 8v28h-9z"/></g><path d="M12 104c2-22 16-32 36-32s34 10 36 32z" fill="#7a2d4a"/><rect x="41" y="54" width="14" height="22" rx="7" fill="#e0a67e"/><ellipse cx="48" cy="44" rx="16" ry="18" fill="#e0a67e"/><path d="M31 42c5-1 12-4 15-9 3 5 10 8 19 9-1-9-8-15-17-15s-16 6-17 15z" fill="#7a4a22"/></svg><h3>Marit Solvang</h3><span class="role">Head of support</span><p class="bio">Answers the hardest tickets herself and turns each one into a fix or a help page.</p><span class="links"><a href="#mail-marit" aria-label="Email Marit" data-toast="Opens an email to Marit" data-toast-description="marit@pennant.example"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a><a href="#notes-marit" aria-label="Marit’s writing" data-toast="Opens Marit’s writing" data-toast-description="Their posts on the Pennant team blog."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></a></span></li>
+    <li class="person glass" data-glass data-tilt="4"><svg class="av" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="av-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c9d4ff"/><stop offset="1" stop-color="#5870e0"/></linearGradient></defs><rect width="96" height="96" fill="url(#av-3)"/><path d="M12 104c2-22 16-32 36-32s34 10 36 32z" fill="#1f4a3c"/><rect x="41" y="54" width="14" height="22" rx="7" fill="#5b3a29"/><ellipse cx="48" cy="44" rx="16" ry="18" fill="#5b3a29"/><g fill="#c9c2bb"><circle cx="34" cy="32" r="8"/><circle cx="44" cy="25" r="9"/><circle cx="56" cy="26" r="9"/><circle cx="64" cy="34" r="8"/><circle cx="30" cy="42" r="6"/><circle cx="67" cy="43" r="6"/></g></svg><h3>Kwabena Ofori-Lund</h3><span class="role">Staff engineer</span><p class="bio">Keeps the apps fast on five-year-old phones. Owns the performance budget.</p><span class="links"><a href="#mail-kwabena" aria-label="Email Kwabena" data-toast="Opens an email to Kwabena" data-toast-description="kwabena@pennant.example"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a><a href="#notes-kwabena" aria-label="Kwabena’s writing" data-toast="Opens Kwabena’s writing" data-toast-description="Their posts on the Pennant team blog."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></a></span></li>
+    <li class="person glass" data-glass data-tilt="4"><svg class="av" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="av-4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5c2f0"/><stop offset="1" stop-color="#b24bb0"/></linearGradient></defs><rect width="96" height="96" fill="url(#av-4)"/><g fill="#3a2418"><path d="M28 48a20 20 0 0 1 40 0v10h-7V46c-6 0-12-4-14-9-2 5-6 9-12 9v12h-7z"/></g><path d="M12 104c2-22 16-32 36-32s34 10 36 32z" fill="#f4efe6"/><rect x="41" y="54" width="14" height="22" rx="7" fill="#f6d5bd"/><ellipse cx="48" cy="44" rx="16" ry="18" fill="#f6d5bd"/><path d="M31 42c5-1 12-4 15-9 3 5 10 8 19 9-1-9-8-15-17-15s-16 6-17 15z" fill="#3a2418"/><g fill="none" stroke="#1c1c22" stroke-width="1.8"><circle cx="41" cy="46" r="5.500"/><circle cx="55" cy="46" r="5.500"/><path d="M46.500 46h3"/></g></svg><h3>Ines Carballo</h3><span class="role">Product lead</span><p class="bio">Runs the fortnightly customer calls and keeps the roadmap to one page.</p><span class="links"><a href="#mail-ines" aria-label="Email Ines" data-toast="Opens an email to Ines" data-toast-description="ines@pennant.example"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a><a href="#notes-ines" aria-label="Ines’s writing" data-toast="Opens Ines’s writing" data-toast-description="Their posts on the Pennant team blog."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></a></span></li>
+    <li class="person glass" data-glass data-tilt="4"><svg class="av" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="av-5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe9ec"/><stop offset="1" stop-color="#2f98a6"/></linearGradient></defs><rect width="96" height="96" fill="url(#av-5)"/><path d="M12 104c2-22 16-32 36-32s34 10 36 32z" fill="#33313d"/><rect x="41" y="54" width="14" height="22" rx="7" fill="#c68863"/><ellipse cx="48" cy="44" rx="16" ry="18" fill="#c68863"/><g fill="#b5562b"><path d="M29 45a19 19 0 0 1 38-2c-6 1-16-2-22-9-3 6-9 10-16 11z"/></g></svg><h3>Haruto Minase</h3><span class="role">Design engineer</span><p class="bio">Builds the prototypes that end the debates. Maintains the component library.</p><span class="links"><a href="#mail-haruto" aria-label="Email Haruto" data-toast="Opens an email to Haruto" data-toast-description="haruto@pennant.example"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a><a href="#notes-haruto" aria-label="Haruto’s writing" data-toast="Opens Haruto’s writing" data-toast-description="Their posts on the Pennant team blog."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></a></span></li>
+    <li class="person glass" data-glass data-tilt="4"><svg class="av" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="av-6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#d9a300"/></linearGradient></defs><rect width="96" height="96" fill="url(#av-6)"/><path d="M12 104c2-22 16-32 36-32s34 10 36 32z" fill="#284a8a"/><rect x="41" y="54" width="14" height="22" rx="7" fill="#a56b46"/><ellipse cx="48" cy="44" rx="16" ry="18" fill="#a56b46"/><path d="M33 48c0 10 6 16 15 16s15-6 15-16c-4 5-9 6-15 6s-11-1-15-6z" fill="#1b1b22"/><g fill="#1b1b22"></g><g fill="none" stroke="#1c1c22" stroke-width="1.8"><circle cx="41" cy="46" r="5.500"/><circle cx="55" cy="46" r="5.500"/><path d="M46.500 46h3"/></g></svg><h3>Dawit Tesfaye</h3><span class="role">Data and privacy</span><p class="bio">Decides what we never collect. Wrote the plain-language privacy notes.</p><span class="links"><a href="#mail-dawit" aria-label="Email Dawit" data-toast="Opens an email to Dawit" data-toast-description="dawit@pennant.example"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a><a href="#notes-dawit" aria-label="Dawit’s writing" data-toast="Opens Dawit’s writing" data-toast-description="Their posts on the Pennant team blog."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></a></span></li>
+    <li class="person glass" data-glass data-tilt="4"><svg class="av" viewBox="0 0 96 96" aria-hidden="true" focusable="false"><defs><linearGradient id="av-7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffc4b0"/><stop offset="1" stop-color="#e2603c"/></linearGradient></defs><rect width="96" height="96" fill="url(#av-7)"/><g fill="#d9b36a"><path d="M27 46a21 21 0 0 1 42 0v26h-9V44c-5 0-10-3-12-8-2 5-7 8-12 8v28h-9z"/></g><path d="M12 104c2-22 16-32 36-32s34 10 36 32z" fill="#5a3a78"/><rect x="41" y="54" width="14" height="22" rx="7" fill="#efc19a"/><ellipse cx="48" cy="44" rx="16" ry="18" fill="#efc19a"/><path d="M31 42c5-1 12-4 15-9 3 5 10 8 19 9-1-9-8-15-17-15s-16 6-17 15z" fill="#d9b36a"/></svg><h3>Saoirse Maguire</h3><span class="role">Community</span><p class="bio">Hosts the monthly open call and the forum. Reads everything you post there.</p><span class="links"><a href="#mail-saoirse" aria-label="Email Saoirse" data-toast="Opens an email to Saoirse" data-toast-description="saoirse@pennant.example"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></a><a href="#notes-saoirse" aria-label="Saoirse’s writing" data-toast="Opens Saoirse’s writing" data-toast-description="Their posts on the Pennant team blog."><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></svg></a></span></li>
+  </ul>
+  <section class="hire glass" data-glass data-reveal aria-labelledby="hire-h">
+    <div>
+      <h2 id="hire-h">Seat nine is open.</h2>
+      <p class="muted">We hire slowly and pay the same band wherever you live. Two roles are open this quarter.</p>
+      <p class="tags"><span>Mobile engineer</span><span>Support specialist</span></p>
+    </div>
+    <a class="btn primary" id="roles-toggle" data-glass data-glass-press href="#roles" role="button" aria-expanded="false" aria-controls="roles">See open roles <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <div class="roles" id="roles">
+      <ul inert>
+        <li><div><b>Mobile engineer</b><span class="muted">Remote, UTC−3 to UTC+3 · Swift or Kotlin · four-day week</span></div><button class="btn" data-glass data-glass-press type="button" data-toast="Opens the application for Mobile engineer" data-toast-description="Three questions and a link to something you built.">Apply</button></li>
+        <li><div><b>Support specialist</b><span class="muted">Remote, Americas hours · writes help pages as well as replies</span></div><button class="btn" data-glass data-glass-press type="button" data-toast="Opens the application for Support specialist" data-toast-description="Three questions and a reply you are proud of.">Apply</button></li>
+      </ul>
+    </div>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // 열린 자리 목록을 펼치고 접는다. 접혀 있을 때는 안의 버튼에 초점이 가지 않는다
+  const toggle = document.getElementById('roles-toggle'), roles = document.getElementById('roles')
+  const setOpen = (open) => {
+    roles.classList.toggle('open', open)
+    roles.firstElementChild.inert = !open
+    toggle.setAttribute('aria-expanded', String(open))
+    if (open) roles.scrollIntoView({ block: 'nearest' })
+  }
+  toggle.addEventListener('click', (e) => {
+    e.preventDefault()
+    setOpen(!roles.classList.contains('open'))
+  })
+  toggle.addEventListener('keydown', (e) => {
+    if (e.key === ' ') { e.preventDefault(); toggle.click() }
+  })
+</script>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Start a return</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1b1a17,#fff);--soft:light-dark(rgb(27 26 23/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.54),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.16));--accent:light-dark(#1d52b0,#9cc4ff);--fill:light-dark(#2459b8,#2a62c6);--err:light-dark(#a11d1d,#ff9d9d);--ok:light-dark(#17683a,#8fe0a8);--bg:linear-gradient(160deg,light-dark(#f5eee2,#17120b),light-dark(#e3edfb,#08111f))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}.btn[disabled]{opacity:.5;cursor:default}
+  button,input,select,textarea{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .bar{margin:14px auto 0;width:min(var(--w,1080px),calc(100% - 28px));height:58px;padding:0 9px 0 22px;border-radius:999px;display:flex;align-items:center;gap:24px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.75}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  .count{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--fill);color:#fff;font-size:12px;font-weight:700;display:inline-grid;place-items:center}
+  main{width:min(var(--w,1080px),calc(100% - 28px));margin:0 auto;padding:52px 0 88px}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:32px}}
+  @media (max-width:480px){.bar{gap:10px;padding-left:16px}.brand{font-size:15px;min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}}
+  .scene .m1{fill:light-dark(#f3d3a2,#6a4514)}.scene .m2{fill:light-dark(#b9d3fb,#153a7c)}.scene .m3{fill:light-dark(#f8c9b8,#6a2a1c)}
+  .scene .k1{fill:light-dark(#ecc998,#8f6a34)}.scene .k2{fill:light-dark(#dcae73,#6b4c20)}.scene .k3{fill:light-dark(#dfad73,#4f3614)}
+  .scene .u1{fill:light-dark(#c3d9fa,#2c56a8)}.scene .u2{fill:light-dark(#9dbdf0,#1f4186)}.scene .u3{fill:light-dark(#93b8f8,#152f66)}
+  .scene .tp{fill:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.28))}
+  .scene .lp{fill:none;stroke:light-dark(rgb(55 87 144/.4),rgb(156 196 255/.34));stroke-width:2.5;stroke-linecap:round}
+  .scene .ds{stroke-dasharray:3 13}
+  .scene .ah{fill:light-dark(rgb(147 184 248/.55),rgb(156 196 255/.5))}
+  .art{border-radius:16px;display:grid;place-items:center;overflow:hidden;background:linear-gradient(155deg,color-mix(in srgb,var(--a) 24%,light-dark(#fff,#23252f)),color-mix(in srgb,var(--b) 30%,light-dark(#f6f1ea,#13141b)))}
+  .art svg{width:78%;height:78%}
+  .head{display:grid;gap:10px;margin-bottom:22px}
+  h1{font-size:clamp(33px,5vw,56px);line-height:1;letter-spacing:-.035em;text-wrap:balance}
+  .steps{list-style:none;margin:0 0 20px;padding:6px;border-radius:999px;display:inline-flex;gap:4px;max-width:100%}
+  .steps li{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 6px;border-radius:999px;font-size:13.5px;font-weight:600;color:var(--soft);transition:background-color .3s ease,color .3s ease}
+  .steps li b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:light-dark(rgb(27 26 23/.1),rgb(255 255 255/.14));transition:background-color .3s ease,color .3s ease}
+  .steps li[aria-current]{background:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.14));color:var(--ink)}
+  .steps li[aria-current] b,.steps li.done b{background:var(--fill);color:#fff}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+  .step{display:grid;gap:12px}
+  .step.in{animation:step-in .35s ease}
+  @keyframes step-in{from{opacity:0}}
+  .step>h2{font-size:22px;letter-spacing:-.02em;outline:0}
+  .item{border-radius:26px;padding:12px 16px 12px 12px;display:grid;gap:12px}
+  .item label.row{display:grid;grid-template-columns:auto 72px minmax(0,1fr) auto;gap:14px;align-items:center;cursor:pointer}
+  .item .art{width:72px;height:72px}
+  .item .t{display:block;font-size:16px;letter-spacing:-.01em;line-height:1.25}
+  .item .muted{font-size:13px}
+  .item .price{font-weight:700;font-size:16px}
+  .item.off label.row{cursor:default}.item.off .art,.item.off tobi-checkbox{opacity:.6}.item.off .t,.item.off .price{color:var(--soft)}
+  tobi-checkbox{--checkbox-on:var(--fill);--checkbox-off:light-dark(rgb(27 26 23/.14),rgb(255 255 255/.16));flex:none;border-radius:8px;box-shadow:inset 0 0 0 1.5px light-dark(rgb(27 26 23/.3),rgb(255 255 255/.3))}
+  .reason{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s ease}
+  .item.on .reason{grid-template-rows:1fr}
+  .reason>div{overflow:hidden;min-height:0}
+  .reason label{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;font-weight:600;padding:2px 2px 6px 38px}
+  select{appearance:none;border:0;height:42px;min-width:0;max-width:100%;padding:0 36px 0 14px;border-radius:13px;font-size:14.5px;font-weight:500;color:var(--ink);cursor:pointer;background-color:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.28));background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(-45deg,transparent 50%,currentColor 50%);background-size:5px 5px,5px 5px;background-position:right 18px center,right 13px center;background-repeat:no-repeat;box-shadow:inset 0 0 0 1px light-dark(rgb(27 26 23/.22),rgb(255 255 255/.24));transition:box-shadow .2s ease}
+  select option{color:#111;background:#fff}
+  select[aria-invalid]{box-shadow:inset 0 0 0 2px var(--err)}
+  .err{color:var(--err);font-size:13.5px;font-weight:600}
+  .group{margin:0;padding:22px;border-radius:26px;min-width:0;display:grid;gap:10px}
+  .group .legend{display:block;font-size:17px;font-weight:700;letter-spacing:-.01em;margin-bottom:4px}
+  /* 선택 카드: tobi-radio 하나가 카드 하나, 유리 점은 앞 칸에 둔다 */
+  .group tobi-radio-group{display:grid;gap:10px;justify-items:stretch}
+  .opt{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:13px 14px;border-radius:16px;color:var(--ink);--radio-on:var(--fill);box-shadow:inset 0 0 0 1px light-dark(rgb(27 26 23/.18),rgb(255 255 255/.2));transition:box-shadow .2s ease,background-color .2s ease}
+  .opt:hover{background:light-dark(rgb(27 26 23/.04),rgb(255 255 255/.06))}
+  .opt[checked]{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(36 89 184/.08),rgb(156 196 255/.1))}
+  /* 요소의 초점 고리는 작은 점에만 있어 카드 전체에도 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .opt b{display:block;font-size:15px}.opt span span{font-size:13.5px;color:var(--soft)}
+  .opt em{font-style:normal;font-weight:700;font-size:13.5px;color:var(--accent);white-space:nowrap}
+  .sum{padding:24px;border-radius:30px;display:grid;gap:14px;position:sticky;top:16px}
+  .sum h2{font-size:20px;letter-spacing:-.02em}
+  dl{margin:0;display:grid;gap:9px}
+  dl div{display:flex;justify-content:space-between;gap:12px}
+  dt{color:var(--soft)}dd{margin:0;font-weight:600;text-align:right}
+  dl .grand{padding-top:13px;margin-top:4px;border-top:1px solid light-dark(rgb(27 26 23/.16),rgb(255 255 255/.18));align-items:baseline}
+  .grand dt{color:var(--ink);font-weight:600}.grand dd{font-size:28px;font-weight:700;letter-spacing:-.03em}
+  .sum .btn{width:100%}
+  .sum small{font-size:13px;color:var(--soft)}
+  .done{grid-template-columns:minmax(0,400px) minmax(0,1fr);gap:22px;align-items:center}
+  .label{position:relative;border-radius:22px;padding:12px}
+  .label::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .label svg{display:block;width:100%;height:auto;border-radius:12px}
+  .label .paper{fill:#fffdf8}.label .inkl{fill:#16181d}.label .rule{stroke:#16181d;stroke-width:1.5;fill:none}
+  .label text{fill:#16181d;font:500 12px ui-sans-serif,system-ui,sans-serif}.label .cap{font-size:12px;font-weight:700;letter-spacing:.06em}.label .big{font-size:20px;font-weight:800;letter-spacing:-.01em}.label .mono{font:600 12px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em}
+  .thanks{display:grid;gap:14px}
+  .thanks h2{font-size:clamp(26px,3.600vw,38px);letter-spacing:-.03em;line-height:1.05}
+  .thanks .tick{width:44px;height:44px;border-radius:50%;background:var(--fill);color:#fff;display:grid;place-items:center}
+  .thanks ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+  .thanks li{display:flex;gap:10px;align-items:baseline}.thanks li::before{content:"";flex:none;width:7px;height:7px;border-radius:50%;background:var(--accent);translate:0 -2px}
+  .acts{display:flex;gap:10px;flex-wrap:wrap}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.sum{position:static}.done{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:560px){.steps li:not([aria-current]) span{display:none}.steps li:not([aria-current]){padding:0 6px}.item label.row{grid-template-columns:auto 56px minmax(0,1fr);gap:11px}.item .art{width:56px;height:56px;border-radius:13px}.item .price{grid-column:3}.reason label{padding-left:2px}.group{padding:18px}.opt{grid-template-columns:22px minmax(0,1fr)}.opt em{grid-column:2}.acts .btn{flex:1 1 auto}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="230" rx="420" ry="300"/><ellipse class="m2" cx="1340" cy="300" rx="400" ry="320"/><ellipse class="m3" cx="900" cy="960" rx="560" ry="200"/></g><g transform="translate(1100 250)"><path class="k1" d="M0 0l150 -75 150 75 -150 75z"/><path class="k2" d="M0 0l150 75v130l-150 -75z"/><path class="k3" d="M300 0l-150 75v130l150 -75z"/><path class="tp" d="M63 -31.5l150 75 24 -12 -150 -75z"/><path class="tp" d="M213 43.5l24 -12v44.2l-24 12z"/></g><g transform="translate(120 520)"><path class="u1" d="M0 0l110 -55 110 55 -110 55z"/><path class="u2" d="M0 0l110 55v96l-110 -55z"/><path class="u3" d="M220 0l-110 55v96l110 -55z"/><path class="tp" d="M46.199999999999996 -23.099999999999998l110 55 17.6 -8.8 -110 -55z"/><path class="tp" d="M156.2 31.9l17.6 -8.8v32.64l-17.6 8.8z"/></g><g transform="translate(1330 700)"><path class="k1" d="M0 0l96 -48 96 48 -96 48z"/><path class="k2" d="M0 0l96 48v70l-96 -48z"/><path class="k3" d="M192 0l-96 48v70l96 -48z"/><path class="tp" d="M40.32 -20.16l96 48 15.36 -7.68 -96 -48z"/></g><g transform="translate(1440 130)"><path class="u1" d="M0 0l70 -35 70 35 -70 35z"/><path class="u2" d="M0 0l70 35v54l-70 -35z"/><path class="u3" d="M140 0l-70 35v54l70 -35z"/><path class="tp" d="M29.4 -14.7l70 35 11.200000000000001 -5.6000000000000005 -70 -35z"/></g><path class="lp" d="M930 520a130 130 0 1 1 60 110"/><path class="ah" d="M972 600l40 28-46 14z"/><path class="lp ds" d="M-20 380C200 300 420 420 560 330S860 160 1080 200"/><path class="lp ds" d="M400 1020C460 860 700 700 930 660"/><path class="lp ds" d="M1250 560C1400 520 1520 600 1640 560"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M12 7l5-3M12 7L7 4M12 13l6-3.500M12 13L6 9.500M12 19l4-2.500M12 19l-4-2.5"/></svg><span>Tarn &amp; Thistle</span></a>
+  <a class="link" href="#orders" data-toast="Opens your orders">Orders</a>
+  <a class="link" href="#policy" data-toast="Opens the returns policy" data-toast-description="28 days from delivery, unworn, tags on.">Returns policy</a>
+  <a class="btn" data-glass data-glass-press href="#help" data-toast="Opens a chat with support" data-toast-description="Usually answered within ten minutes.">Get help</a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <p class="eyebrow">Order TT-48213 · delivered 21 November</p>
+    <h1>Start a return</h1>
+    <p class="muted">You have <b class="num" data-count>9</b> days left to send anything back from this order. Returns are free at any parcel shop.</p>
+  </div>
+  <ol class="steps glass" data-glass data-reveal id="steps" aria-label="Progress">
+    <li aria-current="step"><b class="num">1</b><span>Items</span></li>
+    <li><b class="num">2</b><span>Refund</span></li>
+    <li><b class="num">3</b><span>Label</span></li>
+  </ol>
+  <div class="cols" id="flow">
+    <form id="form" novalidate>
+      <section class="step" id="s1" aria-labelledby="s1-h">
+        <h2 id="s1-h" tabindex="-1">What are you sending back?</h2>
+        <div class="step" data-reveal-stagger="70">
+          <article class="item glass" data-glass data-price="12800" data-name="Fell wool overshirt">
+            <label class="row"><tobi-checkbox name="item" value="overshirt"></tobi-checkbox><span class="art" style="--a:#6f8a5a;--b:#3f5733"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><path fill="var(--a)" d="M40 26l14-6h12l14 6 18 14-10 14-10-7v51H42V47l-10 7-10-14z"/><path fill="var(--b)" d="M54 20l6 12 6-12zM59 32h2v66h-2z"/><rect fill="var(--b)" x="66" y="48" width="10" height="11" rx="2"/></svg></span><span><strong class="t">Fell wool overshirt</strong><span class="muted">Moss · size M</span></span><span class="price num">$128.00</span></label>
+            <div class="reason"><div><label>Reason <select name="reason-overshirt" disabled><option value="">Choose a reason</option><option>Too small</option><option>Too big</option><option>Not as pictured</option><option>Arrived damaged</option><option>Changed my mind</option></select></label></div></div>
+          </article>
+          <article class="item glass" data-glass data-price="3400" data-name="Tarn merino beanie">
+            <label class="row"><tobi-checkbox name="item" value="beanie"></tobi-checkbox><span class="art" style="--a:#d9c3a0;--b:#a3875c"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><path fill="var(--a)" d="M28 76a32 34 0 0 1 64 0z"/><rect fill="var(--b)" x="24" y="72" width="72" height="22" rx="8"/><circle fill="var(--b)" cx="60" cy="38" r="8"/><path stroke="var(--a)" stroke-width="3" d="M38 74v18M49 74v18M60 74v18M71 74v18M82 74v18"/></svg></span><span><strong class="t">Tarn merino beanie</strong><span class="muted">Oat · one size</span></span><span class="price num">$34.00</span></label>
+            <div class="reason"><div><label>Reason <select name="reason-beanie" disabled><option value="">Choose a reason</option><option>Too small</option><option>Too big</option><option>Not as pictured</option><option>Arrived damaged</option><option>Changed my mind</option></select></label></div></div>
+          </article>
+          <article class="item glass" data-glass data-price="9600" data-name="Ridge canvas trousers">
+            <label class="row"><tobi-checkbox name="item" value="trousers"></tobi-checkbox><span class="art" style="--a:#7c8794;--b:#4c5661"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><path fill="var(--a)" d="M38 20h44l6 82H66l-6-52-6 52H32z"/><rect fill="var(--b)" x="38" y="20" width="44" height="10"/><path stroke="var(--b)" stroke-width="2.5" fill="none" d="M44 34c0 8-3 12-8 14M76 34c0 8 3 12 8 14"/></svg></span><span><strong class="t">Ridge canvas trousers</strong><span class="muted">Slate · 32 / 32</span></span><span class="price num">$96.00</span></label>
+            <div class="reason"><div><label>Reason <select name="reason-trousers" disabled><option value="">Choose a reason</option><option>Too small</option><option>Too big</option><option>Not as pictured</option><option>Arrived damaged</option><option>Changed my mind</option></select></label></div></div>
+          </article>
+          <article class="item off glass" data-glass>
+            <label class="row"><tobi-checkbox disabled aria-label="Wax care tin cannot be returned"></tobi-checkbox><span class="art" style="--a:#c9a24a;--b:#7d5f1c"><svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"><rect fill="var(--a)" x="28" y="50" width="64" height="44" rx="9"/><rect fill="var(--b)" x="24" y="40" width="72" height="16" rx="7"/><circle fill="#fff" opacity=".85" cx="60" cy="74" r="11"/></svg></span><span><strong class="t">Wax care tin</strong><span class="muted">Final sale · cannot be returned</span></span><span class="price num">$12.00</span></label>
+          </article>
+        </div>
+        <p class="err" id="e1" role="alert" hidden></p>
+      </section>
+      <section class="step" id="s2" aria-labelledby="s2-h" hidden>
+        <h2 id="s2-h" tabindex="-1">How would you like your refund?</h2>
+        <div class="group glass" data-glass>
+          <span class="legend" id="refund-l">Refund to</span>
+          <tobi-radio-group id="refund" name="refund" value="original" aria-labelledby="refund-l">
+            <tobi-radio class="opt" value="original"><span><b>Original payment method</b><span>Back where it came from in 3 to 5 working days.</span></span></tobi-radio>
+            <tobi-radio class="opt" value="credit"><span><b>Store credit</b><span>In your account the moment we scan the parcel.</span></span><em>+5% extra</em></tobi-radio>
+          </tobi-radio-group>
+        </div>
+        <div class="group glass" data-glass>
+          <span class="legend" id="send-l">Hand-over</span>
+          <tobi-radio-group id="send" name="send" value="shop" aria-labelledby="send-l">
+            <tobi-radio class="opt" value="shop"><span><b>Drop off at a parcel shop</b><span>1,900 shops. The nearest is 400 m from your address.</span></span><em>Free</em></tobi-radio>
+            <tobi-radio class="opt" value="courier"><span><b>Courier collection</b><span>Picked up from your door on a weekday you choose.</span></span><em>$4.50 from refund</em></tobi-radio>
+          </tobi-radio-group>
+        </div>
+      </section>
+    </form>
+    <aside class="sum glass" data-glass data-reveal aria-labelledby="sum-h">
+      <h2 id="sum-h">Your return</h2>
+      <dl class="num" aria-live="polite">
+        <div><dt id="n-items">No items yet</dt><dd id="value">$0.00</dd></div>
+        <div id="bonus-row" hidden><dt>Store credit bonus</dt><dd id="bonus"></dd></div>
+        <div id="fee-row" hidden><dt>Courier collection</dt><dd>−$4.50</dd></div>
+        <div class="grand"><dt id="grand-label">Refund</dt><dd id="grand">$0.00</dd></div>
+      </dl>
+      <button class="btn primary" data-glass data-glass-press type="button" id="next">Continue</button>
+      <button class="btn" data-glass data-glass-press type="button" id="back" hidden>Back to items</button>
+      <small>Nothing is charged for starting a return. You can cancel until the parcel is scanned.</small>
+    </aside>
+  </div>
+  <section class="step done" id="s3" aria-labelledby="s3-h" hidden>
+    <div class="label glass" data-glass data-tilt="4">
+      <svg viewBox="0 0 300 380" role="img" aria-label="Prepaid return label for return RT-48213-07, addressed to Tarn and Thistle Returns."><rect class="paper" width="300" height="380"/><rect class="inkl" width="300" height="46"/><text x="16" y="29" style="fill:#fff;font-size:15px;font-weight:800;letter-spacing:.08em">RETURN · PREPAID</text><text class="cap" x="16" y="70">FROM</text><text x="16" y="86">R. Marlowe</text><text x="16" y="100">14 Orchard Row, Kelby KB3 9RD</text><path class="rule" d="M0 116h300M0 232h300M196 116v116"/><text class="cap" x="16" y="138">DELIVER TO</text><text class="big" x="16" y="162" style="font-size:15px">Tarn &amp; Thistle Returns</text><text x="16" y="184">Unit 6, Weaver's Yard</text><text x="16" y="199">Halden HX2 7QT</text><text class="cap" x="208" y="138">CONTENTS</text><text class="big" x="208" y="166" id="l-count">1 item</text><text x="208" y="186" id="l-method">Parcel shop</text><g transform="translate(32 252)" class="inkl"><rect x="0" width="4.5" height="46"/><rect x="9.5" width="1.5" height="46"/><rect x="14.5" width="4.5" height="46"/><rect x="21" width="1.5" height="46"/><rect x="27.5" width="4.5" height="46"/><rect x="35.5" width="1.5" height="46"/><rect x="39" width="4.5" height="46"/><rect x="48.5" width="1.5" height="46"/><rect x="53.5" width="4.5" height="46"/><rect x="60" width="1.5" height="46"/><rect x="66.5" width="4.5" height="46"/><rect x="74.5" width="1.5" height="46"/><rect x="78" width="4.5" height="46"/><rect x="87.5" width="1.5" height="46"/><rect x="92.5" width="4.5" height="46"/><rect x="99" width="1.5" height="46"/><rect x="105.5" width="4.5" height="46"/><rect x="113.5" width="1.5" height="46"/><rect x="117" width="4.5" height="46"/><rect x="126.5" width="1.5" height="46"/><rect x="131.5" width="4.5" height="46"/><rect x="138" width="1.5" height="46"/><rect x="144.5" width="4.5" height="46"/><rect x="152.5" width="1.5" height="46"/><rect x="156" width="4.5" height="46"/><rect x="165.5" width="1.5" height="46"/><rect x="170.5" width="4.5" height="46"/><rect x="177" width="1.5" height="46"/><rect x="183.5" width="4.5" height="46"/><rect x="191.5" width="1.5" height="46"/><rect x="195" width="4.5" height="46"/><rect x="204.5" width="1.5" height="46"/><rect x="209.5" width="4.5" height="46"/><rect x="216" width="1.5" height="46"/><rect x="222.5" width="4.5" height="46"/><rect x="230.5" width="1.5" height="46"/><rect x="234" width="4.5" height="46"/></g><text class="mono" x="150" y="320" text-anchor="middle">RT-48213-07</text><path class="rule" d="M0 338h300" stroke-dasharray="4 4"/><text class="cap" x="16" y="357">NO PRINTER? SHOW THE CODE</text><text class="cap" x="16" y="372">IN THE SHOP</text></svg>
+    </div>
+    <div class="thanks">
+      <span class="tick"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false" style="width:24px;height:24px;stroke-width:2.4"><path d="M5 12.500l4.5 4.500L19 7.5"/></svg></span>
+      <h2 id="s3-h" tabindex="-1">Your return is booked.</h2>
+      <p class="muted" id="d-lead"></p>
+      <ul id="d-list"></ul>
+      <div class="acts">
+        <button class="btn primary" data-glass data-glass-press type="button" data-toast="Downloads the label as a PDF" data-toast-description="return-RT-48213-07.pdf, one page.">Download label</button>
+        <button class="btn" data-glass data-glass-press type="button" data-toast="Emails the label to you" data-toast-description="Sent to the address on order TT-48213.">Email it to me</button>
+        <button class="btn" data-glass data-glass-press type="button" id="again">Change this return</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const usd = (cents) => '$' + (cents / 100).toFixed(2)
+  const form = $('form'), items = [...document.querySelectorAll('.item[data-price]')], marks = [...$('steps').children]
+  const FEE = 450
+  let step = 1
+  const picked = () => items.filter((item) => item.querySelector('tobi-checkbox').checked)
+  const sums = () => {
+    const value = picked().reduce((sum, item) => sum + Number(item.dataset.price), 0)
+    // 두 라디오 묶음의 값 (정의 전에는 아직 없다: 아래에서 loadControls를 기다린 뒤 처음 칠한다)
+    const credit = $('refund').value === 'credit', courier = $('send').value === 'courier'
+    const bonus = credit ? Math.round(value * 0.05) : 0, fee = courier && value ? FEE : 0
+    return { n: picked().length, value, credit, courier, bonus, fee, total: value + bonus - fee }
+  }
+  const render = () => {
+    const t = sums()
+    for (const item of items) {
+      const on = item.querySelector('tobi-checkbox').checked
+      item.classList.toggle('on', on)
+      item.querySelector('select').disabled = !on
+    }
+    $('n-items').textContent = t.n ? t.n + (t.n === 1 ? ' item' : ' items') : 'No items yet'
+    $('value').textContent = usd(t.value)
+    $('bonus-row').hidden = !t.bonus
+    $('bonus').textContent = '+' + usd(t.bonus)
+    $('fee-row').hidden = !t.fee
+    $('grand-label').textContent = t.credit ? 'Store credit' : 'Refund'
+    $('grand').textContent = usd(t.total)
+  }
+  // 단계를 바꾼다: 해당 구역만 보이고 제목으로 포커스가 간다
+  const go = (to) => {
+    step = to
+    for (const n of [1, 2, 3]) $('s' + n).hidden = n !== to
+    $('flow').hidden = to === 3
+    marks.forEach((mark, i) => { i + 1 === to ? mark.setAttribute('aria-current', 'step') : mark.removeAttribute('aria-current'); mark.classList.toggle('done', i + 1 < to) })
+    $('next').textContent = to === 1 ? 'Continue' : 'Confirm return'
+    $('back').hidden = to !== 2
+    const section = $('s' + to)
+    section.classList.remove('in')
+    void section.offsetWidth
+    section.classList.add('in')
+    $('s' + to + '-h').focus({ preventScroll: true })
+    $('steps').scrollIntoView({ block: 'start' })
+  }
+  const checkItems = () => {
+    const error = $('e1'), chosen = picked()
+    const missing = chosen.filter((item) => !item.querySelector('select').value)
+    for (const item of items) item.querySelector('select').removeAttribute('aria-invalid')
+    for (const item of missing) item.querySelector('select').setAttribute('aria-invalid', 'true')
+    error.textContent = !chosen.length ? 'Tick at least one item to send back.' : missing.length ? 'Choose a reason for ' + missing.map((item) => item.dataset.name).join(' and ') + '.' : ''
+    error.hidden = !error.textContent
+    if (!chosen.length) items[0].querySelector('tobi-checkbox').focus()
+    else if (missing.length) missing[0].querySelector('select').focus()
+    return !error.textContent
+  }
+  form.addEventListener('change', () => { render(); if (!$('e1').hidden) { $('e1').hidden = true; for (const item of items) item.querySelector('select').removeAttribute('aria-invalid') } })
+  form.addEventListener('submit', (event) => event.preventDefault())
+  $('next').addEventListener('click', () => {
+    if (step === 1) return checkItems() && go(2)
+    const t = sums()
+    $('l-count').textContent = t.n + (t.n === 1 ? ' item' : ' items')
+    $('l-method').textContent = t.courier ? 'Courier' : 'Parcel shop'
+    $('d-lead').textContent = (t.credit ? usd(t.total) + ' in store credit lands in your account' : usd(t.total) + ' goes back to your original payment method') + (t.credit ? ' as soon as the parcel is scanned.' : ' 3 to 5 working days after the parcel is scanned.')
+    const lines = picked().map((item) => item.dataset.name + ' · ' + item.querySelector('select').value.toLowerCase())
+    lines.push(t.courier ? 'A courier collects from your door. We will text you a two-hour slot.' : 'Drop the parcel at any parcel shop by 19 December.')
+    $('d-list').replaceChildren(...lines.map((text) => Object.assign(document.createElement('li'), { textContent: text })))
+    go(3)
+    TobiGlass.toast('Return RT-48213-07 booked', { description: 'Demo only: nothing was sent.', type: 'success' })
+  })
+  $('back').addEventListener('click', () => go(1))
+  $('again').addEventListener('click', () => go(1))
+  ;(async () => {
+    await TobiGlass.loadControls()
+    render()
+  })()
+</script>
+</body>
+</html>

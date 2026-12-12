@@ -1,0 +1,416 @@
+<!-- tobiglass template 07 "Confirm dialog" · MIT · https://tobilife.github.io/tobiglass/templates/#07 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confirm dialog</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(10 14 32/.46));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12));--accent:light-dark(#0a5bd6,#7cb4ff);--danger:light-dark(#b42318,#ff8a80);--bg:linear-gradient(160deg,light-dark(#eef0f5,#0c0e15),light-dark(#f7eef0,#120a10))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#cbd6ff,#24316f)}.scene .m2{fill:light-dark(#ffcaca,#70202b)}.scene .m3{fill:light-dark(#d4efff,#0f3c54)}
+  .scene .s1{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.05))}.scene .s2{fill:light-dark(rgb(124 140 205/.22),rgb(125 144 237/.2))}.scene .s3{fill:light-dark(rgb(211 130 134/.3),rgb(229 116 124/.28))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#085be5,#1271c8) 92%,transparent);--glass-solid:light-dark(#085be5,#1271c8);--glass-solid-text:#fff}
+  .btn.danger{color:#fff;--glass-tint:color-mix(in srgb,#b42318 92%,transparent);--glass-solid:#b42318;--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  .app{width:min(1180px,calc(100% - 32px));margin:0 auto;padding:20px 0 48px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+  /* 위 막대: 상표, 검색, 올리기 */
+  .bar{grid-column:1/-1;min-height:64px;border-radius:999px;padding:9px 10px 9px 14px;display:flex;align-items:center;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;font-weight:700;letter-spacing:-.01em;border-radius:14px;flex:none}
+  .brand .mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,#3157d5,#b8324a)}
+  .brand .mark .ico{width:20px;height:20px;stroke-width:2}
+  .search{flex:1;min-width:0;max-width:440px;margin:0 auto;height:44px;border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 14px;background:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.1));color:var(--soft)}
+  .search input{flex:1;min-width:0;border:0;background:none;color:var(--ink);height:100%;border-radius:8px;outline-offset:-2px}
+  .search input::placeholder{color:var(--soft)}
+  .search input::-webkit-search-cancel-button{cursor:pointer}
+  .bar .btn{height:44px;padding:0 18px;font-size:14px;flex:none}
+
+  /* 옆 막대: 장소, 프로젝트, 저장 공간 */
+  .side{border-radius:30px;padding:14px 10px;position:sticky;top:20px}
+  .side nav{display:grid;gap:2px}
+  .side h2{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--soft);padding:16px 12px 6px}
+  .side a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:14px;color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap}
+  .side a .ico{opacity:.75}
+  .side a:hover{background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.07))}
+  .side a[aria-current=page]{background:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.14));font-weight:650}
+  .side .n{margin-left:auto;font-size:12px;font-weight:700;min-width:24px;height:22px;padding:0 7px;border-radius:99px;display:grid;place-items:center;background:light-dark(rgb(11 16 32/.08),rgb(255 255 255/.14));font-variant-numeric:tabular-nums;transition:background-color .3s}
+  .side .n.bump{background:color-mix(in srgb,var(--danger) 24%,transparent)}
+  .side .dot{width:20px;height:20px;flex:none;display:grid;place-items:center}
+  .side .dot::before{content:"";width:10px;height:10px;border-radius:4px;background:var(--c)}
+  .meter{margin:14px 4px 4px;padding:14px 8px 2px;border-top:1px solid var(--rule);display:grid;gap:8px;font-size:13px}
+  .meter b{font-size:15px}
+  .meter .track{height:8px;border-radius:999px;background:rgb(120 120 128/.25);display:flex;overflow:hidden}
+  .meter .track i{height:100%}
+  .meter .keys{display:flex;flex-wrap:wrap;gap:2px 12px}
+  .meter .keys span{display:inline-flex;align-items:center;gap:6px}
+  .meter .keys span::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c)}
+
+  /* 본문 */
+  .main{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+  .head{border-radius:30px;padding:20px 22px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 18px}
+  .crumbs{list-style:none;margin:0 0 4px;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:13px}
+  .crumbs li{display:flex;align-items:center;gap:2px}
+  .crumbs li+li::before{content:"";width:6px;height:6px;border:solid var(--soft);border-width:1.6px 1.6px 0 0;transform:rotate(45deg);margin:0 6px 0 2px}
+  .crumbs a{color:var(--soft);text-decoration:none;font-weight:500;padding:4px 6px;border-radius:8px;margin:0 -6px}
+  .crumbs a:hover{color:var(--ink);text-decoration:underline}
+  .head h1{font-size:clamp(24px,3.4vw,32px);line-height:1.1;letter-spacing:-.025em;border-radius:8px}
+  .head .tally{margin-top:6px;font-size:14px}
+  .people{display:flex;align-items:center;gap:12px}
+  .stack{display:flex;padding-left:8px}
+  .stack .av{margin-left:-8px;box-shadow:0 0 0 2px light-dark(#f4f4f8,#171a28)}
+  .av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;font-style:normal;color:#fff;flex:none;letter-spacing:.02em}
+  .a1{background:#3949c9}.a2{background:#a34a0b}.a3{background:#0f6f68}.a4{background:#ad1a5a}.a5{background:#5b3fb8}.ax{background:#4a5568}
+  .people .btn{height:42px;padding:0 18px;font-size:14px}
+
+  .files{border-radius:30px;padding:14px 12px 10px}
+  .tools{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:2px 6px 12px}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-size:14px;font-weight:600;max-width:100%}
+  tobi-segmented button{padding:8px 14px;min-height:36px}
+  .tools .sort{font-size:13px}
+  .cols,.row{display:grid;grid-template-columns:40px minmax(0,1fr) 150px 76px 84px 44px;gap:12px;align-items:center}
+  .cols{padding:0 10px 8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);border-bottom:1px solid var(--rule)}
+  .cols span:first-child{grid-column:2}
+  #list{list-style:none;margin:0;padding:6px 0 0;display:grid;gap:2px}
+  .row{padding:6px 10px;border-radius:18px;transition:background-color .2s,opacity .26s ease-out,translate .26s ease-out}
+  .row:hover,.row:focus-within{background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.06))}
+  .row.leaving{opacity:0;translate:-14px 0}
+  .row.back{animation:row-in .4s cubic-bezier(.2,.7,.2,1)}
+  @keyframes row-in{from{opacity:0;translate:0 8px}}
+  .fi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--k);background:color-mix(in srgb,var(--k) 16%,light-dark(#fff,rgb(255 255 255/.04)))}
+  .fi .ico{width:22px;height:22px}
+  .k-folder{--k:light-dark(#1d4ed8,#8db4ff)}.k-folder .ico{fill:color-mix(in srgb,currentColor 25%,transparent)}
+  .k-pdf{--k:light-dark(#c0263b,#ff8fa0)}.k-doc{--k:light-dark(#1d4ed8,#93b8ff)}.k-sheet{--k:light-dark(#15803d,#86efac)}.k-slides{--k:light-dark(#b45309,#fcc477)}.k-cad{--k:light-dark(#0f766e,#5eead4)}.k-image{--k:light-dark(#7e22ce,#d8b4fe)}.k-video{--k:light-dark(#be185d,#f9a8d4)}
+  .nm{appearance:none;border:0;background:none;color:inherit;text-align:left;cursor:pointer;min-width:0;min-height:44px;padding:4px 6px;margin:0 -6px;border-radius:12px;display:grid;align-content:center}
+  .nm b{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nm:hover b{color:var(--accent)}
+  .sub{font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sub .m{display:none}
+  .own{display:flex;align-items:center;gap:8px;min-width:0;font-size:14px}
+  .own span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .own .av{width:26px;height:26px;font-size:12px}
+  .when,.size{font-size:14px;color:var(--soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .size{text-align:right}
+  .del,.go{appearance:none;border:0;background:none;color:var(--soft);width:44px;height:44px;border-radius:50%;display:grid;place-items:center;cursor:pointer;transition:background-color .2s,color .2s}
+  .del:hover{color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,transparent)}
+  .go{cursor:default}
+  .empty{padding:36px 16px;text-align:center;color:var(--soft)}
+  .foot{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:space-between;padding:12px 10px 4px;margin-top:6px;border-top:1px solid var(--rule);font-size:13px}
+
+  /* 확인 창: 무엇이 없어지는지 이름을 댄다 */
+  tobi-dialog{--dialog-tint:light-dark(rgb(250 250 253/.9),rgb(22 24 38/.86));--dialog-width:460px;--dialog-padding:26px;color:var(--ink)}
+  tobi-dialog .top{display:flex;gap:14px;align-items:flex-start}
+  tobi-dialog .top .fi{width:48px;height:48px;border-radius:14px}
+  tobi-dialog .top .fi .ico{width:26px;height:26px}
+  tobi-dialog h2{font-size:20px;line-height:1.25;letter-spacing:-.015em;overflow-wrap:anywhere}
+  tobi-dialog .lede{font-size:14px;color:var(--soft);margin-top:4px}
+  tobi-dialog dl{margin:18px 0 0;padding:4px 16px;border-radius:18px;background:light-dark(rgb(11 16 32/.05),rgb(255 255 255/.07));display:grid}
+  tobi-dialog dl div{display:grid;grid-template-columns:110px minmax(0,1fr);gap:12px;padding:10px 0}
+  tobi-dialog dl div+div{border-top:1px solid var(--rule)}
+  tobi-dialog dt{color:var(--soft);font-size:14px}
+  tobi-dialog dd{margin:0;font-weight:600;font-size:14px}
+  tobi-dialog dd small{display:block;font-weight:400;color:var(--soft);font-size:13px}
+  tobi-dialog .warn{margin-top:14px;font-size:14px;display:flex;gap:10px;align-items:flex-start}
+  tobi-dialog .warn .ico{color:var(--danger);margin-top:1px}
+  .actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;flex-wrap:wrap}
+
+  @media (max-width:980px){
+    .app{grid-template-columns:minmax(0,1fr);gap:12px;padding-top:12px;width:min(1180px,calc(100% - 24px))}
+    .brand>span:last-child{display:none}
+    .bar{gap:8px;padding:9px 9px 9px 10px}
+    .bar .btn span{display:none}.bar .btn{width:44px;padding:0}
+    /* 옆 막대는 가로로 미는 한 줄로 접힌다 */
+    .side{position:static;padding:8px;border-radius:26px}
+    .side nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px}
+    .side nav::-webkit-scrollbar{display:none}
+    .side h2{display:none}
+    .side a{flex:none;padding:0 14px}
+    .meter{margin:6px 6px 2px;padding:10px 4px 4px}
+    .meter .keys{display:none}
+  }
+  @media (max-width:700px){
+    .head{padding:18px}
+    .cols{display:none}
+    .row{grid-template-columns:40px minmax(0,1fr) 44px;gap:10px;padding:6px 4px 6px 8px}
+    .row .own,.row .when,.row .size{display:none}
+    .sub .d{display:none}.sub .m{display:inline}
+    .files{padding:12px 8px 8px}
+    .tools{padding:2px 2px 10px}
+    tobi-segmented{font-size:13px}
+    tobi-segmented button{padding:8px 10px}
+    tobi-dialog dl div{grid-template-columns:minmax(0,1fr);gap:0}
+  }
+  @media (prefers-reduced-motion:reduce){.row,.side a,.del,.side .n{transition:none}.row.back{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="440" ry="300"/><ellipse class="m2" cx="1320" cy="760" rx="440" ry="300"/><ellipse class="m3" cx="1200" cy="160" rx="300" ry="220"/></g><g transform="rotate(24 800 500)"><rect class="s1" x="-500" y="-600" width="70" height="2400"/><rect class="s2" x="-310" y="-600" width="120" height="2400"/><rect class="s3" x="-120" y="-600" width="40" height="2400"/><rect class="s1" x="70" y="-600" width="70" height="2400"/><rect class="s2" x="260" y="-600" width="120" height="2400"/><rect class="s3" x="450" y="-600" width="40" height="2400"/><rect class="s1" x="640" y="-600" width="70" height="2400"/><rect class="s2" x="830" y="-600" width="120" height="2400"/><rect class="s3" x="1020" y="-600" width="40" height="2400"/><rect class="s1" x="1210" y="-600" width="70" height="2400"/><rect class="s2" x="1400" y="-600" width="120" height="2400"/><rect class="s3" x="1590" y="-600" width="40" height="2400"/><rect class="s1" x="1780" y="-600" width="70" height="2400"/><rect class="s2" x="1970" y="-600" width="120" height="2400"/><rect class="s3" x="2160" y="-600" width="40" height="2400"/><rect class="s1" x="2350" y="-600" width="70" height="2400"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><span class="mark" aria-hidden="true"><svg class="ico" viewBox="0 0 24 24" focusable="false"><path d="M4 8.5 12 4l8 4.5-8 4.5z"/><path d="M4 12.5l8 4.5 8-4.5M4 16.5 12 21l8-4.5"/></svg></span><span>Larkspur Drive</span></a>
+    <label class="search"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg><input id="q" type="search" placeholder="Search this folder" aria-label="Search Ashgrove Library courtyard" autocomplete="off"></label>
+    <button class="btn primary" data-glass data-glass-press type="button" data-toast="Opens the file picker" data-toast-description="New files land in Ashgrove Library courtyard." aria-label="Upload"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 15V4M8 7.5 12 4l4 3.5M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Upload</span></button>
+  </header>
+
+  <aside class="side glass" data-glass>
+    <nav aria-label="Drive">
+      <a href="#studio" data-toast="Opens Studio drive" data-toast-description="Everything the Larkspur team shares."><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M3.5 14h17M7.5 16.5h2"/></svg>Studio drive</a>
+      <a href="#mine" data-toast="Opens My files" data-toast-description="Files only you can see until you share them."><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>My files</a>
+      <a href="#recent" data-toast="Opens Recent" data-toast-description="Files you opened in the last 30 days."><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>Recent</a>
+      <a href="#starred" data-toast="Opens Starred" data-toast-description="4 files and 1 folder are starred."><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>Starred</a>
+      <a href="#trash" id="trash-link" data-toast="Opens Trash" data-toast-description="3 files, each kept for 30 days."><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/></svg>Trash<span class="n" id="trash-n">3</span></a>
+      <h2>Projects</h2>
+      <a href="#list" aria-current="page" data-toast="Ashgrove Library is open" data-toast-description="You are looking at the courtyard folder."><span class="dot" style="--c:#3157d5" aria-hidden="true"></span>Ashgrove Library</a>
+      <a href="#millrace" data-toast="Opens Millrace Park" data-toast-description="46 files · last edited by Theo Lind on 4 December."><span class="dot" style="--c:#0f8a7e" aria-hidden="true"></span>Millrace Park</a>
+      <a href="#halden" data-toast="Opens Halden Street roofs" data-toast-description="28 files · last edited by Priya Nair on 1 December."><span class="dot" style="--c:#c2571f" aria-hidden="true"></span>Halden Street roofs</a>
+    </nav>
+    <div class="meter">
+      <span><b>148.6 GB</b> <span class="muted">of 1 TB used</span></span>
+      <div class="track" role="img" aria-label="Storage: 92 GB video, 38 GB drawings, 18.6 GB documents"><i style="width:9.2%;background:#d0417e"></i><i style="width:3.8%;background:#14998b"></i><i style="width:1.9%;background:#3b6fe0"></i></div>
+      <span class="keys muted"><span style="--c:#d0417e">Video</span><span style="--c:#14998b">Drawings</span><span style="--c:#3b6fe0">Docs</span></span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <section class="head glass" data-glass data-reveal aria-labelledby="title">
+      <div>
+        <ol class="crumbs" aria-label="Breadcrumb"><li><a href="#studio" data-toast="Opens Studio drive">Studio drive</a></li><li><a href="#projects" data-toast="Opens Projects" data-toast-description="5 active projects, 2 archived.">Projects</a></li></ol>
+        <h1 id="title" tabindex="-1">Ashgrove Library courtyard</h1>
+        <p class="tally muted" id="tally" aria-live="polite"></p>
+      </div>
+      <div class="people">
+        <span class="stack" role="img" aria-label="Shared with Maya Okafor, Theo Lind, Jun Park, Priya Nair and Ruth Adeyemi"><i class="av a1">MO</i><i class="av a2">TL</i><i class="av a3">JP</i><i class="av a4">PN</i><i class="av a5">RA</i></span>
+        <button class="btn" data-glass data-glass-press type="button" data-toast="Opens sharing for this folder" data-toast-description="5 teammates and 2 people at Ashgrove Trust have access.">Share</button>
+      </div>
+    </section>
+
+    <section class="files glass" data-glass data-reveal data-reveal-delay="80" aria-label="Files">
+      <div class="tools">
+        <tobi-segmented id="kind" value="all" aria-label="Show">
+          <button value="all">All</button><button value="docs">Docs</button><button value="drawings">Drawings</button><button value="media">Media</button>
+        </tobi-segmented>
+        <span class="sort muted">Folders first, then newest</span>
+      </div>
+      <div class="cols" aria-hidden="true"><span>Name</span><span>Owner</span><span>Modified</span><span class="size">Size</span></div>
+      <ul id="list"></ul>
+      <p class="empty" id="empty" hidden></p>
+      <div class="foot muted"><span>Files in Trash are deleted for good after 30 days.</span><span>Last synced 2 minutes ago</span></div>
+    </section>
+  </main>
+</div>
+
+<tobi-dialog id="confirm" label="Move file to Trash?">
+  <div class="top">
+    <span class="fi" id="d-icon" aria-hidden="true"></span>
+    <div><h2 id="d-title"></h2><p class="lede">It is not deleted yet: Trash keeps it for 30 days.</p></div>
+  </div>
+  <dl>
+    <div><dt>Size</dt><dd id="d-size"></dd></div>
+    <div><dt>Shared with</dt><dd id="d-shared"></dd></div>
+    <div><dt>Restore until</dt><dd>10 January 2027<small>Then it is deleted for good</small></dd></div>
+  </dl>
+  <p class="warn"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.5M12 17.2v.1"/></svg><span id="d-warn"></span></p>
+  <div class="actions">
+    <button class="btn" data-glass data-glass-press type="button" data-close="cancel">Cancel</button>
+    <button class="btn danger" data-glass data-glass-press type="button" data-close="trash">Move to Trash</button>
+  </div>
+</tobi-dialog>
+<p class="sr" role="status" id="live"></p>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const ICONS = {
+    folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    pdf: '<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M8.5 16h7M8.5 12.5h4"/>',
+    doc: '<path d="M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v5h5M8.5 12.5h7M8.5 16h5"/>',
+    sheet: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M4 15h16M10 4v16"/>',
+    slides: '<rect x="3" y="4.5" width="18" height="12" rx="2.5"/><path d="M12 16.5V20M8.5 20h7M9 10.5l2.5-2 2.5 2 2-1.5"/>',
+    cad: '<path d="M4 20 20 4M4 20h16V9M4 20V4"/><path d="M8 20a4 4 0 0 0-4-4"/>',
+    image: '<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="8.5" cy="10" r="1.5"/><path d="m4 17 5-4.5 3.5 3 3-2.5L20 17"/>',
+    video: '<rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10.5 5-3v9l-5-3z"/>',
+  }
+  const TRASH = '<path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v5.5M14 11v5.5"/>'
+  const CHEVRON = '<path d="m9.5 6 6 6-6 6"/>'
+  const LABEL = { folder: 'Folder', pdf: 'PDF', doc: 'Document', sheet: 'Spreadsheet', slides: 'Presentation', cad: 'Drawing', image: 'Image', video: 'Video' }
+  const TEAM = { mo: ['Maya Okafor', 'MO', 'a1'], tl: ['Theo Lind', 'TL', 'a2'], jp: ['Jun Park', 'JP', 'a3'], pn: ['Priya Nair', 'PN', 'a4'], ra: ['Ruth Adeyemi', 'RA', 'a5'] }
+  const ME = 'mo', CLIENT = '2 people at Ashgrove Trust'
+  // [이름, 종류, 묶음, 바이트(폴더는 항목 수), 주인, 고친 날, 함께 보는 사람]
+  const FILES = [
+    ['Site photos', 'folder', 'all', 214, 'pn', '9 Dec', []],
+    ['Permits & approvals', 'folder', 'all', 9, 'ra', '4 Dec', []],
+    ['Planting plan v7.pdf', 'pdf', 'drawings', 18.4e6, 'mo', 'Today', ['tl', 'jp', 'client']],
+    ['Courtyard section A–A.dwg', 'cad', 'drawings', 42.7e6, 'tl', 'Yesterday', ['mo', 'jp']],
+    ['Plant schedule.xlsx', 'sheet', 'docs', 312e3, 'jp', '9 Dec', ['mo', 'tl', 'pn', 'ra']],
+    ['Client presentation.key', 'slides', 'docs', 86.5e6, 'mo', '8 Dec', ['tl', 'client']],
+    ['Irrigation spec.docx', 'doc', 'docs', 1.1e6, 'ra', '5 Dec', ['mo', 'jp']],
+    ['Site walk, 3 Dec.mp4', 'video', 'media', 1.24e9, 'pn', '3 Dec', ['mo', 'tl', 'jp', 'ra']],
+    ['Paving moodboard.png', 'image', 'media', 7.9e6, 'pn', '2 Dec', ['mo']],
+    ['Tree survey 2026.csv', 'sheet', 'docs', 48e3, 'jp', '1 Dec', ['mo', 'ra']],
+    ['Fee proposal, signed.pdf', 'pdf', 'docs', 640e3, 'ra', '28 Nov', ['mo', 'client']],
+  ]
+  const $ = (id) => document.getElementById(id)
+  const list = $('list'), dialog = $('confirm'), q = $('q'), live = $('live')
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text == null ? '' : text })
+  // ICONS 는 위에 적어 둔 고정 경로 데이터라서 innerHTML 로 넣어도 된다
+  const icon = (path) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + path + '</svg>'
+  const size = (b) => b >= 1e9 ? (b / 1e9).toFixed(2) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.round(b / 1e3) + ' KB'
+  const who = (id) => id === ME ? 'You' : TEAM[id][0]
+  // 주인과 함께 보는 사람 가운데 나를 뺀 이름들. 바깥 사람은 따로 밝힌다
+  function sharedWith(f) {
+    const names = [f[4], ...f[6]].filter((id, i, all) => id !== ME && id !== 'client' && all.indexOf(id) === i).map((id) => TEAM[id][0])
+    const team = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0] || ''
+    if (f[6].includes('client')) return team ? team + ', plus ' + CLIENT : CLIENT
+    return team || 'Only you'
+  }
+  // 목록 아래 줄: 종류와 함께 보는 사람 수
+  function people(f) {
+    if (f[1] === 'folder') return f[3] + ' items · Shared with the team'
+    const n = new Set([f[4], ...f[6]].filter((id) => id !== ME && id !== 'client')).size + (f[6].includes('client') ? 2 : 0)
+    return LABEL[f[1]] + ' · ' + (n ? 'Shared with ' + n : 'Only you')
+  }
+  const on = (when) => /^\d/.test(when) ? 'on ' + when : when.toLowerCase()
+
+  list.replaceChildren(...FILES.map((f, i) => {
+    const [name, kind, , bytes, owner, when] = f, folder = kind === 'folder'
+    const li = el('li', 'row'), fi = el('span', 'fi k-' + kind), nm = el('button', 'nm'), sub = el('span', 'sub')
+    li.dataset.i = i
+    fi.innerHTML = icon(ICONS[kind])
+    fi.setAttribute('aria-hidden', 'true')
+    nm.type = 'button'
+    nm.append(el('b', '', name), sub)
+    sub.append(el('span', 'd', people(f)), el('span', 'm', (folder ? bytes + ' items' : size(bytes)) + ' · ' + who(owner) + ' · ' + when))
+    const own = el('span', 'own'), av = el('i', 'av ' + TEAM[owner][2], TEAM[owner][1])
+    av.setAttribute('aria-hidden', 'true')
+    own.append(av, el('span', '', who(owner)))
+    let end
+    if (folder) {
+      end = el('span', 'go')
+      end.setAttribute('aria-hidden', 'true')
+      end.innerHTML = icon(CHEVRON)
+    } else {
+      end = el('button', 'del')
+      end.type = 'button'
+      end.setAttribute('aria-label', 'Move ' + name + ' to Trash')
+      end.innerHTML = icon(TRASH)
+    }
+    li.append(fi, nm, own, el('span', 'when', when), el('span', 'size', folder ? '—' : size(bytes)), end)
+    return li
+  }))
+
+  const rows = () => [...list.children].filter((li) => !li.classList.contains('leaving'))
+  const shown = () => rows().filter((li) => !li.hidden)
+  function tally() {
+    const here = rows().map((li) => FILES[li.dataset.i]), files = here.filter((f) => f[1] !== 'folder')
+    const folders = here.length - files.length
+    $('tally').textContent = folders + (folders === 1 ? ' folder · ' : ' folders · ') + files.length + (files.length === 1 ? ' file · ' : ' files · ') + size(files.reduce((a, f) => a + f[3], 0))
+  }
+  // 검색어와 종류로 거른다
+  function filter() {
+    const term = q.value.trim().toLowerCase(), kind = $('kind').value || 'all'
+    for (const li of list.children) {
+      const f = FILES[li.dataset.i]
+      li.hidden = !(f[0].toLowerCase().includes(term) && (kind === 'all' || f[2] === kind))
+    }
+    const empty = $('empty')
+    empty.hidden = shown().length > 0
+    empty.textContent = term ? 'No files match “' + q.value.trim() + '”.' : 'Nothing of this kind is left in this folder.'
+  }
+  q.addEventListener('input', filter)
+  $('kind').addEventListener('change', filter)
+
+  list.addEventListener('click', (e) => {
+    const li = e.target.closest('.row')
+    if (!li) return
+    const f = FILES[li.dataset.i]
+    if (e.target.closest('.nm')) {
+      TobiGlass.toast(f[1] === 'folder' ? 'Opens ' + f[0] : 'Opens ' + f[0] + ' in the preview', { description: f[1] === 'folder' ? f[3] + ' items, last changed ' + on(f[5]) + '.' : LABEL[f[1]] + ' · ' + size(f[3]) + ' · edited by ' + (f[4] === ME ? 'you' : TEAM[f[4]][0]) + ' ' + on(f[5]) + '.' })
+    } else if (e.target.closest('.del')) ask(li)
+  })
+
+  // 확인 창을 연다: 파일 이름, 크기, 접근을 잃는 사람, 휴지통 기간
+  let pending = null, choice = ''
+  function ask(li) {
+    const f = FILES[li.dataset.i]
+    pending = li
+    choice = ''
+    dialog.setAttribute('label', 'Move ' + f[0] + ' to Trash?')
+    $('d-icon').className = 'fi k-' + f[1]
+    $('d-icon').innerHTML = icon(ICONS[f[1]])
+    $('d-title').textContent = 'Move “' + f[0] + '” to Trash?'
+    $('d-size').textContent = size(f[3])
+    $('d-shared').textContent = sharedWith(f)
+    const others = sharedWith(f) !== 'Only you'
+    $('d-warn').textContent = others ? 'Everyone it is shared with loses access as soon as it moves. Links to it stop working.' : 'Links to it stop working as soon as it moves.'
+    dialog.show()
+  }
+  dialog.addEventListener('click', (e) => { const b = e.target.closest('[data-close]'); if (b) choice = b.dataset.close })
+
+  let trashed = 3
+  function setTrash(n) {
+    trashed = n
+    $('trash-n').textContent = n
+    $('trash-link').dataset.toastDescription = n + (n === 1 ? ' file' : ' files') + ', each kept for 30 days.'
+    $('trash-n').classList.add('bump')
+    setTimeout(() => $('trash-n').classList.remove('bump'), 900)
+  }
+  const quick = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  dialog.addEventListener('close', () => {
+    const li = pending
+    pending = null
+    if (!li) return
+    // 취소, Esc, 바깥 누르기: 누른 휴지통 단추로 돌아간다
+    if (choice !== 'trash') return li.querySelector('.del').focus()
+    const f = FILES[li.dataset.i]
+    // 다음 줄의 휴지통 단추로 초점을 옮긴다. 없으면 앞 줄, 그것도 없으면 제목
+    const visible = shown().filter((r) => r.querySelector('.del')), at = visible.indexOf(li)
+    const next = visible[at + 1] || visible[at - 1]
+    li.classList.add('leaving')
+    ;(next ? next.querySelector('.del') : $('title')).focus()
+    const gone = setTimeout(() => li.remove(), quick() ? 0 : 280)
+    tally()
+    setTrash(trashed + 1)
+    live.textContent = f[0] + ' moved to Trash.'
+    TobiGlass.toast('Moved to Trash', { duration: 8000, description: f[0] + ' · restore until 10 Jan 2027', action: { label: 'Undo', onClick: () => {
+      clearTimeout(gone)
+      li.classList.remove('leaving')
+      // 원래 순서대로 제자리에 다시 넣는다
+      if (!li.isConnected) list.insertBefore(li, [...list.children].find((r) => +r.dataset.i > +li.dataset.i) || null)
+      li.classList.remove('back')
+      void li.offsetWidth
+      li.classList.add('back')
+      tally()
+      filter()
+      setTrash(trashed - 1)
+      live.textContent = f[0] + ' restored to Ashgrove Library courtyard.'
+      ;(li.hidden ? $('title') : li.querySelector('.nm')).focus()
+    } } })
+    if (!shown().length) filter()
+  })
+
+  tally()
+  filter()
+</script>
+</body>
+</html>

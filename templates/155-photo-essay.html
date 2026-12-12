@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo essay</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#10282c,#eef7f4);--soft:light-dark(rgb(16 40 44/.72),rgb(238 247 244/.76));--tint:light-dark(rgb(253 250 242/.56),rgb(8 34 40/.5));--line:light-dark(rgb(255 255 255/.72),rgb(180 235 230/.17));--accent:light-dark(#a93516,#ff9a7c);--fill:light-dark(#0e6b72,#0f7880);--hair:light-dark(rgb(16 40 44/.14),rgb(238 247 244/.15));--bg:linear-gradient(165deg,light-dark(#f4ecd9,#06181c),light-dark(#dcefec,#040e14))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#9fdcd6,#0b545c)}.scene .m2{fill:light-dark(#ffc9a8,#6b2a14)}.scene .m3{fill:light-dark(#f6e3a2,#4a3c0e)}
+  .scene .topo{fill:none;stroke:light-dark(rgb(14 107 114/.36),rgb(150 225 220/.24));stroke-width:2}
+  .scene .land{fill:light-dark(rgb(255 252 240/.6),rgb(20 70 76/.4));stroke:light-dark(rgb(14 107 114/.5),rgb(150 225 220/.36));stroke-width:2.5}
+  .scene .route{fill:none;stroke:light-dark(#f0a08c,#c06145);stroke-width:5;stroke-dasharray:2 16;stroke-linecap:round}
+  .scene .stop{fill:light-dark(#fffaf0,#06181c);stroke:light-dark(#f0a08c,#c06145);stroke-width:5}
+  .scene .rose{fill:light-dark(#77c7ce,#34918c)}.scene .rose2{fill:light-dark(#f4ecd9,#0b3a40);stroke:light-dark(#77c7ce,#34918c);stroke-width:2}
+  .scene .rr{fill:none;stroke:light-dark(rgb(14 107 114/.5),rgb(127 216 210/.45));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .serif{font-family:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .num{font-variant-numeric:tabular-nums}
+  .top{position:sticky;top:12px;z-index:6;width:min(1120px,calc(100% - 24px));margin:12px auto 0;min-height:54px;border-radius:999px;padding:7px 8px 7px 22px;display:flex;align-items:center;gap:8px 16px;--glass-blur:10}
+  .brand{font:700 18px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;border-radius:8px;margin-right:auto;white-space:nowrap}
+  .caps{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;cursor:pointer}
+  tobi-switch{--switch-on:var(--fill)}
+  .top .btn{height:40px;padding:0 16px;font-size:14px}
+  .shell{width:min(1120px,calc(100% - 24px));margin:0 auto;padding:22px 0 90px;display:grid;grid-template-columns:210px minmax(0,1fr);gap:22px;align-items:start}
+  .rail{position:sticky;top:82px;border-radius:26px;padding:14px 10px 10px}
+  .rail h2{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);padding:0 12px 8px}
+  .rail ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+  .rail a{display:grid;grid-template-columns:24px minmax(0,1fr);gap:6px;padding:8px 12px;border-radius:14px;color:var(--soft);text-decoration:none;font-size:14px;font-weight:500;line-height:1.3;transition:background-color .25s,color .25s}
+  .rail a i{font:700 12px/1.5 ui-serif,Georgia,serif;font-style:normal;font-variant-numeric:tabular-nums}
+  .rail a:hover{color:var(--ink)}
+  .rail a[aria-current]{color:#fff;background:var(--fill);font-weight:700}
+  .rail .bar{height:4px;border-radius:4px;margin:12px 12px 4px;background:var(--hair);overflow:hidden}
+  .rail .bar span{display:block;height:100%;width:100%;background:var(--accent);transform-origin:0 50%;scale:0 1;transition:scale .3s ease}
+  .col{display:grid;gap:26px;min-width:0}
+  .intro{border-radius:30px;padding:clamp(24px,5vw,52px);background:light-dark(rgb(255 253 246/.92),rgb(8 28 33/.9));box-shadow:inset 0 1px 0 light-dark(rgb(255 255 255/.9),rgb(180 235 230/.08)),0 30px 70px -40px rgb(0 0 0/.5)}
+  h1{font:700 clamp(44px,8vw,92px)/.95 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.035em;margin:12px 0 16px}
+  .dek{font-size:clamp(17px,2vw,20px);line-height:1.5;max-width:50ch;text-wrap:pretty}
+  .by{font-size:14px;margin-top:18px}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .fact{border-radius:22px;padding:16px 18px;position:relative}
+  .fact::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .fact strong{display:block;font:700 30px/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em}
+  .fact span{font-size:13.5px}
+  .frame{margin:0;display:grid;scroll-margin-top:84px}
+  .frame>svg{display:block;width:100%;height:auto;border-radius:28px;box-shadow:0 30px 70px -40px rgb(0 0 0/.6)}
+  .cap{position:relative;margin:-76px 18px 0;width:min(480px,calc(100% - 36px));border-radius:24px;padding:16px 20px;--glass-blur:9;--glass-tint:light-dark(rgb(253 250 242/.74),rgb(6 26 31/.68))}
+  .frame:nth-of-type(even) .cap{justify-self:end}
+  .cap small{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:light-dark(#8a2a10,#ffbca6)}
+  .cap h2{font:700 clamp(20px,2.6vw,25px)/1.15 ui-serif,Georgia,serif;letter-spacing:-.015em;margin-top:2px}
+  .cap .more{display:grid;grid-template-rows:1fr;transition:grid-template-rows .35s ease}
+  .bare .cap .more{grid-template-rows:0fr}
+  .cap .more p{overflow:hidden;min-height:0;font-size:14.5px;line-height:1.55}
+  .cap .more p::before{content:"";display:block;height:6px}
+  .end{border-radius:30px;padding:clamp(22px,4vw,36px);display:grid;grid-template-columns:64px minmax(0,1fr);gap:18px;align-items:center;scroll-margin-top:84px}
+  .end svg{width:64px;height:64px;border-radius:50%}
+  .end h2{font:700 22px/1.2 ui-serif,Georgia,serif}
+  .end p{font-size:14.5px;margin-top:4px;max-width:56ch}
+  .end .row{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap}
+  @media (max-width:900px){
+    .shell{grid-template-columns:minmax(0,1fr);gap:14px;padding-top:12px}
+    .rail{top:74px;z-index:5;border-radius:999px;padding:5px;--glass-blur:10;--glass-tint:light-dark(rgb(253 250 242/.9),rgb(6 26 31/.82))}
+    .rail h2,.rail .bar{display:none}
+    .rail ol{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-radius:999px}
+    .rail a{white-space:nowrap;border-radius:999px;padding:7px 13px;display:block}
+    .rail a i{margin-right:6px}
+    .frame,.end{scroll-margin-top:136px}
+  }
+  @media (max-width:560px){.facts{grid-template-columns:1fr}.fact{display:flex;align-items:baseline;gap:10px}.caps span{display:none}.cap{margin:-40px 10px 0;width:calc(100% - 20px)}.frame>svg{border-radius:22px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rail a,.rail .bar span,.cap .more{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="240" rx="440" ry="320"/><ellipse class="m2" cx="200" cy="640" rx="380" ry="320"/><ellipse class="m3" cx="900" cy="1000" rx="540" ry="180"/></g><path class="land" d="M-20 120C160 60 330 150 420 300s40 260-60 380-250 190-380 160z"/><path class="topo" d="M-20 220c120-40 250 20 320 130s30 190-50 280-180 130-270 120M-20 330c90-20 170 30 210 100s20 130-30 180-110 80-180 80M-20 440c50 0 100 30 110 70s-20 80-110 90"/><path class="topo" d="M1620 560c-160-30-330 40-400 180s-20 240 60 300M1620 660c-110-10-230 40-280 130s-10 160 40 220M1620 770c-70 0-140 40-170 100s0 100 30 140M1620 880c-30 10-60 30-70 60s10 50 30 70"/><path class="topo" d="M560 -20c-20 90 50 170 160 180s200-40 250-180M660 -20c0 50 40 90 100 90s110-30 130-90"/><path class="route" d="M330 420C520 520 600 300 800 360s190 300 380 280 250-180 300-340"/><circle class="stop" cx="330" cy="420" r="13"/><circle class="stop" cx="800" cy="360" r="13"/><circle class="stop" cx="1180" cy="640" r="13"/><circle class="stop" cx="1480" cy="300" r="13"/><g transform="translate(1360 140)"><circle class="rr" r="96"/><circle class="rr" r="70"/><path class="rose2" d="M0-120 20-20 120 0 20 20 0 120-20 20-120 0-20-20z"/><path class="rose" d="M0-120 20-20 0 0zM120 0 20 20 0 0zM0 120-20 20 0 0zM-120 0-20-20 0 0z"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="top glass" data-glass>
+  <a class="brand" href="#top">Salt Road</a>
+  <label class="caps"><span>Captions</span><tobi-switch id="caps" checked aria-label="Show captions"></tobi-switch></label>
+  <button class="btn" id="share" data-glass data-glass-press type="button">Copy link</button>
+</header>
+<div class="shell">
+  <nav class="rail glass" data-glass aria-labelledby="rail-h">
+    <h2 id="rail-h">Chapters</h2>
+    <ol id="rail">
+      <li><a href="#c1"><i>01</i>The causeway</a></li>
+      <li><a href="#c2"><i>02</i>Saltworks</a></li>
+      <li><a href="#c3"><i>03</i>Dunes at noon</a></li>
+      <li><a href="#c4"><i>04</i>The keeper's garden</a></li>
+      <li><a href="#c5"><i>05</i>Night harbour</a></li>
+    </ol>
+    <div class="bar" aria-hidden="true"><span id="bar"></span></div>
+  </nav>
+  <main class="col" id="col">
+    <div class="intro" data-reveal>
+      <p class="kicker">Photo essay · The Verran coast</p>
+      <h1>Salt Road</h1>
+      <p class="dek muted">Four days on foot along the old salt carriers' track, from the tidal causeway at Orme to the harbour at Kessick, with one camera and too many socks.</p>
+      <p class="by"><b>Pictures and words by Iseult Navarro-Blythe</b> <span class="muted">· October 2026</span></p>
+      <p style="margin-top:22px"><a class="btn primary" data-glass data-glass-press href="#c1">Start walking</a></p>
+    </div>
+    <div class="facts" data-reveal-stagger="80">
+      <div class="fact glass" data-glass data-tilt="5"><strong data-count>86 km</strong><span class="muted">coast to harbour</span></div>
+      <div class="fact glass" data-glass data-tilt="5"><strong data-count>4</strong><span class="muted">days, three tides</span></div>
+      <div class="fact glass" data-glass data-tilt="5"><strong data-count>37</strong><span class="muted">frames kept, five here</span></div>
+    </div>
+
+    <figure class="frame" id="c1" data-reveal>
+      <svg viewBox="0 0 900 540" role="img" aria-label="A line of wooden posts crossing wet sand toward a low sun at dawn."><rect width="900" height="540" fill="#f6c9a8"/><rect width="900" height="150" fill="#f3a58c"/><rect y="150" width="900" height="80" fill="#f9dcb6"/><circle cx="620" cy="232" r="54" fill="#fff4d6"/><rect y="232" width="900" height="308" fill="#7fb4b0"/><path d="M0 232h900v30H0z" fill="#5d9a98"/><path d="M566 262h108l40 278H526z" fill="#fff4d6" opacity=".4"/><g fill="#f9dcb6" opacity=".6"><rect x="80" y="300" width="300" height="5"/><rect x="520" y="340" width="330" height="5"/><rect x="0" y="400" width="240" height="6"/><rect x="420" y="470" width="400" height="7"/></g><g fill="#22393b"><rect x="596" y="246" width="4" height="18"/><rect x="570" y="252" width="6" height="28"/><rect x="534" y="262" width="8" height="42"/><rect x="484" y="276" width="11" height="62"/><rect x="414" y="298" width="15" height="92"/><rect x="314" y="330" width="21" height="136"/><rect x="170" y="376" width="30" height="164"/></g><path d="M130 110c16-12 26-12 40 0 14-12 24-12 40 0M300 70c12-9 20-9 30 0 10-9 18-9 30 0" fill="none" stroke="#22393b" stroke-width="3"/></svg>
+      <figcaption class="cap glass" data-glass><small class="num">01 / 05 · Day one, 06:40</small><h2>The causeway</h2><div class="more"><p>The posts mark the only firm line across the flats. You have ninety minutes either side of low water, and the ferryman at Orme will tell you so three times.</p></div></figcaption>
+    </figure>
+
+    <figure class="frame" id="c2" data-reveal>
+      <svg viewBox="0 0 900 540" role="img" aria-label="White salt heaps standing in shallow square pans under a grey-blue sky."><rect width="900" height="540" fill="#b9d3da"/><rect width="900" height="120" fill="#9fc0ca"/><path d="M0 250 900 220v320H0z" fill="#e9dfd2"/><g fill="#8fb9c4" stroke="#fff" stroke-width="4"><path d="M40 300h250l-30 90H0z"/><path d="M320 292h250l10 90H300z"/><path d="M600 284h260l50 90H610z"/><path d="M-10 420h270l-20 120H-40z"/><path d="M290 412h300l20 128H270z"/><path d="M620 404h300l60 136H640z"/></g><g fill="#fff"><path d="M100 330l46-70 46 70z"/><path d="M400 322l52-80 52 80z"/><path d="M690 314l42-62 42 62z"/><path d="M360 500l70-104 70 104z"/></g><g fill="#d6e4e8"><path d="M146 260l46 70h-30zM452 242l52 80h-34zM732 252l42 62h-28zM430 396l70 104h-46z"/></g><path d="M720 520 650 420" stroke="#5a3a24" stroke-width="6"/><path d="M632 416h36" stroke="#5a3a24" stroke-width="8"/><rect x="760" y="186" width="90" height="46" fill="#7a5a44"/><path d="M750 186l55-30 55 30z" fill="#b23d1f"/></svg>
+      <figcaption class="cap glass" data-glass><small class="num">02 / 05 · Day one, 15:10</small><h2>Saltworks</h2><div class="more"><p>Eleven families still rake the pans at Sollen. The heaps are left out for a week to drain, and nobody steals salt, because everybody has salt.</p></div></figcaption>
+    </figure>
+
+    <figure class="frame" id="c3" data-reveal>
+      <svg viewBox="0 0 900 540" role="img" aria-label="Tall pale dunes with marram grass and a single walker on the ridge at midday."><rect width="900" height="540" fill="#8fd0e6"/><circle cx="170" cy="96" r="44" fill="#fffbe6"/><path d="M0 300c160-90 300-120 470-60s280 30 430-40v340H0z" fill="#f3d58a"/><path d="M0 380c200-70 330-60 520 0s250 20 380-20v180H0z" fill="#e8bd62"/><path d="M0 470c180-40 380-50 560-10s220 10 340-10v90H0z" fill="#d6a244"/><path d="M470 240c80 40 160 70 250 60 60-8 120-40 180-70v70c-150 60-290 60-430 0z" fill="#e0b55a" opacity=".7"/><g stroke="#4f7a3a" stroke-width="4" fill="none" stroke-linecap="round"><path d="M120 400c0-30 6-46 14-58M132 400c0-24-6-40-16-50M144 400c2-26 12-40 22-48"/><path d="M640 352c0-30 6-46 14-58M652 352c0-24-6-40-16-50M664 352c2-26 12-40 22-48"/><path d="M330 480c0-30 6-46 14-58M342 480c0-24-6-40-16-50M354 480c2-26 12-40 22-48"/></g><g fill="#22393b"><circle cx="452" cy="206" r="6"/><rect x="448" y="212" width="8" height="20" rx="3"/><path d="M448 232l-4 14M456 232l4 14" stroke="#22393b" stroke-width="3"/></g></svg>
+      <figcaption class="cap glass" data-glass><small class="num">03 / 05 · Day two, 12:00</small><h2>Dunes at noon</h2><div class="more"><p>For six kilometres the track is whatever the wind left of it. I followed a stranger's red rucksack for an hour and never caught up enough to say thanks.</p></div></figcaption>
+    </figure>
+
+    <figure class="frame" id="c4" data-reveal>
+      <svg viewBox="0 0 900 540" role="img" aria-label="A red and white striped lighthouse behind a walled vegetable garden with washing on a line."><rect width="900" height="540" fill="#cfe8dc"/><rect y="330" width="900" height="210" fill="#6fa86a"/><path d="M610 80h80l24 300H586z" fill="#fffaf0"/><path d="M606 140h88l5 60H601zM597 260h106l5 60H592z" fill="#c4472a"/><rect x="600" y="52" width="100" height="30" fill="#22393b"/><path d="M618 52l32-30 32 30z" fill="#c4472a"/><rect x="630" y="58" width="40" height="18" fill="#ffe89a"/><path d="M0 330h540v40H0z" fill="#b9a58c"/><g stroke="#8c7a64" stroke-width="2"><path d="M60 330v40M150 330v40M240 330v40M330 330v40M420 330v40M510 330v40M0 350h540"/></g><g fill="#3f7a40"><rect x="40" y="410" width="460" height="16" rx="8"/><rect x="20" y="452" width="500" height="18" rx="9"/><rect x="0" y="498" width="540" height="20" rx="10"/></g><g fill="#e98a3c"><circle cx="90" cy="410" r="7"/><circle cx="200" cy="410" r="7"/><circle cx="310" cy="410" r="7"/><circle cx="420" cy="410" r="7"/></g><path d="M740 300v120M880 300v120M740 306c50 18 90 18 140 0" stroke="#22393b" stroke-width="4" fill="none"/><path d="M764 314h30v50h-30z" fill="#fffaf0"/><path d="M806 318h36v40l-18 12-18-12z" fill="#7fb4d6"/></svg>
+      <figcaption class="cap glass" data-glass><small class="num">04 / 05 · Day three, 17:25</small><h2>The keeper's garden</h2><div class="more"><p>The light at Tarn Head has been automatic since before I was born. The garden has not. Mrs Adeyemi-Roth grows carrots in sand and gave me four.</p></div></figcaption>
+    </figure>
+
+    <figure class="frame" id="c5" data-reveal>
+      <svg viewBox="0 0 900 540" role="img" aria-label="Fishing boats at their moorings at night, harbour lamps reflected in still water."><rect width="900" height="540" fill="#0c1f33"/><circle cx="730" cy="90" r="34" fill="#f3ecd2"/><g fill="#f3ecd2"><circle cx="120" cy="70" r="2"/><circle cx="330" cy="40" r="2"/><circle cx="520" cy="110" r="1.5"/><circle cx="240" cy="150" r="1.5"/><circle cx="860" cy="190" r="2"/></g><path d="M0 250h900v40H0z" fill="#16324c"/><g fill="#1f4466"><rect x="40" y="200" width="120" height="50"/><rect x="190" y="180" width="90" height="70"/><rect x="620" y="196" width="150" height="54"/><rect x="800" y="170" width="70" height="80"/></g><g fill="#ffcf6b"><rect x="60" y="214" width="14" height="14"/><rect x="212" y="200" width="14" height="14"/><rect x="660" y="212" width="14" height="14"/><rect x="822" y="196" width="14" height="14"/><circle cx="420" cy="232" r="8"/><circle cx="540" cy="232" r="8"/></g><rect y="290" width="900" height="250" fill="#0a2a3f"/><g fill="#ffcf6b" opacity=".5"><rect x="414" y="296" width="12" height="150"/><rect x="534" y="296" width="12" height="120"/><rect x="62" y="296" width="10" height="70"/><rect x="662" y="296" width="10" height="90"/></g><g><path d="M150 400h200l-24 44H170z" fill="#c4472a"/><rect x="220" y="370" width="60" height="30" fill="#f3ecd2"/><path d="M250 370V300" stroke="#f3ecd2" stroke-width="4"/><path d="M560 440h230l-28 50H584z" fill="#2f8a8f"/><rect x="640" y="406" width="70" height="34" fill="#f3ecd2"/><path d="M676 406V330" stroke="#f3ecd2" stroke-width="4"/></g><g stroke="#3b6a8a" stroke-width="3"><path d="M90 470h120M380 500h160M700 516h140M20 520h90"/></g></svg>
+      <figcaption class="cap glass" data-glass><small class="num">05 / 05 · Day four, 21:50</small><h2>Night harbour</h2><div class="more"><p>Kessick, and the end of the road. The boats go out at four. I sat on the wall with chips and counted lamps until the tide turned and it was time to stop counting.</p></div></figcaption>
+    </figure>
+
+    <section class="end glass" data-glass data-reveal id="about" aria-labelledby="about-h">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" fill="#0e6b72"/><circle cx="48" cy="14" r="22" fill="#f6c9a8"/><text x="32" y="40" text-anchor="middle" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="22" fill="#fff">IN</text></svg>
+      <div><h2 id="about-h">Iseult Navarro-Blythe</h2><p class="muted">Walks slowly and photographs coasts. The full set of 37 frames is printed in an edition of 200.</p></div>
+      <div class="row"><a class="btn primary" data-glass data-glass-press href="#prints" data-toast="Opens the print shop" data-toast-description="Salt Road, edition of 200, 37 frames.">See the print set</a><a class="btn" data-glass data-glass-press href="#top">Back to the start</a></div>
+    </section>
+  </main>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  // 지금 보는 장: 화면 위쪽 기준선을 지난 마지막 사진
+  const strip = document.getElementById('rail'), links = [...strip.querySelectorAll('a')], bar = document.getElementById('bar')
+  const parts = links.map((a) => document.getElementById(a.hash.slice(1)))
+  let current = -2, queued = false
+  function mark() {
+    queued = false
+    const edge = innerHeight * .45
+    let now = -1
+    parts.forEach((part, i) => { if (part.getBoundingClientRect().top <= edge) now = i })
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) now = parts.length - 1
+    if (now === current) return
+    current = now
+    links.forEach((a, i) => (i === now ? a.setAttribute('aria-current', 'location') : a.removeAttribute('aria-current')))
+    bar.style.scale = (now + 1) / parts.length + ' 1'
+    // 좁은 화면에서는 가로 띠 안에서만 굴린다
+    if (now >= 0 && strip.scrollWidth > strip.clientWidth) strip.scrollLeft = links[now].offsetLeft - 12
+  }
+  const queue = () => { if (!queued) { queued = true; requestAnimationFrame(mark) } }
+  addEventListener('scroll', queue, { passive: true })
+  addEventListener('resize', queue)
+  mark()
+  // 설명 글 접기: 제목은 남긴다
+  const caps = document.getElementById('caps'), col = document.getElementById('col')
+  caps.addEventListener('change', () => {
+    col.classList.toggle('bare', !caps.checked)
+    for (const p of col.querySelectorAll('.cap .more')) p.inert = !caps.checked
+  })
+  // 주소 복사: 클립보드를 못 쓰는 곳에서도 오류 없이 알린다
+  document.getElementById('share').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(location.href.split('#')[0] + '#' + (parts[Math.max(0, current)].id))
+      TobiGlass.toast('Link copied', { type: 'success', description: 'It opens at the chapter you are on.' })
+    } catch {
+      TobiGlass.toast('Could not copy the link', { type: 'warning', description: 'Copy the address from the address bar instead.' })
+    }
+  })
+</script>
+</body>
+</html>

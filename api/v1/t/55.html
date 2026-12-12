@@ -1,0 +1,153 @@
+<!-- tobiglass template 55 "Leaderboard" · MIT · https://tobilife.github.io/tobiglass/templates/#55 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leaderboard</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2a1505,#fff7e8);--soft:light-dark(rgb(42 21 5/.72),rgb(255 247 232/.74));--tint:light-dark(rgb(255 253 246/.56),rgb(34 16 8/.46));--line:light-dark(rgb(255 255 255/.76),rgb(255 226 170/.18));--accent:light-dark(#9e4201,#ffc56a);--bg:linear-gradient(180deg,light-dark(#fff7e6,#1a1206),light-dark(#ffeef0,#1a0a10))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd98a,#7a4a06)}.scene .m2{fill:light-dark(#ffc0c6,#6a1428)}.scene .m3{fill:light-dark(#ffe6c2,#4a2408)}
+  .scene .r1{fill:light-dark(#f6d188,#8a5a08)}.scene .r2{fill:light-dark(#f4a393,#8a2230)}.scene .r3{fill:light-dark(#fff3d6,#3a2210)}
+  .scene .ray{stroke:light-dark(rgb(255 255 255/.9),rgb(255 226 170/.18));stroke-width:2;stroke-linejoin:round}
+  .scene .hub{fill:light-dark(#fffaf0,#241408);stroke:light-dark(#dcaf6c,#a67610);stroke-width:6}.scene .hr{fill:none;stroke:light-dark(rgb(148 82 49/.34),rgb(255 197 106/.3));stroke-width:2}
+  .scene .cf1{fill:light-dark(#f09f90,#c55c45)}.scene .cf2{fill:light-dark(#ceb19d,#fff7e8)}.scene .cf3{fill:light-dark(#dcaf6c,#a7761b)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,#a3470a 92%,transparent);--glass-solid:#a3470a;--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,th button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  main{width:min(980px,calc(100% - 32px));margin:0 auto;padding:clamp(28px,6vw,60px) 0 80px;display:grid;gap:22px}
+  .top{text-align:center;display:grid;justify-items:center;gap:8px}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  h1{font-size:clamp(36px,7vw,62px);line-height:1;letter-spacing:-.04em}
+  .top p.muted{font-size:16.5px;max-width:50ch;text-wrap:balance}
+  .podium{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:22px;align-items:end}
+  .podium li{border-radius:28px;padding:20px 20px 22px;display:grid;justify-items:center;text-align:center;gap:4px;min-width:0}
+  .podium .first{order:2;padding-top:30px;padding-bottom:34px}.podium .second{order:1}.podium .third{order:3}
+  .medal{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:19px;margin-bottom:8px;color:#2a1505;box-shadow:inset 0 0 0 3px rgb(255 255 255/.6),0 4px 10px -4px rgb(0 0 0/.5)}
+  .first .medal{width:58px;height:58px;font-size:24px;background:linear-gradient(145deg,#ffe08a,#e0a030)}.second .medal{background:linear-gradient(145deg,#f2f2f4,#b4b8c2)}.third .medal{background:linear-gradient(145deg,#f3c9a2,#c7814a)}
+  .podium b{font-size:17px;line-height:1.25;text-wrap:balance}.podium b span{display:block;font-size:12.5px}
+  .first b{font-size:20px}
+  .podium strong{font-size:34px;letter-spacing:-.03em;line-height:1.1;font-variant-numeric:tabular-nums}
+  .first strong{font-size:44px}
+  .podium small{font-size:13px;color:var(--soft)}
+  .board{border-radius:30px;padding:8px clamp(10px,2.4vw,22px) 14px;--glass-blur:12;--glass-tint:light-dark(rgb(255 253 246/.74),rgb(30 15 8/.68));min-width:0}
+  .scroll{overflow-x:auto;border-radius:10px}
+  table{width:100%;border-collapse:collapse;min-width:640px;font-variant-numeric:tabular-nums}
+  .cap{padding:14px 8px 8px}
+  .cap h2{font-size:17px}
+  .cap p{font-size:13.5px;color:var(--soft)}
+  th,td{text-align:right;padding:11px 8px;border-top:1px solid light-dark(rgb(42 21 5/.12),rgb(255 247 232/.13));white-space:nowrap}
+  thead th{border-top:0;padding:6px 0}
+  th.l,td.l{text-align:left}
+  th button{appearance:none;border:0;background:none;font-family:inherit;font-size:12px;font-weight:700;line-height:1;letter-spacing:.06em;text-transform:uppercase;color:var(--soft);cursor:pointer;padding:9px 8px;border-radius:9px;display:inline-flex;align-items:center;gap:6px}
+  th button:hover{background:rgb(140 110 80/.16);color:var(--ink)}
+  th[aria-sort=ascending] button,th[aria-sort=descending] button{color:var(--ink)}
+  th svg{flex:none;opacity:.5}
+  th svg .up,th svg .dn{fill:currentColor}
+  th[aria-sort] svg{opacity:1}
+  th[aria-sort=ascending] svg .dn,th[aria-sort=descending] svg .up{opacity:.2}
+  td.rank{font-weight:800;width:1%}
+  .who{display:flex;align-items:center;gap:10px;font-weight:600}
+  .who i{flex:none;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;line-height:1;letter-spacing:.02em;background:light-dark(#2a1505,#fff7e8);color:light-dark(#fff7e8,#2a1505)}
+  tr.lead .who i{background:var(--accent)}
+  .rate{display:inline-flex;align-items:center;gap:10px}
+  .rate span{width:64px;height:6px;border-radius:6px;background:light-dark(rgb(42 21 5/.14),rgb(255 247 232/.16));overflow:hidden;display:block}
+  .rate span::before{content:"";display:block;height:100%;width:var(--w);border-radius:6px;background:var(--accent)}
+  .chg{display:inline-flex;align-items:center;gap:5px;font-weight:700}
+  .chg.up{color:light-dark(#0a6b38,#7ee2a8)}.chg.dn{color:light-dark(#b0281a,#ffa294)}.chg.eq{color:var(--soft);font-weight:500}
+  .chg.dn svg{rotate:180deg}
+  .foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;font-size:13.5px;padding:0 6px}
+  @media (max-width:640px){.podium{grid-template-columns:1fr;gap:12px}.podium li{order:0!important;grid-template-columns:auto 1fr auto;justify-items:start;text-align:left;align-items:center;column-gap:14px;padding:14px 18px!important}.podium .medal{grid-row:span 2;margin:0}.podium strong{grid-row:span 2;grid-column:3;grid-row-start:1;font-size:28px!important}.podium small{grid-column:2}.podium b span{display:block;font-size:12px}}
+  html{scroll-behavior:smooth}
+  tbody tr{transition:background-color .2s ease}
+  tbody tr:hover{background:rgb(140 110 80/.1)}
+  th button{transition:background-color .2s ease,color .2s ease}
+  .podium li{background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.16),transparent 60%)}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}tbody tr,th button{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="800" cy="240" rx="520" ry="260"/><ellipse class="m2" cx="200" cy="760" rx="400" ry="300"/><ellipse class="m3" cx="1420" cy="700" rx="400" ry="300"/></g><path class="ray r1" d="M800 1080L-898 1006L-877 799z"/><path class="ray r2" d="M800 1080L-830 597L-759 402z"/><path class="ray r3" d="M800 1080L-665 217L-549 45z"/><path class="ray r1" d="M800 1080L-413 -112L-258 -250z"/><path class="ray r2" d="M800 1080L-88 -369L95 -467z"/><path class="ray r3" d="M800 1080L289 -541L490 -592z"/><path class="ray r1" d="M800 1080L696 -617L904 -617z"/><path class="ray r2" d="M800 1080L1110 -592L1311 -541z"/><path class="ray r3" d="M800 1080L1505 -467L1688 -369z"/><path class="ray r1" d="M800 1080L1858 -250L2013 -112z"/><path class="ray r2" d="M800 1080L2149 45L2265 217z"/><path class="ray r3" d="M800 1080L2359 402L2430 597z"/><path class="ray r1" d="M800 1080L2477 799L2498 1006z"/><circle class="hr" cx="800" cy="1080" r="560"/><circle class="hr" cx="800" cy="1080" r="420"/><circle class="hub" cx="800" cy="1080" r="280"/><rect class="cf1" x="150" y="130" width="22" height="22" transform="rotate(30 161 141)"/><rect class="cf3" x="330" y="330" width="16" height="16" transform="rotate(12 338 338)"/><rect class="cf2" x="90" y="470" width="12" height="12" transform="rotate(45 96 476)"/><rect class="cf1" x="1260" y="110" width="16" height="16" transform="rotate(50 1268 118)"/><rect class="cf3" x="1450" y="260" width="24" height="24" transform="rotate(20 1462 272)"/><rect class="cf2" x="1180" y="380" width="12" height="12" transform="rotate(45 1186 386)"/><rect class="cf1" x="1510" y="560" width="14" height="14" transform="rotate(18 1517 567)"/><rect class="cf3" x="520" y="90" width="14" height="14" transform="rotate(40 527 97)"/><rect class="cf2" x="1030" y="70" width="10" height="10" transform="rotate(45 1035 75)"/><rect class="cf1" x="60" y="760" width="18" height="18" transform="rotate(25 69 769)"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <div class="top" data-reveal>
+    <p class="eyebrow">Kettle Lane Chess Club</p>
+    <h1>Winter rapid ladder</h1>
+    <p class="muted">Standings after round 9 of 14. Ratings update every Sunday night; the top four qualify for the January final.</p>
+  </div>
+  <ol class="podium" aria-label="Top three by rating" data-reveal-stagger="110">
+    <li class="first glass" data-glass data-tilt="5"><span class="medal" aria-hidden="true">1</span><b><span class="muted" style="font-weight:500">1st place </span>Halvard Nyquist</b><strong data-count>2148</strong><small>19 wins from 24 games</small></li>
+    <li class="second glass" data-glass data-tilt="5"><span class="medal" aria-hidden="true">2</span><b><span class="muted" style="font-weight:500">2nd place </span>Tamsin Okonkwo</b><strong data-count>2121</strong><small>19 wins from 26 games</small></li>
+    <li class="third glass" data-glass data-tilt="5"><span class="medal" aria-hidden="true">3</span><b><span class="muted" style="font-weight:500">3rd place </span>Dmitra Vasilakis</b><strong data-count>2096</strong><small>15 wins from 22 games</small></li>
+  </ol>
+  <div class="board glass" data-glass data-reveal>
+    <div class="cap"><h2 id="board-title">Full standings</h2><p>Select a column heading to sort. Rank always shows the position by rating.</p></div>
+    <div class="scroll" tabindex="0" role="region" aria-label="Full standings, scrollable">
+    <table id="board" aria-labelledby="board-title">
+      <thead><tr>
+        <th scope="col" class="l" data-type="num"><button type="button">Rank<svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="dn" d="M4 12 0 7h8z"/></svg></button></th>
+        <th scope="col" class="l" data-type="text"><button type="button">Player<svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="dn" d="M4 12 0 7h8z"/></svg></button></th>
+        <th scope="col" data-type="num"><button type="button">Played<svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="dn" d="M4 12 0 7h8z"/></svg></button></th>
+        <th scope="col" data-type="num"><button type="button">Wins<svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="dn" d="M4 12 0 7h8z"/></svg></button></th>
+        <th scope="col" data-type="num"><button type="button">Win rate<svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="dn" d="M4 12 0 7h8z"/></svg></button></th>
+        <th scope="col" data-type="num" aria-sort="descending"><button type="button">Rating<svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="dn" d="M4 12 0 7h8z"/></svg></button></th>
+        <th scope="col" data-type="num"><button type="button">Change<svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true"><path class="up" d="M4 0 8 5H0z"/><path class="dn" d="M4 12 0 7h8z"/></svg></button></th>
+      </tr></thead>
+      <tbody>
+        <tr class="lead"><td class="rank l" data-v="1">1</td><td class="l" data-v="Nyquist"><span class="who"><i aria-hidden="true">HN</i>Halvard Nyquist</span></td><td data-v="24">24</td><td data-v="19">19</td><td data-v="79"><span class="rate"><span style="--w:79%"></span>79%</span></td><td data-v="2148"><b>2148</b></td><td data-v="36"><span class="chg up"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1 9.5 8h-9z"/></svg>+36</span></td></tr>
+        <tr class="lead"><td class="rank l" data-v="2">2</td><td class="l" data-v="Okonkwo"><span class="who"><i aria-hidden="true">TO</i>Tamsin Okonkwo</span></td><td data-v="26">26</td><td data-v="19">19</td><td data-v="73"><span class="rate"><span style="--w:73%"></span>73%</span></td><td data-v="2121"><b>2121</b></td><td data-v="12"><span class="chg up"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1 9.5 8h-9z"/></svg>+12</span></td></tr>
+        <tr class="lead"><td class="rank l" data-v="3">3</td><td class="l" data-v="Vasilakis"><span class="who"><i aria-hidden="true">DV</i>Dmitra Vasilakis</span></td><td data-v="22">22</td><td data-v="15">15</td><td data-v="68"><span class="rate"><span style="--w:68%"></span>68%</span></td><td data-v="2096"><b>2096</b></td><td data-v="-8"><span class="chg dn"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1 9.5 8h-9z"/></svg>−8</span></td></tr>
+        <tr><td class="rank l" data-v="4">4</td><td class="l" data-v="Kobayashi"><span class="who"><i aria-hidden="true">RK</i>Ren Kobayashi</span></td><td data-v="28">28</td><td data-v="18">18</td><td data-v="64"><span class="rate"><span style="--w:64%"></span>64%</span></td><td data-v="2054"><b>2054</b></td><td data-v="41"><span class="chg up"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1 9.5 8h-9z"/></svg>+41</span></td></tr>
+        <tr><td class="rank l" data-v="5">5</td><td class="l" data-v="Santangel"><span class="who"><i aria-hidden="true">AS</i>Aurelio Santángel</span></td><td data-v="20">20</td><td data-v="12">12</td><td data-v="60"><span class="rate"><span style="--w:60%"></span>60%</span></td><td data-v="2037"><b>2037</b></td><td data-v="0"><span class="chg eq">No change</span></td></tr>
+        <tr><td class="rank l" data-v="6">6</td><td class="l" data-v="Mac Carthaigh"><span class="who"><i aria-hidden="true">FM</i>Fiadh Mac Cárthaigh</span></td><td data-v="25">25</td><td data-v="14">14</td><td data-v="56"><span class="rate"><span style="--w:56%"></span>56%</span></td><td data-v="1998"><b>1998</b></td><td data-v="-15"><span class="chg dn"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1 9.5 8h-9z"/></svg>−15</span></td></tr>
+        <tr><td class="rank l" data-v="7">7</td><td class="l" data-v="Ofori"><span class="who"><i aria-hidden="true">KO</i>Kwabena Ofori</span></td><td data-v="23">23</td><td data-v="12">12</td><td data-v="52"><span class="rate"><span style="--w:52%"></span>52%</span></td><td data-v="1975"><b>1975</b></td><td data-v="22"><span class="chg up"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1 9.5 8h-9z"/></svg>+22</span></td></tr>
+        <tr><td class="rank l" data-v="8">8</td><td class="l" data-v="Brandt"><span class="who"><i aria-hidden="true">LB</i>Liesel Brandt</span></td><td data-v="27">27</td><td data-v="13">13</td><td data-v="48"><span class="rate"><span style="--w:48%"></span>48%</span></td><td data-v="1942"><b>1942</b></td><td data-v="-4"><span class="chg dn"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1 9.5 8h-9z"/></svg>−4</span></td></tr>
+        <tr><td class="rank l" data-v="9">9</td><td class="l" data-v="Szalontai"><span class="who"><i aria-hidden="true">IS</i>Imre Szalontai</span></td><td data-v="19">19</td><td data-v="8">8</td><td data-v="42"><span class="rate"><span style="--w:42%"></span>42%</span></td><td data-v="1903"><b>1903</b></td><td data-v="9"><span class="chg up"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1 9.5 8h-9z"/></svg>+9</span></td></tr>
+        <tr><td class="rank l" data-v="10">10</td><td class="l" data-v="El-Hadidi"><span class="who"><i aria-hidden="true">NE</i>Noor El-Hadidi</span></td><td data-v="21">21</td><td data-v="8">8</td><td data-v="38"><span class="rate"><span style="--w:38%"></span>38%</span></td><td data-v="1881"><b>1881</b></td><td data-v="-27"><span class="chg dn"><svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M5 1 9.5 8h-9z"/></svg>−27</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+  <div class="foot muted" data-reveal="fade">
+    <p id="sorted" role="status">Sorted by rating, highest first.</p>
+    <p>Change is rating points gained or lost since round 8.</p>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // 머리글 버튼으로 정렬한다. 상태는 th 의 aria-sort 가 갖고, 바뀐 내용은 status 로 알린다
+  const table = document.getElementById('board'), body = table.tBodies[0], sorted = document.getElementById('sorted')
+  const heads = [...table.tHead.rows[0].cells]
+  heads.forEach((th, column) => {
+    th.querySelector('button').addEventListener('click', () => {
+      const text = th.dataset.type === 'text', rank = column === 0
+      const current = th.getAttribute('aria-sort')
+      // 처음 누르면 이름과 순위는 오름차순, 숫자는 큰 값부터
+      const next = current ? (current === 'ascending' ? 'descending' : 'ascending') : text || rank ? 'ascending' : 'descending'
+      heads.forEach((other) => other.removeAttribute('aria-sort'))
+      th.setAttribute('aria-sort', next)
+      const sign = next === 'ascending' ? 1 : -1
+      const value = (row) => row.cells[column].dataset.v
+      // 줄이 새 순서로 바뀌는 것을 짧게 흐렸다 보여 준다
+      if (!matchMedia('(prefers-reduced-motion:reduce)').matches) body.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' })
+      body.append(...[...body.rows].sort((a, b) => sign * (text ? value(a).localeCompare(value(b)) : value(a) - value(b)) || a.cells[0].dataset.v - b.cells[0].dataset.v))
+      const label = th.textContent.trim().toLowerCase()
+      sorted.textContent = 'Sorted by ' + label + ', ' + (text ? (sign > 0 ? 'A to Z' : 'Z to A') : rank ? (sign > 0 ? 'first place at the top' : 'last place at the top') : sign > 0 ? 'lowest first' : 'highest first') + '.'
+    })
+  })
+</script>
+</body>
+</html>

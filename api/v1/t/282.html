@@ -1,0 +1,285 @@
+<!-- tobiglass template 282 "Workout logger" · MIT · https://tobilife.github.io/tobiglass/templates/#282 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Workout logger</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#111a05,#fff);--soft:light-dark(rgb(17 26 5/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.52),rgb(14 18 12/.55));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.15));--accent:light-dark(#4d7c0f,#4f8a0c);--hi:light-dark(#3e6905,#bef264);--rule:light-dark(rgb(17 26 5/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.08));--rest:light-dark(#0e7490,#5eead4);--bg:linear-gradient(160deg,light-dark(#f3f8e8,#0b0f0a),light-dark(#e8f1f3,#081214))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d4f39a,#2f4a0a)}.scene .m2{fill:light-dark(#a5e6ee,#0b4450)}.scene .m3{fill:light-dark(#e8f5c0,#1d2a14)}
+  .scene .plate{fill:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.04));stroke:light-dark(rgb(40 60 10/.3),rgb(197 238 133/.22));stroke-width:3}
+  .scene .ring{fill:none;stroke:light-dark(rgb(40 60 10/.2),rgb(197 238 133/.16));stroke-width:2}
+  .scene .hub{fill:light-dark(#afcf89,#3f6a08)}
+  .scene .bar{fill:light-dark(rgb(40 60 10/.28),rgb(197 238 133/.2))}
+  .scene .lane{fill:none;stroke:light-dark(rgb(14 116 144/.22),rgb(94 234 212/.14));stroke-width:3;stroke-dasharray:40 26}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#456f0e,#487e10) 92%,transparent);--glass-solid:light-dark(#456f0e,#487e10);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  .btn:disabled{opacity:.5;cursor:default}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  .app{width:min(1100px,calc(100% - 32px));margin:0 auto;padding:26px 0 64px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px 22px;align-items:start}
+  .top{grid-column:1/-1;display:flex;align-items:end;justify-content:space-between;gap:14px 20px;flex-wrap:wrap;padding:0 4px 6px}
+  .brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:15px;color:var(--hi);text-decoration:none;border-radius:8px;margin-bottom:12px}
+  .top h1{font-size:clamp(34px,6vw,58px);letter-spacing:-.045em;line-height:1}
+  .top p{margin-top:8px;font-size:16px}
+  .top .acts{display:flex;gap:10px;flex-wrap:wrap}
+  .col{display:grid;gap:16px;min-width:0}
+  .card{border-radius:30px;padding:20px 22px;min-width:0}
+  .card h2{font-size:19px;letter-spacing:-.02em}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 12px;flex-wrap:wrap}
+  .ex .head small{font-size:13px;color:var(--soft)}
+  .sets{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
+  .sets th{font-size:12px;font-weight:650;color:var(--soft);text-align:left;padding:6px 6px;white-space:nowrap}
+  .sets td{padding:6px;border-top:1px solid var(--rule);transition:background-color .25s}
+  .sets tr.done td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+  .sets td:first-child{font-weight:650;width:42px}
+  .sets .prev{color:var(--soft);font-size:14px}
+  .sets .ck{width:44px;text-align:center}
+  .num{appearance:none;font:inherit;font-weight:600;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:12px;height:40px;width:76px;padding:0 10px;text-align:center;transition:border-color .18s}
+  .num:hover{border-color:var(--soft)}
+  .num::-webkit-inner-spin-button{display:none}
+  .num{-moz-appearance:textfield}
+  tobi-checkbox{--checkbox-on:var(--accent);--checkbox-ring:var(--hi)}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px;margin-top:6px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  .link .ico{width:16px;height:16px}
+  /* rest timer */
+  .sidew{align-self:stretch;min-width:0}.side{display:grid;gap:16px;position:sticky;top:20px}
+  .rest{display:grid;justify-items:center;gap:12px;text-align:center}
+  .rest .head{width:100%}
+  .ringw{position:relative;width:190px;height:190px}
+  .ringw svg{width:100%;height:100%;rotate:-90deg}
+  .ringw .bg{fill:none;stroke:rgb(120 120 128/.2);stroke-width:12}
+  .ringw .fg{fill:none;stroke:var(--rest);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset 1s linear,stroke .3s}
+  .rest.idle .fg{stroke:rgb(120 120 128/.35)}
+  .ringw .rd{position:absolute;inset:0;display:grid;place-content:center}
+  .ringw b{font-size:44px;font-weight:650;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .ringw small{font-size:13px;color:var(--soft);font-weight:600}
+  .rest .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  .rest .btn{height:40px;padding:0 15px;font-size:14px}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-weight:650;font-size:13.5px}
+  tobi-segmented button{padding:6px 12px}
+  .tally{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin-top:4px;text-align:left}
+  .tally span{font-size:12.5px;color:var(--soft);font-weight:600}
+  .tally strong{display:block;font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  /* history */
+  .history{grid-column:1/-1;scroll-margin-top:20px}
+  .hgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px;margin-top:14px;align-items:end}
+  .bars{position:relative;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;align-items:end;height:170px;border-bottom:1px solid var(--rule)}
+  .bars span{display:block;border-radius:8px 8px 3px 3px;background:color-mix(in srgb,var(--accent) 55%,transparent);transition:height .5s cubic-bezier(.2,.8,.2,1),background-color .3s}
+  .bars span.now{background:var(--accent)}
+  .blab{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;font-size:12px;color:var(--soft);text-align:center;margin-top:6px}
+  .big{display:flex;gap:10px 26px;flex-wrap:wrap;margin-bottom:12px}
+  .big div{display:grid}
+  .big span{font-size:13px;color:var(--soft);font-weight:600}
+  .big strong{font-size:30px;font-weight:650;letter-spacing:-.035em;line-height:1.15;font-variant-numeric:tabular-nums}
+  .log{list-style:none;margin:0;padding:0}
+  .log li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;padding:10px 6px;border-top:1px solid var(--rule);border-radius:12px;transition:background-color .4s}
+  .log li:first-child{border-top:0}
+  .log li.new{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  @starting-style{.log li{opacity:0}}
+  .log b{font-weight:600}
+  .log small{grid-column:1;font-size:13px;color:var(--soft)}
+  .log .v{grid-row:1/3;grid-column:2;align-self:center;font-weight:650;font-variant-numeric:tabular-nums}
+  .feat{border-radius:26px;padding:16px 18px;position:relative;display:grid;gap:2px}
+  .feat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .feat:hover::after{opacity:1}
+  .feat span{font-size:13px;color:var(--soft);font-weight:600}
+  .feat strong{font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .feat p{font-size:13px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.num,.sets td,.ringw .fg,.bars span,.log li,.feat::after{transition:none}.pop{animation:none}}
+  @media (max-width:880px){.app{grid-template-columns:minmax(0,1fr)}.top{order:-2}.sidew{order:-1}.side{position:static;grid-template-columns:repeat(2,minmax(0,1fr))}.hgrid{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:620px){.side{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.card{padding:18px 14px;border-radius:26px}.sets .prev,.sets th.prev{display:none}.num{width:64px}.sets td,.sets th{padding:6px 4px}.bars,.blab{gap:5px}.top .acts{width:100%}.ringw{width:140px;height:140px}.ringw b{font-size:34px}.feat{display:none}.top .acts .btn{flex:1}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1320" cy="180" rx="440" ry="280"/><ellipse class="m2" cx="220" cy="820" rx="460" ry="280"/><ellipse class="m3" cx="760" cy="520" rx="380" ry="240"/></g><path class="lane" d="M-40 640C400 560 900 760 1660 600"/><path class="lane" d="M-40 760C420 680 920 880 1660 720"/><path class="lane" d="M-40 880C440 800 940 1000 1660 840"/><rect class="bar" x="1120" y="452" width="520" height="16" rx="8"/><circle class="plate" cx="1240" cy="460" r="150"/><circle class="ring" cx="1240" cy="460" r="118"/><circle class="ring" cx="1240" cy="460" r="76"/><circle class="hub" cx="1240" cy="460" r="22"/><circle class="plate" cx="1420" cy="460" r="110"/><circle class="ring" cx="1420" cy="460" r="80"/><circle class="hub" cx="1420" cy="460" r="18"/><g transform="translate(60 720)"><rect class="bar" x="-40" y="182" width="400" height="12" rx="6"/><circle class="plate" cx="90" cy="188" r="104"/><circle class="ring" cx="90" cy="188" r="74"/><circle class="hub" cx="90" cy="188" r="16"/><circle class="plate" cx="230" cy="188" r="70"/><circle class="hub" cx="230" cy="188" r="12"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="top" data-reveal>
+    <div>
+      <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12"/></svg>Setlist</a>
+      <h1>Push day</h1>
+      <p class="muted" id="sub">Thursday 10 December · started 18:05</p>
+    </div>
+    <div class="acts">
+      <a class="btn" data-glass data-glass-press href="#history">History</a>
+      <button class="btn primary" data-glass data-glass-press type="button" id="finish">Finish workout</button>
+    </div>
+  </header>
+
+  <main class="col" id="exercises" data-reveal-stagger="80" aria-label="Exercises"></main>
+
+  <aside class="sidew"><div class="side">
+    <section class="card rest glass idle" data-glass data-reveal id="rest" aria-labelledby="rest-h">
+      <div class="head"><h2 id="rest-h">Rest</h2><tobi-segmented id="len" value="90" aria-label="Rest length"><button value="60">60 s</button><button value="90">90 s</button><button value="120">2 min</button></tobi-segmented></div>
+      <div class="ringw"><svg viewBox="0 0 200 200" aria-hidden="true" focusable="false"><circle class="bg" cx="100" cy="100" r="86"/><circle class="fg" id="fg" cx="100" cy="100" r="86" stroke-dasharray="540.35" stroke-dashoffset="0"/></svg><div class="rd"><b id="clock" role="timer" aria-label="Rest left">1:30</b><small id="rest-l">Ready</small></div></div>
+      <div class="row">
+        <button class="btn" data-glass data-glass-press type="button" id="minus" aria-label="15 seconds less">−15 s</button>
+        <button class="btn primary" data-glass data-glass-press type="button" id="go">Start rest</button>
+        <button class="btn" data-glass data-glass-press type="button" id="plus" aria-label="15 seconds more">+15 s</button>
+      </div>
+      <div class="tally">
+        <div><span>Sets done</span><strong id="t-sets">0</strong></div>
+        <div><span>Volume</span><strong id="t-vol">0 kg</strong></div>
+      </div>
+    </section>
+    <div class="feat glass" data-glass data-tilt="5" data-reveal data-reveal-delay="80"><span>Bench press best</span><strong data-count>67.5 kg</strong><p class="muted">5 reps, set on 24 November</p></div>
+  </div></aside>
+
+  <section class="card history glass" data-glass data-reveal id="history" aria-labelledby="hist-h">
+    <div class="head"><h2 id="hist-h">History</h2><span class="muted">Last eight sessions</span></div>
+    <div class="hgrid">
+      <div>
+        <div class="big"><div><span>This month</span><strong data-count>9 sessions</strong></div><div><span>Avg. length</span><strong data-count>54 min</strong></div></div>
+        <div class="bars" id="bars" role="img"></div>
+        <div class="blab" id="blab" aria-hidden="true"></div>
+      </div>
+      <ul class="log" id="log" aria-label="Past sessions"></ul>
+    </div>
+  </section>
+  <p class="sr" id="status" role="status"></p>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const icon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const say = (t) => { $('#status').textContent = t }
+  const setFig = (node, text) => { if (node.textContent === text) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const fmt = (n) => n.toLocaleString('en-GB')
+  // 오늘의 운동: 지난번 기록과 이번 세트
+  const EX = [
+    { name: 'Bench press', note: 'Barbell · 2 warm-ups done', prev: [60, 8], sets: [[60, 8, true], [60, 8, true], [62.5, 6, false], [62.5, 6, false]] },
+    { name: 'Overhead press', note: 'Barbell', prev: [35, 8], sets: [[35, 8, false], [35, 8, false], [35, 7, false]] },
+    { name: 'Incline dumbbell press', note: 'Per hand', prev: [22, 10], sets: [[22, 10, false], [22, 10, false], [22, 9, false]] },
+    { name: 'Cable fly', note: 'Low to high', prev: [12.5, 12], sets: [[12.5, 12, false], [12.5, 12, false]] },
+  ]
+  EX.forEach((x) => { x.sets = x.sets.map(([kg, reps, done]) => ({ kg, reps, done })) })
+  const HIST = [['Thu 19 Nov', 'Push day', 58, 7120], ['Sat 21 Nov', 'Legs', 63, 9840], ['Tue 24 Nov', 'Pull day', 51, 6380], ['Thu 26 Nov', 'Push day', 55, 7460], ['Sat 28 Nov', 'Legs', 60, 10120], ['Tue 1 Dec', 'Pull day', 49, 6650], ['Thu 3 Dec', 'Push day', 57, 7790], ['Tue 8 Dec', 'Pull day', 52, 6840]].map(([d, n, m, v]) => ({ d, n, m, v }))
+
+  const volume = () => EX.reduce((s, x) => s + x.sets.reduce((a, t) => a + (t.done ? t.kg * t.reps : 0), 0), 0)
+  const doneSets = () => EX.reduce((s, x) => s + x.sets.filter((t) => t.done).length, 0)
+  const paintTally = () => { setFig($('#t-sets'), doneSets() + ' of ' + EX.reduce((s, x) => s + x.sets.length, 0)); setFig($('#t-vol'), fmt(volume()) + ' kg') }
+
+  // 운동 카드마다 세트 표
+  const card = (x, xi) => {
+    const body = el('tbody')
+    const sec = el('section', { class: 'card ex glass', 'data-glass': '', 'aria-labelledby': 'ex' + xi },
+      el('div', { class: 'head' }, el('h2', { id: 'ex' + xi, text: x.name }), el('small', { text: x.note })),
+      el('table', { class: 'sets' }, el('thead', {}, el('tr', {}, el('th', { text: 'Set' }), el('th', { class: 'prev', text: 'Last time' }), el('th', { text: 'kg' }), el('th', { text: 'Reps' }), el('th', { class: 'ck', text: 'Done' }))), body))
+    const addRow = (t, i) => {
+      const n = i + 1, kg = el('input', { class: 'num', type: 'number', inputmode: 'decimal', min: '0', step: '2.5', value: String(t.kg), 'aria-label': x.name + ', set ' + n + ', weight in kilograms' })
+      const reps = el('input', { class: 'num', type: 'number', inputmode: 'numeric', min: '0', step: '1', value: String(t.reps), 'aria-label': x.name + ', set ' + n + ', reps' })
+      const box = el('tobi-checkbox', { 'aria-label': x.name + ', set ' + n + ' done' })
+      box.checked = t.done
+      const tr = el('tr', { class: t.done ? 'done' : '' }, el('td', { text: String(n) }), el('td', { class: 'prev', text: x.prev[0] + ' × ' + x.prev[1] }), el('td', {}, kg), el('td', {}, reps), el('td', { class: 'ck' }, box))
+      kg.addEventListener('change', () => { t.kg = Math.max(0, +kg.value || 0); paintTally() })
+      reps.addEventListener('change', () => { t.reps = Math.max(0, Math.round(+reps.value) || 0); paintTally() })
+      box.addEventListener('change', () => {
+        t.done = box.checked
+        tr.classList.toggle('done', t.done)
+        paintTally()
+        if (t.done) { startRest(); say(x.name + ' set ' + n + ' logged: ' + t.kg + ' kilograms for ' + t.reps + ' reps. Rest started.') } else say(x.name + ' set ' + n + ' unticked')
+      })
+      body.append(tr)
+      return kg
+    }
+    x.sets.forEach(addRow)
+    const add = el('button', { class: 'link', type: 'button', html: icon('M12 5v14M5 12h14') + 'Add set' })
+    add.addEventListener('click', () => {
+      const last = x.sets[x.sets.length - 1] || { kg: x.prev[0], reps: x.prev[1] }
+      const t = { kg: last.kg, reps: last.reps, done: false }
+      x.sets.push(t)
+      addRow(t, x.sets.length - 1).focus()
+      paintTally()
+      say('Set ' + x.sets.length + ' added to ' + x.name)
+    })
+    sec.append(add)
+    return sec
+  }
+  $('#exercises').append(...EX.map(card))
+
+  // 휴식 타이머
+  const CIRC = 540.35
+  let length = 90, left = 90, total = 90, timer = 0
+  const rest = $('#rest')
+  const clockText = (s) => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
+  const paintRest = () => {
+    $('#clock').textContent = clockText(left)
+    $('#fg').style.strokeDashoffset = timer ? (CIRC * (1 - left / total)).toFixed(1) : 0
+    rest.classList.toggle('idle', !timer)
+    $('#go').textContent = timer ? 'Skip rest' : 'Start rest'
+    $('#minus').disabled = !timer
+    $('#plus').disabled = !timer
+  }
+  const stopRest = (done) => {
+    clearInterval(timer); timer = 0; left = length; total = length
+    $('#rest-l').textContent = done ? 'Next set' : 'Ready'
+    paintRest()
+  }
+  const startRest = () => {
+    clearInterval(timer)
+    left = total = length
+    $('#rest-l').textContent = 'Resting'
+    timer = setInterval(() => {
+      left -= 1
+      if (left <= 0) { stopRest(true); TobiGlass.toast('Rest over', { description: 'Time for the next set.' }); say('Rest over') } else paintRest()
+    }, 1000)
+    paintRest()
+  }
+  $('#go').addEventListener('click', () => { if (timer) { stopRest(true); say('Rest skipped') } else { startRest(); say('Rest started: ' + clockText(length)) } })
+  const nudge = (d) => { left = Math.max(1, left + d); total = Math.max(total, left); paintRest(); $('#rest-l').textContent = (d > 0 ? 'Added ' : 'Took off ') + Math.abs(d) + ' s'; say(clockText(left) + ' left') }
+  $('#plus').addEventListener('click', () => nudge(15))
+  $('#minus').addEventListener('click', () => nudge(-15))
+  $('#len').addEventListener('change', () => { length = +$('#len').value; if (!timer) { left = total = length; paintRest() } say('Rest length ' + clockText(length)) })
+
+  // 기록
+  const paintHistory = (fresh) => {
+    const last = HIST.slice(-8), max = Math.max(...last.map((h) => h.v)) * 1.1
+    $('#bars').replaceChildren(...last.map((h) => el('span', { class: h === fresh ? 'now' : '', style: 'height:' + (h.v / max * 100).toFixed(1) + '%', title: h.d + ': ' + fmt(h.v) + ' kg' })))
+    $('#blab').replaceChildren(...last.map((h) => el('span', { text: h.d.split(' ')[1] })))
+    $('#bars').setAttribute('aria-label', 'Volume per session: ' + last.map((h) => h.d + ' ' + fmt(h.v) + ' kilograms').join(', '))
+    $('#log').replaceChildren(...[...last].reverse().slice(0, 5).map((h) => el('li', { class: h === fresh ? 'new' : '' }, el('b', { text: h.n }), el('small', { text: h.d + ' · ' + h.m + ' min' }), el('span', { class: 'v', text: fmt(h.v) + ' kg' }))))
+  }
+  let saved = null
+  $('#finish').addEventListener('click', () => {
+    if (saved) return
+    const v = volume()
+    if (!v) { TobiGlass.toast.warning('Nothing logged yet', { description: 'Tick at least one set before you finish.' }); return }
+    stopRest()
+    saved = { d: 'Thu 10 Dec', n: 'Push day', m: 47, v }
+    HIST.push(saved)
+    paintHistory(saved)
+    $('#finish').textContent = 'Saved'
+    $('#finish').disabled = true
+    $('#sub').textContent = 'Thursday 10 December · finished after 47 min'
+    $('#history').scrollIntoView({ block: 'start' })
+    TobiGlass.toast.success('Workout saved', { description: doneSets() + ' sets, ' + fmt(v) + ' kg moved.', action: { label: 'Undo', onClick: () => { HIST.splice(HIST.indexOf(saved), 1); saved = null; paintHistory(); $('#finish').textContent = 'Finish workout'; $('#finish').disabled = false; $('#sub').textContent = 'Thursday 10 December · started 18:05'; say('Workout reopened') } } })
+  })
+  paintTally(); paintRest(); paintHistory()
+</script>
+</body>
+</html>

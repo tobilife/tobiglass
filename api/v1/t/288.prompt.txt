@@ -1,0 +1,254 @@
+Port this tobiglass template into my project.
+
+Template: Hiring pipeline (#288, App)
+What it is: A kanban of candidates across five hiring stages: drag cards, use the arrow keys or the move buttons, filter by role and watch the interview limit.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 288 "Hiring pipeline" · MIT · https://tobilife.github.io/tobiglass/templates/#288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hiring pipeline</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#08182a,#fff);--soft:light-dark(rgb(8 24 42/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.5),rgb(8 18 32/.55));--line:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.15));--accent:light-dark(#0f6396,#53b3f6);--hi:light-dark(#075985,#8fd3ff);--rule:light-dark(rgb(8 24 42/.11),rgb(255 255 255/.13));--sun:light-dark(#b98900,#ffd54a);--warn:light-dark(#964610,#ffb35c);--well:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.07));--bg:linear-gradient(150deg,light-dark(#eef6fc,#06111e),light-dark(#fdf8e6,#141006))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#b6defa,#0b3d63)}.scene .m2{fill:light-dark(#ffe9a3,#5a4508)}.scene .m3{fill:light-dark(#d4f0ea,#0d3b36)}
+  .scene .chev{fill:none;stroke-width:34;stroke-linejoin:round;stroke-linecap:round}
+  .scene .c1{stroke:light-dark(rgb(37 105 151/.14),rgb(143 211 255/.1))}.scene .c2{stroke:light-dark(rgb(37 105 151/.22),rgb(143 211 255/.15))}.scene .c3{stroke:light-dark(rgb(175 140 68/.3),rgb(251 214 98/.22))}
+  .scene .lane{stroke:light-dark(rgb(8 24 42/.12),rgb(255 255 255/.08));stroke-width:2}
+  .scene .node{fill:light-dark(#ffffff,#0e2238);stroke:light-dark(rgb(37 105 151/.4),rgb(143 211 255/.35));stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#0369a1,#1676b0) 92%,transparent);--glass-solid:light-dark(#0369a1,#1676b0);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  .app{width:min(1320px,calc(100% - 32px));margin:0 auto;padding:22px 0 64px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .bar{border-radius:28px;padding:10px 12px 10px 20px;display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand .ico{color:var(--accent)}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-weight:650;font-size:14px;margin-right:auto}
+  tobi-segmented button{padding:7px 13px}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .intro{display:flex;align-items:end;justify-content:space-between;gap:10px 24px;flex-wrap:wrap;padding:6px 4px 0}
+  .intro h1{font-size:clamp(30px,5vw,48px);letter-spacing:-.04em;line-height:1.02}
+  .intro p{margin-top:6px;max-width:58ch}
+  kbd{font:inherit;font-size:12px;font-weight:650;padding:1px 6px;border-radius:6px;background:rgb(120 120 128/.2)}
+  /* board */
+  .board{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+  @media (max-width:1240px){.board{grid-template-columns:repeat(5,minmax(230px,1fr));overflow-x:auto;padding:4px 2px 12px;scroll-snap-type:x proximity;scrollbar-width:thin}}
+  .col{border-radius:26px;padding:14px 12px 12px;display:flex;flex-direction:column;gap:10px;min-height:420px;scroll-snap-align:start;transition:box-shadow .2s}
+  .col.over{box-shadow:0 0 0 3px var(--accent)}
+  .col h2{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;padding:0 4px}
+  .col h2 i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+  .col h2 span{margin-left:auto;font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;padding:1px 9px;border-radius:999px;background:rgb(120 120 128/.16);transition:background-color .2s,color .2s}
+  .col.full h2 span{background:color-mix(in srgb,var(--warn) 24%,transparent);color:var(--warn)}
+  .col .lim{font-size:12.5px;color:var(--soft);padding:0 4px;margin-top:-6px}
+  .col.full .lim{color:var(--warn);font-weight:600}
+  .cards{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;flex:1}
+  .cand{border-radius:18px;padding:12px 12px 10px;background:var(--well);box-shadow:inset 0 0 0 1px var(--rule),0 4px 14px -10px rgb(0 0 0/.4);cursor:grab;display:grid;grid-template-columns:36px minmax(0,1fr);gap:2px 10px;transition:box-shadow .2s,opacity .25s,background-color .2s}
+  .cand:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent),0 6px 18px -10px rgb(0 0 0/.45)}
+  .cand.dragging{opacity:.4}
+  .cand.moved{background:color-mix(in srgb,var(--accent) 16%,var(--well))}
+  @starting-style{.cand{opacity:0}}
+  .av{grid-row:1/3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;background:var(--a)}
+  .cand b{font-weight:650;overflow-wrap:anywhere;line-height:1.3}
+  .cand small{font-size:12.5px;color:var(--soft)}
+  .meta{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--soft);flex-wrap:wrap}
+  .dots{display:inline-flex;gap:3px;margin-right:auto}
+  .dots i{width:7px;height:7px;border-radius:50%;background:rgb(120 120 128/.3)}
+  .dots i.on{background:var(--sun)}
+  .mv{appearance:none;border:0;width:30px;height:30px;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+  .mv:hover{background:rgb(120 120 128/.3)}.mv:disabled{opacity:.3;cursor:default}
+  .mv .ico{width:15px;height:15px}
+  .empty{font-size:13.5px;color:var(--soft);text-align:center;padding:18px 8px;border:2px dashed var(--rule);border-radius:16px}
+  /* foot */
+  .foot{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:16px}
+  .card{border-radius:28px;padding:20px 22px;min-width:0}
+  .card h2{font-size:17px;letter-spacing:-.01em}
+  .week{list-style:none;margin:10px 0 0;padding:0}
+  .week li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--rule)}
+  .week li:first-child{border-top:0}
+  .week time{white-space:nowrap;font-weight:650;font-size:13.5px;font-variant-numeric:tabular-nums}
+  .week a{color:var(--hi);font-weight:600;font-size:13.5px;text-decoration:none;border-radius:8px;padding:4px 8px;transition:background-color .18s}
+  .week a:hover{background:rgb(120 120 128/.16)}
+  .tile{border-radius:28px;padding:18px 20px;display:grid;gap:2px;align-content:start;position:relative}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.22),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile span{font-size:13px;font-weight:600;color:var(--soft)}
+  .tile strong{font-size:32px;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+  .tile p{font-size:13.5px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.col,.col h2 span,.cand,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:900px){.foot{grid-template-columns:repeat(2,minmax(0,1fr))}.foot .card{grid-column:1/-1}}
+  @media (max-width:560px){.board{grid-template-columns:repeat(5,minmax(250px,82vw))}.foot{grid-template-columns:minmax(0,1fr)}.bar{border-radius:24px;padding:10px 12px}tobi-segmented{font-size:13.5px;order:3}tobi-segmented button{padding:7px 9px}.tile strong{font-size:26px}}
+  @media (max-width:360px){.bar{padding:10px 8px}#role>button{padding:7px 5px;font-size:12.5px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="760" rx="480" ry="300"/><ellipse class="m2" cx="1360" cy="220" rx="440" ry="280"/><ellipse class="m3" cx="820" cy="980" rx="520" ry="160"/></g><path class="lane" d="M0 520H1600M0 600H1600M0 680H1600"/><path class="chev c1" d="M120 440l90 160-90 160"/><path class="chev c1" d="M300 440l90 160-90 160"/><path class="chev c2" d="M480 440l90 160-90 160"/><path class="chev c2" d="M660 440l90 160-90 160"/><path class="chev c2" d="M840 440l90 160-90 160"/><path class="chev c3" d="M1020 440l90 160-90 160"/><path class="chev c3" d="M1200 440l90 160-90 160"/><circle class="node" cx="1430" cy="600" r="46"/><circle class="node" cx="1430" cy="600" r="18"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass>
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 6h4v12H4zM10 6h4v8h-4zM16 6h4v4h-4z"/></svg>Shortlist</a>
+    <tobi-segmented id="role" value="all" aria-label="Filter by role"><button value="all">All</button><button value="design">Design</button><button value="eng">Engineering</button><button value="support">Support</button></tobi-segmented>
+    <button class="btn primary" data-glass data-glass-press type="button" data-toast="Opens the add-candidate form" data-toast-description="Paste a CV link or enter details by hand.">Add candidate</button>
+  </header>
+
+  <div class="intro" data-reveal>
+    <div><h1>Hiring pipeline</h1><p class="muted" id="intro-p">Drag a card to another stage, or focus it and press <kbd>←</kbd> <kbd>→</kbd>. <kbd>↑</kbd> <kbd>↓</kbd> move between cards.</p></div>
+    <p class="muted" id="total"></p>
+  </div>
+
+  <main class="board" id="board" aria-label="Pipeline stages" data-reveal-stagger="60"></main>
+  <p class="sr" id="status" role="status"></p>
+
+  <div class="foot" data-reveal-stagger="80">
+    <section class="card glass" data-glass aria-labelledby="wk-h">
+      <h2 id="wk-h">Interviews this week</h2>
+      <ul class="week">
+        <li><time>Thu 14:00</time><span>Aisha Mensah · portfolio review</span><a href="#kit-1" data-toast="Opens the interview kit for Aisha Mensah" data-toast-description="Questions, scorecard and the portfolio link.">Kit</a></li>
+        <li><time>Fri 10:30</time><span>Tomás Ferreira · systems design</span><a href="#kit-2" data-toast="Opens the interview kit for Tomás Ferreira" data-toast-description="Whiteboard prompt and rubric.">Kit</a></li>
+        <li><time>Mon 16:00</time><span>Grace Liu · team chat</span><a href="#kit-3" data-toast="Opens the interview kit for Grace Liu" data-toast-description="Values questions and notes from the screen.">Kit</a></li>
+      </ul>
+    </section>
+    <div class="tile glass" data-glass data-tilt="5"><span>Median time to hire</span><strong data-count>23 days</strong><p class="muted">Down from 31 last quarter.</p></div>
+    <div class="tile glass" data-glass data-tilt="5"><span>Offers accepted</span><strong data-count>86%</strong><p class="muted">Six of the last seven.</p></div>
+  </div>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const icon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const say = (t) => { $('#status').textContent = t }
+  const STAGES = [
+    { id: 'applied', name: 'Applied', c: 'light-dark(#64748b,#a8b5c8)' },
+    { id: 'screen', name: 'Phone screen', c: 'light-dark(#0369a1,#8fd3ff)' },
+    { id: 'interview', name: 'Interview', c: 'light-dark(#7c3aed,#c4a5ff)', limit: 4 },
+    { id: 'offer', name: 'Offer', c: 'light-dark(#b98900,#ffd54a)' },
+    { id: 'hired', name: 'Hired', c: 'light-dark(#15803d,#6ee79a)' },
+  ]
+  const ROLES = { design: 'Product designer', eng: 'Backend engineer', support: 'Support lead' }
+  const AV = ['#0369a1', '#7c3aed', '#be185d', '#b45309', '#0f766e', '#4338ca']
+  let seq = 0
+  const c = (name, role, stage, source, days, score) => ({ id: 'c' + ++seq, name, role, stage, source, days, score, av: AV[seq % AV.length] })
+  const PEOPLE = [
+    c('Noor Haddad', 'design', 'applied', 'Referral', 1, 0), c('Ben Okoro', 'eng', 'applied', 'Job board', 2, 0), c('Lena Vogt', 'support', 'applied', 'Careers page', 4, 0), c('Ravi Pillai', 'eng', 'applied', 'Careers page', 6, 0),
+    c('Mei Tanaka', 'design', 'screen', 'Portfolio site', 3, 3), c('Jonas Berg', 'eng', 'screen', 'Referral', 5, 3), c('Ama Owusu', 'support', 'screen', 'Job board', 2, 4),
+    c('Aisha Mensah', 'design', 'interview', 'Referral', 4, 4), c('Tomás Ferreira', 'eng', 'interview', 'Meetup', 6, 4), c('Grace Liu', 'support', 'interview', 'Careers page', 1, 3),
+    c('Ivan Petrov', 'eng', 'offer', 'Referral', 2, 5),
+    c('Sofia Marin', 'design', 'hired', 'Careers page', 0, 5),
+  ]
+  let role = 'all', dragId = null
+
+  const initials = (n) => n.split(' ').map((w) => w[0]).join('').slice(0, 2)
+  const stageIx = (id) => STAGES.findIndex((s) => s.id === id)
+  const cols = STAGES.map((s) => {
+    const count = el('span'), lim = el('p', { class: 'lim' }), list = el('ul', { class: 'cards', 'aria-label': s.name })
+    const col = el('section', { class: 'col glass', 'data-glass': '', 'data-stage': s.id, 'aria-label': s.name, style: '--c:' + s.c }, el('h2', {}, el('i'), s.name, count))
+    if (s.limit) col.append(lim)
+    col.append(list)
+    // 끌어다 놓기
+    col.addEventListener('dragover', (e) => { if (!dragId) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; col.classList.add('over') })
+    col.addEventListener('dragleave', (e) => { if (!col.contains(e.relatedTarget)) col.classList.remove('over') })
+    col.addEventListener('drop', (e) => { e.preventDefault(); col.classList.remove('over'); const id = e.dataTransfer.getData('text/plain') || dragId; if (id) move(id, s.id, false) })
+    $('#board').append(col)
+    return { s, col, count, lim, list }
+  })
+
+  const card = (p) => {
+    const i = stageIx(p.stage), prev = STAGES[i - 1], next = STAGES[i + 1]
+    const back = el('button', { class: 'mv', type: 'button', 'aria-label': prev ? 'Move ' + p.name + ' back to ' + prev.name : 'Already in the first stage', html: icon('M15 5l-7 7 7 7') })
+    const fwd = el('button', { class: 'mv', type: 'button', 'aria-label': next ? 'Move ' + p.name + ' to ' + next.name : 'Already hired', html: icon('M9 5l7 7-7 7') })
+    back.disabled = !prev; fwd.disabled = !next
+    back.addEventListener('click', () => move(p.id, prev.id, true, 'back'))
+    fwd.addEventListener('click', () => move(p.id, next.id, true, 'fwd'))
+    const dots = el('span', { class: 'dots', 'aria-label': p.score ? 'Score ' + p.score + ' of 5' : 'Not scored yet', role: 'img' }, ...[1, 2, 3, 4, 5].map((n) => el('i', { class: n <= p.score ? 'on' : '' })))
+    const li = el('li', { class: 'cand', tabindex: '0', draggable: 'true', 'data-id': p.id, 'aria-label': p.name + ', ' + ROLES[p.role] + ', ' + STAGES[i].name + ', ' + (p.days ? p.days + (p.days === 1 ? ' day' : ' days') + ' in stage' : 'today'), 'aria-describedby': 'intro-p', style: '--a:' + p.av },
+      el('span', { class: 'av', 'aria-hidden': 'true', text: initials(p.name) }), el('b', { text: p.name }), el('small', { text: ROLES[p.role] + ' · ' + p.source }),
+      el('div', { class: 'meta' }, dots, el('span', { text: p.days ? p.days + 'd' : 'new' }), back, fwd))
+    li.addEventListener('dragstart', (e) => { dragId = p.id; e.dataTransfer.setData('text/plain', p.id); e.dataTransfer.effectAllowed = 'move'; li.classList.add('dragging') })
+    li.addEventListener('dragend', () => { dragId = null; li.classList.remove('dragging'); cols.forEach((x) => x.col.classList.remove('over')) })
+    li.addEventListener('keydown', (e) => {
+      if (e.target !== li) return
+      const j = stageIx(p.stage)
+      if (e.key === 'ArrowRight' && STAGES[j + 1]) { e.preventDefault(); move(p.id, STAGES[j + 1].id, true) }
+      else if (e.key === 'ArrowLeft' && STAGES[j - 1]) { e.preventDefault(); move(p.id, STAGES[j - 1].id, true) }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        const sib = e.key === 'ArrowDown' ? li.nextElementSibling : li.previousElementSibling
+        if (sib?.classList.contains('cand')) sib.focus()
+      }
+    })
+    return li
+  }
+
+  const paint = (movedId) => {
+    let shown = 0
+    cols.forEach(({ s, col, count, lim, list }) => {
+      const all = PEOPLE.filter((p) => p.stage === s.id), here = all.filter((p) => role === 'all' || p.role === role)
+      shown += here.length
+      list.replaceChildren(...(here.length ? here.map((p) => { const li = card(p); if (p.id === movedId) li.classList.add('moved'); return li }) : [el('li', { class: 'empty', text: role === 'all' ? 'Drop a candidate here' : 'No ' + ROLES[role].toLowerCase() + 's here' })]))
+      count.textContent = role === 'all' ? String(all.length) : here.length + '/' + all.length
+      count.setAttribute('aria-label', all.length + ' candidates')
+      if (s.limit) { const full = all.length > s.limit; col.classList.toggle('full', full); lim.textContent = full ? 'Over the limit of ' + s.limit + '. Book slots before adding more.' : 'Limit ' + s.limit + ' at a time' }
+    })
+    $('#total').textContent = shown + (role === 'all' ? ' candidates across 3 open roles' : ' candidates for ' + ROLES[role].toLowerCase())
+    if (movedId) setTimeout(() => document.querySelector('.cand.moved')?.classList.remove('moved'), 1200)
+  }
+
+  const move = (id, to, keepFocus, via) => {
+    const p = PEOPLE.find((x) => x.id === id)
+    if (!p || p.stage === to) return
+    const from = p.stage
+    p.stage = to; p.days = 0
+    paint(id)
+    const name = STAGES[stageIx(to)].name
+    say(p.name + ' moved from ' + STAGES[stageIx(from)].name + ' to ' + name)
+    if (keepFocus) {
+      const li = $('.cand[data-id="' + id + '"]')
+      const target = via === 'back' ? li?.querySelector('.mv') : via === 'fwd' ? li?.querySelectorAll('.mv')[1] : li
+      ;(target && !target.disabled ? target : li)?.focus()
+      li?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+    const undo = { label: 'Undo', onClick: () => { p.stage = from; paint(id); say(p.name + ' back in ' + STAGES[stageIx(from)].name) } }
+    if (to === 'hired') TobiGlass.toast.success(p.name + ' is hired', { description: 'Onboarding checklist created for ' + ROLES[p.role].toLowerCase() + '.', action: undo })
+    else if (to === 'offer') TobiGlass.toast(p.name + ' moved to Offer', { description: 'Draft the offer letter next.', action: undo })
+    else if (to === 'interview' && PEOPLE.filter((x) => x.stage === 'interview').length > 4) TobiGlass.toast.warning('Interview stage is over its limit', { description: 'Five candidates are waiting for four slots.', action: undo })
+  }
+
+  $('#role').addEventListener('change', () => { role = $('#role').value; paint(); say(role === 'all' ? 'Showing all roles' : 'Showing ' + ROLES[role] + ' candidates') })
+  paint()
+</script>
+</body>
+</html>

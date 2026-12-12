@@ -1,0 +1,204 @@
+Port this tobiglass template into my project.
+
+Template: Bottom action sheet (#36, Navigation)
+What it is: A phone detail screen whose More button raises a glass action sheet from the bottom edge, with focus trapped and returned on close.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 36 "Bottom action sheet" · MIT · https://tobilife.github.io/tobiglass/templates/#36 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bottom action sheet</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#26120a,#fff);--soft:light-dark(rgb(38 18 10/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(24 10 8/.38));--line:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.15));--accent:light-dark(#c2410c,#ff9a5c);--rule:light-dark(rgb(38 18 10/.1),rgb(255 255 255/.12));--bg:linear-gradient(170deg,light-dark(#fff3df,#1d0c04),light-dark(#ffe6ef,#1b0618))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd08a,#7a3a06)}.scene .m2{fill:light-dark(#ffb5cf,#6b1247)}.scene .m3{fill:light-dark(#ffe9b8,#40220a)}
+  .scene .f{stroke:light-dark(rgb(255 255 255/.95),rgb(255 255 255/.22));stroke-width:2.5;stroke-linejoin:round}
+  .scene .f1{fill:light-dark(rgb(237 178 121/.55),rgb(186 93 30/.62))}.scene .f2{fill:light-dark(rgb(225 144 164/.45),rgb(149 51 99/.6))}.scene .f3{fill:light-dark(rgb(249 216 142/.6),rgb(140 80 10/.6))}.scene .f4{fill:light-dark(rgb(181 154 221/.36),rgb(78 49 137/.55))}
+  .scene .sun{fill:light-dark(#ffffff,#a37731);opacity:.9}
+  .scene .ray{fill:none;stroke:light-dark(rgb(164 92 70/.22),rgb(255 200 150/.2));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#b33e12,#c2410c) 92%,transparent);--glass-solid:light-dark(#b33e12,#c2410c);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}.btn{font-weight:600;line-height:1}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  .app{width:min(480px,calc(100% - 32px));margin:0 auto;padding:16px 0 60px;display:grid;gap:14px}
+  .nav{height:56px;border-radius:999px;padding:0 8px;display:flex;align-items:center;gap:6px}
+  .nav b{flex:1;text-align:center;font-size:16px;letter-spacing:-.01em}
+  .round{appearance:none;border:0;background:none;color:inherit;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;text-decoration:none;flex:none}
+  .round:hover{background:rgb(127 127 127/.16)}
+  .hero{border-radius:32px;padding:14px 14px 20px}
+  .map{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:22px;background:light-dark(#fbe7c8,#2c160c)}
+  .map .water{fill:light-dark(#bfe3ea,#12404a)}.map .marsh{fill:light-dark(#d9e6ae,#33451a)}.map .road{fill:none;stroke:light-dark(#fff,#5a3a28);stroke-width:7;stroke-linecap:round}
+  .map .route{fill:none;stroke:light-dark(#c2410c,#ff9a5c);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 9}
+  .map .pin{fill:light-dark(#c2410c,#ff9a5c);stroke:light-dark(#fff,#2c160c);stroke-width:3}
+  .hero .txt{padding:16px 8px 0}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:light-dark(#a83a0a,#ffb07c)}
+  h1{font-size:34px;line-height:1.05;letter-spacing:-.03em;margin:4px 0 6px}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0;border:solid var(--rule);border-width:1px 0}
+  .facts div{padding:12px 0 12px 14px;border-left:1px solid var(--rule)}
+  .facts div:first-child{border-left:0;padding-left:0}
+  .facts strong{display:block;font-size:20px;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .facts span{font-size:12px;color:var(--soft)}
+  .cta{display:flex;gap:10px}
+  .cta .primary{flex:1}
+  .cta .more{width:46px;padding:0}
+  .info{border-radius:26px;padding:18px 20px;display:flex;gap:14px;align-items:flex-start}
+  .info .ic{width:24px;height:24px;margin-top:2px;color:light-dark(#a83a0a,#ffb07c)}
+  .info h2{font-size:16px;letter-spacing:-.01em}
+  .info p{font-size:14px}
+
+  /* 시트: 대화상자를 아래 가장자리에 붙이고, 아래에서 밀려 올라오게 한다 */
+  tobi-dialog{color:var(--ink);--dialog-padding:8px 12px 12px;--dialog-radius:32px;--dialog-tint:light-dark(rgb(255 249 242/.8),rgb(34 16 14/.72));--dialog-scrim:light-dark(rgb(60 20 0/.26),rgb(0 0 0/.5))}
+  tobi-dialog::part(panel){width:min(504px,calc(100vw - 24px));margin:auto auto max(12px,env(safe-area-inset-bottom));box-shadow:inset 0 0 0 1px var(--line);opacity:1;scale:1;translate:0 calc(100% + 32px);transition:translate .36s cubic-bezier(.2,.9,.25,1),overlay .36s allow-discrete,display .36s allow-discrete}
+  tobi-dialog[open]::part(panel){translate:0 0}
+  @starting-style{tobi-dialog[open]::part(panel){translate:0 calc(100% + 32px)}}
+  @media (prefers-reduced-motion:reduce){tobi-dialog::part(panel){transition:none}}
+  .grab{width:38px;height:5px;border-radius:9px;background:rgb(127 127 127/.5);margin:0 auto 10px}
+  .sheet-head{display:flex;align-items:center;gap:12px;padding:4px 8px 14px}
+  .sheet-head .thumb{width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,#f08a24,#d1366e)}
+  .sheet-head h2{font-size:17px;letter-spacing:-.01em;line-height:1.25}
+  .sheet-head p{font-size:13px;color:var(--soft)}
+  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+  .quick button,.menu button{appearance:none;border:0;color:inherit;cursor:pointer;background:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.08))}
+  .quick button{display:grid;justify-items:center;gap:8px;padding:14px 4px 12px;border-radius:20px;font-size:12px;font-weight:600;line-height:1.2}
+  .quick .ic{width:24px;height:24px;color:light-dark(#a83a0a,#ffb07c)}
+  .menu{display:grid;gap:2px;border-radius:20px;overflow:hidden;margin-bottom:8px}
+  .menu button{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;padding:0 16px;font-size:16px;font-weight:500;text-align:left}
+  .menu button span{margin-left:auto;font-size:13px;font-weight:400;color:var(--soft)}
+  .menu .danger{color:light-dark(#b3261a,#ff9c8f)}
+  .quick button:hover,.menu button:hover{background:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.14))}
+  .quick button:focus-visible,.menu button:focus-visible{outline-offset:-2px}
+  .cancel{width:100%;height:52px;font-size:16px;--glass-tint:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.12))}
+  @media (max-width:340px){.quick{grid-template-columns:repeat(2,1fr)}}
+  html{scroll-behavior:smooth}
+  .round,.quick button,.menu button{transition:background-color .2s}
+  #save path{transition:fill .2s}
+  .info h2{transition:color .2s}.info:hover h2{color:light-dark(#a83a0a,#ffb07c)}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.round,.quick button,.menu button,#save path,.info h2{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="360" cy="220" rx="460" ry="300"/><ellipse class="m2" cx="1280" cy="760" rx="480" ry="320"/><ellipse class="m3" cx="1240" cy="160" rx="300" ry="200"/></g><path class="ray" d="M800 330L-200 1000M800 330L140 1000M800 330L470 1000M800 330L800 1000M800 330L1130 1000M800 330L1460 1000M800 330L1800 1000M800 330L-200 620M800 330L1800 620M800 330L-200 300M800 330L1800 300"/><circle class="sun" cx="800" cy="330" r="96"/><path class="f f4" d="M560-40L1040-40 800 330z"/><path class="f f3" d="M-80-40L420-40 170 360z"/><path class="f f2" d="M1180-40L1680-40 1430 360z"/><path class="f f1" d="M-260 1040L260 300 780 1040z"/><path class="f f2" d="M240 1040L640 470 1040 1040z"/><path class="f f3" d="M620 1040L1100 360 1580 1040z"/><path class="f f4" d="M1120 1040L1500 500 1880 1040z"/><path class="f f1" d="M260 300L420 528 100 528z" opacity=".7"/><path class="f f2" d="M1100 360L1240 558 960 558z" opacity=".7"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="app" data-reveal-stagger="90">
+  <header class="nav glass" data-glass>
+    <a class="round" href="#trails" aria-label="Back to trails" data-toast="Back to the trail list" data-toast-description="14 coastal trails near Port Alder."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <b>Trail</b>
+    <button class="round" id="save" aria-label="Save trail" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12v17l-6-4.5L6 21z"/></svg></button>
+  </header>
+
+  <main class="hero glass" data-glass>
+    <svg class="map" viewBox="0 0 320 180" role="img" aria-label="Map of the loop: out along the sea wall, back through the marsh."><path class="water" d="M0 0h320v58C270 76 236 40 188 54S96 92 0 70z"/><path class="marsh" d="M40 180c10-50 70-70 120-60s110-10 160-30v90z"/><path class="road" d="M-10 150C60 130 90 160 150 140s110-30 180-20"/><path class="route" d="M70 138C60 100 96 84 140 82s96-22 132 2-6 62-60 62-100 20-142-8z"/><circle class="pin" cx="70" cy="138" r="7"/></svg>
+    <div class="txt">
+      <p class="kicker">Coastal · Dogs welcome</p>
+      <h1>Saltmarsh loop</h1>
+      <p class="muted">Out along the sea wall and back through the reed beds. Flat, exposed, best two hours either side of low tide.</p>
+      <div class="facts">
+        <div><strong data-count>7.4 km</strong><span>Distance</span></div>
+        <div><strong>1 h 50</strong><span>Walking time</span></div>
+        <div><strong data-count>18 m</strong><span>Total climb</span></div>
+      </div>
+      <div class="cta">
+        <button class="btn primary" id="start" data-glass data-glass-press>Start walk</button>
+        <button class="btn more" id="more" data-glass data-glass-press aria-haspopup="dialog" aria-label="More actions"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/></svg></button>
+      </div>
+    </div>
+  </main>
+
+  <section class="info glass" data-glass>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9c3 0 3-3 6-3s3 3 6 3 3-3 6-3M2 15c3 0 3-3 6-3s3 3 6 3 3-3 6-3M2 21c3 0 3-3 6-3s3 3 6 3 3-3 6-3"/></svg>
+    <div><h2>Low tide at 14:20</h2><p class="muted">The causeway floods from 17:45. Leave the far hide by 17:00.</p></div>
+  </section>
+  <section class="info glass" data-glass>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0114 0c0 4.800-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+    <div><h2>Starts at Quay Lane car park</h2><p class="muted">Free until 18:00. The path begins behind the boat shed.</p></div>
+  </section>
+</div>
+
+<tobi-dialog id="sheet" label="Actions for Saltmarsh loop">
+  <div class="grab" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <span class="thumb" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24"><path d="M3 19l6-10 4 6 2-3 6 7z"/></svg></span>
+    <div><h2>Saltmarsh loop</h2><p>7.4 km · Easy · Saved by 312 walkers</p></div>
+  </div>
+  <div class="quick">
+    <button data-close="Share"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/></svg>Share</button>
+    <button data-close="Download map"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M8 11l4 4 4-4M5 20h14"/></svg>Offline</button>
+    <button data-close="Add to list"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h11M4 12h11M4 18h7M18 15v6M15 18h6"/></svg>Add to list</button>
+    <button data-close="Directions"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 9-9 9-9-9zM9 14v-3h5M12 9l2 2-2 2"/></svg>Directions</button>
+  </div>
+  <div class="menu">
+    <button data-close="Log a past walk"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Log a past walk</button>
+    <button data-close="Print route card"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 8V4h10v4M7 17H4V9h16v8h-3M7 14h10v6H7z"/></svg>Print route card<span>2 pages</span></button>
+    <button data-close="Suggest an edit"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3"/></svg>Suggest an edit</button>
+    <button class="danger" data-close="Report a problem"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>Report a problem</button>
+  </div>
+  <button class="btn cancel" data-glass data-close="">Cancel</button>
+</tobi-dialog>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const sheet = document.getElementById('sheet'), more = document.getElementById('more')
+  // returnValue 는 Esc 로 닫아도 지난 값이 남으므로, 이번에 고른 것을 따로 적어 둔다
+  let picked = ''
+  more.addEventListener('click', () => {
+    picked = ''
+    sheet.show()
+  })
+  const WOULD = {
+    'Share': 'Opens the share sheet with a link to this trail.',
+    'Download map': 'Saves the map and route for use without signal.',
+    'Add to list': 'Lets you pick one of your lists for this trail.',
+    'Directions': 'Opens directions to Quay Lane car park in your maps app.',
+    'Log a past walk': 'Asks for the date and adds the walk to your history.',
+    'Print route card': 'Sends a two-page route card to the printer.',
+    'Suggest an edit': 'Opens a form for corrections to this trail.',
+    'Report a problem': 'Opens a report about a blocked path or a hazard.',
+  }
+  // 고른 것은 누른 자리에서 바로 알린다. 시트는 data-close 가 닫는다
+  sheet.addEventListener('click', (e) => {
+    picked = e.target.closest('[data-close]')?.dataset.close ?? ''
+    if (picked) TobiGlass.toast(picked, { description: WOULD[picked] })
+  })
+  // 닫히면 포커스는 연 버튼으로 돌아간다
+  sheet.addEventListener('close', () => more.focus())
+
+  const save = document.getElementById('save')
+  save.addEventListener('click', () => {
+    const saved = save.getAttribute('aria-pressed') !== 'true'
+    save.setAttribute('aria-pressed', String(saved))
+    save.querySelector('path').style.fill = saved ? 'currentColor' : ''
+    save.setAttribute('aria-label', saved ? 'Saved: remove from saved trails' : 'Save trail')
+  })
+  document.getElementById('start').addEventListener('click', () => TobiGlass.toast('Walk started', { description: 'Tracking is not real: this is a template.' }))
+</script>
+</body>
+</html>

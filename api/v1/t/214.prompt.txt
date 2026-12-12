@@ -1,0 +1,230 @@
+Port this tobiglass template into my project.
+
+Template: Category chip rail (#214, Navigation)
+What it is: A makers' market page with a snapping, horizontally scrolling rail of category chips: arrows on desktop, arrow keys, an active state and a grid it filters.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 214 "Category chip rail" · MIT · https://tobilife.github.io/tobiglass/templates/#214 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Category chip rail</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1f1408,#fff);--soft:light-dark(rgb(31 20 8/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 252 246/.6),rgb(24 14 6/.52));--line:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.15));--accent:light-dark(#2d3a9e,#aab6ff);--solid:#2d3a9e;--rust:light-dark(#a8401a,#ffa47e);--rule:light-dark(rgb(31 20 8/.11),rgb(255 255 255/.13));--hover:light-dark(rgb(31 20 8/.06),rgb(255 255 255/.09));--bg:linear-gradient(165deg,light-dark(#fbefe2,#170c05),light-dark(#eceefb,#070a1e))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffcfb5,#4a1a0c)}.scene .m2{fill:light-dark(#c9d0ff,#16205a)}.scene .m3{fill:light-dark(#ffe7a6,#3e2f05)}
+  .scene .wv,.scene .wh{stroke:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.08));stroke-width:2.5}
+  .scene .v1{fill:light-dark(rgb(220 147 115/.26),rgb(150 60 25/.26))}.scene .v2{fill:light-dark(rgb(134 147 214/.24),rgb(48 62 147/.3))}
+  .scene .h1{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.05))}.scene .h2{fill:light-dark(rgb(233 202 127/.26),rgb(120 92 10/.24))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--solid) 92%,transparent);--glass-solid:var(--solid);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  button{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  [hidden]{display:none!important}
+
+  .wrap{width:min(1120px,calc(100% - 28px));margin:0 auto}
+  .top{display:flex;align-items:center;gap:12px;padding:20px 0 0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:750;font-size:17px;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:30px;height:30px}
+  .bag{height:44px;padding:0 16px}
+  .bag b{min-width:22px;height:22px;padding:0 6px;border-radius:99px;display:inline-grid;place-items:center;font-size:12.5px;color:#fff;background:light-dark(#a8401a,#ac5935);transition:background-color .2s}
+  .hero{padding:9vh 0 34px;display:flex;flex-wrap:wrap;align-items:end;gap:20px 40px}
+  .hero>div{margin-right:auto}
+  h1{font-size:clamp(38px,6.6vw,72px);line-height:1;letter-spacing:-.04em;max-width:14ch;text-wrap:balance}
+  .lead{font-size:clamp(16px,2vw,18.5px);max-width:42ch;margin-top:16px}
+  .makers strong{display:block;font-size:52px;line-height:1;letter-spacing:-.04em}
+  .makers span{font-size:14px;color:var(--soft)}
+
+  .railbox{position:sticky;top:10px;z-index:4;display:flex;align-items:center;gap:8px;padding:8px;border-radius:999px}
+  .rail{position:relative;flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:8px;scrollbar-width:none;padding:2px;border-radius:999px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 var(--fl,0px),#000 calc(100% - var(--fr,0px)),transparent 100%)}
+  .rail::-webkit-scrollbar{display:none}
+  .chip{appearance:none;border:0;flex:none;scroll-snap-align:start;height:42px;padding:0 16px 0 12px;border-radius:999px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:14.5px;color:var(--ink);background:var(--hover);white-space:nowrap;transition:background-color .2s,color .2s,box-shadow .2s}
+  .chip:hover{background:var(--rule)}
+  .chip:focus-visible{outline-offset:-2px}
+  .chip svg{width:18px;height:18px}
+  .chip small{font-size:12px;font-weight:700;color:var(--soft);transition:color .2s}
+  .chip[aria-pressed=true]{background:var(--solid);color:#fff;box-shadow:0 6px 16px -8px var(--solid)}
+  .chip[aria-pressed=true] small{color:rgb(255 255 255/.78)}
+  .chip[aria-pressed=true]:focus-visible{outline-color:#fff;outline-offset:-4px}
+  .arr{width:42px;height:42px;padding:0;flex:none;transition:opacity .2s}
+  .arr:disabled{opacity:.35;cursor:default}
+  @media not ((hover:hover) and (pointer:fine)){.arr{display:none}}
+
+  .bar{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 20px;margin:26px 0 14px}
+  .bar h2{font-size:22px;letter-spacing:-.02em}
+  .bar p{font-size:14px;color:var(--soft)}
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding-bottom:80px}
+  .item{border-radius:24px;padding:12px 12px 16px;display:grid;gap:2px;align-content:start}
+  .item .art{aspect-ratio:1;border-radius:16px;margin-bottom:10px;display:grid;place-items:center;background:linear-gradient(160deg,var(--a),var(--b))}
+  .item .art svg{width:52%;height:52%}
+  .item.show .art{animation:pop .35s ease-out}
+  @keyframes pop{from{opacity:.2;transform:scale(.94)}}
+  .item b{font-size:15.5px;line-height:1.3;padding:0 4px}
+  .item small{font-size:13px;color:var(--soft);padding:0 4px}
+  .item .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding:0 0 0 4px}
+  .item .price{font-weight:700;font-variant-numeric:tabular-nums}
+  .add{appearance:none;border:0;height:34px;padding:0 13px;border-radius:99px;font-size:13px;font-weight:650;color:var(--ink);background:var(--hover);box-shadow:inset 0 0 0 1px var(--rule);cursor:pointer;transition:background-color .2s,color .2s}
+  .add:hover{background:var(--rule)}
+  .add[aria-pressed=true]{background:light-dark(#a8401a,#ac5935);color:#fff;box-shadow:none}
+  .feat{position:relative}
+  .feat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  @media (max-width:900px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media (max-width:640px){.grid{grid-template-columns:1fr 1fr;gap:10px}.item{padding:8px 8px 12px;border-radius:20px}.item .row{flex-wrap:wrap}.hero{padding-top:6vh}.railbox{padding:6px;border-radius:28px}}
+  @media (prefers-reduced-motion:reduce){.brand,.bag b,.chip,.chip small,.arr,.add{transition:none}.item.show .art{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-weave" width="240" height="240" patternUnits="userSpaceOnUse"><rect class="wv v1" x="0" y="0" width="70" height="240"/><rect class="wv v2" x="120" y="0" width="70" height="240"/><rect class="wh h1" x="0" y="25" width="240" height="70"/><rect class="wh h2" x="0" y="145" width="240" height="70"/><rect class="wv v1" x="0" y="15" width="70" height="90"/><rect class="wv v2" x="120" y="135" width="70" height="90"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="500" ry="320"/><ellipse class="m2" cx="1320" cy="420" rx="440" ry="340"/><ellipse class="m3" cx="760" cy="980" rx="600" ry="190"/></g><g transform="rotate(-18 800 500)"><rect x="-700" y="-700" width="3000" height="2400" fill="url(#scene-weave)"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><svg viewBox="0 0 30 30" aria-hidden="true"><rect width="30" height="30" rx="9" fill="#2d3a9e"/><path d="M7 9h16M7 15h16M7 21h16M11 6v18M19 6v18" stroke="#ffd36b" stroke-width="2" opacity=".9"/></svg>Fieldhouse Market</a>
+    <button class="btn bag" id="bag" type="button" data-glass data-glass-press aria-label="Bag, 0 items" data-toast="Opens your bag" data-toast-description="Collect from the market hall on Saturday or have it posted."><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 016 0v2"/></svg><b id="bag-n">0</b></button>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1 data-reveal>Made by hand, within forty miles.</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="80">The Saturday market hall, online all week. Pick a category to see what the makers have on their tables this weekend.</p>
+    </div>
+    <div class="makers" data-reveal data-reveal-delay="140"><strong data-count>126</strong><span>makers this season</span></div>
+  </section>
+
+  <nav class="railbox glass" data-glass aria-label="Categories">
+    <button class="btn arr" id="prev" type="button" data-glass data-glass-press aria-label="Scroll categories left" aria-controls="rail"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
+    <div class="rail" id="rail" role="group" aria-label="Filter by category">
+      <button class="chip" type="button" data-c="all" aria-pressed="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg>Everything <small>14</small></button>
+      <button class="chip" type="button" data-c="ceramics" aria-pressed="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v4c-3 2-5 5-5 8a7 7 0 0014 0c0-3-2-6-5-8V3"/></svg>Ceramics <small>3</small></button>
+      <button class="chip" type="button" data-c="textiles" aria-pressed="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v12H4zM4 10h16M4 14h16M9 6v12M15 6v12"/></svg>Textiles <small>2</small></button>
+      <button class="chip" type="button" data-c="wood" aria-pressed="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3c2 0 3 2 3 5s-1 4-2 5v8H7v-8c-1-1-2-2-2-5s1-5 3-5zM17 3v18M14 3v5a3 3 0 006 0V3"/></svg>Woodwork <small>2</small></button>
+      <button class="chip" type="button" data-c="prints" aria-pressed="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M7 16l4-5 3 3 3-4"/></svg>Prints <small>2</small></button>
+      <button class="chip" type="button" data-c="glass" aria-pressed="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12l-2 18H8zM7 9h10"/></svg>Glass <small>1</small></button>
+      <button class="chip" type="button" data-c="jewellery" aria-pressed="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="6"/><path d="M9 5l3 3 3-3-1-2h-4z"/></svg>Jewellery <small>1</small></button>
+      <button class="chip" type="button" data-c="candles" aria-pressed="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 10h8v11H8zM12 10V7M12 3c1.500 1.500 1.500 3 0 4-1.500-1-1.500-2.500 0-4z"/></svg>Candles <small>1</small></button>
+      <button class="chip" type="button" data-c="paper" aria-pressed="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a1 1 0 011 1v17H7a2 2 0 01-2-2V4a1 1 0 011-1zM9 3v18"/></svg>Paper goods <small>1</small></button>
+      <button class="chip" type="button" data-c="plants" aria-pressed="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14h10l-1 7H8zM12 14V8M12 10c0-3 2-5 5-5 0 3-2 5-5 5zM12 11c0-2-2-4-4-4 0 2 2 4 4 4z"/></svg>Plants <small>1</small></button>
+    </div>
+    <button class="btn arr" id="next" type="button" data-glass data-glass-press aria-label="Scroll categories right" aria-controls="rail"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+  </nav>
+
+  <div class="bar"><h2 id="title">Everything</h2><p id="count" role="status">14 things from 11 makers</p></div>
+
+  <div class="grid" id="grid" data-reveal-stagger="50">
+    <article class="item glass feat" data-glass data-tilt="5" data-c="ceramics"><span class="art" style="--a:#f4c7ad;--b:#c56a43" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M15 4h10M16 4v7c-5 3-8 8-8 13a12 12 0 0024 0c0-5-3-10-8-13V4" fill="rgb(255 255 255/.8)"/></svg></span><b>Ash-glaze bud vase</b><small>Mara Pottery · Ceramics</small><span class="row"><span class="price">£28</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass feat" data-glass data-tilt="5" data-c="textiles"><span class="art" style="--a:#c3cbf7;--b:#4251b5" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M6 6h28v28H6z" fill="rgb(255 255 255/.8)"/><path d="M6 13h28M6 20h28M6 27h28" stroke="#4251b5" stroke-width="2"/></svg></span><b>Lambswool throw, indigo</b><small>Tarn Weavers · Textiles</small><span class="row"><span class="price">£96</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass feat" data-glass data-tilt="5" data-c="wood"><span class="art" style="--a:#ecd2a6;--b:#9c6b2e" aria-hidden="true"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="11" rx="7" ry="9" fill="rgb(255 255 255/.8)"/><rect x="18" y="18" width="4" height="19" rx="2" fill="rgb(255 255 255/.8)"/></svg></span><b>Cherry wood spoon</b><small>Holloway Green · Woodwork</small><span class="row"><span class="price">£18</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="prints"><span class="art" style="--a:#f6dca4;--b:#c4842a" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="7" y="5" width="26" height="30" fill="rgb(255 255 255/.85)"/><path d="M11 28l7-8 5 5 6-7v10H11z" fill="#c4842a"/></svg></span><b>Estuary at low tide, risograph</b><small>Kite Press · Prints</small><span class="row"><span class="price">£35</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="ceramics"><span class="art" style="--a:#d7e3d4;--b:#6c8a66" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M8 14h24l-3 18H11z" fill="rgb(255 255 255/.8)"/><path d="M32 18c4 0 4 8 0 8" stroke="rgb(255 255 255/.8)" stroke-width="3" fill="none"/></svg></span><b>Celadon breakfast mug</b><small>Mara Pottery · Ceramics</small><span class="row"><span class="price">£22</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="glass"><span class="art" style="--a:#bfe5e8;--b:#3c8a96" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M11 6h18l-3 28H14z" fill="rgb(255 255 255/.7)"/><path d="M12 16h16" stroke="#3c8a96" stroke-width="2"/></svg></span><b>Recycled glass tumblers, pair</b><small>Fennick Glass · Glass</small><span class="row"><span class="price">£40</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="jewellery"><span class="art" style="--a:#f0d9e4;--b:#a35277" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="23" r="10" fill="none" stroke="rgb(255 255 255/.9)" stroke-width="4"/><path d="M16 9l4 4 4-4-2-3h-4z" fill="rgb(255 255 255/.9)"/></svg></span><b>Hammered silver ring</b><small>Ottilie Marsh · Jewellery</small><span class="row"><span class="price">£64</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="candles"><span class="art" style="--a:#f7e6bf;--b:#c79a3a" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="14" y="16" width="12" height="20" rx="2" fill="rgb(255 255 255/.85)"/><path d="M20 4c3 3 3 6 0 8-3-2-3-5 0-8z" fill="#fff"/></svg></span><b>Beeswax pillar candle</b><small>Combe Apiary · Candles</small><span class="row"><span class="price">£14</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="textiles"><span class="art" style="--a:#f7cdbb;--b:#b4492a" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M10 6h20v28l-10-5-10 5z" fill="rgb(255 255 255/.8)"/></svg></span><b>Block-printed tea towel</b><small>Willow &amp; Hare · Textiles</small><span class="row"><span class="price">£16</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="paper"><span class="art" style="--a:#e2dcf6;--b:#6a5bb5" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="9" y="5" width="22" height="30" rx="2" fill="rgb(255 255 255/.85)"/><path d="M14 5v30" stroke="#6a5bb5" stroke-width="2"/></svg></span><b>Hand-bound sketchbook</b><small>Quire Bindery · Paper goods</small><span class="row"><span class="price">£24</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="wood"><span class="art" style="--a:#e6d6bd;--b:#7a5a36" aria-hidden="true"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="22" rx="15" ry="9" fill="rgb(255 255 255/.8)"/></svg></span><b>Turned ash serving bowl</b><small>Holloway Green · Woodwork</small><span class="row"><span class="price">£55</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="plants"><span class="art" style="--a:#d2ebc4;--b:#4f8a3a" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M12 24h16l-2 12H14z" fill="rgb(255 255 255/.85)"/><path d="M20 24V12c0-5 4-8 9-8 0 5-4 8-9 8M20 16c0-4-3-6-7-6 0 4 3 6 7 6" fill="rgb(255 255 255/.85)"/></svg></span><b>Rosemary in a terracotta pot</b><small>Sallow Nursery · Plants</small><span class="row"><span class="price">£12</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="prints"><span class="art" style="--a:#c9def3;--b:#3a66a8" aria-hidden="true"><svg viewBox="0 0 40 40"><rect x="5" y="9" width="30" height="22" fill="rgb(255 255 255/.85)"/><circle cx="27" cy="16" r="3" fill="#3a66a8"/><path d="M8 28l8-9 6 6 4-3 6 6z" fill="#3a66a8"/></svg></span><b>Hill farm linocut</b><small>Kite Press · Prints</small><span class="row"><span class="price">£48</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+    <article class="item glass" data-glass data-c="ceramics"><span class="art" style="--a:#f2dfc9;--b:#9a6c4a" aria-hidden="true"><svg viewBox="0 0 40 40"><ellipse cx="20" cy="26" rx="14" ry="6" fill="rgb(255 255 255/.8)"/><path d="M6 26c0-8 28-8 28 0" fill="rgb(255 255 255/.6)"/></svg></span><b>Stoneware pasta bowl</b><small>Ferrous Clay · Ceramics</small><span class="row"><span class="price">£30</span><button class="add" type="button" aria-pressed="false">Add</button></span></article>
+  </div>
+</div>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const rail = document.getElementById('rail'), chips = [...rail.querySelectorAll('.chip')], items = [...document.querySelectorAll('.item')]
+  const prev = document.getElementById('prev'), next = document.getElementById('next')
+  const calm = matchMedia('(prefers-reduced-motion: reduce)')
+  const how = () => (calm.matches ? 'auto' : 'smooth')
+
+  // arrows and the edge fades follow the scroll position
+  function edges() {
+    const max = rail.scrollWidth - rail.clientWidth, x = rail.scrollLeft
+    prev.disabled = x <= 2
+    next.disabled = x >= max - 2
+    rail.style.setProperty('--fl', x > 2 ? '28px' : '0px')
+    rail.style.setProperty('--fr', x < max - 2 ? '28px' : '0px')
+  }
+  rail.addEventListener('scroll', edges, { passive: true })
+  addEventListener('resize', edges)
+  prev.addEventListener('click', () => rail.scrollBy({ left: -rail.clientWidth * 0.7, behavior: how() }))
+  next.addEventListener('click', () => rail.scrollBy({ left: rail.clientWidth * 0.7, behavior: how() }))
+
+  function centre(chip) {
+    rail.scrollTo({ left: chip.offsetLeft - (rail.clientWidth - chip.offsetWidth) / 2, behavior: how() })
+  }
+  function pick(chip) {
+    for (const c of chips) {
+      c.setAttribute('aria-pressed', String(c === chip))
+      c.tabIndex = c === chip ? 0 : -1
+    }
+    const cat = chip.dataset.c
+    let n = 0
+    const makers = new Set()
+    for (const it of items) {
+      const show = cat === 'all' || it.dataset.c === cat
+      it.hidden = !show
+      it.classList.remove('show')
+      if (show) { n++; makers.add(it.querySelector('small').textContent.split(' · ')[0]); void it.offsetWidth; it.classList.add('show') }
+    }
+    document.getElementById('title').textContent = chip.firstChild.nextSibling.textContent.trim()
+    document.getElementById('count').textContent = `${n} ${n === 1 ? 'thing' : 'things'} from ${makers.size} ${makers.size === 1 ? 'maker' : 'makers'}`
+    centre(chip)
+  }
+  for (const c of chips) c.addEventListener('click', () => pick(c))
+  // one tab stop: arrow keys walk the rail, Home and End jump to its ends
+  rail.addEventListener('keydown', (e) => {
+    const i = chips.indexOf(document.activeElement)
+    const to = { ArrowRight: chips[i + 1], ArrowLeft: chips[i - 1], Home: chips[0], End: chips.at(-1) }[e.key]
+    if (!to) return
+    e.preventDefault()
+    for (const c of chips) c.tabIndex = c === to ? 0 : -1
+    to.focus({ preventScroll: true })
+    centre(to)
+  })
+  edges()
+
+  // the bag
+  let bag = 0
+  document.getElementById('grid').addEventListener('click', (e) => {
+    const b = e.target.closest('.add')
+    if (!b) return
+    const on = b.getAttribute('aria-pressed') !== 'true', name = b.closest('.item').querySelector('b').textContent
+    b.setAttribute('aria-pressed', String(on))
+    b.textContent = on ? 'Added' : 'Add'
+    bag += on ? 1 : -1
+    document.getElementById('bag-n').textContent = bag
+    document.getElementById('bag').setAttribute('aria-label', `Bag, ${bag} ${bag === 1 ? 'item' : 'items'}`)
+    TobiGlass.toast(on ? 'Added to your bag' : 'Removed from your bag', { type: on ? 'success' : undefined, description: name })
+  })
+</script>
+</body>
+</html>

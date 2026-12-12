@@ -1,0 +1,233 @@
+Port this tobiglass template into my project.
+
+Template: File drop zone (#82, Forms)
+What it is: A drop zone with a native file input behind it: type, size and count checks, a removable file list with a running total. Nothing is uploaded.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 82 "File drop zone" · MIT · https://tobilife.github.io/tobiglass/templates/#82 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Send your artwork</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#a33d0c,#ffb27d);--on-accent:light-dark(#fff,#3a1502);--bg:linear-gradient(160deg,light-dark(#fff4e6,#1c0f07),light-dark(#fde9ee,#170a1c))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,light-dark(#b14005,#ffb27d) 92%,transparent);--glass-solid:light-dark(#b14005,#ffb27d);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  [hidden]{display:none!important}
+  .x,.input,#list li{transition:background-color .15s,box-shadow .15s,color .15s}
+  @media (prefers-reduced-motion:reduce){.x,.input,#list li{transition:none}}
+  #list li:hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .scene .m1{fill:light-dark(#ffd3a1,#7a3208)}.scene .m2{fill:light-dark(#ffc4d0,#5c1436)}.scene .m3{fill:light-dark(#fff0b8,#4d3a06)}
+  .scene .sh{fill:light-dark(rgb(255 255 255/.78),rgb(255 255 255/.07));stroke:light-dark(rgb(157 87 61/.3),rgb(255 178 125/.34));stroke-width:2}
+  .scene .fold{fill:light-dark(#ffc48f,#8c3d0c)}
+  .scene .tl{fill:light-dark(rgb(157 87 61/.2),rgb(255 178 125/.2))}
+  .scene .a1{fill:light-dark(#eca77c,#b2531b)}.scene .a2{fill:light-dark(#f7a4b9,#89244e)}.scene .a3{fill:light-dark(#f6d98d,#7d5f08)}
+  .scene .crop{fill:none;stroke:light-dark(rgb(58 21 2/.4),rgb(255 255 255/.4));stroke-width:2}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  main{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:56px 0 72px;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;align-items:start}
+  .top{grid-column:1/-1;display:grid;gap:12px;margin-bottom:8px}
+  .top h1{font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:17px;max-width:54ch}
+  .card{padding:24px;border-radius:32px;display:grid;gap:18px}
+  .drop{position:relative;border-radius:22px;padding:32px 20px;display:grid;justify-items:center;gap:10px;text-align:center;border:2px dashed light-dark(rgb(180 67 10/.5),rgb(255 178 125/.5));background:light-dark(rgb(255 255 255/.4),rgb(0 0 0/.18));transition:background .15s,border-color .15s}
+  .drop.over{border-style:solid;border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .drop .ico{width:56px;height:56px;border-radius:18px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .drop .ico svg{width:28px;height:28px}
+  .drop strong{font-size:19px;letter-spacing:-.01em}
+  .drop .or{font-size:13px;color:var(--soft)}
+  /* 숨긴 파일 입력을 놓는 칸 전체에 겹쳐 두고, 포커스를 받으면 칸 테두리와 버튼에 표시한다 */
+  .drop #files{inset:0;width:100%;height:100%;margin:0}
+  .drop:has(#files:focus-visible){border-style:solid;border-color:var(--accent)}
+  #files:focus-visible+.btn{outline:2px solid var(--accent);outline-offset:3px}
+  .hint{font-size:13px;color:var(--soft);max-width:40ch}
+  .head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .head h2{font-size:18px;letter-spacing:-.01em}
+  .head span{font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+  #list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+  #list li{display:grid;grid-template-columns:44px minmax(0,1fr) 40px;gap:12px;align-items:center;padding:8px 8px 8px 10px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .ext{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-size:12px;font-weight:800;letter-spacing:.02em;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  #list b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #list small{display:block;font-size:13px;color:var(--soft)}
+  .x{appearance:none;border:0;background:none;color:var(--soft);width:40px;height:40px;border-radius:12px;cursor:pointer;display:grid;place-items:center}
+  .x:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 8%,transparent)}
+  .x svg{width:18px;height:18px}
+  .none{padding:18px;border-radius:16px;text-align:center;font-size:14px;color:var(--soft);box-shadow:inset 0 0 0 1px var(--edge)}
+  .actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  .side{padding:24px;border-radius:28px;display:grid;gap:14px}
+  .side h2{font-size:18px;letter-spacing:-.01em}
+  .side ul{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+  .side li{display:grid;grid-template-columns:22px 1fr;gap:10px;font-size:14px}
+  .side li svg{width:20px;height:20px;color:var(--accent);margin-top:1px}
+  .side li b{display:block}
+  .side li span{color:var(--soft)}
+  .job{border-top:1px solid var(--edge);padding-top:14px;font-size:14px;display:grid;gap:2px}
+  .job b{font-variant-numeric:tabular-nums}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:32px 0 56px;gap:20px}}
+  @media (max-width:480px){.card{padding:16px;border-radius:26px}.drop{padding:24px 14px}.actions .btn{flex:1 1 100%}}
+  @media (prefers-reduced-motion:reduce){.drop{transition:none}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1320" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="240" cy="780" rx="460" ry="300"/><ellipse class="m3" cx="760" cy="420" rx="300" ry="200"/></g><g transform="translate(1080 60) rotate(14)"><path class="sh" d="M0 0H250L330 80V440H0Z"/><path class="fold" d="M250 0V80H330Z"/><rect class="a1" x="36" y="120" width="258" height="130" rx="10"/><path class="tl" d="M42 280h246a6 6 0 0 1 6 6v0a6 6 0 0 1 -6 6h-246a6 6 0 0 1 -6 -6v-0a6 6 0 0 1 6 -6zM42 312h198a6 6 0 0 1 6 6v0a6 6 0 0 1 -6 6h-198a6 6 0 0 1 -6 -6v-0a6 6 0 0 1 6 -6zM42 344h228a6 6 0 0 1 6 6v0a6 6 0 0 1 -6 6h-228a6 6 0 0 1 -6 -6v-0a6 6 0 0 1 6 -6zM42 376h118a6 6 0 0 1 6 6v0a6 6 0 0 1 -6 6h-118a6 6 0 0 1 -6 -6v-0a6 6 0 0 1 6 -6z"/></g><g transform="translate(1330 420) rotate(-9)"><path class="sh" d="M0 0H200L260 60V340H0Z"/><path class="fold" d="M200 0V60H260Z"/><circle class="a3" cx="130" cy="150" r="62"/><path class="tl" d="M35 246h190a5 5 0 0 1 5 5v0a5 5 0 0 1 -5 5h-190a5 5 0 0 1 -5 -5v-0a5 5 0 0 1 5 -5zM35 272h140a5 5 0 0 1 5 5v0a5 5 0 0 1 -5 5h-140a5 5 0 0 1 -5 -5v-0a5 5 0 0 1 5 -5z"/></g><g transform="translate(60 80) rotate(-12)"><path class="sh" d="M0 0H220L290 70V380H0Z"/><path class="fold" d="M220 0V70H290Z"/><path class="tl" d="M38 110h214a6 6 0 0 1 6 6v0a6 6 0 0 1 -6 6h-214a6 6 0 0 1 -6 -6v-0a6 6 0 0 1 6 -6zM38 142h168a6 6 0 0 1 6 6v0a6 6 0 0 1 -6 6h-168a6 6 0 0 1 -6 -6v-0a6 6 0 0 1 6 -6z"/><rect class="a2" x="32" y="190" width="226" height="150" rx="10"/></g><g transform="translate(250 600) rotate(8)"><path class="sh" d="M0 0H300L380 80V470H0Z"/><path class="fold" d="M300 0V80H380Z"/><rect class="a3" x="40" y="130" width="140" height="140" rx="10"/><rect class="a1" x="200" y="130" width="140" height="140" rx="70"/><path class="tl" d="M46 304h288a6 6 0 0 1 6 6v0a6 6 0 0 1 -6 6h-288a6 6 0 0 1 -6 -6v-0a6 6 0 0 1 6 -6zM46 336h228a6 6 0 0 1 6 6v0a6 6 0 0 1 -6 6h-228a6 6 0 0 1 -6 -6v-0a6 6 0 0 1 6 -6zM46 368h268a6 6 0 0 1 6 6v0a6 6 0 0 1 -6 6h-268a6 6 0 0 1 -6 -6v-0a6 6 0 0 1 6 -6z"/></g><path class="crop" d="M520 330V280M470 380H520M1010 330V280M1060 380H1010M520 640V690M470 590H520M1010 640V690M1060 590H1010"/><circle class="a1" cx="1010" cy="860" r="22"/><circle class="a2" cx="1066" cy="860" r="22"/><circle class="a3" cx="1122" cy="860" r="22"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <header class="top" data-reveal-stagger>
+    <p class="eyebrow">Pressmark Print Room</p>
+    <h1>Send us your artwork.</h1>
+    <p class="lead muted">Add the files for order PM-20418. We check every one by hand and email a proof before anything goes on press.</p>
+  </header>
+  <form class="card glass" data-glass data-reveal data-reveal-delay="120" id="form" novalidate>
+    <div class="drop" id="drop">
+      <div class="ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-4.5 4.5M12 4l4.5 4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <strong>Drop your files here</strong>
+      <span class="or">or pick them from this device</span>
+      <input class="vh" id="files" name="files" type="file" multiple accept=".pdf,.png,.jpg,.jpeg,.svg,.tif,.tiff" aria-labelledby="l-files" aria-describedby="hint msg">
+      <label class="btn" data-glass data-glass-press for="files" id="l-files">Choose files</label>
+      <p class="hint" id="hint">PDF, PNG, JPG, SVG or TIFF. Up to 40 MB each, six files at most.</p>
+    </div>
+    <p class="error" id="msg" role="alert"></p>
+    <div class="head"><h2 id="list-title">Files to send</h2><span id="total"></span></div>
+    <ul id="list" aria-labelledby="list-title"></ul>
+    <p class="none" id="none" hidden>No files yet. Drop some above, or choose them.</p>
+    <div class="actions">
+      <button class="btn" data-glass data-glass-press type="button" id="clear">Remove all</button>
+      <button class="btn primary" data-glass data-glass-press type="submit">Send for proofing</button>
+    </div>
+    <p class="vh" id="live" role="status"></p>
+  </form>
+  <aside class="side glass" data-glass data-reveal data-reveal-delay="220" aria-labelledby="side-title">
+    <h2 id="side-title">Before you send</h2>
+    <ul data-reveal-stagger="80" data-reveal-delay="400">
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>3 mm bleed on every edge</b><span>Backgrounds should run past the trim line.</span></div></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Images at 300 dpi</b><span>At the size they will be printed.</span></div></li>
+      <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>Type converted to outlines</b><span>Or send the font files alongside.</span></div></li>
+    </ul>
+    <div class="job"><span class="muted">Order</span><b>PM-20418 · 250 A2 posters</b><span class="muted">Proof by email within one working day</span></div>
+  </aside>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const MAX_FILES = 6, MAX_BYTES = 40 * 1024 * 1024, TYPES = ['pdf', 'png', 'jpg', 'jpeg', 'svg', 'tif', 'tiff']
+  const form = document.getElementById('form'), drop = document.getElementById('drop'), input = document.getElementById('files'), list = document.getElementById('list')
+  const msg = document.getElementById('msg'), live = document.getElementById('live')
+  // two sample rows so the list is not empty on first view; start with [] in a real page
+  let chosen = [{ name: 'harvest-fair-poster-A2.pdf', size: 18.4 * 1024 * 1024 }, { name: 'sponsor-logos.svg', size: 212 * 1024 }]
+  const ext = (name) => (name.includes('.') ? name.split('.').pop().toLowerCase() : '')
+  const size = (bytes) => (bytes >= 1048576 ? (bytes / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(bytes / 1024)) + ' KB')
+  const summary = () => (chosen.length === 1 ? '1 file' : chosen.length + ' files') + ', ' + size(chosen.reduce((sum, f) => sum + f.size, 0))
+  const el = (tag, cls, text) => {
+    const node = document.createElement(tag)
+    if (cls) node.className = cls
+    if (text) node.textContent = text
+    return node
+  }
+  function render() {
+    list.replaceChildren(...chosen.map((file, i) => {
+      const li = el('li'), text = el('div'), remove = el('button', 'x')
+      text.append(el('b', '', file.name), el('small', '', size(file.size)))
+      remove.type = 'button'
+      remove.dataset.index = i
+      remove.setAttribute('aria-label', 'Remove ' + file.name)
+      remove.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+      li.append(el('span', 'ext', ext(file.name).slice(0, 4).toUpperCase() || 'FILE'), text, remove)
+      return li
+    }))
+    document.getElementById('none').hidden = chosen.length > 0
+    document.getElementById('total').textContent = chosen.length ? summary() : ''
+    document.getElementById('clear').disabled = !chosen.length
+  }
+  function add(files) {
+    const refused = [], added = []
+    for (const file of files) {
+      if (!TYPES.includes(ext(file.name))) refused.push(file.name + ' is not an accepted type')
+      else if (file.size > MAX_BYTES) refused.push(file.name + ' is larger than 40 MB')
+      else if (chosen.some((f) => f.name === file.name && f.size === file.size)) refused.push(file.name + ' is already in the list')
+      else if (chosen.length >= MAX_FILES) refused.push(file.name + ' would be a seventh file')
+      else { chosen.push(file); added.push(file.name) }
+    }
+    msg.textContent = refused.length ? 'Not added: ' + refused.join('; ') + '.' : ''
+    render()
+    if (added.length) live.textContent = 'Added ' + added.join(', ') + '. ' + summary() + ' in total.'
+  }
+  input.addEventListener('change', () => {
+    add(input.files)
+    input.value = '' // so the same file can be chosen again after it is removed
+  })
+  drop.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; drop.classList.add('over') })
+  drop.addEventListener('dragleave', (e) => { if (!drop.contains(e.relatedTarget)) drop.classList.remove('over') })
+  drop.addEventListener('drop', (e) => {
+    e.preventDefault()
+    drop.classList.remove('over')
+    add(e.dataTransfer.files)
+  })
+  // a file dropped beside the zone must not replace the page
+  for (const type of ['dragover', 'drop']) window.addEventListener(type, (e) => e.preventDefault())
+  list.addEventListener('click', (e) => {
+    const button = e.target.closest('.x')
+    if (!button) return
+    const [gone] = chosen.splice(Number(button.dataset.index), 1)
+    msg.textContent = ''
+    render()
+    live.textContent = 'Removed ' + gone.name + '. ' + (chosen.length ? summary() + ' left.' : 'No files left.')
+    const next = list.querySelectorAll('.x')[Math.min(Number(button.dataset.index), chosen.length - 1)]
+    ;(next || input).focus()
+  })
+  document.getElementById('clear').addEventListener('click', () => {
+    chosen = []
+    msg.textContent = ''
+    render()
+    live.textContent = 'All files removed.'
+    input.focus()
+  })
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!chosen.length) {
+      msg.textContent = 'Add at least one file before sending.'
+      return input.focus()
+    }
+    // nothing leaves the page: say what would have been sent
+    TobiGlass.toast.success('Ready for proofing', { description: summary() + '. Demo only: nothing was uploaded.' })
+  })
+  render()
+</script>
+</body>
+</html>

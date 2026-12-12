@@ -1,0 +1,255 @@
+Port this tobiglass template into my project.
+
+Template: Photo editor (#163, App)
+What it is: A drawn photo with brightness, contrast, saturation, warmth and blur sliders applied as CSS filters, presets, hold to compare and reset.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 163 "Photo editor" · MIT · https://tobilife.github.io/tobiglass/templates/#163 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photo editor</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1c0d16,#fff);--soft:light-dark(rgb(28 13 22/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(24 10 18/.55));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#be185d,#c2256a);--hi:light-dark(#9d174d,#ffa3cc);--rule:light-dark(rgb(28 13 22/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.09));--bg:linear-gradient(160deg,light-dark(#fff0f6,#1a0812),light-dark(#fff7e6,#150e03))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible,[contenteditable]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:20px 0 56px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+  .bar{min-height:60px;border-radius:30px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  select.inp{padding-right:8px}
+  select.inp option{color:#111;background:#fff}
+  .card{border-radius:32px;padding:22px;min-width:0}
+  .card > header{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}
+  .card h2{font-size:20px;letter-spacing:-.02em}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative;min-width:0}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);overflow-wrap:anywhere}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px;overflow-wrap:anywhere}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.card{padding:18px 16px;border-radius:28px}.tiles{gap:10px}.tile{padding:14px 12px;border-radius:22px}.tile strong{font-size:21px}.tile strong small{font-size:12px}.tile h2,.tile h3{font-size:12px;letter-spacing:.02em}.tile p{font-size:12px}}
+  .scene .m1{fill:light-dark(#ffc0dc,#771440)}.scene .m2{fill:light-dark(#ffe0a3,#6b4607)}.scene .m3{fill:light-dark(#b9e6ff,#0c3e63)}
+  .scene .ap{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.04));stroke:light-dark(rgb(127 57 82/.4),rgb(255 170 210/.32));stroke-width:2.5}
+  .scene .bl{fill:none;stroke:light-dark(rgb(127 57 82/.4),rgb(255 170 210/.32));stroke-width:2.5;stroke-linecap:round}
+  .scene .ir{fill:light-dark(#ffd9ea,#4a0f2b)}
+  .scene .rg{fill:none;stroke:light-dark(rgb(127 57 82/.28),rgb(255 170 210/.22));stroke-width:1.5}
+  .scene .st{fill:light-dark(rgb(40 20 40/.14),rgb(0 0 0/.4));stroke:light-dark(rgb(127 57 82/.3),rgb(255 170 210/.25));stroke-width:1.5}
+  .scene .hl{fill:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.2))}
+  .scene .fr{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.07))}.scene .fr.b{fill:light-dark(#ffe7b8,#5b3d08)}
+  .scene .fc{fill:none;stroke:light-dark(#ee9cb0,#be5887);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+  .bar .file{margin-right:auto;font-size:13.5px;min-width:0;overflow-wrap:anywhere}
+  .bar .brand{margin-right:4px}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,350px);gap:16px;align-items:start}
+  .canvas{padding:14px;border-radius:34px}
+  .frame{position:relative;border-radius:22px;overflow:hidden;background:#15121a;aspect-ratio:400/260}
+  .photo{display:block;width:100%;height:100%;transition:filter .2s}
+  .photo.orig{filter:none!important}
+  .badge{position:absolute;left:10px;top:10px;height:28px;padding:0 12px;border-radius:999px;background:rgb(10 12 24/.7);color:#fff;font-size:12.5px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;display:inline-flex;align-items:center}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 2px 2px}
+  .tools .btn{height:42px;padding:0 16px;font-size:14px;touch-action:none;user-select:none;-webkit-user-select:none}
+  .tools .btn[aria-pressed=true]{color:var(--hi)}
+  .tools .btn:disabled{opacity:.45;cursor:default}
+  .tools p{font-size:13px;margin-left:auto}
+  .canvas h2{font-size:13px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft);margin:16px 4px 0}
+  .presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px;margin-top:8px}
+  .pre{appearance:none;border:0;background:none;padding:5px 5px 7px;border-radius:16px;color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;display:grid;gap:5px;text-align:center;min-width:0}
+  .pre svg{width:100%;aspect-ratio:4/3;border-radius:11px;display:block}
+  .pre:hover{background:rgb(120 120 128/.16)}
+  .pre[aria-pressed=true]{background:var(--well);color:var(--hi);box-shadow:inset 0 0 0 1.5px var(--hi)}
+  .adj{padding:20px 22px;border-radius:32px}
+  .adj h1{font-size:22px;letter-spacing:-.03em}
+  .adj > p{font-size:13.5px;margin:2px 0 10px}
+  .sl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:11px 0;border-top:1px solid var(--rule)}
+  .sl span{font-weight:650}
+  .sl output{font-variant-numeric:tabular-nums;font-weight:650;color:var(--hi);min-width:44px;text-align:right}
+  .sl tobi-slider{grid-column:1/-1}
+  tobi-slider{--slider-width:100%;--slider-fill:var(--hi);--slider-rail:rgb(120 120 128/.35);--slider-ring:var(--hi)}
+  .css{display:flex;align-items:center;gap:8px;margin-top:6px;padding:10px 8px 10px 12px;border-radius:14px;background:var(--well);border:1px solid var(--rule)}
+  .css code{flex:1;min-width:0;font:12.5px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+  .ph{position:absolute;width:0;height:0;overflow:hidden}
+  .side{display:grid;gap:16px;min-width:0}
+  .pp .a{fill:url(#pic-sky)}.pp .b{fill:#fff3c4}.pp .c{fill:#7d8fb5}.pp .d{fill:#f4f7fb}.pp .e{fill:#4d7a63}.pp .f{fill:url(#pic-lake)}.pp .g{fill:none;stroke:#ffe9b0;stroke-width:2;stroke-linecap:round;opacity:.8}.pp .h{fill:#37563f}.pp .i{fill:#8a4b32}.pp .j{fill:#4a2a22}.pp .k{fill:#ffd98a}.pp .l{fill:#21463a}.pp .m{fill:#6b4a36}.pp .n{fill:none;stroke:#2b3350;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  @media (prefers-reduced-motion:reduce){.photo{transition:none}}
+  @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.canvas{padding:10px;border-radius:28px}.frame{border-radius:18px}.tools p{margin-left:0;width:100%}.presets{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}.pre{padding:4px 3px 6px;font-size:12px}.adj{padding:18px 16px}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-holes" x="-520" y="-78" width="48" height="140" patternUnits="userSpaceOnUse"><rect class="hl" width="24" height="16" rx="4"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1280" cy="300" rx="460" ry="320"/><ellipse class="m2" cx="300" cy="760" rx="480" ry="300"/><ellipse class="m3" cx="320" cy="140" rx="320" ry="200"/></g><g transform="translate(1260 330) rotate(14)"><circle class="ap" r="290"/><circle class="rg" r="324"/><circle class="rg" r="336"/><path class="ir" d="M0 -120L103.9 -60L103.9 60L0 120L-103.9 60L-103.9 -60z"/><path class="bl" d="M0 -120L286.4 45.4M103.9 -60L103.9 270.7M103.9 60L-182.5 225.4M0 120L-286.4 -45.4M-103.9 60L-103.9 -270.7M-103.9 -60L182.5 -225.4"/></g><g transform="translate(560 860) rotate(-9)"><rect class="st" x="-540" y="-90" width="1080" height="180" rx="10"/><rect x="-520" y="-78" width="1040" height="156" fill="url(#scene-holes)"/><rect class="fr" x="-510" y="-50" width="160" height="100" rx="6"/><rect class="fr b" x="-338" y="-50" width="160" height="100" rx="6"/><rect class="fr" x="-166" y="-50" width="160" height="100" rx="6"/><rect class="fr b" x="6" y="-50" width="160" height="100" rx="6"/><rect class="fr" x="178" y="-50" width="160" height="100" rx="6"/><rect class="fr b" x="350" y="-50" width="160" height="100" rx="6"/></g><circle class="rg" cx="250" cy="330" r="150"/><circle class="rg" cx="250" cy="330" r="120"/><circle class="ap" cx="250" cy="330" r="84"/><circle class="ir" cx="250" cy="330" r="38"/><path class="fc" d="M640 150h-50v50M860 150h50v50M640 400h-50v-50M860 400h50v-50M750 262v26M737 275h26"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<svg class="ph" aria-hidden="true" focusable="false"><defs><linearGradient id="pic-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fa9e2"/><stop offset=".55" stop-color="#c6d6ea"/><stop offset=".75" stop-color="#f6d7ae"/></linearGradient><linearGradient id="pic-lake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fbcd6"/><stop offset="1" stop-color="#2c6a92"/></linearGradient><filter id="pic-warm" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 1 0"/></filter></defs>
+<symbol id="pic" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice"><g class="pp"><rect class="a" width="400" height="260"/><circle class="b" cx="334" cy="80" r="42" opacity=".3"/><circle class="b" cx="334" cy="80" r="22"/><path class="c" d="M0 152L60 98L110 134L170 70L240 132L300 96L360 130L400 106V180H0z"/><path class="d" d="M170 70l-15 22 10-5 6 8 8-9 9 7zM60 98l-11 10 8-2 5 5 6-6zM300 96l-10 11 8-3 5 5 6-6z"/><path class="e" d="M0 172C60 142 120 152 180 166S320 152 400 162V194H0z"/><rect class="f" y="186" width="400" height="74"/><path class="g" d="M316 196h36M306 206h56M322 216h28M312 228h44M326 240h20"/><path class="l" d="M340 188l12-34 12 34zM344 170l8-24 8 24zM366 190l10-28 10 28zM369 174l7-20 7 20z"/><path class="h" d="M0 196C50 186 120 190 168 208S100 260 0 260z"/><path class="m" d="M150 210h70v5h-70zM166 215v12M204 215v12"/><path class="l" d="M8 200l16-46 16 46zM13 176l11-32 11 32zM126 204l13-38 13 38zM130 184l9-26 9 26z"/><path class="i" d="M52 172h62v34H52z"/><path class="j" d="M44 174l39-26 39 26z"/><path class="j" d="M76 186h13v20H76z"/><path class="k" d="M96 182h11v10H96zM58 182h11v10H58z"/><path class="n" d="M196 62q6-6 12 0q6-6 12 0M232 44q5-5 10 0q5-5 10 0"/></g></symbol></svg>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 5.5h16v13H4zM4 15.5l4.5-4.5 4 4 2.5-2.5 5 4.5M15.5 9.5h.01"/></svg>Lumen Edit</a>
+    <span class="file muted">lakeside-cabin.jpg</span>
+    <button class="btn primary" data-glass data-glass-press type="button" data-toast="Would save lakeside-cabin-edit.jpg" data-toast-description="A real editor writes the adjusted picture at 4032 × 3024." data-toast-type="success">Export</button>
+  </header>
+  <div class="cols">
+    <main class="canvas glass" data-glass data-reveal data-reveal-delay="80" aria-label="Picture">
+      <div class="frame"><svg class="photo" id="photo" role="img" aria-label="A drawn photo: a cabin by a mountain lake at sunset"><use href="#pic"/></svg><span class="badge" id="badge" aria-live="polite">After</span></div>
+      <div class="tools">
+        <button class="btn" data-glass data-glass-press type="button" id="hold" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg>Hold to compare</button>
+        <button class="btn" data-glass data-glass-press type="button" id="reset"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9h9a5 5 0 0 1 0 10H9M5 9l4-4M5 9l4 4"/></svg>Reset</button>
+        <p class="muted" id="state" role="status"></p>
+      </div>
+      <h2 id="pre-h">Presets</h2>
+      <div class="presets" id="presets" role="group" aria-labelledby="pre-h"></div>
+    </main>
+    <div class="side">
+      <section class="adj glass" data-glass data-reveal data-reveal-delay="140" aria-labelledby="adj-h">
+        <h1 id="adj-h">Adjust</h1>
+        <p class="muted">Each slider is one CSS filter on the picture.</p>
+        <div id="sliders"></div>
+        <div class="css"><code id="css"></code><button class="ib" type="button" id="copy" aria-label="Copy the CSS filter"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 9h10v11H9zM5 15V4h10"/></svg></button></div>
+      </section>
+      <div class="tiles" data-reveal-stagger="80" data-reveal-delay="200">
+        <section class="tile glass" data-glass data-tilt="5"><h2>ISO</h2><strong data-count>200</strong><p class="muted">f/2.8</p></section>
+        <section class="tile glass" data-glass data-tilt="5"><h2>Lens</h2><strong><span data-count>35</span><small> mm</small></strong><p class="muted">1/250 s</p></section>
+        <section class="tile glass" data-glass data-tilt="5"><h2>Size</h2><strong><span data-count>12</span><small> MP</small></strong><p class="muted">4032 wide</p></section>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  // Text always goes in as text. The html key is only for the constant icon strings below.
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const copyText = (text, what) => { if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {}); TobiGlass.toast.success('Copied ' + what, { description: 'It is on your clipboard. Nothing left this page.' }) }
+  const KEYS = ['b', 'c', 's', 'w', 'x']
+  const SLIDERS = { b: ['Brightness', 50, 150, 1, '%'], c: ['Contrast', 50, 150, 1, '%'], s: ['Saturation', 0, 200, 1, '%'], w: ['Warmth', -50, 50, 1, ''], x: ['Blur', 0, 8, 0.5, ' px'] }
+  const ZERO = { b: 100, c: 100, s: 100, w: 0, x: 0 }
+  const PRESETS = [['Original', ZERO], ['Vivid', { b: 105, c: 115, s: 145, w: 6, x: 0 }], ['Matte', { b: 110, c: 80, s: 82, w: 8, x: 0 }], ['Noir', { b: 104, c: 128, s: 0, w: 0, x: 0 }], ['Golden', { b: 106, c: 104, s: 118, w: 38, x: 0 }], ['Glacier', { b: 100, c: 108, s: 90, w: -36, x: 0 }], ['Dream', { b: 112, c: 90, s: 112, w: 12, x: 2.5 }]]
+  let state = { b: 104, c: 108, s: 118, w: 16, x: 0 }
+  // Warmth is a small SVG colour matrix: more red and less blue, or the reverse
+  const matrix = (w) => { const k = w / 100 * 0.5; return (1 + k).toFixed(3) + ' 0 0 0 0 0 1 0 0 0 0 0 ' + (1 - k).toFixed(3) + ' 0 0 0 0 0 1 0' }
+  const css = (v, warm) => 'brightness(' + v.b / 100 + ') contrast(' + v.c / 100 + ') saturate(' + v.s / 100 + ')' + (v.w ? ' url(#' + warm + ')' : '') + (v.x ? ' blur(' + v.x + 'px)' : '')
+  const same = (a, b) => KEYS.every((k) => a[k] === b[k])
+  const photo = $('#photo'), ctl = {}
+
+  for (const k of KEYS) {
+    const [name, min, max, step] = SLIDERS[k]
+    const slider = el('tobi-slider', { min, max, step, value: state[k], 'aria-label': name })
+    const out = el('output')
+    slider.addEventListener('input', () => { state[k] = Number(slider.value); paint() })
+    $('#sliders').append(el('div', { class: 'sl' }, el('span', { text: name }), out, slider))
+    ctl[k] = { slider, out }
+  }
+  const NS = 'http://www.w3.org/2000/svg'
+  PRESETS.forEach(([name, v], i) => {
+    // Each thumbnail is the same drawing with that preset's filter
+    const f = document.createElementNS(NS, 'filter'), m = document.createElementNS(NS, 'feColorMatrix')
+    f.id = 'pic-warm-' + i; f.setAttribute('color-interpolation-filters', 'sRGB'); m.setAttribute('type', 'matrix'); m.setAttribute('values', matrix(v.w)); f.append(m)
+    $('.ph defs').append(f)
+    const thumb = document.createElementNS(NS, 'svg'), use = document.createElementNS(NS, 'use')
+    thumb.setAttribute('aria-hidden', 'true'); use.setAttribute('href', '#pic'); thumb.append(use)
+    thumb.style.filter = css({ ...v, x: v.x / 4 }, f.id)
+    const b = el('button', { class: 'pre', type: 'button', 'aria-pressed': 'false' }, thumb, name)
+    b.addEventListener('click', () => { state = { ...v }; paint(true) })
+    $('#presets').append(b)
+  })
+  const paint = (moveSliders) => {
+    $('#pic-warm feColorMatrix').setAttribute('values', matrix(state.w))
+    photo.style.filter = css(state, 'pic-warm')
+    for (const k of KEYS) {
+      const unit = SLIDERS[k][4], text = (k === 'w' && state.w > 0 ? '+' : '') + state[k] + unit
+      if (moveSliders) ctl[k].slider.value = state[k]
+      ctl[k].out.textContent = text
+      ctl[k].slider.setAttribute('aria-valuetext', text)
+    }
+    const changed = KEYS.filter((k) => state[k] !== ZERO[k]).length
+    $('#state').textContent = changed ? changed + (changed === 1 ? ' adjustment' : ' adjustments') + ' applied' : 'No adjustments: this is the original'
+    $('#reset').disabled = !changed
+    $('#css').textContent = 'filter: ' + css(state, 'warmth') + ';'
+    $$('.pre').forEach((b, i) => b.setAttribute('aria-pressed', String(same(state, PRESETS[i][1]))))
+  }
+  $('#reset').addEventListener('click', () => {
+    const old = state
+    state = { ...ZERO }
+    paint(true)
+    TobiGlass.toast('All adjustments reset', { action: { label: 'Undo', onClick: () => { state = old; paint(true) } } })
+  })
+  $('#copy').addEventListener('click', () => copyText($('#css').textContent, 'the CSS filter'))
+
+  // Hold to see the original; a click without a hold shows it for a moment
+  const hold = $('#hold')
+  let held = false, released = 0, flash = 0
+  const show = (on) => {
+    clearTimeout(flash)
+    if (!on && held) released = performance.now()
+    held = on
+    photo.classList.toggle('orig', on)
+    hold.setAttribute('aria-pressed', String(on))
+    $('#badge').textContent = on ? 'Before' : 'After'
+  }
+  hold.addEventListener('pointerdown', (event) => { hold.setPointerCapture(event.pointerId); show(true) })
+  hold.addEventListener('pointerup', () => show(false))
+  hold.addEventListener('pointercancel', () => show(false))
+  hold.addEventListener('keydown', (event) => { if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) show(true) })
+  hold.addEventListener('keyup', (event) => { if (event.key === ' ' || event.key === 'Enter') show(false) })
+  hold.addEventListener('blur', () => show(false))
+  hold.addEventListener('contextmenu', (event) => event.preventDefault())
+  hold.addEventListener('click', () => {
+    if (held || performance.now() - released < 400) return
+    show(true)
+    held = false
+    flash = setTimeout(() => show(false), 1200)
+  })
+  customElements.whenDefined('tobi-slider').then(() => paint(true))
+</script>
+</body>
+</html>

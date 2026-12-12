@@ -1,0 +1,242 @@
+Port this tobiglass template into my project.
+
+Template: Long read with footnotes (#154, Content)
+What it is: A long read whose numbered footnotes open as glass popovers (keyboard, Escape), are listed again at the end, and a text-size control.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 154 "Long read with footnotes" · MIT · https://tobilife.github.io/tobiglass/templates/#154 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long read with footnotes</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#241528,#f6eef4);--soft:light-dark(rgb(36 21 40/.7),rgb(246 238 244/.74));--tint:light-dark(rgb(255 250 255/.5),rgb(44 22 52/.46));--line:light-dark(rgb(255 255 255/.7),rgb(240 210 255/.16));--accent:light-dark(#7a2d86,#e3a7ee);--fill:light-dark(#7a2d86,#8a3a97);--gold:light-dark(#855305,#f0b955);--hair:light-dark(rgb(36 21 40/.14),rgb(246 238 244/.15));--paper:light-dark(rgb(255 252 255/.94),rgb(26 15 31/.92));--bg:linear-gradient(165deg,light-dark(#f4ecf5,#150b1a),light-dark(#f6efdf,#0d0a12))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#e6bdf0,#5a1d68)}.scene .m2{fill:light-dark(#fbdc9d,#5c3d08)}.scene .m3{fill:light-dark(#c9c4f5,#2a2470)}
+  .scene .dial{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.04));stroke:light-dark(rgb(110 64 117/.5),rgb(227 167 238/.4));stroke-width:3}
+  .scene .tick{fill:none;stroke:light-dark(rgb(36 21 40/.45),rgb(246 238 244/.4));stroke-width:18;stroke-dasharray:3 28.416}
+  .scene .tick12{fill:none;stroke:light-dark(#d6a2de,#a067aa);stroke-width:34;stroke-dasharray:8 149.08}
+  .scene .hand{stroke:light-dark(#c3afc9,#f6eef4);stroke-linecap:round}
+  .scene .late{fill:light-dark(rgb(160 109 48/.3),rgb(240 185 85/.26))}
+  .scene .gold{fill:light-dark(#dcaf6c,#aa7419)}.scene .rod{stroke:light-dark(#e2ab6f,#a6770a);stroke-width:5}
+  .scene .arc{fill:none;stroke:light-dark(rgb(160 109 48/.5),rgb(240 185 85/.4));stroke-width:2;stroke-dasharray:4 10}
+  .scene .gear{fill:none;stroke:light-dark(rgb(110 64 117/.4),rgb(227 167 238/.3));stroke-width:20;stroke-dasharray:14 12}
+  .scene .ring{fill:none;stroke:light-dark(rgb(110 64 117/.4),rgb(227 167 238/.3));stroke-width:3}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  button{font-family:inherit}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  [hidden]{display:none!important}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  .top{position:sticky;top:12px;z-index:5;width:min(780px,calc(100% - 24px));margin:12px auto 0;border-radius:28px;padding:8px 10px 8px 20px;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;--glass-blur:10;--glass-tint:light-dark(rgb(255 250 255/.62),rgb(44 22 52/.56))}
+  .brand{font:700 17px/1 ui-serif,Georgia,serif;color:var(--ink);text-decoration:none;border-radius:8px;margin-right:auto;white-space:nowrap}
+  .size{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
+  tobi-segmented{--segmented-bg:light-dark(rgb(36 21 40/.08),rgb(0 0 0/.26))}
+  /* 어두운 테마: 선택 렌즈를 덜 밝게 해 글자 대비를 지킨다 */
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(255 255 255/.08))}
+  tobi-segmented button{min-width:38px;font-family:ui-serif,Georgia,serif;font-weight:700}
+  tobi-segmented button[value=s]{font-size:12px}tobi-segmented button[value=m]{font-size:15px}tobi-segmented button[value=l]{font-size:19px}
+  .top .btn{height:38px;padding:0 14px;font-size:13.5px}
+  main{width:min(780px,calc(100% - 24px));margin:0 auto;padding:26px 0 90px;display:grid;gap:20px}
+  .sheet{border-radius:30px;padding:clamp(24px,6vw,56px);background:var(--paper);box-shadow:inset 0 1px 0 light-dark(rgb(255 255 255/.9),rgb(240 210 255/.08)),0 30px 70px -40px rgb(0 0 0/.5)}
+  h1{font:700 clamp(34px,6.2vw,58px)/1.03 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.025em;text-wrap:balance;margin:14px 0 16px}
+  .dek{font-size:clamp(17px,2.2vw,20px);line-height:1.5;max-width:48ch;text-wrap:pretty}
+  .byline{margin-top:22px;padding-top:18px;border-top:1px solid var(--hair);font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px}
+  .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .fact{border-radius:22px;padding:16px 18px;position:relative}
+  .fact::after,.quote::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%)}
+  .fact strong{display:block;font:700 30px/1.1 ui-serif,Georgia,serif;letter-spacing:-.02em;color:var(--gold)}
+  .fact span{font-size:13.5px}
+  #story{--fs:1;display:grid;gap:20px}
+  .prose{font:calc(clamp(17px,2.1vw,19.5px)*var(--fs))/1.72 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;display:grid;gap:1.15em;transition:font-size .25s ease}
+  .prose p{max-width:64ch;text-wrap:pretty}
+  .prose h2{font:700 1.5em/1.15 ui-serif,Georgia,serif;letter-spacing:-.015em;margin-top:.4em}
+  .drop::first-letter{float:left;font-size:3.5em;line-height:.82;font-weight:700;padding:.08em .1em 0 0;color:var(--accent)}
+  sup{line-height:0;font-size:1em;vertical-align:baseline;position:relative;top:-.5em}
+  .ref{appearance:none;border:0;cursor:pointer;font:700 12px/1 ui-sans-serif,system-ui,sans-serif;font-variant-numeric:tabular-nums;min-width:22px;height:22px;padding:0 6px;margin:0 1px 0 2px;border-radius:999px;background:light-dark(rgb(122 45 134/.12),rgb(227 167 238/.18));color:var(--accent);transition:background-color .2s,color .2s}
+  .ref:hover,.ref[aria-expanded=true]{background:var(--fill);color:#fff}
+  .quote{border-radius:30px;padding:clamp(26px,5vw,44px);margin:0;position:relative}
+  .quote p{font:italic 500 clamp(22px,3.6vw,32px)/1.28 ui-serif,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
+  .quote footer{margin-top:14px;font-size:14px;color:var(--soft)}
+  .notes{scroll-margin-top:96px}
+  .notes h2{font:700 clamp(24px,3.4vw,30px)/1.15 ui-serif,Georgia,serif;margin-bottom:16px}
+  .notes ol{margin:0;padding:0;list-style:none;display:grid;gap:4px;counter-reset:n}
+  .notes li{counter-increment:n;display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:start;padding:12px;border-radius:16px;font-size:15px;line-height:1.55;scroll-margin-top:96px;transition:background-color .4s}
+  .notes li::before{content:counter(n);font:700 13px/22px ui-sans-serif,system-ui,sans-serif;text-align:center;height:22px;border-radius:999px;background:light-dark(rgb(122 45 134/.12),rgb(227 167 238/.18));color:var(--accent)}
+  .notes li:target,.notes li.hit{background:light-dark(rgb(168 105 10/.14),rgb(240 185 85/.14))}
+  .back{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:999px;color:var(--accent);text-decoration:none;transition:background-color .2s}
+  .back:hover{background:light-dark(rgb(122 45 134/.12),rgb(227 167 238/.18))}
+  .back svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .ref{scroll-margin-top:140px}
+  /* 말풍선은 네이티브 popover로 맨 위 층에 뜬다: 다른 층에 가려지지 않는다. 자리는 문서 좌표로 직접 잡는다 */
+  .pop{position:absolute;inset:auto;margin:0;border:0;color:var(--ink);overflow:visible;width:min(340px,calc(100vw - 24px));border-radius:22px;padding:16px 16px 12px 18px;--glass-blur:14;--glass-tint:light-dark(rgb(255 250 255/.86),rgb(40 22 48/.86));--glass-shadow:inset 0 0 0 1px var(--line),0 24px 60px -20px rgb(0 0 0/.55);animation:pop-in .22s ease}
+  @keyframes pop-in{from{translate:0 8px}}
+  .pop h2{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .pop p{font-size:14.5px;line-height:1.55;margin-top:6px}
+  .pop .foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+  .pop a{font-size:13.5px;font-weight:600;color:var(--accent);text-underline-offset:3px;border-radius:6px}
+  .x{appearance:none;border:0;cursor:pointer;height:32px;padding:0 12px;border-radius:999px;background:light-dark(rgb(36 21 40/.08),rgb(246 238 244/.12));color:var(--ink);font-size:13px;font-weight:600;transition:background-color .2s}
+  .x:hover{background:light-dark(rgb(36 21 40/.16),rgb(246 238 244/.22))}
+  .next{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .next a{border-radius:26px;padding:20px 22px;color:var(--ink);text-decoration:none;display:grid;gap:6px}
+  .next small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+  .next b{font:700 19px/1.25 ui-serif,Georgia,serif;text-wrap:balance;transition:color .2s}
+  .next a:hover b{color:var(--accent)}
+  @media (max-width:560px){.facts,.next{grid-template-columns:1fr}.fact{display:flex;align-items:baseline;gap:10px}.size>span,.brand span{display:none}.top{padding-left:16px;gap:6px 8px}.top .btn{padding:0 12px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pop{animation:none}.prose,.ref,.notes li,.back,.x,.next b{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="240" cy="360" rx="420" ry="340"/><ellipse class="m2" cx="1380" cy="260" rx="380" ry="300"/><ellipse class="m3" cx="900" cy="980" rx="560" ry="190"/></g><circle class="dial" cx="250" cy="430" r="330"/><circle class="tick" cx="250" cy="430" r="300"/><circle class="tick12" cx="250" cy="430" r="292" transform="rotate(-1.5 250 430)"/><path class="late" d="M250 430V150a280 280 0 0 1 256 166z"/><path class="hand" d="M250 430 130 300" stroke-width="12"/><path class="hand" d="M250 430 506 316" stroke-width="7"/><circle class="gold" cx="250" cy="430" r="16"/><path class="arc" d="M1180 700a330 330 0 0 0 420 0"/><path class="rod" d="M1390 0 1300 660"/><circle class="gold" cx="1292" cy="716" r="58"/><circle class="ring" cx="1292" cy="716" r="78"/><circle class="gear" cx="1090" cy="170" r="70"/><circle class="ring" cx="1090" cy="170" r="34"/><circle class="gear" cx="1218" cy="96" r="44"/><circle class="gear" cx="760" cy="900" r="96"/><circle class="ring" cx="760" cy="900" r="48"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="top glass" data-glass>
+  <a class="brand" href="#top">Harrow Fen<span> Review</span></a>
+  <div class="size"><span id="size-l">Text size</span>
+    <tobi-segmented id="size" value="m" aria-labelledby="size-l">
+      <button value="s" aria-label="Small">A</button>
+      <button value="m" aria-label="Medium">A</button>
+      <button value="l" aria-label="Large">A</button>
+    </tobi-segmented>
+  </div>
+  <a class="btn" data-glass data-glass-press href="#notes">Notes</a>
+</header>
+<main>
+  <div class="sheet" data-reveal>
+    <p class="kicker">History · Timekeeping</p>
+    <h1>The town that ran eleven minutes fast</h1>
+    <p class="dek muted">For most of two centuries the market clock at Harrow Fen was wrong on purpose. The reason is in the footnotes, where the best parts of local history usually are.</p>
+    <p class="byline muted"><b style="color:var(--ink)">Leocadia Wynter-Ash</b><time datetime="2026-11-28">28 November 2026</time><span>12 minute read</span></p>
+  </div>
+  <div class="facts" data-reveal-stagger="80">
+    <div class="fact glass" data-glass data-tilt="5"><strong data-count>11</strong><span class="muted">minutes ahead of the sun</span></div>
+    <div class="fact glass" data-glass data-tilt="5"><strong data-count>214</strong><span class="muted">years it stayed that way</span></div>
+    <div class="fact glass" data-glass><strong data-count>7</strong><span class="muted">footnotes, all worth opening</span></div>
+  </div>
+  <article id="story">
+    <div class="sheet prose" data-reveal>
+      <p class="drop">Ask anyone in Harrow Fen for the time and they will give you two answers. The first comes from their phone. The second comes with a nod toward the market square, and is eleven minutes later, and is the one they will actually keep.<sup><button class="ref" id="ref-1" type="button" aria-expanded="false" aria-label="Footnote 1">1</button></sup></p>
+      <p>The clock in question sits in a squat brick tower above the old corn exchange. It was paid for by subscription in 1807 and built by a maker from the next county who, according to the minute book, was "sober, exact, and not cheap".<sup><button class="ref" id="ref-2" type="button" aria-expanded="false" aria-label="Footnote 2">2</button></sup> It kept good time for four years. Then the drovers complained.</p>
+      <h2>A market that closed too early</h2>
+      <p>Cattle came into the Fen along the causeway, which floods. A drover who misjudged the water might arrive an hour late, find the bell already rung and the buyers gone to the inn, and have to feed forty animals for a week until the next market. In the wet autumn of 1811 this happened to nine droves in a row.<sup><button class="ref" id="ref-3" type="button" aria-expanded="false" aria-label="Footnote 3">3</button></sup></p>
+      <p>The obvious remedy was to ring the closing bell later. The market charter, however, fixed the bell at four by the town clock, and the charter could only be changed by an Act. The clock could be changed by a man with a ladder.</p>
+    </div>
+    <blockquote class="quote glass" data-glass data-tilt="4" data-reveal="scale">
+      <p>"Resolved, that the Hour be mended rather than the Law, the Hour being nearer to hand."</p>
+      <footer>Vestry minute, 14 November 1811</footer>
+    </blockquote>
+    <div class="sheet prose" data-reveal>
+      <h2>Eleven, exactly</h2>
+      <p>Why eleven minutes and not a round quarter-hour? The usual story is that eleven was the time it took to walk a beast from the causeway gate to the square. A less charming account says the sexton simply set it by his own watch, which was bad.<sup><button class="ref" id="ref-4" type="button" aria-expanded="false" aria-label="Footnote 4">4</button></sup> Either way the number stuck, and within a generation it had stopped being an error and become a possession.</p>
+      <p>Railway time arrived in 1849 and was politely ignored. The station kept one clock for trains and a second, labelled TOWN, for people.<sup><button class="ref" id="ref-5" type="button" aria-expanded="false" aria-label="Footnote 5">5</button></sup> Visitors missed connections. Residents never did, because they had been doing the subtraction since childhood.</p>
+      <h2>The correction</h2>
+      <p>The clock was finally set right in 2025, during repairs to the tower. The restorers had not been told. They found it fast, assumed a fault, and fixed it.<sup><button class="ref" id="ref-6" type="button" aria-expanded="false" aria-label="Footnote 6">6</button></sup> The council received more letters in the following month than in the previous ten years.</p>
+      <p>A vote is planned for the spring. The motion, as drafted, asks that the clock be returned to "its customary inaccuracy". I am told it is expected to pass by a wide margin, and that the count will be announced at four, or shortly after.<sup><button class="ref" id="ref-7" type="button" aria-expanded="false" aria-label="Footnote 7">7</button></sup></p>
+    </div>
+    <section class="sheet notes" id="notes" aria-labelledby="notes-h" data-reveal>
+      <h2 id="notes-h">Notes</h2>
+      <ol>
+        <li id="fn-1"><span>I tested this on fourteen people outside the bakery. Thirteen gave both times unprompted. The fourteenth was a visitor and looked alarmed.</span><a class="back" href="#ref-1" aria-label="Back to footnote 1 in the text"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v4a3 3 0 0 1-3 3H3M6 6.5 2.5 10 6 13.5"/></svg></a></li>
+        <li id="fn-2"><span>Harrow Fen Vestry, Minute Book C, folio 41. The clock cost £96 and four shillings, about a third of the tower.</span><a class="back" href="#ref-2" aria-label="Back to footnote 2 in the text"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v4a3 3 0 0 1-3 3H3M6 6.5 2.5 10 6 13.5"/></svg></a></li>
+        <li id="fn-3"><span>The toll-keeper's ledger records each late drove with the single word "drowned", which referred to the road and not, happily, the cattle.</span><a class="back" href="#ref-3" aria-label="Back to footnote 3 in the text"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v4a3 3 0 0 1-3 3H3M6 6.5 2.5 10 6 13.5"/></svg></a></li>
+        <li id="fn-4"><span>The watch survives in the parish collection. I had it timed over a week: it gains between nine and thirteen minutes a day, depending on the weather.</span><a class="back" href="#ref-4" aria-label="Back to footnote 4 in the text"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v4a3 3 0 0 1-3 3H3M6 6.5 2.5 10 6 13.5"/></svg></a></li>
+        <li id="fn-5"><span>The TOWN clock is still on platform one. It has no mechanism now; a volunteer moves the hands on the first of each month, out of habit.</span><a class="back" href="#ref-5" aria-label="Back to footnote 5 in the text"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v4a3 3 0 0 1-3 3H3M6 6.5 2.5 10 6 13.5"/></svg></a></li>
+        <li id="fn-6"><span>Their report, to its credit, notes that the error was "remarkably consistent for a fault" and recommends that someone look into it.</span><a class="back" href="#ref-6" aria-label="Back to footnote 6 in the text"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v4a3 3 0 0 1-3 3H3M6 6.5 2.5 10 6 13.5"/></svg></a></li>
+        <li id="fn-7"><span>That is, at eleven minutes past, by everyone else's reckoning.</span><a class="back" href="#ref-7" aria-label="Back to footnote 7 in the text"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 3v4a3 3 0 0 1-3 3H3M6 6.5 2.5 10 6 13.5"/></svg></a></li>
+      </ol>
+    </section>
+  </article>
+  <nav class="next" aria-label="Read next" data-reveal-stagger="100">
+    <a class="glass" data-glass data-glass-press href="#previous" data-toast="Opens the previous essay" data-toast-description="A causeway that floods on schedule"><small>Previous</small><b>A causeway that floods on schedule</b><span class="muted">8 minute read</span></a>
+    <a class="glass" data-glass data-glass-press href="#next" data-toast="Opens the next essay" data-toast-description="Who owns a parish boundary stone?"><small>Next</small><b>Who owns a parish boundary stone?</b><span class="muted">15 minute read</span></a>
+  </nav>
+</main>
+<div class="pop glass" data-glass id="pop" role="dialog" aria-labelledby="pop-h" aria-describedby="pop-p" tabindex="-1" popover="manual">
+  <h2 id="pop-h">Footnote</h2>
+  <p id="pop-p"></p>
+  <div class="foot"><a href="#notes" id="pop-go">Show in the notes</a><button class="x" id="pop-x" type="button">Close</button></div>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // 각주 말풍선: 본문 번호를 누르면 그 아래에 뜬다. Escape·바깥 누름·포커스 이탈로 닫힌다
+  const pop = document.getElementById('pop'), popH = document.getElementById('pop-h'), popP = document.getElementById('pop-p'), go = document.getElementById('pop-go')
+  let opener = null
+  function place() {
+    const r = opener.getBoundingClientRect(), w = pop.offsetWidth
+    const left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), document.documentElement.clientWidth - w - 12)
+    pop.style.left = left + scrollX + 'px'
+    pop.style.top = r.bottom + scrollY + 10 + 'px'
+  }
+  function close(refocus) {
+    if (!opener) return
+    const ref = opener
+    opener = null
+    ref.setAttribute('aria-expanded', 'false')
+    pop.hidePopover()
+    if (refocus) ref.focus()
+  }
+  function open(ref) {
+    close(false)
+    const n = ref.id.slice(4)
+    opener = ref
+    ref.setAttribute('aria-expanded', 'true')
+    popH.textContent = 'Footnote ' + n
+    popP.textContent = document.querySelector('#fn-' + n + ' span').textContent
+    go.setAttribute('href', '#fn-' + n)
+    pop.showPopover()
+    place()
+    pop.focus({ preventScroll: true })
+  }
+  for (const ref of document.querySelectorAll('.ref')) {
+    ref.setAttribute('aria-controls', 'pop')
+    ref.addEventListener('click', () => (opener === ref ? close(true) : open(ref)))
+  }
+  document.getElementById('pop-x').addEventListener('click', () => close(true))
+  addEventListener('keydown', (event) => { if (event.key === 'Escape' && opener) { event.preventDefault(); close(true) } })
+  addEventListener('pointerdown', (event) => { if (opener && !pop.contains(event.target) && !event.target.closest('.ref')) close(false) })
+  pop.addEventListener('focusout', (event) => { if (opener && event.relatedTarget && !pop.contains(event.relatedTarget) && event.relatedTarget !== opener) close(false) })
+  addEventListener('resize', () => opener && place())
+  // 목록으로 가면 그 줄을 잠깐 밝힌다
+  go.addEventListener('click', () => {
+    const item = document.getElementById(go.hash.slice(1))
+    close(false)
+    item.classList.add('hit')
+    setTimeout(() => item.classList.remove('hit'), 1800)
+  })
+  // 글자 크기
+  const story = document.getElementById('story'), size = document.getElementById('size')
+  const scale = { s: .9, m: 1, l: 1.16 }, names = { s: 'Small', m: 'Medium', l: 'Large' }
+  size.addEventListener('change', () => {
+    story.style.setProperty('--fs', scale[size.value])
+    TobiGlass.toast('Text size: ' + names[size.value], { duration: 1500 })
+    if (opener) setTimeout(place, 260)
+  })
+</script>
+</body>
+</html>

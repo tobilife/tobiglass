@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Feature tabs</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#15142b,#fff);--soft:light-dark(rgb(21 20 43/.72),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.52),rgb(12 14 40/.5));--line:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.16));--rule:light-dark(rgb(21 20 43/.13),rgb(255 255 255/.15));--accent:light-dark(#2a45c9,#a3b4ff);--abtn:light-dark(#2f4bd8,#3550dc);--hi:light-dark(#a23d04,#ffa867);--ok:light-dark(#136c43,#6fe0a8);--card:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.08));--panel:light-dark(rgb(255 255 255/.86),rgb(10 12 34/.78));--bg:linear-gradient(155deg,light-dark(#fff5ea,#1b0f06),light-dark(#edf1ff,#070b26));--bad:light-dark(#b3261e,#ffa198)}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd2a6,#7a3a0a)}.scene .m2{fill:light-dark(#c3d0ff,#1f318b)}.scene .m3{fill:light-dark(#ffe9c2,#3a1a5c)}
+  .scene .c1{fill:light-dark(rgb(230 163 118/.34),rgb(221 126 64/.3))}.scene .c2{fill:light-dark(rgb(94 114 177/.15),rgb(103 128 219/.3))}.scene .c3{fill:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.06))}.scene .c4{fill:none;stroke:light-dark(rgb(21 20 43/.16),rgb(255 255 255/.16));stroke-width:2}
+  .scene .nd{fill:light-dark(#9cb5f8,#6c7bc1)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ic.fl{fill:currentColor;stroke:none}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .top{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:18px 0 0;display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:-.01em;margin-right:auto;color:var(--ink);text-decoration:none;border-radius:8px}
+  .brand svg{color:var(--accent)}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);text-decoration:none;font-weight:500;opacity:.78;border-radius:8px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:720px){.top nav{display:none}}
+  .tilt{position:relative}
+  .tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tilt:hover::after{opacity:1}
+  main{width:min(1120px,calc(100% - 32px));margin:0 auto;padding:60px 0 80px;display:grid;gap:22px}
+  .hero{display:grid;gap:16px;justify-items:center;text-align:center;margin-bottom:8px}
+  h1{font-size:clamp(36px,6vw,70px);line-height:1;letter-spacing:-.04em;text-wrap:balance;max-width:14ch}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:52ch;text-wrap:pretty}
+  .feat{display:grid;gap:14px;scroll-margin-top:20px}
+  .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center}
+  .tabs{display:flex;gap:4px;padding:6px;border-radius:999px;max-width:100%;--glass-bevel:14;--glass-depth:24}
+  .tab{position:relative;appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--soft);height:44px;padding:0 18px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+  .tab:hover{color:var(--ink)}
+  .tab[aria-selected=true]{color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .tab i{position:absolute;left:18px;right:18px;bottom:5px;height:3px;border-radius:2px;background:var(--accent);transform-origin:0 50%;scale:0 1;transition:scale .25s}
+  .tab[aria-selected=true] i{scale:1 1}
+  .run .tab[aria-selected=true] i{animation:fill 7s linear forwards}
+  .run.hold .tab[aria-selected=true] i{animation-play-state:paused}
+  @keyframes fill{from{scale:0 1}to{scale:1 1}}
+  .auto{width:46px;padding:0}
+  .auto .ic+.ic,.auto.off .ic{display:none}
+  .auto.off .ic+.ic{display:block}
+  .stage{display:grid;border-radius:34px;--glass-bevel:24;--glass-depth:40}
+  .pane{grid-area:1/1;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);gap:40px;align-items:center;padding:36px;min-width:0;opacity:0;visibility:hidden;translate:0 10px;transition:opacity .4s,translate .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
+  .pane.on{opacity:1;visibility:visible;translate:0 0;transition-delay:0s}
+  .copy{display:grid;gap:14px;justify-items:start}
+  .copy h2{font-size:clamp(26px,3.4vw,38px);line-height:1.06;letter-spacing:-.035em;text-wrap:balance}
+  .copy>p{font-size:16px;color:var(--soft);text-wrap:pretty}
+  .ticks{list-style:none;margin:2px 0 0;padding:14px 0 0;border-top:1px solid var(--rule);display:grid;gap:9px;font-weight:500;width:100%}
+  .ticks li{display:flex;gap:10px;align-items:flex-start}
+  .ticks svg{color:var(--ok);margin-top:3px}
+  .more{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--accent);text-decoration:none;border-radius:8px}
+  .more:hover{opacity:.72}
+  .shot{border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--rule),0 30px 60px -34px rgb(0 0 0/.55);padding:16px;min-height:330px;font-size:12px;line-height:1.35;display:grid;gap:12px;align-content:start;min-width:0}
+  .shot b{font-weight:650}
+  .wb{display:flex;align-items:center;gap:6px;color:var(--soft)}
+  .wb i{width:9px;height:9px;border-radius:50%;background:var(--rule)}
+  .wb b{margin-left:6px;color:var(--ink);font-size:13px}
+  .wb span{margin-left:auto}
+  .cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .cols>div{display:grid;gap:8px;align-content:start;padding:8px;border-radius:14px;background:light-dark(rgb(21 20 43/.045),rgb(255 255 255/.05));min-width:0}
+  .cols h3{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);margin:0}
+  .kc{display:grid;gap:6px;justify-items:start;padding:9px;border-radius:10px;background:light-dark(#fff,rgb(255 255 255/.09));box-shadow:0 0 0 1px var(--rule);overflow-wrap:break-word;min-width:0}
+  .pill{font-size:12px;line-height:1.35;font-weight:700;padding:2px 8px;border-radius:99px;background:light-dark(rgb(42 69 201/.12),rgb(163 180 255/.12));color:var(--accent);max-width:100%}
+  .pill.o{background:light-dark(rgb(184 72 10/.12),rgb(255 168 103/.18));color:var(--hi)}
+  .pill.g{background:light-dark(rgb(22 121 76/.12),rgb(111 224 168/.16));color:var(--ok)}
+  .gt{display:block;width:100%;height:auto}
+  .gt text{font-size:12px;fill:var(--soft)}.gt .gl{stroke:var(--rule)}.gt .b1{fill:var(--accent)}.gt .b2{fill:var(--hi)}.gt .b3{fill:light-dark(rgb(21 20 43/.2),rgb(255 255 255/.24))}.gt .dep{fill:none;stroke:var(--soft);stroke-width:1.5}.gt .now{stroke:var(--hi);stroke-width:1.5;stroke-dasharray:4 4}.gt .nt{fill:var(--hi);font-weight:700}
+  .ir{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:light-dark(#fff,rgb(255 255 255/.07));box-shadow:0 0 0 1px var(--rule);min-width:0}
+  .ir div{flex:1;min-width:0;display:grid}
+  .ir div span{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ir time{color:var(--soft);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .ir.new{box-shadow:0 0 0 1.5px var(--accent)}
+  .av{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:#3550dc}
+  .av.o{background:#b8480a}.av.g{background:#16794c}.av.p{background:#7b3fc4}
+  .kp{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 14px}
+  .kp strong{font-size:44px;line-height:1;letter-spacing:-.04em}
+  .kp span{color:var(--soft);padding-bottom:4px}
+  .kp em{font-style:normal;font-weight:700;color:var(--ok);padding-bottom:4px}
+  .bars{display:grid;gap:9px}
+  .bars div{display:grid;grid-template-columns:minmax(0,92px) minmax(0,1fr) 34px;gap:8px;align-items:center}
+  .bars span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bars i{height:8px;border-radius:4px;background:light-dark(rgb(21 20 43/.09),rgb(255 255 255/.12));overflow:hidden}
+  .bars i::before{content:"";display:block;height:100%;width:var(--v);border-radius:4px;background:var(--accent)}
+  .bars .o i::before{background:var(--hi)}
+  .bars b{text-align:right;font-variant-numeric:tabular-nums}
+  .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:10px}
+  .nums>div{border-radius:26px;padding:22px}
+  .nums strong{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .cta{border-radius:30px;padding:24px 28px;display:flex;flex-wrap:wrap;align-items:center;gap:14px}
+  .cta div{flex:1 1 280px;display:grid;gap:4px}
+  .cta h2{font-size:22px;letter-spacing:-.02em}
+  @media (max-width:860px){.pane{grid-template-columns:minmax(0,1fr);gap:24px;padding:26px}}
+  @media (max-width:600px){main{padding-top:36px}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-radius:26px;flex:1 1 100%}.tab{padding:0 8px}.pane{padding:20px}.stage{border-radius:28px}.nums{grid-template-columns:minmax(0,1fr)}.shot{min-height:0;padding:12px}.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.cols>div:last-child{display:none}.cta{padding:22px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.tilt::after,.tab i,.pane{transition:none}.run .tab[aria-selected=true] i{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="1320" cy="640" rx="500" ry="340"/><ellipse class="m3" cx="1150" cy="80" rx="320" ry="170"/></g><g transform="rotate(-24 800 500)"><rect class="c1" x="-80" y="-140" width="300" height="92" rx="46"/><rect class="c3" x="260" y="-126" width="520" height="92" rx="46"/><rect class="c2" x="840" y="-140" width="260" height="92" rx="46"/><rect class="c4" x="1160" y="-126" width="420" height="92" rx="46"/><rect class="c4" x="-200" y="70" width="420" height="92" rx="46"/><rect class="c2" x="280" y="84" width="240" height="92" rx="46"/><rect class="c1" x="580" y="70" width="560" height="92" rx="46"/><rect class="c3" x="1200" y="84" width="380" height="92" rx="46"/><rect class="c3" x="-40" y="280" width="520" height="92" rx="46"/><rect class="c4" x="540" y="294" width="300" height="92" rx="46"/><rect class="c2" x="900" y="280" width="460" height="92" rx="46"/><rect class="c1" x="1420" y="294" width="300" height="92" rx="46"/><rect class="c2" x="-160" y="490" width="260" height="92" rx="46"/><rect class="c1" x="160" y="504" width="460" height="92" rx="46"/><rect class="c3" x="680" y="490" width="380" height="92" rx="46"/><rect class="c4" x="1120" y="504" width="520" height="92" rx="46"/><rect class="c4" x="40" y="700" width="380" height="92" rx="46"/><rect class="c2" x="480" y="714" width="480" height="92" rx="46"/><rect class="c1" x="1020" y="700" width="300" height="92" rx="46"/><rect class="c3" x="1380" y="714" width="420" height="92" rx="46"/><rect class="c1" x="-100" y="910" width="440" height="92" rx="46"/><rect class="c3" x="400" y="924" width="280" height="92" rx="46"/><rect class="c4" x="740" y="910" width="520" height="92" rx="46"/><rect class="c2" x="1320" y="924" width="360" height="92" rx="46"/><circle class="nd" cx="212" cy="326" r="9"/><circle class="nd" cx="1090" cy="126" r="7"/><circle class="nd" cx="870" cy="746" r="9"/><circle class="nd" cx="1500" cy="540" r="7"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<svg class="sr" aria-hidden="true"><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol></svg>
+<header class="top">
+  <a class="brand" href="#top"><svg class="ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="4" y="4" width="6" height="16" rx="1.5"/><rect x="14" y="4" width="6" height="10" rx="1.5"/></svg>Quillstack</a>
+  <nav aria-label="Main"><a href="#views">Views</a><a href="#numbers">Numbers</a><a href="#start">Start</a></nav>
+  <a class="btn primary sm" data-glass data-glass-press href="#trial" data-toast="Opens sign-up" data-toast-description="Free for 21 days, for the whole studio.">Try it free</a>
+</header>
+<main>
+  <div class="hero" data-reveal-stagger="80">
+    <span class="eyebrow">For studios of 3 to 40</span>
+    <h1>Four views. One version of the truth.</h1>
+    <p class="lead muted">Move a card on the board and the schedule, the client inbox and the monthly numbers follow. Nobody copies a status from one tool to another.</p>
+  </div>
+  <section class="feat" id="views" aria-label="Product views">
+    <div class="ctl" data-reveal>
+      <div class="tabs glass" data-glass role="tablist" aria-label="Product views" id="tabs">
+        <button class="tab" role="tab" type="button" id="t-board" aria-controls="p-board" aria-selected="true" tabindex="0"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="4" y="4" width="6" height="16" rx="1.5"/><rect x="14" y="4" width="6" height="10" rx="1.5"/></svg><span>Board</span><i></i></button>
+        <button class="tab" role="tab" type="button" id="t-gantt" aria-controls="p-gantt" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h9M8 12h10M6 17h7"/></svg><span>Timeline</span><i></i></button>
+        <button class="tab" role="tab" type="button" id="t-inbox" aria-controls="p-inbox" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 13l2.5-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h4.5l1.5 3h4l1.5-3H20"/></svg><span>Inbox</span><i></i></button>
+        <button class="tab" role="tab" type="button" id="t-chart" aria-controls="p-chart" aria-selected="false" tabindex="-1"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span>Insights</span><i></i></button>
+      </div>
+      <button class="btn auto" data-glass data-glass-press type="button" id="auto" aria-label="Pause auto-advance"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg><svg class="ic fl" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M8 5l11 7-11 7z"/></svg></button>
+    </div>
+    <div class="stage glass" data-glass data-reveal id="stage">
+      <div class="pane on" role="tabpanel" id="p-board" aria-labelledby="t-board" tabindex="0">
+        <div class="copy">
+          <span class="eyebrow">01 · Board</span>
+          <h2>See who is on what, without asking.</h2>
+          <p>Drag a card and the timeline, the client view and the invoice draft all move with it.</p>
+          <ul class="ticks"><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Columns per studio, not per tool</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Work-in-progress limits that nudge, not block</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Client-safe cards hide your internal notes</span></li></ul>
+          <a class="more" href="#board-tour" data-toast="Opens the board tour" data-toast-description="A three-minute walkthrough with sample projects.">Tour the board <svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <div class="shot" role="img" aria-label="Drawing of the board: three columns, To do, Doing and Done, with project cards in each.">
+          <div class="wb"><i></i><i></i><i></i><b>Spring rebrands</b><span>7 cards</span></div>
+          <div class="cols">
+            <div><h3>To do</h3><div class="kc"><b>Menu photography</b><span class="pill o">Fennel &amp; Co</span></div><div class="kc"><b>Signage proofs</b><span class="pill a">Ostler Rooms</span></div><div class="kc"><b>Tone of voice</b><span class="pill g">Brackwell</span></div></div>
+            <div><h3>Doing</h3><div class="kc"><b>Logo sketches, round 2</b><span class="pill a">Ostler Rooms</span></div><div class="kc"><b>Packaging dieline</b><span class="pill o">Fennel &amp; Co</span></div></div>
+            <div><h3>Done</h3><div class="kc"><b>Moodboard sign-off</b><span class="pill g">Brackwell</span></div><div class="kc"><b>Kick-off notes</b><span class="pill a">Ostler Rooms</span></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="pane" role="tabpanel" id="p-gantt" aria-labelledby="t-gantt" tabindex="0" inert>
+        <div class="copy">
+          <span class="eyebrow">02 · Timeline</span>
+          <h2>A schedule that admits when it slips.</h2>
+          <p>Push one task and everything that depends on it moves, with the new end date shown before you let go.</p>
+          <ul class="ticks"><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Dependencies drawn as you link them</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Holidays and part-time days built in</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>A read-only link for clients</span></li></ul>
+          <a class="more" href="#timeline-tour" data-toast="Opens the timeline tour" data-toast-description="See a six-week project replanned in one drag.">Tour the timeline <svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <div class="shot" role="img" aria-label="Drawing of the timeline: five tasks as bars across six weeks, with a marker on today in week three.">
+          <div class="wb"><i></i><i></i><i></i><b>Ostler Rooms rebrand</b><span>6 weeks</span></div>
+          <svg class="gt" viewBox="0 0 420 250" aria-hidden="true"><path class="gl" d="M100 22v218M153 22v218M206 22v218M259 22v218M312 22v218M365 22v218M0 54h420M0 94h420M0 134h420M0 174h420M0 214h420"/><text x="110" y="14">W1</text><text x="163" y="14">W2</text><text x="216" y="14">W3</text><text x="269" y="14">W4</text><text x="322" y="14">W5</text><text x="375" y="14">W6</text><text x="0" y="40">Discovery</text><text x="0" y="80">Sketches</text><text x="0" y="120">Identity</text><text x="0" y="160">Signage</text><text x="0" y="200">Handover</text><rect class="b3" x="100" y="28" width="74" height="18" rx="9"/><rect class="b1" x="153" y="68" width="96" height="18" rx="9"/><rect class="b1" x="230" y="108" width="100" height="18" rx="9"/><rect class="b2" x="290" y="148" width="86" height="18" rx="9"/><rect class="b3" x="365" y="188" width="50" height="18" rx="9"/><path class="dep" d="M174 37h10v40M249 77h8v40M330 117h8v40"/><path class="now" d="M238 22v218"/><text class="nt" x="244" y="236">Today</text></svg>
+        </div>
+      </div>
+      <div class="pane" role="tabpanel" id="p-inbox" aria-labelledby="t-inbox" tabindex="0" inert>
+        <div class="copy">
+          <span class="eyebrow">03 · Inbox</span>
+          <h2>Feedback lands on the work, not in a thread.</h2>
+          <p>Client replies, review notes and file comments arrive in one list, each already attached to its card.</p>
+          <ul class="ticks"><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Clients reply by email; it lands on the card</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Snooze anything until the next review</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Mentions only. No noise from boards you left</span></li></ul>
+          <a class="more" href="#inbox-tour" data-toast="Opens the inbox tour" data-toast-description="Watch a round of client feedback get sorted in a minute.">Tour the inbox <svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <div class="shot" role="img" aria-label="Drawing of the inbox: four messages from clients and teammates, the newest one highlighted.">
+          <div class="wb"><i></i><i></i><i></i><b>Inbox</b><span>4 need you</span></div>
+          <div class="ir new"><span class="av">MO</span><div><b>Marit Oyelaran · Ostler Rooms</b><span>Love round 2. Can the bell sit a touch lower?</span></div><time>9:42</time></div>
+          <div class="ir"><span class="av o">TF</span><div><b>Teo Farrow · review</b><span>Dieline needs 3 mm bleed on the base panel.</span></div><time>9:15</time></div>
+          <div class="ir"><span class="av g">IB</span><div><b>Ines Brandt · Brackwell</b><span>Signed off. Invoice whenever suits you.</span></div><time>Mon</time></div>
+          <div class="ir"><span class="av p">KS</span><div><b>Kofi Sandal · mention</b><span>@you are we still on for Thursday’s print check?</span></div><time>Mon</time></div>
+        </div>
+      </div>
+      <div class="pane" role="tabpanel" id="p-chart" aria-labelledby="t-chart" tabindex="0" inert>
+        <div class="copy">
+          <span class="eyebrow">04 · Insights</span>
+          <h2>Know if the month is on track by Tuesday.</h2>
+          <p>Hours, budget burn and on-time delivery on one page you can read in a minute, and send exactly as it is.</p>
+          <ul class="ticks"><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Budget burn for every project</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>On-time rate by client and by person</span></li><li><svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-check"/></svg><span>Export as a one-page PDF</span></li></ul>
+          <a class="more" href="#insights-tour" data-toast="Opens the insights tour" data-toast-description="A sample month for a twelve-person studio.">Tour the insights <svg class="ic" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        </div>
+        <div class="shot" role="img" aria-label="Drawing of the insights page: 86 percent delivered on time, up 9 points, with budget burn bars for four projects.">
+          <div class="wb"><i></i><i></i><i></i><b>March at a glance</b><span>12 people</span></div>
+          <div class="kp"><strong>86%</strong><span>delivered on time</span><em>+9 pts</em></div>
+          <div class="bars">
+            <div style="--v:62%"><span>Ostler Rooms</span><i></i><b>62%</b></div>
+            <div style="--v:48%"><span>Fennel &amp; Co</span><i></i><b>48%</b></div>
+            <div class="o" style="--v:94%"><span>Brackwell</span><i></i><b>94%</b></div>
+            <div style="--v:31%"><span>Hale Street</span><i></i><b>31%</b></div>
+          </div>
+          <p class="muted">Budget used so far. Brackwell is close to its cap.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="nums" id="numbers" data-reveal-stagger="80">
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>9,200</strong><span class="muted">studios plan their week here</span></div>
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>38%</strong><span class="muted">fewer status meetings after a month</span></div>
+    <div class="glass tilt" data-glass data-tilt="5"><strong data-count>4 min</strong><span class="muted">to import a spreadsheet of projects</span></div>
+  </div>
+  <section class="cta glass" data-glass data-reveal id="start" aria-labelledby="cta-h">
+    <div><h2 id="cta-h">Bring one live project. Keep the rest where it is.</h2><p class="muted">Most studios move the remainder over within a fortnight.</p></div>
+    <a class="btn" data-glass data-glass-press href="#views">See the views again</a>
+    <a class="btn primary" data-glass data-glass-press href="#trial" data-toast="Opens sign-up" data-toast-description="Free for 21 days, for the whole studio.">Try it free <svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </section>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const tabs = [...document.querySelectorAll('[role=tab]')]
+  const panes = tabs.map((t) => $(t.getAttribute('aria-controls')))
+  const list = $('tabs'), auto = $('auto'), feat = $('views')
+  let at = 0
+
+  function select(i, focus) {
+    at = (i + tabs.length) % tabs.length
+    tabs.forEach((tab, k) => {
+      const on = k === at
+      tab.setAttribute('aria-selected', String(on))
+      tab.tabIndex = on ? 0 : -1
+      panes[k].classList.toggle('on', on)
+      panes[k].inert = !on
+    })
+    if (focus) tabs[at].focus()
+  }
+  // 자동 넘김: 탭 아래 막대의 애니메이션이 끝나면 다음 탭으로 간다. 멈추면 막대도 멈춘다
+  function run(on) {
+    list.classList.toggle('run', on)
+    auto.classList.toggle('off', !on)
+    auto.setAttribute('aria-label', on ? 'Pause auto-advance' : 'Start auto-advance')
+  }
+  list.addEventListener('animationend', (e) => e.animationName === 'fill' && select(at + 1))
+  auto.addEventListener('click', () => run(!list.classList.contains('run')))
+  tabs.forEach((tab, i) => tab.addEventListener('click', () => { run(false); select(i) }))
+  list.addEventListener('keydown', (e) => {
+    const to = { ArrowRight: at + 1, ArrowLeft: at - 1, Home: 0, End: tabs.length - 1 }[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    run(false)
+    select(to, true)
+  })
+  // 포인터가 올라와 있거나 포커스가 안에 있으면 잠시 멈춘다
+  const hold = (on) => list.classList.toggle('hold', on)
+  feat.addEventListener('pointerenter', () => hold(true))
+  feat.addEventListener('pointerleave', () => hold(feat.contains(document.activeElement)))
+  feat.addEventListener('focusin', () => hold(true))
+  feat.addEventListener('focusout', (e) => hold(feat.contains(e.relatedTarget) || feat.matches(':hover')))
+
+  // 움직임을 줄이는 설정이면 자동 넘김은 꺼 두고 버튼도 감춘다
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) auto.hidden = true
+  else run(true)
+</script>
+</body>
+</html>

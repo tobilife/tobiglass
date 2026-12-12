@@ -1,0 +1,235 @@
+Port this tobiglass template into my project.
+
+Template: To-do list (#121, App)
+What it is: A task list that adds, completes and filters tasks, clears completed ones with undo and keeps a live count of what is left.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 121 "To-do list" · MIT · https://tobilife.github.io/tobiglass/templates/#121 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>To-do list</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#22100a,#fff);--soft:light-dark(rgb(34 16 10/.68),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.52),rgb(30 10 6/.5));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--accent:light-dark(#c2410c,#c9480f);--hi:light-dark(#a8370c,#ffa672);--rule:light-dark(rgb(34 16 10/.11),rgb(255 255 255/.13));--well:light-dark(rgb(255 255 255/.6),rgb(255 255 255/.08));--bg:linear-gradient(160deg,light-dark(#fff6ec,#1b0b06),light-dark(#ffeef0,#15060d))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc7a6,#7a2a10)}.scene .m2{fill:light-dark(#ffe59a,#5e4706)}.scene .m3{fill:light-dark(#ffb3c1,#6b1230)}
+  .scene .rule{stroke:light-dark(rgb(142 76 45/.2),rgb(255 200 170/.13));stroke-width:1.5}
+  .scene .margin{stroke:light-dark(rgb(185 107 101/.45),rgb(243 130 120/.4));stroke-width:2.5}
+  .scene .hole{fill:light-dark(#ffffff,#2a0f09);stroke:light-dark(rgb(142 76 45/.3),rgb(255 200 170/.25));stroke-width:2}
+  .scene .ck{fill:none;stroke:light-dark(#eea382,#af4c26);stroke-width:54;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+  .scene .ck2{fill:none;stroke:light-dark(#f6d58b,#8a6a08);stroke-width:30;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+  .scene .bx{fill:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.05));stroke:light-dark(rgb(142 76 45/.38),rgb(255 200 170/.32));stroke-width:3}
+  .scene .bx.on{fill:light-dark(#ff8a5c,#a93a0c)}
+  .scene .tick{fill:none;stroke:light-dark(#ffffff,#9a7865);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#b33e12,#c64509) 92%,transparent);--glass-solid:light-dark(#b33e12,#c64509);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--hi);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .app{margin:0 auto;padding:20px 0 56px;display:grid;gap:16px}
+  .bar{min-height:60px;border-radius:999px;padding:8px 10px 8px 20px;display:flex;align-items:center;gap:10px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-weight:700;font-size:16px;letter-spacing:-.01em;color:var(--ink);text-decoration:none;margin-right:auto;border-radius:8px}
+  .brand .ico{color:var(--hi)}
+  .bar .btn{height:40px;padding:0 16px;font-size:14px}
+  .bar .when{font-size:13px;white-space:nowrap}
+  .ib{appearance:none;border:0;width:36px;height:36px;flex:none;border-radius:50%;background:rgb(120 120 128/.14);color:var(--ink);display:grid;place-items:center;cursor:pointer}
+  .ib:hover{background:rgb(120 120 128/.3)}.ib:disabled{opacity:.35;cursor:default}
+  .ib .ico{width:17px;height:17px}
+  .inp{appearance:none;font:inherit;color:var(--ink);background:var(--well);border:1px solid var(--rule);border-radius:14px;height:46px;padding:0 14px;min-width:0;width:100%;transition:border-color .18s,background-color .18s}
+  .inp::placeholder{color:var(--soft)}
+  .inp:hover{border-color:var(--soft)}
+  .tile{border-radius:26px;padding:16px 18px;display:grid;gap:2px;align-content:start;position:relative}
+  .tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .tile:hover::after{opacity:1}
+  .tile h2,.tile h3{font-size:12px;font-weight:650;letter-spacing:.07em;text-transform:uppercase;color:var(--soft)}
+  .tile strong{font-size:30px;font-weight:650;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .tile strong small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--soft)}
+  .tile p{font-size:13px}
+  .pop{animation:pop .4s}
+  @keyframes pop{from{opacity:.25}}
+  html{scroll-behavior:smooth}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.inp,.tile::after{transition:none}.pop{animation:none}}
+  @media (max-width:520px){.bar .when{display:none}.tile strong{font-size:25px}}
+  .app{width:min(760px,calc(100% - 32px))}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+  .card{border-radius:34px;padding:28px}
+  .card h1{font-size:clamp(30px,6vw,44px);letter-spacing:-.04em;line-height:1.05}
+  .card .sub{margin-top:6px}
+  .add{display:grid;grid-template-columns:minmax(0,1fr) 124px auto;gap:10px;margin-top:22px}
+  select.inp{padding-right:8px;cursor:pointer}
+  #err{font-size:13px;color:light-dark(#b42318,#ffb4a8);margin-top:8px;min-height:20px}
+  .tools{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-top:6px}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-weight:650;font-size:14px}
+  tobi-segmented button{padding:7px 14px}
+  .link{appearance:none;border:0;background:none;font:inherit;font-weight:600;font-size:14px;color:var(--hi);cursor:pointer;padding:8px 10px;border-radius:10px;display:inline-flex;align-items:center;gap:6px}
+  .link:hover{background:rgb(120 120 128/.16)}.link:disabled{opacity:.4;cursor:default;background:none}
+  .link .ico{width:16px;height:16px}
+  .list{list-style:none;margin:14px 0 0;padding:0}
+  .list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;padding:11px 6px 11px 8px;border-top:1px solid var(--rule);transition:background-color .18s,opacity .3s,translate .3s cubic-bezier(.2,.7,.2,1)}
+  .list li:hover{background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05))}
+  @starting-style{.list li{opacity:0;translate:0 -8px}}
+  .t{display:grid;grid-template-columns:24px minmax(0,1fr);gap:14px;align-items:center;cursor:pointer}
+  tobi-checkbox{--checkbox-on:var(--accent);--checkbox-off:light-dark(rgb(34 16 10/.13),rgb(255 255 255/.12));--checkbox-ring:var(--hi);--checkbox-radius:50%}
+  .t b{display:block;font-weight:550;overflow-wrap:anywhere;transition:color .25s}
+  .t small{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--soft)}
+  .t small i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+  .done .t b{color:var(--soft);text-decoration:line-through;text-decoration-color:var(--soft)}
+  .g-work{--c:light-dark(#0369a1,#7dd3fc)}.g-home{--c:light-dark(#c2410c,#ffa672)}.g-errand{--c:light-dark(#7e22ce,#d8b4fe)}
+  #empty{padding:26px 8px 8px;text-align:center;border-top:1px solid var(--rule);margin-top:14px}
+  .hint{font-size:13px;margin-top:14px}
+  kbd{font:inherit;font-size:12px;font-weight:600;padding:1px 7px;border-radius:7px;background:rgb(120 120 128/.2)}
+  @media (prefers-reduced-motion:reduce){.list li,.t b{transition:none}}
+  @media (max-width:560px){.tiles{gap:10px}.tile{padding:14px 12px;border-radius:22px}.card{padding:22px 18px;border-radius:30px}.add{grid-template-columns:minmax(0,1fr) auto}.add input{grid-column:1/-1}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1300" cy="200" rx="460" ry="300"/><ellipse class="m2" cx="240" cy="330" rx="380" ry="300"/><ellipse class="m3" cx="820" cy="960" rx="640" ry="210"/></g><path class="rule" d="M0 70H1600"/><path class="rule" d="M0 134H1600"/><path class="rule" d="M0 198H1600"/><path class="rule" d="M0 262H1600"/><path class="rule" d="M0 326H1600"/><path class="rule" d="M0 390H1600"/><path class="rule" d="M0 454H1600"/><path class="rule" d="M0 518H1600"/><path class="rule" d="M0 582H1600"/><path class="rule" d="M0 646H1600"/><path class="rule" d="M0 710H1600"/><path class="rule" d="M0 774H1600"/><path class="rule" d="M0 838H1600"/><path class="rule" d="M0 902H1600"/><path class="rule" d="M0 966H1600"/><path class="margin" d="M236 0V1000"/><circle class="hole" cx="118" cy="200" r="22"/><circle class="hole" cx="118" cy="500" r="22"/><circle class="hole" cx="118" cy="800" r="22"/><path class="ck" d="M1010 560l150 150 330-390"/><path class="ck2" d="M300 800l70 70 150-180"/><g transform="translate(420 150) rotate(-8)"><rect class="bx on" x="-34" y="-34" width="68" height="68" rx="20"/><path class="tick" d="M-15 1l11 11 20-24"/></g><g transform="translate(1330 170) rotate(10)"><rect class="bx" x="-34" y="-34" width="68" height="68" rx="20"/></g><g transform="translate(640 820) rotate(6)"><rect class="bx" x="-34" y="-34" width="68" height="68" rx="20"/></g><g transform="translate(1480 700) rotate(-12)"><rect class="bx on" x="-34" y="-34" width="68" height="68" rx="20"/><path class="tick" d="M-15 1l11 11 20-24"/></g><g transform="translate(380 560) rotate(12)"><rect class="bx" x="-34" y="-34" width="68" height="68" rx="20"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="app">
+  <header class="bar glass" data-glass data-reveal="down">
+    <a class="brand" href="#top"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Tally</a>
+    <span class="when muted">Thursday 10 December</span>
+    <button class="btn" data-glass data-glass-press type="button" data-toast="Shares this list" data-toast-description="A real app would open the share sheet here.">Share</button>
+  </header>
+  <div class="tiles" data-reveal-stagger="80">
+    <section class="tile glass" data-glass data-tilt="5"><h2>Left</h2><strong id="f-left" data-count>5</strong><p class="muted">open tasks</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>Done</h2><strong><span id="f-done" data-count>4</span> <small id="f-of">of 9</small></strong><p class="muted">today</p></section>
+    <section class="tile glass" data-glass data-tilt="5"><h2>Streak</h2><strong><span data-count>6</span> <small>days</small></strong><p class="muted">list cleared</p></section>
+  </div>
+  <main class="card glass" data-glass data-reveal data-reveal-delay="120">
+    <h1>Today</h1>
+    <p class="sub muted" id="sub">5 tasks left</p>
+    <form class="add" id="add" novalidate>
+      <input class="inp" id="new" type="text" autocomplete="off" maxlength="80" placeholder="Add a task, then press Enter" aria-label="New task" aria-describedby="err">
+      <select class="inp" id="tag" aria-label="List for the new task"><option value="home">Home</option><option value="work">Work</option><option value="errand">Errand</option></select>
+      <button class="btn primary" data-glass data-glass-press type="submit"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+    </form>
+    <p id="err" role="alert"></p>
+    <div class="tools">
+      <tobi-segmented id="filter" value="all" aria-label="Show tasks">
+        <button value="all">All</button><button value="open">Open</button><button value="done">Done</button>
+      </tobi-segmented>
+      <button class="link" type="button" id="clear"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5"/></svg>Clear completed</button>
+    </div>
+    <ul class="list" id="list" aria-label="Tasks"></ul>
+    <p class="muted" id="empty" hidden></p>
+    <p class="hint muted">Tip: <kbd>Space</kbd> ticks the focused task. Tasks live in memory and reset when you reload.</p>
+    <p class="sr" id="status" role="status"></p>
+  </main>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (s, r = document) => r.querySelector(s)
+  const el = (tag, props, ...kids) => { const n = document.createElement(tag); for (const k in props) { if (k === 'class') n.className = props[k]; else if (k === 'text') n.textContent = props[k]; else if (k === 'html') n.innerHTML = props[k]; else n.setAttribute(k, props[k]) } n.append(...kids); return n }
+  const setFig = (node, text) => { if (node.textContent === String(text)) return; node.textContent = text; node.classList.remove('pop'); void node.offsetWidth; node.classList.add('pop') }
+  const svgIcon = (d) => '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="' + d + '"/></svg>'
+  let tasks = [
+    { id: 't1', text: 'Send the Q1 budget to Imani', tag: 'work', when: 'Before 12:00', done: true },
+    { id: 't2', text: 'Book the dentist for January', tag: 'home', when: 'Today', done: true },
+    { id: 't3', text: 'Review the onboarding copy', tag: 'work', when: 'Due 15:00', done: false },
+    { id: 't4', text: 'Pick up the framed print', tag: 'errand', when: 'Shop closes 18:00', done: false },
+    { id: 't5', text: 'Water the fig and the two ferns', tag: 'home', when: 'Today', done: true },
+    { id: 't6', text: 'Reply to the venue about Friday', tag: 'work', when: 'Today', done: false },
+    { id: 't7', text: 'Return the library books', tag: 'errand', when: 'Due tomorrow', done: false },
+    { id: 't8', text: 'Renew the bike insurance', tag: 'home', when: 'Ends 14 Dec', done: true },
+    { id: 't9', text: 'Draft the team update', tag: 'work', when: 'Due Friday', done: false },
+  ]
+  const TAGS = { work: 'Work', home: 'Home', errand: 'Errand' }
+  const list = $('#list'), input = $('#new'), seg = $('#filter'), rows = new Map()
+  let filter = 'all', seq = 9
+  const say = (text) => { $('#status').textContent = text }
+  const row = (task) => {
+    const box = el('tobi-checkbox', {}), remove = el('button', { class: 'ib', type: 'button', 'aria-label': 'Delete: ' + task.text, html: svgIcon('M4 7h16M9 7V4.500h6V7M6.500 7l1 12.500h9l1-12.500M10 11v5M14 11v5') })
+    const li = el('li', { 'data-id': task.id },
+      el('label', { class: 't g-' + task.tag }, box, el('span', {}, el('b', { text: task.text }), el('small', {}, el('i', {}), TAGS[task.tag] + ' · ' + task.when))), remove)
+    box.addEventListener('change', () => {
+      task.done = box.checked
+      say((task.done ? 'Completed: ' : 'Reopened: ') + task.text)
+      render()
+      if (!box.isConnected) (list.querySelector('tobi-checkbox') || input).focus()
+    })
+    remove.addEventListener('click', () => {
+      const at = tasks.indexOf(task), next = li.nextElementSibling || li.previousElementSibling
+      tasks.splice(at, 1)
+      render()
+      ;(next ? next.querySelector('.ib') : input).focus()
+      TobiGlass.toast('Task deleted', { description: task.text, action: { label: 'Undo', onClick: () => { tasks.splice(Math.min(at, tasks.length), 0, task); render(); say('Restored: ' + task.text) } } })
+    })
+    rows.set(task.id, li)
+    return li
+  }
+  const render = () => {
+    const shown = tasks.filter((t) => filter === 'all' || (filter === 'done') === t.done)
+    for (const li of [...list.children]) if (!shown.some((t) => t.id === li.dataset.id)) li.remove()
+    shown.forEach((task, i) => {
+      const li = rows.get(task.id) || row(task)
+      if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null)
+      li.classList.toggle('done', task.done)
+      li.querySelector('tobi-checkbox').checked = task.done
+    })
+    const done = tasks.filter((t) => t.done).length, left = tasks.length - done
+    setFig($('#f-left'), left)
+    setFig($('#f-done'), done)
+    $('#f-of').textContent = 'of ' + tasks.length
+    $('#sub').textContent = left === 0 ? (tasks.length ? 'All done. Nothing left for today.' : 'No tasks yet') : left + (left === 1 ? ' task left' : ' tasks left')
+    $('#clear').disabled = done === 0
+    const empty = $('#empty')
+    empty.hidden = shown.length > 0
+    empty.textContent = filter === 'open' ? 'Nothing open. Enjoy the evening.' : filter === 'done' ? 'Nothing completed yet. Tick a task to see it here.' : 'No tasks. Add the first one above.'
+  }
+  seg.addEventListener('change', () => { filter = seg.value; render(); say('Showing ' + filter + ' tasks') })
+  $('#add').addEventListener('submit', (event) => {
+    event.preventDefault()
+    const text = input.value.trim()
+    if (!text) {
+      input.setAttribute('aria-invalid', 'true')
+      $('#err').textContent = 'Write what needs doing first.'
+      input.focus()
+      return
+    }
+    tasks.unshift({ id: 't' + ++seq, text, tag: $('#tag').value, when: 'Added just now', done: false })
+    input.value = ''
+    if (filter === 'done') { filter = 'all'; seg.value = 'all' }
+    render()
+    say('Added: ' + text)
+  })
+  input.addEventListener('input', () => { input.removeAttribute('aria-invalid'); $('#err').textContent = '' })
+  $('#clear').addEventListener('click', () => {
+    const gone = tasks.map((task, at) => [at, task]).filter(([, task]) => task.done)
+    tasks = tasks.filter((t) => !t.done)
+    render()
+    input.focus()
+    TobiGlass.toast.success('Cleared ' + gone.length + (gone.length === 1 ? ' completed task' : ' completed tasks'), { action: { label: 'Undo', onClick: () => { for (const [at, task] of gone) tasks.splice(Math.min(at, tasks.length), 0, task); render(); say('Completed tasks restored') } } })
+  })
+  render()
+</script>
+</body>
+</html>

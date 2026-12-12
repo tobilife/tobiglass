@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Long-form article</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#22160d,#fff6ea);--soft:light-dark(rgb(34 22 13/.68),rgb(255 246 234/.72));--tint:light-dark(rgb(255 252 246/.42),rgb(255 240 220/.08));--line:light-dark(rgb(255 255 255/.6),rgb(255 236 210/.16));--accent:light-dark(#aa3606,#ff9a62);--bg:linear-gradient(170deg,light-dark(#fbf4e8,#17110c),light-dark(#f6e6da,#100b12))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd0a2,#6b2e12)}.scene .m2{fill:light-dark(#f5c2c4,#4a1530)}.scene .m3{fill:light-dark(#e2e6b4,#2c3312)}
+  .scene .rule{stroke:light-dark(rgb(65 91 150/.2),rgb(160 190 255/.13));stroke-width:1.5}.scene .margin{stroke:light-dark(rgb(167 93 79/.4),rgb(241 131 106/.34));stroke-width:2}
+  .scene .sun{fill:light-dark(#fdb88a,#a34416)}.scene .ring{fill:none;stroke:light-dark(rgb(160 88 66/.34),rgb(255 154 98/.3));stroke-width:2}
+  .scene .rib1{fill:light-dark(#eda380,#7d2f10)}.scene .rib2{fill:light-dark(#c7cf86,#465016)}.scene .rib3{fill:light-dark(#eaa3a8,#6d1f3c)}
+  .scene .glyph{fill:none;stroke:light-dark(rgb(34 22 13/.2),rgb(255 246 234/.17));stroke-width:2.5;font:700 440px ui-serif,Georgia,"Times New Roman",serif}
+  .scene .hole{fill:light-dark(rgb(34 22 13/.16),rgb(0 0 0/.5));stroke:light-dark(rgb(255 255 255/.8),rgb(255 236 210/.2));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#b43f15,#c14b14) 92%,transparent);--glass-solid:light-dark(#b43f15,#c14b14);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .serif{font-family:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif}
+  header{position:sticky;top:14px;z-index:3;width:min(760px,calc(100% - 28px));margin:14px auto 0;border-radius:26px;padding:10px 12px 14px 20px;--glass-blur:10;--glass-tint:light-dark(rgb(255 252 246/.6),rgb(40 26 16/.5))}
+  .hrow{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand{font:700 17px/1 ui-serif,Georgia,serif;letter-spacing:-.01em;white-space:nowrap}
+  .now{flex:1;min-width:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .pct{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  header .btn{height:36px;padding:0 14px;font-size:13px;background:light-dark(rgb(34 22 13/.08),rgb(255 246 234/.14))}
+  progress{appearance:none;-webkit-appearance:none;display:block;width:calc(100% - 8px);height:4px;margin-top:10px;border:0;border-radius:4px;overflow:hidden;background:light-dark(rgb(34 22 13/.14),rgb(255 246 234/.16));color:var(--accent)}
+  progress::-webkit-progress-bar{background:transparent}
+  progress::-webkit-progress-value{background:var(--accent);border-radius:4px}
+  progress::-moz-progress-bar{background:var(--accent);border-radius:4px}
+  main{width:min(760px,calc(100% - 28px));margin:0 auto;padding:34px 0 90px;display:grid;gap:22px}
+  .sheet{border-radius:30px;padding:clamp(24px,6vw,56px);background:light-dark(rgb(255 252 247/.9),rgb(24 17 13/.86));box-shadow:0 1px 0 light-dark(rgb(255 255 255/.9),rgb(255 236 210/.08)) inset,0 30px 70px -40px rgb(0 0 0/.5)}
+  .kicker{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  h1{font:700 clamp(34px,6.4vw,60px)/1.03 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;letter-spacing:-.025em;text-wrap:balance;margin:14px 0 16px}
+  .dek{font-size:clamp(17px,2.3vw,21px);line-height:1.45;max-width:46ch;text-wrap:pretty}
+  .byline{display:flex;align-items:center;gap:12px;margin-top:26px;padding-top:20px;border-top:1px solid light-dark(rgb(34 22 13/.12),rgb(255 246 234/.14));font-size:14px}
+  .avatar{flex:none;width:44px;height:44px;border-radius:50%}
+  .byline b{display:block;font-size:15px}
+  figure{margin:30px 0 0}
+  figure svg{display:block;width:100%;height:auto;border-radius:18px}
+  figcaption{font-size:13px;margin-top:10px;color:var(--soft)}
+  .prose{font:clamp(17px,2.1vw,19.5px)/1.72 ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,serif;display:grid;gap:1.15em}
+  .prose p{max-width:64ch;text-wrap:pretty}
+  .prose h2{font:700 clamp(24px,3.4vw,31px)/1.15 ui-serif,Georgia,serif;letter-spacing:-.015em;margin-top:.5em}
+  .prose .drop::first-letter{float:left;font-size:3.5em;line-height:.82;font-weight:700;padding:.08em .1em 0 0;color:var(--accent)}
+  .prose a{color:var(--accent);text-underline-offset:3px}
+  .prose ol{margin:0;padding-left:1.3em;display:grid;gap:.5em;max-width:60ch}
+  .quote{border-radius:30px;padding:clamp(26px,5vw,44px);margin:0}
+  .quote p{font:italic 500 clamp(22px,3.6vw,32px)/1.28 ui-serif,Georgia,serif;letter-spacing:-.01em;text-wrap:balance}
+  .quote footer{margin-top:14px;font-size:14px;color:var(--soft)}
+  .author{border-radius:30px;padding:24px;display:grid;grid-template-columns:76px 1fr auto;gap:18px;align-items:center}
+  .author .avatar{width:76px;height:76px}
+  .author h2{font:700 21px/1.2 ui-serif,Georgia,serif}
+  .author p{font-size:14.5px;margin-top:4px;max-width:48ch}
+  .next{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .next a{border-radius:26px;padding:20px 22px;color:var(--ink);text-decoration:none;display:grid;gap:6px}
+  .next small{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--soft)}
+  .next b{font:700 19px/1.25 ui-serif,Georgia,serif;text-wrap:balance}
+  @media (max-width:640px){.now{visibility:hidden}.author{grid-template-columns:60px 1fr}.author .avatar{width:60px;height:60px}.author .btn{grid-column:1/-1}.next{grid-template-columns:1fr}}
+  html{scroll-behavior:smooth}
+  @media (max-width:360px){header{padding-left:14px}.hrow{gap:8px}header .btn{padding:0 10px}}
+  .prose a{transition:color .2s ease,text-decoration-color .2s ease}
+  .prose a:hover{color:var(--ink)}
+  .next a b{transition:color .2s ease}
+  .next a:hover b{color:var(--accent)}
+  #budgets{scroll-margin-top:110px}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-rules" width="1600" height="52" patternUnits="userSpaceOnUse"><line class="rule" x1="0" y1="51" x2="1600" y2="51"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1320" cy="200" rx="420" ry="300"/><ellipse class="m2" cx="180" cy="520" rx="360" ry="320"/><ellipse class="m3" cx="1000" cy="960" rx="560" ry="200"/></g><rect width="1600" height="1000" fill="url(#scene-rules)"/><line class="margin" x1="236" y1="0" x2="236" y2="1000"/><line class="margin" x1="246" y1="0" x2="246" y2="1000"/><circle class="hole" cx="118" cy="180" r="22"/><circle class="hole" cx="118" cy="500" r="22"/><circle class="hole" cx="118" cy="820" r="22"/><circle class="sun" cx="1330" cy="250" r="190"/><circle class="ring" cx="1330" cy="250" r="230"/><circle class="ring" cx="1330" cy="250" r="280"/><circle class="ring" cx="1330" cy="250" r="340"/><text class="glyph" x="1010" y="900">Aa</text><path class="rib1" d="M300 0h70v420l-35-34-35 34z"/><path class="rib2" d="M400 0h54v300l-27-26-27 26z"/><path class="rib3" d="M1470 560h64v440h-64z"/><path class="rib1" d="M0 906l236-70v60L0 966z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="glass" data-glass>
+  <div class="hrow">
+    <span class="brand">The Longhand</span>
+    <span class="now muted" aria-hidden="true">The slow web is not a nostalgia project</span>
+    <span class="pct" id="pct">0% read</span>
+    <button class="btn" id="save" type="button" aria-pressed="false">
+      <svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 1.5h10v13L7 11l-5 3.5z"/></svg><span>Save</span>
+    </button>
+  </div>
+  <progress id="read" max="100" value="0" aria-label="Reading progress"></progress>
+</header>
+<main>
+  <article id="story" style="display:contents">
+    <div class="sheet" data-reveal>
+      <p class="kicker">Essay · Craft</p>
+      <h1>The slow web is not a nostalgia project</h1>
+      <p class="dek muted">Pages that load in a blink and stay put are not a retreat to the past. They are the hardest, most current kind of engineering we do.</p>
+      <div class="byline">
+        <svg class="avatar" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" fill="#c9531f"/><circle cx="34" cy="10" r="16" fill="#f0a35e"/><text x="22" y="28" text-anchor="middle" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="17" fill="#fff">IV</text></svg>
+        <div><b>Ines Valcourt</b><span class="muted"><time datetime="2026-12-03">3 December 2026</time> · 9 minute read</span></div>
+      </div>
+      <figure>
+        <svg viewBox="0 0 800 380" role="img" aria-label="Illustration: a desk lamp throwing a cone of light over a stack of printed pages."><rect width="800" height="380" fill="#2a1a12"/><path d="M0 300h800v80H0z" fill="#4a2a18"/><path d="M470 96 250 300h520z" fill="#f6c27a" opacity=".5"/><path d="M470 96 330 300h370z" fill="#ffe2ae" opacity=".55"/><path d="M430 60h80l24 44h-128z" fill="#d6582a"/><path d="M470 60V22h150v278" fill="none" stroke="#d6582a" stroke-width="10" stroke-linejoin="round"/><rect x="570" y="296" width="100" height="12" rx="4" fill="#d6582a"/><g fill="#fff6ea"><rect x="330" y="262" width="230" height="12" rx="2" transform="rotate(-3 445 268)"/><rect x="336" y="276" width="230" height="12" rx="2" transform="rotate(2 451 282)"/><rect x="328" y="289" width="236" height="12" rx="2"/></g><g stroke="#2a1a12" stroke-width="2" opacity=".45"><path d="M350 266l180-9M356 283l170 6"/></g><circle cx="140" cy="110" r="46" fill="none" stroke="#f0a35e" stroke-width="3" opacity=".6"/><circle cx="140" cy="110" r="3" fill="#f0a35e"/><path d="M140 110V78M140 110l22 14" stroke="#f0a35e" stroke-width="3" stroke-linecap="round"/></svg>
+        <figcaption>A page is finished when nothing on it is still arriving.</figcaption>
+      </figure>
+    </div>
+    <div class="sheet prose" data-reveal>
+      <p class="drop">Last spring our team deleted four megabytes of script from a product page and nobody noticed. Nobody, that is, except the people on the 7:42 from Marrow Hill, who wrote to say the timetable finally opened before the train went into the tunnel. That letter is pinned above my desk. It is the best performance report I have ever received.</p>
+      <p>We call that kind of page "slow web", which is a terrible name for something whose first quality is speed. The slowness is in the making. You decide what the page is for, you write that down, and then you refuse, one meeting at a time, to let it become anything else.</p>
+      <h2>What a page owes its reader</h2>
+      <p>A reader arrives with a question and a battery level. Everything the page does before answering the question is a tax on both. Our working list is short, and we argue about its order every quarter:</p>
+      <ol>
+        <li>The words appear first, in a typeface the device already has.</li>
+        <li>Nothing moves after it has been drawn, unless the reader moved it.</li>
+        <li>The back button returns to exactly where they were.</li>
+        <li>It still works on the train, in the tunnel, at four percent.</li>
+      </ol>
+      <p>None of this is new. What is new is that each line now has to be defended against a tool that would happily break it for you, quickly and with good intentions.</p>
+    </div>
+    <blockquote class="quote glass" data-glass data-reveal="scale">
+      <p>"We did not make the page faster. We stopped making it late."</p>
+      <footer>Tomas Edevane, platform lead at Marrow Hill Transit</footer>
+    </blockquote>
+    <div class="sheet prose" data-reveal>
+      <h2>Budgets are a kindness</h2>
+      <p>The most useful document we own is a single table: one row per page type, one number per row. Ninety kilobytes for an article. A hundred and forty for a listing. When a feature does not fit, the conversation is no longer about taste. It is about which other thing leaves to make room, and that is a conversation adults can finish in an afternoon.</p>
+      <p>A budget also changes who gets to say no. Before, it was the one engineer who cared, and they were tired. Now it is a number on a wall, and the number is never tired. You can read more about how we set ours in <a href="#budgets">the budgets appendix</a>.</p>
+      <h2>Where the glass comes in</h2>
+      <p>People assume restraint means plainness. It does not. The header above this paragraph bends the page beneath it, and costs nothing while it sits still, because the browser's compositor does the bending and no script runs. Ornament was never the problem. Ornament that makes the reader wait is.</p>
+      <p>So build the lovely thing. Then open it on the oldest phone in the drawer, on the 7:42, just before the tunnel. If the timetable is there, you are done.</p>
+    </div>
+    <div class="sheet prose" data-reveal>
+      <h2 id="budgets">Appendix: the budgets</h2>
+      <p>The whole table, as it hangs on our wall. Each number is the compressed weight of everything the page needs before it is finished.</p>
+      <ul>
+        <li>Article: 90 kB</li>
+        <li>Listing: 140 kB</li>
+        <li>Timetable: 60 kB, and it must open offline</li>
+      </ul>
+    </div>
+  </article>
+  <section class="author glass" data-glass data-reveal aria-labelledby="author-name">
+    <svg class="avatar" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" fill="#c9531f"/><circle cx="34" cy="10" r="16" fill="#f0a35e"/><text x="22" y="28" text-anchor="middle" font-family="ui-serif,Georgia,serif" font-weight="700" font-size="17" fill="#fff">IV</text></svg>
+    <div>
+      <h2 id="author-name">Ines Valcourt</h2>
+      <p class="muted">Writes about interfaces that respect attention. Previously led front-end at a regional transit co-operative. 41 essays, 12,300 readers.</p>
+    </div>
+    <button class="btn primary" id="follow" data-glass data-glass-press type="button" aria-pressed="false">Follow</button>
+  </section>
+  <nav class="next" aria-label="Read next" data-reveal-stagger="100">
+    <a class="glass" data-glass data-glass-press href="#previous" data-toast="Opens the previous essay" data-toast-description="Type that survives a bad connection"><small>Previous</small><b>Type that survives a bad connection</b><span class="muted">6 minute read</span></a>
+    <a class="glass" data-glass data-glass-press href="#next" data-toast="Opens the next essay" data-toast-description="A field guide to honest loading states"><small>Next</small><b>A field guide to honest loading states</b><span class="muted">11 minute read</span></a>
+  </nav>
+</main>
+<script src="../tobiglass.global.js"></script>
+<script>
+  // 읽은 비율: 글의 시작부터 끝까지를 0~100으로 잡는다
+  const bar = document.getElementById('read'), pct = document.getElementById('pct')
+  const sheets = document.querySelectorAll('#story > *')
+  let queued = false
+  function measure() {
+    queued = false
+    const top = sheets[0].getBoundingClientRect().top + scrollY
+    const end = sheets[sheets.length - 1].getBoundingClientRect().bottom + scrollY - innerHeight
+    const done = Math.round(Math.min(1, Math.max(0, (scrollY - top) / Math.max(1, end - top))) * 100)
+    bar.value = done
+    pct.textContent = done + '% read'
+  }
+  function queue() {
+    if (!queued) { queued = true; requestAnimationFrame(measure) }
+  }
+  addEventListener('scroll', queue, { passive: true })
+  addEventListener('resize', queue)
+  measure()
+  // 누름 상태는 aria-pressed 로 알린다
+  function toggle(button, on, off, message) {
+    button.addEventListener('click', () => {
+      const pressed = button.getAttribute('aria-pressed') !== 'true'
+      button.setAttribute('aria-pressed', pressed)
+      ;(button.querySelector('span') || button).textContent = pressed ? on : off
+      if (pressed) TobiGlass.toast(message)
+    })
+  }
+  toggle(document.getElementById('save'), 'Saved', 'Save', 'Saved to your reading list')
+  toggle(document.getElementById('follow'), 'Following', 'Follow', 'You follow Ines Valcourt')
+</script>
+</body>
+</html>

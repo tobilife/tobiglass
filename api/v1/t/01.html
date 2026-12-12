@@ -1,0 +1,109 @@
+<!-- tobiglass template 01 "Landing hero" · MIT · https://tobilife.github.io/tobiglass/templates/#01 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Landing hero</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.66),rgb(255 255 255/.72));--tint:light-dark(rgb(255 255 255/.34),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.16));--accent:light-dark(#0b54d0,#6aaffe);--bg:linear-gradient(160deg,light-dark(#f3f1ff,#0a0b24),light-dark(#e6f0ff,#05060f))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.2));stroke-width:1.5}
+  .scene .m1{fill:light-dark(#fca6cb,#982c5c)}.scene .m2{fill:light-dark(#95cafb,#2547a0)}.scene .m3{fill:light-dark(#c8b8fb,#5747a8)}
+  .scene .dot{fill:light-dark(#93b8f8,#5283bc)}.scene .star{fill:light-dark(rgb(11 16 32/.35),rgb(255 255 255/.8))}.scene .planet{fill:url(#scene-planet);stroke:light-dark(rgb(255 255 255/.9),rgb(93 130 181/.7));stroke-width:2}.scene .p1{stop-color:light-dark(#ffffff,#2b3d8f)}.scene .p2{stop-color:light-dark(#cfdcff,#0b0f25)}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#085be5,#1271c8) 92%,transparent);--glass-solid:light-dark(#085be5,#1271c8);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  nav{position:sticky;top:16px;z-index:2;margin:16px auto 0;width:min(920px,calc(100% - 32px));height:56px;padding:0 10px 0 22px;border-radius:999px;display:flex;align-items:center;gap:20px}
+  nav b{font-size:16px;letter-spacing:-.01em;margin-right:auto}
+  nav a.link{color:var(--ink);text-decoration:none;font-weight:500;opacity:.8;border-radius:8px;transition:opacity .2s}
+  nav a.link:hover{opacity:1}
+  nav .btn{height:38px;padding:0 16px;font-size:14px}
+  main{width:min(920px,calc(100% - 32px));margin:0 auto;padding:14vh 0 80px;text-align:center}
+  h1{font-size:clamp(38px,8vw,84px);line-height:.98;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:clamp(16px,2.2vw,20px);max-width:52ch;margin:22px auto 30px;text-wrap:balance}
+  .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  .proof{margin:56px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .proof div{padding:20px;border-radius:24px}
+  .proof strong{display:block;font-size:28px;letter-spacing:-.02em}
+  @media (max-width:640px){nav a.link{display:none}.proof{grid-template-columns:1fr}}
+  .band{margin-top:120px;scroll-margin-top:96px}
+  .band h2{font-size:clamp(26px,4.4vw,40px);letter-spacing:-.03em;text-wrap:balance}
+  .band > p{max-width:48ch;margin:10px auto 0}
+  .cards{margin-top:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:left}
+  .cards > *{padding:22px;border-radius:24px;display:grid;gap:6px;align-content:start;color:var(--ink);text-decoration:none}
+  .cards h3{font-size:17px;letter-spacing:-.01em}
+  .cards .amount{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+  .cards .go{font-weight:600;color:light-dark(#0b54d0,#9ccbff);transition:opacity .2s}
+  .cards a:hover .go{opacity:.7}
+  @media (max-width:640px){.cards{grid-template-columns:1fr}.band{margin-top:72px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><linearGradient id="scene-planet" x1="0" y1="0" x2="0" y2="1"><stop class="p1" offset="0"/><stop class="p2" offset=".35"/></linearGradient></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="260" cy="160" rx="430" ry="300"/><ellipse class="m2" cx="1380" cy="300" rx="380" ry="320"/><ellipse class="m3" cx="800" cy="880" rx="620" ry="200"/></g><circle class="star" cx="140" cy="120" r="2"/><circle class="star" cx="420" cy="260" r="1.5"/><circle class="star" cx="660" cy="90" r="2"/><circle class="star" cx="980" cy="180" r="1.5"/><circle class="star" cx="1240" cy="110" r="2.5"/><circle class="star" cx="1460" cy="240" r="1.5"/><circle class="star" cx="1100" cy="420" r="1.5"/><circle class="star" cx="260" cy="470" r="2"/><circle class="star" cx="1520" cy="520" r="2"/><circle class="star" cx="60" cy="640" r="1.5"/><circle class="ln" cx="800" cy="1240" r="470"/><circle class="ln" cx="800" cy="1240" r="600"/><circle class="ln" cx="800" cy="1240" r="740"/><circle class="ln" cx="800" cy="1240" r="890"/><circle class="ln" cx="800" cy="1240" r="1050"/><circle class="dot" cx="431" cy="767" r="7"/><circle class="dot" cx="1256" cy="657" r="10"/><circle class="dot" cx="585" cy="376" r="5"/><circle class="dot" cx="108" cy="680" r="8"/><circle class="dot" cx="1159" cy="253" r="6"/><circle class="dot" cx="922" cy="786" r="5"/><circle class="planet" cx="800" cy="1560" r="700"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<nav class="glass" data-glass aria-label="Main">
+  <b>Northwind</b>
+  <a class="link" href="#features">Features</a>
+  <a class="link" href="#pricing">Pricing</a>
+  <a class="link" href="#docs">Docs</a>
+  <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Opens sign-up" data-toast-description="Free for 14 days. No card needed.">Sign up</a>
+</nav>
+<main>
+  <h1 data-reveal>Ship the calm version of your product.</h1>
+  <p class="lead muted" data-reveal data-reveal-delay="80">One workspace for plans, releases and feedback. Set it up in a minute; keep it for years.</p>
+  <div class="row" data-reveal data-reveal-delay="160">
+    <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Opens sign-up" data-toast-description="Free for 14 days. No card needed.">Start free</a>
+    <a class="btn" data-glass data-glass-press href="#demo" data-toast="Plays the two-minute demo video">Watch the demo</a>
+  </div>
+  <div class="proof" data-reveal-stagger="80" data-reveal-delay="240">
+    <div class="glass" data-glass><strong data-count>12k</strong><span class="muted">teams</span></div>
+    <div class="glass" data-glass><strong data-count>99.99%</strong><span class="muted">uptime</span></div>
+    <div class="glass" data-glass><strong data-count>4.9</strong><span class="muted">average rating</span></div>
+  </div>
+  <section class="band" id="features" aria-labelledby="features-h">
+    <h2 id="features-h" data-reveal>Everything in one calm place</h2>
+    <p class="muted" data-reveal>Three tools your team already uses, without the three tabs.</p>
+    <div class="cards" data-reveal-stagger="80">
+      <article class="glass" data-glass data-tilt="5"><h3>Plans</h3><p class="muted">Roadmaps that update themselves as work ships.</p></article>
+      <article class="glass" data-glass data-tilt="5"><h3>Releases</h3><p class="muted">One checklist from branch to announcement.</p></article>
+      <article class="glass" data-glass data-tilt="5"><h3>Feedback</h3><p class="muted">Every request linked to the plan it changed.</p></article>
+    </div>
+  </section>
+  <section class="band" id="pricing" aria-labelledby="pricing-h">
+    <h2 id="pricing-h" data-reveal>Priced per team, not per click</h2>
+    <p class="muted" data-reveal>Start free. Upgrade when the whole team is in.</p>
+    <div class="cards" data-reveal-stagger="80">
+      <article class="glass" data-glass><h3>Free</h3><p class="amount">$0</p><p class="muted">Up to 5 people and 3 projects.</p></article>
+      <article class="glass" data-glass><h3>Team</h3><p class="amount">$12</p><p class="muted">Per seat each month. Unlimited projects.</p></article>
+      <article class="glass" data-glass><h3>Scale</h3><p class="amount">$29</p><p class="muted">Per seat each month. SSO and audit log.</p></article>
+    </div>
+  </section>
+  <section class="band" id="docs" aria-labelledby="docs-h">
+    <h2 id="docs-h" data-reveal>Docs that get you moving</h2>
+    <p class="muted" data-reveal>Short guides, a full reference and working examples.</p>
+    <div class="cards" data-reveal-stagger="80">
+      <a class="glass" data-glass data-glass-press href="#quick-start" data-toast="Opens the quick start guide"><h3>Quick start</h3><p class="muted">Set up a workspace in five minutes.</p><span class="go">Read the guide →</span></a>
+      <a class="glass" data-glass data-glass-press href="#api" data-toast="Opens the API reference"><h3>API reference</h3><p class="muted">Every endpoint, with copy-ready requests.</p><span class="go">Browse the API →</span></a>
+      <a class="glass" data-glass data-glass-press href="#examples" data-toast="Opens the example projects"><h3>Examples</h3><p class="muted">Starter projects for common team set-ups.</p><span class="go">See examples →</span></a>
+    </div>
+  </section>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+
+</body>
+</html>

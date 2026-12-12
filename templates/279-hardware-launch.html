@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hardware product launch</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#15191f,#eef1f5);--soft:light-dark(rgb(21 25 31/.66),rgb(238 241 245/.72));--tint:light-dark(rgb(250 251 253/.5),rgb(16 19 24/.52));--line:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.15));--rule:light-dark(rgb(21 25 31/.13),rgb(255 255 255/.14));--accent:light-dark(#a63b0c,#fa925f);--abtn:light-dark(#d44a08,#d44a08);--card:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.06));--bg:linear-gradient(170deg,light-dark(#eef1f4,#0d1014),light-dark(#f6efe8,#14100c))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffd2b5,#5a2306)}.scene .m2{fill:light-dark(#cdd8e6,#1c2a3e)}.scene .m3{fill:light-dark(#e6e0d6,#2a2620)}
+  .scene .g1{fill:none;stroke:light-dark(rgb(21 25 31/.06),rgb(255 255 255/.045));stroke-width:1}
+  .scene .g2{fill:none;stroke:light-dark(rgb(21 25 31/.11),rgb(255 255 255/.08));stroke-width:1.2}
+  .scene .dw{fill:none;stroke:light-dark(rgb(21 25 31/.26),rgb(255 255 255/.2));stroke-width:2}
+  .scene .dm{fill:none;stroke:light-dark(rgb(239 161 135/.55),rgb(237 136 85/.45));stroke-width:2}
+  .scene .dt{font:600 16px/1 ui-monospace,Menlo,monospace;fill:light-dark(rgb(239 161 135/.7),rgb(194 97 45/.6))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,light-dark(#b14112,#c34711) 92%,transparent);--glass-solid:light-dark(#b14112,#c34711);--glass-solid-text:#fff}
+  .btn.sm{height:38px;padding:0 16px;font-size:14px}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p,ul,ol,dl,dd{margin:0}
+  [hidden]{display:none!important}
+  .muted{color:var(--soft)}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+  .ic{flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  .wrap{width:min(1140px,calc(100% - 32px));margin:0 auto}
+  .top{display:flex;align-items:center;gap:10px 24px;flex-wrap:wrap;padding:20px 0}
+  .brand{margin-right:auto;color:var(--ink);text-decoration:none;font-weight:800;letter-spacing:.14em;font-size:15px;text-transform:uppercase;border-radius:6px;display:inline-flex;align-items:center;gap:10px}
+  .brand i{width:12px;height:12px;border-radius:50%;background:var(--accent)}
+  .top nav{display:flex;gap:22px}
+  .top nav a{color:var(--ink);opacity:.74;text-decoration:none;font-weight:500;border-radius:6px}
+  .top nav a:hover{opacity:1}
+  @media (max-width:720px){.top nav{display:none}}
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:36px;align-items:center;padding:40px 0 20px}
+  .kick{font-size:13px;font-weight:600;color:var(--accent)}
+  h1{font-size:clamp(46px,7.4vw,96px);line-height:.92;letter-spacing:-.055em;margin:14px 0 18px}
+  .lead{font-size:clamp(16px,1.8vw,19px);max-width:44ch;text-wrap:pretty}
+  .count{margin-top:26px;border-radius:24px;padding:14px 18px;display:grid;gap:10px}
+  .count .lbl{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:600}
+  .clock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+  .clock div{display:grid;justify-items:center;padding:10px 4px;border-radius:16px;background:var(--card);box-shadow:inset 0 0 0 1px var(--rule)}
+  .clock b{font-size:clamp(26px,3.6vw,38px);letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
+  .clock span{font-size:12px;color:var(--soft)}
+  .live{display:grid;gap:6px;padding:6px 2px;animation:pop .4s ease-out both}
+  .live b{font-size:26px;letter-spacing:-.02em}
+  @keyframes pop{from{opacity:0;translate:0 6px}}
+  .linkish{appearance:none;border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:3px;border-radius:4px;padding:2px}
+  .stage{position:relative;border-radius:36px;padding:26px 22px 20px;display:grid;gap:16px;--body:#3f5b4a;--trim:#20302a;--grille:#2b3f34;--knob:#e9e3d6;--glass-bevel:26;--glass-depth:40}
+  .stage svg.radio{width:100%;display:block;filter:drop-shadow(0 26px 30px rgb(0 0 0/.28))}
+  .stage .p{transition:fill .45s ease}
+  .fin{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .fin p{font-size:14px}
+  .fin b{display:block;font-size:17px}
+  .sw{display:flex;gap:10px;flex-wrap:wrap;border:0;margin:0;padding:0}
+  .sw label{position:relative;cursor:pointer}
+  .sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+  .sw span{display:block;width:38px;height:38px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 2px rgb(255 255 255/.4),0 0 0 2px transparent;transition:box-shadow .2s}
+  .sw label:hover span{box-shadow:inset 0 0 0 2px rgb(255 255 255/.4),0 0 0 2px var(--rule)}
+  .sw input:checked+span{box-shadow:inset 0 0 0 3px light-dark(#fff,#0d1014),0 0 0 2px var(--ink)}
+  .sw input:focus-visible+span{outline:2px solid var(--accent);outline-offset:4px}
+  .ltd{font-size:12px;font-weight:700;color:var(--accent);position:absolute;top:-10px;right:-12px;background:light-dark(#fff,#15191f);border-radius:999px;padding:1px 6px;box-shadow:0 0 0 1px var(--rule)}
+  .sec{padding:70px 0 0;scroll-margin-top:12px}
+  .sec-h{display:flex;align-items:end;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;margin-bottom:20px}
+  .sec-h h2{font-size:clamp(30px,4.2vw,48px);letter-spacing:-.045em;line-height:1}
+  .feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .feat article{position:relative;border-radius:26px;padding:22px;display:grid;gap:10px;align-content:start}
+  .feat article::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .feat article:hover::after{opacity:1}
+  .feat .big{font-size:40px;font-weight:750;letter-spacing:-.04em;line-height:1;color:var(--accent)}
+  .feat h3{font-size:17px}
+  .feat p{font-size:14px;color:var(--soft)}
+  tobi-segmented{--segmented-bg:var(--card)}
+  .specs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .draw{border-radius:28px;padding:18px}
+  .draw svg{width:100%;display:block}
+  .draw .o{fill:none;stroke:var(--ink);stroke-width:2}
+  .draw .d{fill:none;stroke:var(--accent);stroke-width:1.5}
+  .draw text{font:600 13px/1 ui-monospace,Menlo,monospace;fill:var(--accent)}
+  .tbl{border-radius:28px;padding:8px 22px}
+  .tbl dl{display:grid;grid-template-columns:auto minmax(0,1fr);font-size:14.5px}
+  .tbl dt,.tbl dd{padding:12px 0;border-top:1px solid var(--rule)}
+  .tbl dt:first-of-type,.tbl dd:first-of-type{border-top:0}
+  .tbl dt{color:var(--soft);padding-right:18px}
+  .tbl dd{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  .wait{border-radius:32px;padding:30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:center}
+  .wait h2{font-size:clamp(28px,3.6vw,40px);letter-spacing:-.04em;line-height:1.05}
+  .wait form{display:grid;gap:12px}
+  .f{display:grid;gap:5px;font-size:13px;font-weight:600}
+  .f input{font:inherit;font-weight:400;font-size:15px;color:var(--ink);background:var(--card);border:0;border-radius:14px;padding:12px 14px;box-shadow:inset 0 0 0 1px var(--rule);width:100%;transition:box-shadow .18s}
+  .f input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#b3261e,#ff9d94)}
+  .chk{display:flex;align-items:center;gap:10px;font-size:14px}
+  .pref{font-size:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .pref i{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1.5px rgb(255 255 255/.5)}
+  .spot{display:grid;gap:8px;padding:18px;border-radius:20px;background:light-dark(rgb(226 80 10/.09),rgb(255 122 46/.12));animation:pop .35s ease-out both}
+  .spot strong{font-size:40px;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+  .spot .row{display:flex;gap:10px;flex-wrap:wrap}
+  footer{padding:60px 0 44px;display:flex;flex-wrap:wrap;gap:10px 22px;font-size:13px}
+  footer a{color:inherit;border-radius:4px}
+  html{scroll-behavior:smooth}
+  @media (max-width:900px){.hero,.specs,.wait{grid-template-columns:minmax(0,1fr)}.feat{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:480px){.wait{padding:20px}.stage{padding:18px 14px 16px}.clock{gap:6px}.count{padding:12px}.hero{padding-top:16px}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}a,button,.stage .p,.sw span,.feat article::after,.f input{transition:none}.live,.spot{animation:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><pattern id="scene-grid" width="40" height="40" patternUnits="userSpaceOnUse"><path class="g1" d="M40 0H0V40"/></pattern><pattern id="scene-grid2" width="200" height="200" patternUnits="userSpaceOnUse"><path class="g2" d="M200 0H0V200"/></pattern></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1220" cy="420" rx="460" ry="320"/><ellipse class="m2" cx="200" cy="160" rx="440" ry="260"/><ellipse class="m3" cx="300" cy="900" rx="500" ry="200"/></g><rect width="1600" height="1000" fill="url(#scene-grid)"/><rect width="1600" height="1000" fill="url(#scene-grid2)"/><circle class="dw" cx="1440" cy="860" r="170"/><circle class="dw" cx="1440" cy="860" r="110"/><circle class="dw" cx="1440" cy="860" r="36"/><path class="dw" d="M1240 860H1640M1440 660V1000"/><path class="dm" d="M1270 640H1610M1270 630V650M1610 630V650"/><text class="dt" x="1400" y="624">Ø 340</text><path class="dm" d="M60 600V940M50 600H70M50 940H70"/><text class="dt" x="76" y="776">218</text><rect class="dw" x="120" y="600" width="280" height="340" rx="40"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#top"><i aria-hidden="true"></i>Kestrel Audio</a>
+    <nav aria-label="Main"><a href="#finish">Finishes</a><a href="#specs">Specs</a><a href="#waitlist">Waitlist</a></nav>
+    <a class="btn sm primary" data-glass data-glass-press href="#waitlist" id="top-cta">Join the waitlist</a>
+  </header>
+
+  <section class="hero" aria-labelledby="h1">
+    <div>
+      <p class="kick" data-reveal>Wavelet R2 · portable radio and speaker</p>
+      <h1 id="h1" data-reveal data-reveal-delay="60">Small radio. Big room.</h1>
+      <p class="lead muted" data-reveal data-reveal-delay="120">A 2.4 kg radio with a 4-inch driver, a real tuning dial and thirty hours on a charge. Built to be repaired with one screwdriver for the next twenty years.</p>
+      <div class="count glass" data-glass data-reveal data-reveal-delay="180" id="count">
+        <div class="lbl"><span id="count-l">Orders open Thursday 21 January, 18:00 UTC</span><button class="linkish" type="button" id="preview" aria-pressed="false">Preview launch day</button></div>
+        <div class="clock" id="clock" role="timer" aria-live="off" aria-label="Time until orders open"><div><b id="cd-d">00</b><span>days</span></div><div><b id="cd-h">00</b><span>hours</span></div><div><b id="cd-m">00</b><span>minutes</span></div><div><b id="cd-s">00</b><span>seconds</span></div></div>
+        <div class="live" id="live" hidden><b>Orders are open.</b><p class="muted">Waitlist members get a 48-hour head start and free engraving.</p><a class="btn primary" data-glass data-glass-press href="#order" style="justify-self:start" data-toast="Opens the order page" data-toast-description="£289, ships in the finish you picked.">Order Wavelet R2 · £289</a></div>
+      </div>
+    </div>
+
+    <figure class="stage glass" data-glass data-reveal="scale" data-reveal-delay="100" id="finish" style="margin:0;scroll-margin-top:12px">
+      <svg class="radio" viewBox="0 0 520 380" role="img" aria-labelledby="radio-t"><title id="radio-t">Drawing of the Wavelet R2 in Moss</title>
+        <path class="p" d="M120 70Q120 20 170 20H350Q400 20 400 70" fill="none" style="stroke:var(--trim)" stroke-width="14" stroke-linecap="round"/>
+        <path d="M430 90L490 8" style="stroke:var(--trim)" stroke-width="5" stroke-linecap="round"/><circle cx="490" cy="8" r="6" style="fill:var(--knob)"/>
+        <rect class="p" x="20" y="70" width="480" height="290" rx="46" style="fill:var(--body)"/>
+        <rect class="p" x="20" y="70" width="480" height="290" rx="46" fill="none" style="stroke:var(--trim)" stroke-width="5"/>
+        <rect x="44" y="94" width="260" height="242" rx="30" class="p" style="fill:var(--grille)"/>
+        <g id="holes"></g>
+        <rect x="324" y="98" width="152" height="56" rx="12" fill="#f4efe2"/><g stroke="#2a2520" stroke-width="1.5" id="scale"></g><path id="needle" d="M392 104V148" stroke="#e2500a" stroke-width="3" style="transition:translate .6s"/>
+        <text x="334" y="148" font-size="9" font-family="ui-monospace,monospace" fill="#2a2520">88</text><text x="452" y="148" font-size="9" font-family="ui-monospace,monospace" fill="#2a2520">108</text>
+        <circle cx="400" cy="236" r="52" class="p" style="fill:var(--trim)"/><circle cx="400" cy="236" r="40" style="fill:var(--knob)"/><g id="knurl"></g><circle cx="400" cy="206" r="5" fill="#e2500a"/>
+        <circle cx="350" cy="320" r="10" style="fill:var(--knob)"/><circle cx="384" cy="320" r="10" style="fill:var(--knob)"/><circle cx="418" cy="320" r="10" style="fill:var(--knob)"/><circle cx="452" cy="320" r="10" style="fill:#e2500a"/>
+      </svg>
+      <figcaption class="fin"><p><b id="fin-n">Moss</b><span class="muted" id="fin-d">Powder-coated aluminium, forest-green grille</span></p>
+        <fieldset class="sw" id="sw"><legend class="muted" style="position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap">Finish</legend></fieldset>
+      </figcaption>
+    </figure>
+  </section>
+
+  <section class="sec" aria-labelledby="f-h">
+    <div class="sec-h" data-reveal><h2 id="f-h">Made to outlast you</h2></div>
+    <div class="feat" data-reveal-stagger="80">
+      <article class="glass" data-glass data-tilt="5"><span class="big" data-count>30 h</span><h3>On one charge</h3><p>At kitchen volume. The cell is a standard 21700 you can swap in a minute.</p></article>
+      <article class="glass" data-glass data-tilt="5"><span class="big" data-count>11</span><h3>Screws, one size</h3><p>Every part comes out with the screwdriver in the box. Spare parts listed with prices.</p></article>
+      <article class="glass" data-glass data-tilt="5"><span class="big" data-count>20 yrs</span><h3>Of parts, promised</h3><p>We keep every part in stock for twenty years after the last radio ships.</p></article>
+    </div>
+  </section>
+
+  <section class="sec" id="specs" aria-labelledby="s-h">
+    <div class="sec-h" data-reveal><h2 id="s-h">Specs</h2><tobi-segmented id="units" value="mm" aria-label="Units"><button value="mm">Metric</button><button value="in">Imperial</button></tobi-segmented></div>
+    <div class="specs">
+      <div class="draw glass" data-glass data-reveal><svg viewBox="0 0 420 280" role="img" aria-labelledby="dim-t"><title id="dim-t">Front view with width and height</title><rect class="o" x="60" y="60" width="300" height="180" rx="28"/><path class="o" d="M120 60Q120 30 150 30H270Q300 30 300 60"/><rect class="o" x="76" y="76" width="160" height="148" rx="18"/><circle class="o" cx="300" cy="170" r="32"/><path class="d" d="M60 258H360M60 250V266M360 250V266M30 60V240M22 60H38M22 240H38"/><text x="210" y="276" text-anchor="middle" id="dim-w">340 mm</text><text x="24" y="156" text-anchor="middle" transform="rotate(-90 24 152)" id="dim-h">218 mm</text></svg></div>
+      <div class="tbl glass" data-glass data-reveal><dl id="spec"></dl></div>
+    </div>
+  </section>
+
+  <section class="sec" id="waitlist" aria-labelledby="w-h">
+    <div class="wait glass" data-glass data-reveal>
+      <div><h2 id="w-h">Get in line before the first batch of 3,000.</h2><p class="muted" style="margin-top:12px">No payment now. On launch day you get a private link that holds your radio for 48 hours.</p></div>
+      <div>
+        <form id="form" novalidate>
+          <label class="f">Email<input id="email" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <p class="pref">Preferred finish: <i id="pref-c" aria-hidden="true"></i><b id="pref">Moss</b><a href="#finish" class="linkish" style="font-size:13px">change</a></p>
+          <label class="chk"><tobi-checkbox id="news" checked></tobi-checkbox>Also send the build diary (one email a month)</label>
+          <button class="btn primary" data-glass data-glass-press type="submit">Join the waitlist</button>
+        </form>
+        <div class="spot" id="spot" role="status" tabindex="-1" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="muted"><span>Kestrel Audio · designed and assembled in a workshop by the river</span><a href="#top">Back to top</a><a href="#press" data-toast="Opens the press kit" data-toast-description="Photos, drawings and a fact sheet.">Press kit</a><a href="#repair" data-toast="Opens the repair guides" data-toast-description="Step-by-step, with part numbers.">Repair guides</a></footer>
+</div>
+<script src="../tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  // 스피커 그릴 구멍, 눈금, 손잡이 홈
+  let h = ''
+  for (let y = 0; y < 10; y++) for (let x = 0; x < 11; x++) h += `<circle cx="${66 + x * 22 + (y % 2) * 11}" cy="${114 + y * 22}" r="5.5" fill="rgb(0 0 0/.35)"/>`
+  $('holes').innerHTML = h
+  let sc = ''
+  for (let i = 0; i <= 20; i++) sc += `<path d="M${334 + i * 6.6} 104v${i % 5 ? 8 : 16}"/>`
+  $('scale').innerHTML = sc
+  let k = ''
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; k += `<path d="M${(400 + Math.cos(a) * 34).toFixed(1)} ${(236 + Math.sin(a) * 34).toFixed(1)}L${(400 + Math.cos(a) * 40).toFixed(1)} ${(236 + Math.sin(a) * 40).toFixed(1)}" stroke="rgb(0 0 0/.25)" stroke-width="2"/>` }
+  $('knurl').innerHTML = k
+
+  // 마감 색
+  const FIN = [
+    ['moss', 'Moss', 'Powder-coated aluminium, forest-green grille', '#4b6b56', '#22342b', '#2d4237', '#ece6d8', 8],
+    ['clay', 'Clay', 'Warm terracotta with a sand grille', '#c0674a', '#6e3424', '#9a4c35', '#f3e6d6', -10],
+    ['chalk', 'Chalk', 'Bone white with a graphite grille', '#e9e4da', '#8b867c', '#3a3a3a', '#fbf8f2', 20],
+    ['ink', 'Ink', 'Anodised blue-black, brushed knob', '#1f2633', '#0d1118', '#2a3343', '#b9c0cc', -20],
+    ['signal', 'Signal', 'Safety orange, first 500 radios only', '#e2500a', '#7a2a04', '#2a1c14', '#f6efe4', 30],
+  ]
+  const sw = $('sw'), stage = $('finish')
+  FIN.forEach(([v, n, , c], i) => {
+    const l = document.createElement('label')
+    l.innerHTML = `<input type="radio" name="finish" value="${v}" aria-label="${n}"${i ? '' : ' checked'}><span style="--c:${c}"></span>${v === 'signal' ? '<em class="ltd" aria-hidden="true">500</em>' : ''}`
+    l.title = n
+    sw.append(l)
+  })
+  function finish() {
+    const v = sw.querySelector('input:checked').value, f = FIN.find((x) => x[0] === v)
+    stage.style.setProperty('--body', f[3]); stage.style.setProperty('--trim', f[4]); stage.style.setProperty('--grille', f[5]); stage.style.setProperty('--knob', f[6])
+    $('needle').style.translate = f[7] + 'px 0'
+    $('fin-n').textContent = f[1]; $('fin-d').textContent = f[2]
+    $('radio-t').textContent = 'Drawing of the Wavelet R2 in ' + f[1]
+    $('pref').textContent = f[1]; $('pref-c').style.setProperty('--c', f[3])
+  }
+  sw.addEventListener('change', finish)
+  finish()
+  document.querySelector('.pref a').addEventListener('click', () => setTimeout(() => sw.querySelector('input:checked').focus({ preventScroll: true }), 400))
+
+  // 카운트다운
+  const LAUNCH = Date.UTC(2027, 0, 21, 18, 0)
+  let preview = false
+  const p2 = (n) => String(n).padStart(2, '0')
+  function tick() {
+    const ms = LAUNCH - Date.now(), open = preview || ms <= 0
+    $('clock').hidden = open; $('live').hidden = !open
+    $('count-l').textContent = open ? (preview ? 'Preview: this is what launch day looks like' : 'Orders opened 21 January') : 'Orders open Thursday 21 January, 18:00 UTC'
+    $('top-cta').textContent = open ? 'Order now' : 'Join the waitlist'
+    if (open) return
+    const s = Math.floor(ms / 1000)
+    $('cd-d').textContent = p2(Math.floor(s / 86400)); $('cd-h').textContent = p2(Math.floor(s / 3600) % 24)
+    $('cd-m').textContent = p2(Math.floor(s / 60) % 60); $('cd-s').textContent = p2(s % 60)
+    $('clock').setAttribute('aria-label', `${Math.floor(s / 86400)} days and ${Math.floor(s / 3600) % 24} hours until orders open`)
+  }
+  tick(); setInterval(tick, 1000)
+  $('preview').addEventListener('click', () => {
+    preview = !preview
+    $('preview').setAttribute('aria-pressed', String(preview))
+    $('preview').textContent = preview ? 'Back to the countdown' : 'Preview launch day'
+    tick()
+  })
+
+  // 사양
+  const SPEC = [['Size', [340, 218, 120], 'mm'], ['Weight', 2.4, 'kg'], ['Driver', 102, 'mm'], ['Battery', '30 h · swappable 21700 cell'], ['Bands', 'FM, DAB+, Bluetooth 5.3'], ['Charging', 'USB-C, 45 W'], ['Water', 'Splash resistant, IPX4']]
+  function spec() {
+    const inch = $('units').value === 'in'
+    const L = (mm) => inch ? (mm / 25.4).toFixed(1) + ' in' : mm + ' mm'
+    $('spec').innerHTML = ''
+    for (const [k, v, u] of SPEC) {
+      let txt = v
+      if (Array.isArray(v)) txt = v.map((x) => inch ? (x / 25.4).toFixed(1) : x).join(' × ') + (inch ? ' in' : ' mm')
+      else if (u === 'kg') txt = inch ? (v * 2.2046).toFixed(1) + ' lb' : v + ' kg'
+      else if (u === 'mm') txt = inch ? (v / 25.4).toFixed(0) + '-inch' : v + ' mm'
+      const dt = document.createElement('dt'), dd = document.createElement('dd')
+      dt.textContent = k; dd.textContent = txt
+      $('spec').append(dt, dd)
+    }
+    $('dim-w').textContent = L(340); $('dim-h').textContent = L(218)
+  }
+  $('units').addEventListener('change', spec)
+  spec()
+
+  // 대기 명단
+  let place = 2417
+  $('form').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const m = $('email'), ok = /^\S+@\S+\.\S+$/.test(m.value)
+    m.setAttribute('aria-invalid', String(!ok))
+    if (!ok) { m.focus(); TobiGlass.toast('Enter an email to hold your place', { type: 'warning' }); return }
+    place += 1
+    const s = $('spot')
+    s.innerHTML = '<span class="muted" style="font-size:13px;font-weight:600">Your place in line</span><strong></strong><p></p><div class="row"><button class="btn sm" data-glass data-glass-press type="button" id="share">Copy invite link</button><button class="btn sm" data-glass data-glass-press type="button" id="again">Add another email</button></div>'
+    s.querySelector('strong').textContent = '#' + place.toLocaleString('en-GB')
+    s.querySelector('p').textContent = `We will email ${m.value} on launch day with a link that holds a ${$('pref').textContent} radio for 48 hours.` + ($('news').checked ? ' The build diary starts next month.' : '')
+    $('form').hidden = true; s.hidden = false; s.focus()
+    $('share').addEventListener('click', async () => { try { await navigator.clipboard.writeText('wavelet.example/invite/' + place) } catch {} TobiGlass.toast('Invite link copied', { type: 'success', description: 'Each friend who joins moves you up 50 places.' }) })
+    $('again').addEventListener('click', () => { s.hidden = true; $('form').hidden = false; $('form').reset(); m.removeAttribute('aria-invalid'); m.focus() })
+  })
+</script>
+</body>
+</html>

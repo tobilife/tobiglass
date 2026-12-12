@@ -1,0 +1,298 @@
+Port this tobiglass template into my project.
+
+Template: Gift registry (#178, Commerce)
+What it is: A registry list with wanted and bought counts, mark-as-bought with a quantity stepper, progress to complete and a thank-you note.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 178 "Gift registry" · MIT · https://tobilife.github.io/tobiglass/templates/#178 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gift registry</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#2b1420,#fff);--soft:light-dark(rgb(43 20 32/.72),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.56),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.64),rgb(255 255 255/.16));--accent:light-dark(#a32458,#ffb0cd);--fill:light-dark(#b02c62,#b3306a);--ok:light-dark(#2d6a3c,#a4e0ae);--bad:light-dark(#b3261e,#ff9d94);--rule:light-dark(rgb(43 20 32/.14),rgb(255 255 255/.16));--bg:linear-gradient(160deg,light-dark(#fcecf0,#240e18),light-dark(#edf5e8,#0c1a10))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc2d6,#7a1840)}.scene .m2{fill:light-dark(#cbe8c0,#1f5a2c)}.scene .m3{fill:light-dark(#fbe3ae,#5c4410)}
+  .scene .rb{fill:none;stroke-linecap:round}
+  .scene .r1{stroke:light-dark(rgb(198 121 145/.42),rgb(177 73 111/.55));stroke-width:54}.scene .r1e{stroke:light-dark(rgb(255 255 255/.75),rgb(255 255 255/.14));stroke-width:3}
+  .scene .r2{stroke:light-dark(rgb(127 178 118/.4),rgb(70 140 80/.5));stroke-width:40}
+  .scene .bow{fill:light-dark(rgb(236 156 181/.6),rgb(187 82 121/.7));stroke:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.18));stroke-width:2}
+  .scene .knot{fill:light-dark(#ec9cb8,#bf5884)}
+  .scene .c1{fill:light-dark(#dfbb73,#a57709)}.scene .c2{fill:light-dark(rgb(236 156 181/.7),rgb(191 88 132/.7))}.scene .c3{fill:light-dark(rgb(144 200 143/.7),rgb(78 146 89/.6))}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  .btn{white-space:nowrap}
+  button,textarea{font-family:inherit}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .num{font-variant-numeric:tabular-nums}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+  svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+  [hidden]{display:none!important}
+  .bar{margin:14px auto 0;width:min(1080px,calc(100% - 28px));min-height:58px;padding:8px 9px 8px 22px;border-radius:999px;display:flex;align-items:center;gap:22px}
+  .brand{margin-right:auto;display:flex;align-items:center;gap:9px;font-weight:700;font-size:17px;letter-spacing:-.02em;color:var(--ink);text-decoration:none;border-radius:8px;white-space:nowrap;transition:opacity .2s ease}
+  .brand:hover{opacity:.72}
+  .brand svg{width:22px;height:22px;color:var(--accent);flex:none}
+  .bar a.link{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;opacity:.8;border-radius:8px;transition:opacity .2s ease;white-space:nowrap}
+  .bar a.link:hover{opacity:1}
+  .bar .btn{height:40px;padding:0 14px;font-size:14px}
+  main{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:48px 0 88px}
+  .head{display:grid;gap:10px;margin-bottom:22px}
+  h1{font-size:clamp(34px,5.4vw,58px);line-height:1;letter-spacing:-.04em;max-width:16ch;text-wrap:balance}
+  .head .muted{max-width:56ch}
+  .cols{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px;align-items:start}
+  .panel{padding:22px;border-radius:30px;display:grid;gap:16px}
+  .panel>*{min-width:0}
+  .panel h2{font-size:19px;letter-spacing:-.02em}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  tobi-segmented{font-size:14px;max-width:100%}
+  tobi-segmented::part(lens){--glass-tint:light-dark(rgb(255 255 255/.3),rgb(14 14 44/.14))}
+  .list{list-style:none;margin:0;padding:0;display:grid}
+  .gift{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 0;border-top:1px solid var(--rule);transition:opacity .3s ease}
+  .gift:first-child{border-top:0;padding-top:0}
+  .gift:last-child{padding-bottom:0}
+  .art{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(155deg,color-mix(in srgb,var(--a) 26%,light-dark(#fff,#2a2226)),color-mix(in srgb,var(--a) 34%,light-dark(#f6eef0,#151113)))}
+  .art svg{width:34px;height:34px;fill:var(--a)}
+  .gift h3{font-size:16px;letter-spacing:-.01em;line-height:1.3}
+  .gift .meta{font-size:13px;display:flex;gap:6px 10px;flex-wrap:wrap;align-items:center}
+  .cnt{font-weight:600;color:var(--ink)}
+  .gift.full .cnt{color:var(--ok)}
+  .track{height:6px;border-radius:99px;background:light-dark(rgb(43 20 32/.13),rgb(255 255 255/.18));overflow:hidden;margin-top:7px;max-width:260px}
+  .track i{display:block;height:100%;border-radius:99px;background:var(--accent);transition:width .45s cubic-bezier(.2,.8,.2,1),background-color .3s ease}
+  .gift.full .track i{background:var(--ok)}
+  .act{display:flex;gap:8px;align-items:center}
+  .qty{display:flex;align-items:center;height:40px;border-radius:999px;box-shadow:inset 0 0 0 1px light-dark(rgb(43 20 32/.2),rgb(255 255 255/.22));background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.05))}
+  .qty button{appearance:none;border:0;background:none;color:var(--ink);width:36px;height:40px;border-radius:999px;cursor:pointer;display:grid;place-items:center;transition:background-color .2s ease,opacity .2s ease}
+  .qty button:hover{background:light-dark(rgb(43 20 32/.08),rgb(255 255 255/.12))}
+  .qty button:disabled{opacity:.32;cursor:default;background:none}
+  .qty output{min-width:20px;text-align:center;font-weight:700}
+  .mark{height:40px;padding:0 16px;font-size:14px;min-width:142px}
+  .gift.full .mark{min-width:0}
+  .ringbox{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;align-items:center}
+  .ring{position:relative;width:112px;height:112px;display:grid;place-items:center}
+  .ring svg{position:absolute;inset:0;rotate:-90deg}
+  .ring circle{fill:none;stroke-width:10}
+  .ring .bg{stroke:light-dark(rgb(43 20 32/.12),rgb(255 255 255/.16))}
+  .ring .fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:289;transition:stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1),stroke .3s ease}
+  .ring.ok .fg{stroke:var(--ok)}
+  .ring b{font-size:26px;letter-spacing:-.03em}
+  .big{font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.2}
+  dl{margin:0;display:grid;gap:8px}
+  dl div{display:flex;justify-content:space-between;gap:12px}
+  dt{color:var(--soft)}dd{margin:0;font-weight:600}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .stat{position:relative;padding:16px 18px;border-radius:24px;display:grid;font-size:13.5px;line-height:1.35}
+  .stat::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .stat b{font-size:28px;letter-spacing:-.03em;line-height:1.15}
+  .side{display:grid;gap:14px}
+  label.l{font-size:13px;font-weight:600}
+  textarea{width:100%;min-height:112px;resize:vertical;border-radius:16px;border:0;padding:12px 14px;font-size:15px;line-height:1.45;color:var(--ink);background:light-dark(rgb(255 255 255/.72),rgb(0 0 0/.3));box-shadow:inset 0 0 0 1px light-dark(rgb(43 20 32/.22),rgb(255 255 255/.22));transition:background-color .2s ease,box-shadow .2s ease}
+  textarea:hover{background:light-dark(rgb(255 255 255/.9),rgb(0 0 0/.4))}
+  textarea[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .under{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+  #note-msg{font-weight:600}
+  #note-msg.ok{color:var(--ok)}#note-msg.bad{color:var(--bad)}
+  .note-f{display:grid;gap:8px}
+  .note-f .btn{justify-self:start;height:42px;font-size:14px;margin-top:4px}
+  .empty{padding:18px 0 4px;text-align:center}
+  @media (max-width:940px){.cols{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:700px){.bar a.link{display:none}main{padding-top:30px}}
+  @media (max-width:620px){.gift{grid-template-columns:48px minmax(0,1fr)}.art{width:48px;height:48px;border-radius:14px}.act{grid-column:1/-1;justify-content:flex-end;flex-wrap:wrap}}
+  @media (max-width:520px){.panel{padding:18px;border-radius:26px}.bar{padding-left:16px;gap:10px}.brand{min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}.ringbox{grid-template-columns:96px minmax(0,1fr)}.ring{width:96px;height:96px}}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.gift,.track i,.qty button,.ring .fg,textarea{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="200" rx="440" ry="300"/><ellipse class="m2" cx="1340" cy="640" rx="420" ry="340"/><ellipse class="m3" cx="620" cy="960" rx="520" ry="190"/></g><path class="rb r2" d="M1700 120C1300 80 1180 420 900 470S420 380 240 620S60 900-80 940"/><path class="rb r1" d="M-80 330C240 250 420 520 720 500S1120 180 1330 300S1540 640 1700 660"/><path class="rb r1e" d="M-80 303C240 223 430 493 720 473S1130 153 1343 276S1560 612 1700 632"/><path class="rb r1e" d="M-80 357C240 277 410 547 720 527S1110 207 1317 324S1520 668 1700 688"/><g transform="translate(1326 300) rotate(24)"><path class="bow" d="M0 0C-60-90-170-80-150 0C-170 80-60 90 0 0z"/><path class="bow" d="M0 0C60-90 170-80 150 0C170 80 60 90 0 0z"/><path class="bow" d="M-14 10L-70 170L-28 150L-4 190L14 14z"/><path class="bow" d="M14 10L84 160L40 150L26 192L-4 14z"/><rect class="knot" x="-22" y="-26" width="44" height="52" rx="14"/></g><path class="c1" d="M210 120l14 22-14 22-14-22z"/><path class="c2" d="M560 240l12 19-12 19-12-19z"/><path class="c3" d="M880 130l14 22-14 22-14-22z"/><path class="c1" d="M1090 560l14 22-14 22-14-22z"/><path class="c2" d="M1480 480l12 19-12 19-12-19z"/><path class="c3" d="M380 760l14 22-14 22-14-22z"/><path class="c1" d="M780 820l12 19-12 19-12-19z"/><path class="c2" d="M1200 880l14 22-14 22-14-22z"/><circle class="c3" cx="1500" cy="150" r="9"/><circle class="c1" cx="110" cy="560" r="8"/><circle class="c2" cx="980" cy="700" r="7"/><circle class="c1" cx="660" cy="90" r="7"/><circle class="c3" cx="1420" cy="900" r="9"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="bar glass" data-glass data-reveal="down">
+  <a class="brand" href="#top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M4 10h16v10H4zM3 6.5h18V10H3zM12 6.5V20M12 6.5C9 2 5.5 3.500 7 6.5M12 6.5c3-4.500 6.500-3 5 0"/></svg><span>Tallow &amp; Thread</span></a>
+  <a class="link" href="#gifts">Gifts</a>
+  <a class="link" href="#progress">Progress</a>
+  <a class="link" href="#note">Thank-you note</a>
+  <a class="btn" data-glass data-glass-press href="#share" data-toast="Registry link copied" data-toast-type="success" data-toast-description="tallowthread.example/r/mara-jonas">Share registry</a>
+</header>
+<main>
+  <div class="head" data-reveal>
+    <p class="eyebrow">Wedding registry · 14 June</p>
+    <h1>Mara &amp; Jonas are setting up home.</h1>
+    <p class="muted">Guests buy from this list and it updates itself. If someone hands you a gift in person, mark it as bought here so nobody doubles up.</p>
+  </div>
+  <div class="cols">
+    <section class="panel glass" data-glass data-reveal id="gifts" aria-labelledby="gifts-h">
+      <div class="top">
+        <h2 id="gifts-h">The list</h2>
+        <tobi-segmented id="filter" value="all" aria-label="Show gifts">
+          <button value="all">All</button>
+          <button value="open">Still needed</button>
+          <button value="full">Complete</button>
+        </tobi-segmented>
+      </div>
+      <ul class="list" id="list">
+        <li class="gift" data-name="Cast-iron casserole" data-price="140" data-want="1" data-got="1">
+          <div class="art" style="--a:#c9483e"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M8 17h24v9a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6zM6 13h28v3H6zM17 9h6v3h-6zM3 19h4v4H3zM33 19h4v4h-4z"/></svg></div>
+          <div><h3>Cast-iron casserole</h3><p class="meta muted"><span class="num">$140 each</span><span class="cnt num"></span></p><div class="track" aria-hidden="true"><i></i></div></div>
+          <div class="act"><div class="qty" role="group" aria-label="Quantity for Cast-iron casserole"><button type="button" class="minus" aria-label="One fewer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></button><output class="num">1</output><button type="button" class="plus" aria-label="One more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button></div><button class="btn mark" data-glass data-glass-press type="button">Mark as bought</button></div>
+        </li>
+        <li class="gift" data-name="Stoneware dinner plate" data-price="18" data-want="8" data-got="5">
+          <div class="art" style="--a:#3f8f84"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M20 5a15 15 0 1 0 0 30 15 15 0 0 0 0-30zm0 6a9 9 0 1 1 0 18 9 9 0 0 1 0-18z"/><circle cx="20" cy="20" r="6" opacity=".45"/></svg></div>
+          <div><h3>Stoneware dinner plate</h3><p class="meta muted"><span class="num">$18 each</span><span class="cnt num"></span></p><div class="track" aria-hidden="true"><i></i></div></div>
+          <div class="act"><div class="qty" role="group" aria-label="Quantity for Stoneware dinner plate"><button type="button" class="minus" aria-label="One fewer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></button><output class="num">1</output><button type="button" class="plus" aria-label="One more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button></div><button class="btn mark" data-glass data-glass-press type="button">Mark as bought</button></div>
+        </li>
+        <li class="gift" data-name="Linen bed set" data-price="165" data-want="2" data-got="1">
+          <div class="art" style="--a:#8a78c8"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M5 20h30v9H5zM5 29h3v4H5zM32 29h3v4h-3zM7 12a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v6H7z" opacity=".6"/><rect x="10" y="13" width="9" height="5" rx="2"/><rect x="21" y="13" width="9" height="5" rx="2"/><path d="M5 20h30v9H5z"/></svg></div>
+          <div><h3>Linen bed set</h3><p class="meta muted"><span class="num">$165 each</span><span class="cnt num"></span></p><div class="track" aria-hidden="true"><i></i></div></div>
+          <div class="act"><div class="qty" role="group" aria-label="Quantity for Linen bed set"><button type="button" class="minus" aria-label="One fewer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></button><output class="num">1</output><button type="button" class="plus" aria-label="One more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button></div><button class="btn mark" data-glass data-glass-press type="button">Mark as bought</button></div>
+        </li>
+        <li class="gift" data-name="Espresso cup" data-price="14" data-want="6" data-got="2">
+          <div class="art" style="--a:#c98a3a"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M9 13h18v9a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8z"/><path fill="none" stroke="var(--a)" stroke-width="3" d="M27 15h2a4 4 0 0 1 0 8h-3"/><rect x="6" y="31" width="24" height="3" rx="1.5"/></svg></div>
+          <div><h3>Espresso cup</h3><p class="meta muted"><span class="num">$14 each</span><span class="cnt num"></span></p><div class="track" aria-hidden="true"><i></i></div></div>
+          <div class="act"><div class="qty" role="group" aria-label="Quantity for Espresso cup"><button type="button" class="minus" aria-label="One fewer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></button><output class="num">1</output><button type="button" class="plus" aria-label="One more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button></div><button class="btn mark" data-glass data-glass-press type="button">Mark as bought</button></div>
+        </li>
+        <li class="gift" data-name="Garden lantern" data-price="36" data-want="3" data-got="0">
+          <div class="art" style="--a:#5e9a4e"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><path d="M13 13h14l2 18H11zM15 9h10v3H15z"/><path fill="none" stroke="var(--a)" stroke-width="2.500" d="M16 9a4 4 0 0 1 8 0"/><path fill="#fff" opacity=".7" d="M20 18c3 3 3 6 0 8-3-2-3-5 0-8z"/></svg></div>
+          <div><h3>Garden lantern</h3><p class="meta muted"><span class="num">$36 each</span><span class="cnt num"></span></p><div class="track" aria-hidden="true"><i></i></div></div>
+          <div class="act"><div class="qty" role="group" aria-label="Quantity for Garden lantern"><button type="button" class="minus" aria-label="One fewer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></button><output class="num">1</output><button type="button" class="plus" aria-label="One more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button></div><button class="btn mark" data-glass data-glass-press type="button">Mark as bought</button></div>
+        </li>
+        <li class="gift" data-name="Wool throw" data-price="95" data-want="2" data-got="2">
+          <div class="art" style="--a:#c2577e"><svg viewBox="0 0 40 40" aria-hidden="true" focusable="false"><rect x="8" y="7" width="24" height="24" rx="4"/><path stroke="#fff" stroke-width="2" opacity=".55" d="M8 15h24M8 23h24M16 7v24M24 7v24"/><path d="M10 31v4M15 31v4M20 31v4M25 31v4M30 31v4" stroke="var(--a)" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <div><h3>Wool throw</h3><p class="meta muted"><span class="num">$95 each</span><span class="cnt num"></span></p><div class="track" aria-hidden="true"><i></i></div></div>
+          <div class="act"><div class="qty" role="group" aria-label="Quantity for Wool throw"><button type="button" class="minus" aria-label="One fewer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 12h12"/></svg></button><output class="num">1</output><button type="button" class="plus" aria-label="One more"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 6v12M6 12h12"/></svg></button></div><button class="btn mark" data-glass data-glass-press type="button">Mark as bought</button></div>
+        </li>
+      </ul>
+      <p class="empty muted" id="empty" hidden>Nothing here yet. Every gift on the list still has some to go.</p>
+    </section>
+    <div class="side" data-reveal-stagger="90">
+      <section class="panel glass" data-glass id="progress" aria-labelledby="progress-h">
+        <h2 id="progress-h">Progress</h2>
+        <div class="ringbox">
+          <div class="ring" id="ring"><svg viewBox="0 0 112 112" aria-hidden="true" focusable="false"><circle class="bg" cx="56" cy="56" r="46"/><circle class="fg" id="arc" cx="56" cy="56" r="46"/></svg><b class="num" id="pct">0%</b></div>
+          <div><p class="big num" id="sum" aria-live="polite"></p><p class="muted" id="sum-note"></p></div>
+        </div>
+        <dl class="num">
+          <div><dt>Gifted so far</dt><dd id="gifted"></dd></div>
+          <div><dt>Still on the list</dt><dd id="open"></dd></div>
+        </dl>
+      </section>
+      <div class="stats">
+        <div class="stat glass" data-glass data-tilt="5"><b class="num" data-count>31</b><span class="muted">guests have opened the list</span></div>
+        <div class="stat glass" data-glass data-tilt="5"><b class="num" data-count>9</b><span class="muted">days until the party</span></div>
+      </div>
+      <section class="panel glass" data-glass id="note" aria-labelledby="note-h">
+        <h2 id="note-h">Thank-you note</h2>
+        <form class="note-f" id="note-f" novalidate>
+          <label class="l" for="note-t">Sent with every gift receipt</label>
+          <textarea id="note-t" name="note" maxlength="240" aria-describedby="note-msg note-n">Thank you for helping us make a home. Come and eat off these plates soon. With love, Mara and Jonas</textarea>
+          <div class="under"><span id="note-msg" class="muted" aria-live="polite">Not saved yet.</span><span class="num muted" id="note-n"></span></div>
+          <button class="btn primary" data-glass data-glass-press type="submit">Save note</button>
+        </form>
+      </section>
+    </div>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const rows = [...document.querySelectorAll('.gift')], filter = $('filter')
+  const want = (row) => Number(row.dataset.want), got = (row) => Number(row.dataset.got)
+  const usd = (n) => '$' + n.toLocaleString('en-US')
+  // 한 줄: 개수, 막대, 수량 고르기, 버튼
+  const paintRow = (row) => {
+    const left = want(row) - got(row), qty = Math.max(1, Math.min(Number(row.dataset.qty) || 1, left))
+    row.dataset.qty = qty
+    row.classList.toggle('full', !left)
+    row.querySelector('.cnt').textContent = left ? got(row) + ' of ' + want(row) + ' bought' : (want(row) === 1 ? 'Bought' : 'All ' + want(row) + ' bought')
+    row.querySelector('.track i').style.width = (got(row) / want(row)) * 100 + '%'
+    row.querySelector('.qty').hidden = !left
+    row.querySelector('output').textContent = qty
+    row.querySelector('.minus').disabled = qty <= 1
+    row.querySelector('.plus').disabled = qty >= left
+    const mark = row.querySelector('.mark')
+    mark.textContent = left ? 'Mark as bought' : 'Undo one'
+    mark.classList.toggle('primary', left > 0)
+    mark.setAttribute('aria-label', left ? 'Mark ' + qty + ' × ' + row.dataset.name + ' as bought' : 'Undo one ' + row.dataset.name)
+  }
+  const paint = () => {
+    rows.forEach(paintRow)
+    const all = rows.reduce((n, row) => n + want(row), 0), done = rows.reduce((n, row) => n + got(row), 0)
+    const money = rows.reduce((n, row) => n + got(row) * Number(row.dataset.price), 0), rest = rows.reduce((n, row) => n + (want(row) - got(row)) * Number(row.dataset.price), 0)
+    const share = done / all
+    $('pct').textContent = Math.round(share * 100) + '%'
+    $('arc').style.strokeDashoffset = 289 * (1 - share)
+    $('ring').classList.toggle('ok', done === all)
+    $('sum').textContent = done + ' of ' + all + ' gifts bought'
+    $('sum-note').textContent = done === all ? 'The registry is complete.' : all - done + ' to go across ' + rows.filter((row) => got(row) < want(row)).length + ' items.'
+    $('gifted').textContent = usd(money)
+    $('open').textContent = usd(rest)
+    const show = filter.value
+    let visible = 0
+    for (const row of rows) {
+      const full = got(row) === want(row)
+      row.hidden = (show === 'open' && full) || (show === 'full' && !full)
+      if (!row.hidden) visible++
+    }
+    $('empty').hidden = visible > 0
+    $('empty').textContent = show === 'full' ? 'Nothing here yet. Every gift on the list still has some to go.' : 'Everything on the list has been bought.'
+  }
+  for (const row of rows) {
+    const step = (by) => { row.dataset.qty = Number(row.dataset.qty) + by; paintRow(row) }
+    row.querySelector('.minus').addEventListener('click', () => step(-1))
+    row.querySelector('.plus').addEventListener('click', () => step(1))
+    row.querySelector('.mark').addEventListener('click', () => {
+      const left = want(row) - got(row), qty = Number(row.dataset.qty)
+      row.dataset.got = left ? got(row) + qty : got(row) - 1
+      row.dataset.qty = 1
+      paint()
+      if (!left) return TobiGlass.toast('Put one ' + row.dataset.name.toLowerCase() + ' back on the list')
+      const complete = rows.every((r) => got(r) === want(r))
+      TobiGlass.toast(complete ? 'The registry is complete' : 'Marked ' + qty + ' × ' + row.dataset.name.toLowerCase() + ' as bought', { description: complete ? 'Every gift has been bought.' : want(row) - got(row) ? want(row) - got(row) + ' still needed.' : 'That one is complete.', type: 'success' })
+    })
+  }
+  filter.addEventListener('change', paint)
+  const note = $('note-t'), msg = $('note-msg')
+  const countNote = () => { $('note-n').textContent = note.value.length + ' / 240' }
+  note.addEventListener('input', () => {
+    countNote()
+    note.removeAttribute('aria-invalid')
+    msg.className = 'muted'
+    msg.textContent = 'Unsaved changes.'
+  })
+  $('note-f').addEventListener('submit', (event) => {
+    event.preventDefault()
+    const ok = note.value.trim().length >= 10
+    note.setAttribute('aria-invalid', !ok)
+    msg.className = ok ? 'ok' : 'bad'
+    msg.textContent = ok ? 'Saved. Goes out with the next receipt.' : 'Write at least a short sentence.'
+    if (!ok) return note.focus()
+    TobiGlass.toast('Thank-you note saved', { description: 'Guests see it on their gift receipt.', type: 'success' })
+  })
+  countNote()
+  paint()
+</script>
+</body>
+</html>

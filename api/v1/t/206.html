@@ -1,0 +1,240 @@
+<!-- tobiglass template 206 "Account locked" · MIT · https://tobilife.github.io/tobiglass/templates/#206 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account temporarily locked</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#141a26,#f1f4fa);--soft:light-dark(rgb(20 26 38/.7),rgb(241 244 250/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.15));--edge:light-dark(rgb(20 26 38/.16),rgb(255 255 255/.2));--field:light-dark(rgb(255 255 255/.58),rgb(0 0 0/.25));--accent:light-dark(#2f4fa8,#a9bfff);--on-accent:light-dark(#fff,#0b1640);--lock:light-dark(#b0213a,#ff8ea0);--ok:light-dark(#176a46,#84e2b4);--bg:linear-gradient(160deg,light-dark(#eef1f6,#0b0f18),light-dark(#f8ecef,#1a0b10))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg);--tile:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.05));--tile-edge:light-dark(rgb(20 26 38/.12),rgb(255 255 255/.12));--hole:light-dark(rgb(20 26 38/.2),rgb(0 0 0/.45))}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#d3dcec,#1a2740)}.scene .m2{fill:light-dark(#ffcfd7,#4d0f1d)}.scene .m3{fill:light-dark(#e3dcf6,#21183d)}
+  .scene .red{--tile:light-dark(rgb(255 214 222/.85),rgb(120 20 40/.45));--hole:light-dark(rgb(146 72 76/.5),rgb(255 142 160/.35))}
+  .scene .shackle{fill:none;stroke:light-dark(rgb(255 255 255/.85),rgb(255 255 255/.08));stroke-width:56;stroke-linecap:round}
+  .scene .shackle-edge{fill:none;stroke:light-dark(rgb(20 26 38/.14),rgb(255 255 255/.14));stroke-width:2}
+  .scene .body{fill:light-dark(rgb(255 255 255/.8),rgb(255 255 255/.06));stroke:light-dark(rgb(20 26 38/.14),rgb(255 255 255/.14));stroke-width:2}
+  .scene .kh{fill:light-dark(#f19d9f,#c3596c);opacity:.55}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{cursor:not-allowed;opacity:.55}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .wrap{width:min(1080px,calc(100% - 28px));margin:0 auto;padding:26px 0 80px}
+  .brand{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .brand svg{width:30px;height:30px;flex:none;color:var(--accent)}
+  .hero{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:44px;align-items:center;margin:44px 0 30px}
+  .dial{border-radius:40px;padding:26px;display:grid;justify-items:center;gap:14px;text-align:center}
+  .ring{position:relative;width:min(240px,100%);aspect-ratio:1}
+  .ring svg{width:100%;height:100%;rotate:-90deg}
+  .ring .rail{fill:none;stroke:light-dark(rgb(20 26 38/.1),rgb(255 255 255/.12));stroke-width:12}
+  .ring .arc{fill:none;stroke:var(--lock);stroke-width:12;stroke-linecap:round;stroke-dasharray:628.3;transition:stroke-dashoffset 1s linear,stroke .4s}
+  .ring.open .arc{stroke:var(--ok)}
+  .ring .in{position:absolute;inset:0;display:grid;place-content:center;gap:2px}
+  .ring .in .time{color:var(--ink);font:700 52px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+  .ring .in span{font-size:13px;color:var(--soft)}
+  .tag{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:700;color:var(--lock);background:color-mix(in srgb,var(--lock) 12%,transparent);transition:color .3s,background-color .3s}
+  .tag svg{width:15px;height:15px}
+  .tag.open{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)}
+  .copy{display:grid;gap:16px}
+  h1{font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.045em;text-wrap:balance}
+  .lead{font-size:17px;max-width:50ch}
+  .lead b{color:var(--ink)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:4px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.7}
+  .text:disabled{color:var(--soft);text-decoration:none;cursor:default;font-variant-numeric:tabular-nums}
+  .fine{font-size:13.5px}
+  .ways{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
+  .card{border-radius:28px;padding:24px;display:grid;gap:14px;min-width:0}
+  .card .ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
+  .card .ic svg{width:22px;height:22px}
+  .card h2{font-size:19px;letter-spacing:-.01em}
+  .card p{font-size:14px}
+  .ok{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:14px;background:color-mix(in srgb,var(--ok) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ok) 35%,transparent)}
+  .ok svg{width:18px;height:18px;color:var(--ok);flex:none;margin-top:2px}
+  .ok b{overflow-wrap:anywhere}
+  .lbl{font-size:13px;font-weight:600}
+  tobi-segmented{--segmented-bg:var(--field);max-width:100%;flex-wrap:wrap}
+  textarea{appearance:none;border:0;margin:0;font:inherit;color:var(--ink);min-height:96px;padding:12px 14px;border-radius:14px;width:100%;resize:vertical;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  textarea::placeholder{color:var(--soft)}
+  textarea[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--lock)}
+  .err{color:var(--lock);font-size:13.5px;font-weight:600}
+  .err:empty{display:none}
+  .fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s cubic-bezier(.2,.7,.2,1)}
+  .fold.open{grid-template-rows:1fr}
+  .fold > div{overflow:hidden;display:grid;gap:12px;min-width:0;visibility:hidden;transition:visibility 0s .35s}
+  .fold.open > div{visibility:visible;transition:visibility 0s}
+  .fold > div > :first-child{margin-top:2px}
+  .log{position:relative}
+  .log::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .log:hover::after{opacity:1}
+  .big{display:flex;align-items:baseline;gap:8px}
+  .big strong{font-size:40px;line-height:1;letter-spacing:-.04em;color:var(--lock)}
+  .tries{list-style:none;margin:0;padding:0;display:grid;font-size:13.5px}
+  .tries li{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--edge)}
+  .tries span{color:var(--soft);text-align:right}
+  @media (max-width:900px){.ways{grid-template-columns:repeat(2,minmax(0,1fr))}.log{grid-column:1/-1}}
+  @media (max-width:720px){.hero{grid-template-columns:minmax(0,1fr);gap:24px;margin:28px 0 24px}.dial{justify-self:center;width:min(100%,340px)}.ways{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:420px){.ring .in .time{font-size:44px}.card{padding:20px 16px}}
+  @media (prefers-reduced-motion:reduce){.ring .arc,.tag,.fold,textarea,.text,.brand,.log::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter><g id="scene-tile"><rect width="96" height="96" rx="24" style="fill:var(--tile);stroke:var(--tile-edge);stroke-width:1.5"/><path style="fill:var(--hole)" d="M48 26a11 11 0 0 1 6 20.200L58 70H38l4-23.800A11 11 0 0 1 48 26Z"/></g></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="480" ry="320"/><ellipse class="m2" cx="1250" cy="300" rx="420" ry="300"/><ellipse class="m3" cx="900" cy="900" rx="520" ry="220"/></g><g><use href="#scene-tile" x="40" y="620"/><use href="#scene-tile" x="152" y="620"/><use href="#scene-tile" x="264" y="620"/><use href="#scene-tile" x="376" y="620" class="red"/><use href="#scene-tile" x="40" y="732"/><use href="#scene-tile" x="152" y="732" class="red"/><use href="#scene-tile" x="264" y="732"/><use href="#scene-tile" x="376" y="732"/><use href="#scene-tile" x="40" y="844"/><use href="#scene-tile" x="152" y="844"/><use href="#scene-tile" x="264" y="844" class="red"/><use href="#scene-tile" x="376" y="844"/><use href="#scene-tile" x="488" y="844"/><use href="#scene-tile" x="488" y="732"/><use href="#scene-tile" x="40" y="508"/><use href="#scene-tile" x="152" y="508"/></g><path class="shackle" d="M1170 470V330a170 170 0 0 1 340 0v140"/><path class="shackle-edge" d="M1142 470V330a198 198 0 0 1 396 0v140M1198 470V330a142 142 0 0 1 284 0v140"/><rect class="body" x="1080" y="450" width="520" height="420" rx="56"/><path class="kh" d="M1340 580a40 40 0 0 1 22 73.400L1376 740h-72l14-86.600A40 40 0 0 1 1340 580Z"/><g><use href="#scene-tile" x="1300" y="40" class="red"/><use href="#scene-tile" x="1412" y="40"/><use href="#scene-tile" x="1524" y="40"/><use href="#scene-tile" x="1412" y="-72"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+
+<div class="wrap">
+  <a class="brand" href="#top" data-reveal><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><path d="M8 22 16 9l8 13M11 18h10" fill="none" stroke="var(--on-accent)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Kiteline</a>
+
+  <section class="hero" aria-labelledby="h1">
+    <div class="dial glass" data-glass data-reveal="scale">
+      <p class="tag" id="tag"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8 10V7a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg><span id="tag-t">Locked</span></p>
+      <div class="ring" id="ring"><svg viewBox="0 0 220 220" aria-hidden="true"><circle class="rail" cx="110" cy="110" r="100"/><circle class="arc" id="arc" cx="110" cy="110" r="100"/></svg>
+        <div class="in"><span class="time" id="time" role="timer" aria-label="Time until you can try again">15:00</span><span id="time-s">until you can try again</span></div></div>
+      <button class="text fine" type="button" id="skip">Skip the wait (demo)</button>
+    </div>
+    <div class="copy" data-reveal-stagger="80">
+      <h1 id="h1">Too many tries. Take a short breather.</h1>
+      <p class="lead muted" id="lead">We paused sign-in for <b>k.adeyemi@post.example</b> after 5 wrong passwords in a row. It protects you if someone else is guessing. Nothing in your account has changed.</p>
+      <div class="row"><button class="btn primary" data-glass data-glass-press type="button" id="signin" disabled>Try again at <span id="at">--:--</span></button><a class="btn" data-glass data-glass-press href="#reset" data-toast="Opens the reset password form" data-toast-description="Resetting also unlocks the account.">Reset password</a></div>
+      <p class="fine muted" id="remember">Remember it now? You still have to wait, or unlock straight away with the email below.</p>
+    </div>
+  </section>
+
+  <div class="ways">
+    <section class="card glass" data-glass data-reveal aria-labelledby="mail-h">
+      <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="m4 7 8 6 8-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+      <h2 id="mail-h">Unlock by email</h2>
+      <p class="muted" id="mail-p">We send a one-time link to the address on the account. Opening it unlocks sign-in right away.</p>
+      <div class="ok" id="mail-ok" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Link sent to <b>k.ade•••@post.example</b>. It works for 30 minutes.</span></div>
+      <div class="row"><button class="btn" data-glass data-glass-press type="button" id="mail">Email me a link</button><button class="text" type="button" id="open" hidden>Open the link (demo)</button></div>
+    </section>
+
+    <section class="card glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="help-h">
+      <span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-1v-6h3M4 13v4a2 2 0 0 0 2 2h1v-6H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>
+      <h2 id="help-h">No access to that email?</h2>
+      <p class="muted">Our support team can check who you are another way. Most replies come within 4 hours.</p>
+      <button class="btn" data-glass data-glass-press type="button" id="help" aria-expanded="false" aria-controls="help-f">Contact support</button>
+      <div class="fold" id="help-f"><div inert>
+        <form id="ticket" novalidate style="display:grid;gap:12px">
+          <span class="lbl" id="why-l">What happened?</span>
+          <tobi-segmented id="why" value="email" aria-labelledby="why-l"><button value="email">Lost email</button><button value="hacked">Not me</button><button value="other">Other</button></tobi-segmented>
+          <label class="lbl" for="msg" id="msg-l">Anything that helps us</label>
+          <textarea id="msg" placeholder="e.g. My old work address closed in June." aria-labelledby="msg-l" aria-describedby="msg-e"></textarea>
+          <p class="err" id="msg-e" role="alert"></p>
+          <button class="btn primary" data-glass data-glass-press type="submit">Send to support</button>
+        </form>
+        <div class="ok" id="ticket-ok" role="status" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="ticket-t"></span></div>
+      </div></div>
+    </section>
+
+    <section class="card glass log" data-glass data-tilt="4" data-reveal data-reveal-delay="160" aria-labelledby="log-h">
+      <h2 id="log-h">What we saw</h2>
+      <p class="big"><strong data-count>5</strong><span class="muted">wrong passwords in 3 minutes</span></p>
+      <ul class="tries">
+        <li><b>16:41</b><span>Laptop, near Manchester</span></li>
+        <li><b>16:42</b><span>Laptop, near Manchester</span></li>
+        <li><b>16:42</b><span>Laptop, near Manchester</span></li>
+        <li><b>16:43</b><span>Laptop, near Manchester</span></li>
+        <li><b>16:44</b><span>Laptop, near Manchester</span></li>
+      </ul>
+      <p class="fine muted">Not you? <a href="#secure" data-toast="Opens the secure-my-account checklist" data-toast-type="warning" style="color:var(--accent);font-weight:600;border-radius:4px">Secure my account</a></p>
+    </section>
+  </div>
+</div>
+
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const LEN = 15 * 60, C = 2 * Math.PI * 100
+  let ends = Date.now() + LEN * 1000, tick = 0, mailTick = 0
+  const pad = (n) => String(n).padStart(2, '0')
+  const at = () => { const d = new Date(ends); return pad(d.getHours()) + ':' + pad(d.getMinutes()) }
+  $('at').textContent = at()
+  // 남은 시간을 고리와 숫자로 그린다
+  function paint() {
+    const left = Math.max(0, Math.ceil((ends - Date.now()) / 1000))
+    $('time').textContent = Math.floor(left / 60) + ':' + pad(left % 60)
+    $('arc').style.strokeDashoffset = C * (1 - left / LEN)
+    if (!left) unlock('The wait is over')
+  }
+  function unlock(why) {
+    clearInterval(tick)
+    clearInterval(mailTick)
+    $('time').textContent = '0:00'
+    $('arc').style.strokeDashoffset = 0
+    $('ring').classList.add('open')
+    $('tag').classList.add('open')
+    $('tag-t').textContent = 'Unlocked'
+    $('time-s').textContent = 'You can sign in now'
+    $('signin').disabled = false
+    $('signin').textContent = 'Sign in'
+    $('skip').hidden = true
+    $('h1').textContent = 'You can sign in again.'
+    $('lead').textContent = why + '. Take it slowly: if you are unsure of the password, reset it instead of guessing.'
+    $('mail').disabled = true
+    $('mail').textContent = 'Not needed now'
+    $('open').hidden = true
+    $('remember').hidden = true
+    TobiGlass.toast.success('Sign-in unlocked', { description: why + '.' })
+  }
+  $('arc').style.strokeDashoffset = 0
+  tick = setInterval(paint, 1000)
+  paint()
+  $('skip').addEventListener('click', () => { ends = Date.now() + 3000; paint(); $('time-s').textContent = 'Fast-forwarded for the demo' })
+  $('signin').addEventListener('click', () => TobiGlass.toast('Opens the sign-in form', { description: 'Your email is filled in for you.' }))
+  // 이메일 링크: 다시 보내기는 60초 뒤에
+  $('mail').addEventListener('click', () => {
+    $('mail-ok').hidden = false
+    $('open').hidden = false
+    let left = 60
+    const b = $('mail'), draw = () => { b.textContent = left ? 'Send again in 0:' + pad(left) : 'Send again'; b.disabled = left > 0 }
+    clearInterval(mailTick)
+    draw()
+    mailTick = setInterval(() => { left--; draw(); if (!left) clearInterval(mailTick) }, 1000)
+    $('open').focus()
+  })
+  $('open').addEventListener('click', () => unlock('You opened the unlock link from your email'))
+  // 지원 요청 양식
+  const help = $('help'), fold = $('help-f')
+  help.addEventListener('click', () => {
+    const open = help.getAttribute('aria-expanded') !== 'true'
+    help.setAttribute('aria-expanded', open)
+    help.textContent = open ? 'Hide the form' : 'Contact support'
+    fold.classList.toggle('open', open)
+    fold.firstElementChild.inert = !open
+    if (open) setTimeout(() => $('why').querySelector('[aria-checked=true],button')?.focus(), 50)
+  })
+  $('msg').addEventListener('input', () => { $('msg-e').textContent = ''; $('msg').removeAttribute('aria-invalid') })
+  $('ticket').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const msg = $('msg')
+    if (msg.value.trim().length < 10) { $('msg-e').textContent = 'Tell us a little more, at least a sentence.'; msg.setAttribute('aria-invalid', 'true'); return msg.focus() }
+    const ref = 'KL-' + (40000 + crypto.getRandomValues(new Uint16Array(1))[0] % 9999)
+    const kind = { email: 'lost email access', hacked: 'sign-in attempts that were not you', other: 'your locked account' }[$('why').value]
+    $('ticket').hidden = true
+    $('ticket-ok').hidden = false
+    $('ticket-t').textContent = 'Request ' + ref + ' about ' + kind + ' is with our team. We reply to your phone number on file within 4 hours.'
+    help.hidden = true
+    TobiGlass.toast.success('Support request ' + ref + ' sent', { description: 'Demo: nothing left this page.' })
+  })
+</script>
+</body>
+</html>

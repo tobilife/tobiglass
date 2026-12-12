@@ -1,0 +1,268 @@
+Port this tobiglass template into my project.
+
+Template: Job application (#87, Forms)
+What it is: A sectioned application form with a CV file input, a counted answer, required-field checks and an error summary whose links jump to each field.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 87 "Job application" · MIT · https://tobilife.github.io/tobiglass/templates/#87 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply: Senior Product Designer</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.44),rgb(255 255 255/.09));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--edge:light-dark(rgb(11 16 32/.2),rgb(255 255 255/.24));--field:light-dark(rgb(255 255 255/.56),rgb(0 0 0/.24));--accent:light-dark(#1d4c9c,#a2c6ff);--on-accent:light-dark(#fff,#081c40);--bg:linear-gradient(160deg,light-dark(#e9f0fb,#070d1c),light-dark(#f7efe6,#161008))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn:disabled{opacity:.6;cursor:default}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+  .field{display:grid;gap:6px;font-weight:600;font-size:13px;min-width:0}
+  .field small{font-size:12px;font-weight:400;color:var(--soft)}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-weight:400;color:var(--ink);height:46px;padding:0 14px;border-radius:14px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge)}
+  .input::placeholder{color:var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61)}
+  .error{color:light-dark(#b00012,#ff8f88);font-size:13px;font-weight:600}
+  .error:empty{display:none}
+  [hidden]{display:none!important}
+  .input,.alert a,.radio input{transition:background-color .15s,box-shadow .15s,color .15s}
+  @media (prefers-reduced-motion:reduce){.input,.alert a,.radio input{transition:none}}
+  .radio:hover input:not(:checked){box-shadow:inset 0 0 0 1.5px var(--accent)}
+  .scene .m1{fill:light-dark(#ffdcb8,#6b3a10)}.scene .m2{fill:light-dark(#c3d8ff,#14306e)}.scene .m3{fill:light-dark(#d5e4f7,#0d2148)}
+  .scene .gl{stroke:light-dark(rgb(47 79 135/.16),rgb(162 198 255/.12));stroke-width:1.5;fill:none}
+  .scene .sun{fill:light-dark(#ffd09a,#bd6614)}.scene .halo{fill:none;stroke:light-dark(rgb(178 116 69/.35),rgb(255 190 120/.28));stroke-width:1.5}
+  .scene .b0{fill:light-dark(#d3e0f5,#0f1d3d)}.scene .t0{fill:light-dark(#f4f8ff,#22386b)}
+  .scene .b1{fill:light-dark(#a9c3ee,#162c5e)}.scene .t1{fill:light-dark(#ffffff,#3c62b0)}.scene .r1{fill:light-dark(rgb(47 79 135/.25),rgb(0 0 0/.3))}
+  .scene .rail{stroke:light-dark(#92b8f8,#6081b6);stroke-width:5;stroke-linecap:round;fill:none}
+  .scene .post{stroke:light-dark(rgb(146 184 248/.6),rgb(96 129 182/.55));stroke-width:3;fill:none}
+  .scene .flag{fill:light-dark(#eca57d,#ba690f)}
+  tobi-checkbox{--checkbox-on:#2458b3}
+  fieldset{border:0;margin:0;padding:0;min-width:0}
+  main{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:56px 0 72px;display:grid;grid-template-columns:320px minmax(0,1fr);gap:28px;align-items:start}
+  .job{padding:24px;border-radius:28px;display:grid;gap:16px;position:sticky;top:20px}
+  .job h1{font-size:30px;line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+  .job dl{margin:0;display:grid;gap:10px;font-size:14px}
+  .job dt{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  .job dd{margin:0;font-weight:600}
+  .job ol{margin:0;padding:14px 0 0 20px;border-top:1px solid var(--edge);display:grid;gap:6px;font-size:14px;color:var(--soft)}
+  .card{padding:28px;border-radius:32px}
+  form{display:grid;gap:28px}
+  .alert{padding:16px 18px;border-radius:18px;background:light-dark(rgb(255 236 234/.9),rgb(90 12 12/.6));box-shadow:inset 0 0 0 2px light-dark(#c4001a,#ff6b61);display:grid;gap:8px}
+  .alert:focus{outline:2px solid var(--accent);outline-offset:3px}
+  .alert h2{font-size:17px}
+  .alert ul{margin:0;padding-left:20px;display:grid;gap:4px}
+  .alert a{color:light-dark(#a30015,#ffb0aa);font-weight:600;text-underline-offset:3px;border-radius:4px}
+  legend{padding:0;margin-bottom:14px;font-size:19px;font-weight:700;letter-spacing:-.01em}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px 14px}
+  .wide{grid-column:1/-1}
+  .opt{font-weight:400;color:var(--soft)}
+  select.input{padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 20px) 20px,calc(100% - 14px) 20px;background-size:6px 6px;background-repeat:no-repeat}
+  select.input option{color:#0b1020;background:#fff}
+  textarea.input{height:auto;min-height:130px;padding:12px 14px;resize:vertical;line-height:1.5;display:block}
+  input[type=file].input{height:auto;padding:8px;font-size:14px;cursor:pointer}
+  input[type=file]::file-selector-button{font:inherit;font-weight:600;font-size:14px;color:var(--on-accent);background:var(--accent);border:0;border-radius:999px;height:34px;padding:0 14px;margin-right:12px;cursor:pointer}
+  .meta{display:flex;justify-content:space-between;gap:12px;font-weight:400}
+  .count{color:var(--soft);font-variant-numeric:tabular-nums;margin-left:auto;white-space:nowrap}
+  .radios{display:grid;gap:8px}
+  .radio{display:flex;gap:10px;align-items:center;font-weight:400;font-size:15px;cursor:pointer}
+  .radio input{appearance:none;margin:0;flex:none;width:22px;height:22px;border-radius:50%;background:var(--field);box-shadow:inset 0 0 0 1.5px var(--edge);cursor:pointer}
+  .radio input:checked{box-shadow:inset 0 0 0 7px var(--accent)}
+  .group-label{font-weight:600;font-size:13px;margin-bottom:8px;padding:0}
+  .check{display:flex;gap:10px;align-items:flex-start;font-size:14px;font-weight:400;cursor:pointer}
+  .check tobi-checkbox{flex:none;margin-top:1px}
+  .end{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .end p{font-size:13px;flex:1 1 200px}
+  #thanks{display:grid;gap:16px}
+  #thanks h2{font-size:26px;letter-spacing:-.02em}
+  #thanks h2:focus{outline:0}
+  .badge{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  .badge svg{width:26px;height:26px}
+  .recap{margin:0;display:grid;gap:8px;padding:14px 16px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);font-size:14px}
+  .recap div{display:flex;justify-content:space-between;gap:12px}
+  .recap dt{color:var(--soft)}
+  .recap dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+  #thanks .btn{justify-self:start}
+  @media (max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:32px 0 56px;gap:20px}.job{position:static}.job ol{display:none}}
+  @media (max-width:560px){.card{padding:20px 16px;border-radius:26px}.grid{grid-template-columns:1fr}.end .btn{width:100%}}
+</style>
+</head>
+<body>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1340" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="220" cy="300" rx="420" ry="280"/><ellipse class="m3" cx="700" cy="900" rx="600" ry="200"/></g><path class="gl" d="M-200 1000L700 0"/><path class="gl" d="M100 1000L1000 0"/><path class="gl" d="M400 1000L1300 0"/><path class="gl" d="M700 1000L1600 0"/><circle class="sun" cx="1330" cy="210" r="120"/><circle class="halo" cx="1330" cy="210" r="170"/><circle class="halo" cx="1330" cy="210" r="230"/><path class="b0" d="M-60 1000V760H90V702H240V644H390V586H540V528H690V470H840V412H990V354H1140V296H1290V238H1440V180H1590V122H1741V1000Z"/><path class="b1" d="M-20 1000V930H150V868H320V806H490V744H660V682H830V620H1000V558H1170V496H1340V434H1510V372H1680V310H1851V1000Z"/><path class="t1" d="M-20 930h171v14h-171zM150 868h171v14h-171zM320 806h171v14h-171zM490 744h171v14h-171zM660 682h171v14h-171zM830 620h171v14h-171zM1000 558h171v14h-171zM1170 496h171v14h-171zM1340 434h171v14h-171zM1510 372h171v14h-171zM1680 310h171v14h-171z"/><path class="rail" d="M-20 850L1680 230"/><path class="post" d="M65 930V819"/><path class="post" d="M405 806V695"/><path class="post" d="M745 682V571"/><path class="post" d="M1085 558V447"/><path class="post" d="M1425 434V323"/><path class="post" d="M1765 310V199"/><path class="post" d="M1515 318V150"/><path class="flag" d="M1515 150H1600L1578 178L1600 206H1515Z"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<main>
+  <aside class="job glass" data-glass data-reveal aria-labelledby="job-title">
+    <p class="eyebrow">Orrery Labs is hiring</p>
+    <h1 id="job-title">Senior Product Designer, Field Tools</h1>
+    <dl data-reveal-stagger="70" data-reveal-delay="200">
+      <div><dt>Team</dt><dd>Field Tools, six people</dd></div>
+      <div><dt>Location</dt><dd>Remote, UTC−1 to UTC+3</dd></div>
+      <div><dt>Salary</dt><dd>€78,000 to €94,000</dd></div>
+      <div><dt>Closes</dt><dd>Friday 29 January</dd></div>
+    </dl>
+    <ol><li>We read every application within a week.</li><li>A 40 minute call with the hiring designer.</li><li>A paid half-day working session.</li></ol>
+  </aside>
+  <div class="card glass" data-glass data-reveal data-reveal-delay="120">
+    <form id="form" novalidate>
+      <div class="alert" id="summary" role="alert" tabindex="-1" hidden>
+        <h2 id="summary-title"></h2>
+        <ul id="summary-list"></ul>
+      </div>
+      <fieldset><legend>About you</legend>
+        <div class="grid">
+          <div class="field"><label for="name" id="l-name">Full name</label><input class="input" id="name" name="name" autocomplete="name" required aria-labelledby="l-name" aria-describedby="e-name"><p class="error" id="e-name"></p></div>
+          <div class="field"><label for="email" id="l-email">Email</label><input class="input" id="email" name="email" type="email" autocomplete="email" required aria-labelledby="l-email" aria-describedby="e-email"><p class="error" id="e-email"></p></div>
+          <div class="field"><label for="phone" id="l-phone">Phone <span class="opt">(optional)</span></label><input class="input" id="phone" name="phone" type="tel" autocomplete="tel" aria-labelledby="l-phone"></div>
+          <div class="field"><label for="city" id="l-city">Where you are based</label><input class="input" id="city" name="city" autocomplete="address-level2" placeholder="City and country" required aria-labelledby="l-city" aria-describedby="e-city"><p class="error" id="e-city"></p></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>Your work</legend>
+        <div class="grid">
+          <div class="field"><label for="role" id="l-role">Current or latest role</label><input class="input" id="role" name="role" autocomplete="organization-title" required aria-labelledby="l-role" aria-describedby="e-role"><p class="error" id="e-role"></p></div>
+          <div class="field"><label for="years" id="l-years">Years designing products</label>
+            <select class="input" id="years" name="years" required aria-labelledby="l-years" aria-describedby="e-years"><option value="">Choose</option><option>Under 3</option><option>3 to 5</option><option>6 to 9</option><option>10 or more</option></select><p class="error" id="e-years"></p></div>
+          <div class="field wide"><label for="link" id="l-link">Portfolio link <span class="opt">(optional)</span></label><input class="input" id="link" name="link" type="url" inputmode="url" placeholder="yourname.example/work" aria-labelledby="l-link" aria-describedby="e-link"><p class="error" id="e-link"></p></div>
+          <div class="field wide"><label for="cv" id="l-cv">CV <small>PDF, DOCX or ODT, 5 MB at most</small></label>
+            <input class="input" id="cv" name="cv" type="file" accept=".pdf,.docx,.odt" required aria-labelledby="l-cv" aria-describedby="e-cv cv-note"><small id="cv-note">It stays on this device: this demo uploads nothing.</small><p class="error" id="e-cv"></p></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>Two questions</legend>
+        <div class="grid">
+          <div class="field wide"><label for="why" id="l-why">What would you want to fix first in a tool used outdoors, with gloves on?</label>
+            <textarea class="input" id="why" name="why" maxlength="900" required aria-labelledby="l-why" aria-describedby="e-why why-count"></textarea>
+            <div class="meta"><p class="error" id="e-why"></p><span class="count" id="why-count">0 of 900 characters</span></div></div>
+          <fieldset class="wide" id="permit-group" aria-describedby="e-permit"><legend class="group-label">Can you work in the EU without sponsorship?</legend>
+            <div class="radios">
+              <label class="radio"><input type="radio" name="permit" id="permit" value="Yes" required>Yes</label>
+              <label class="radio"><input type="radio" name="permit" value="Needs sponsorship">No, I would need sponsorship</label>
+            </div>
+            <p class="error" id="e-permit" style="margin-top:6px"></p></fieldset>
+        </div>
+      </fieldset>
+      <div class="field">
+        <label class="check"><tobi-checkbox id="consent" name="consent" aria-describedby="e-consent"></tobi-checkbox><span>Orrery Labs may keep my application for twelve months to consider me for this role.</span></label>
+        <p class="error" id="e-consent"></p>
+      </div>
+      <div class="end">
+        <button class="btn primary" data-glass data-glass-press type="submit">Send application</button>
+        <p class="muted">Everything is required unless it says optional.</p>
+      </div>
+    </form>
+    <div id="thanks" hidden>
+      <div class="badge" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="m7.5 12.5 3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 id="thanks-title" tabindex="-1"></h2>
+      <p class="muted" id="thanks-line"></p>
+      <dl class="recap"><div><dt>Role</dt><dd>Senior Product Designer, Field Tools</dd></div><div><dt>CV</dt><dd id="r-cv"></dd></div><div><dt>Based in</dt><dd id="r-city"></dd></div><div><dt>Sponsorship</dt><dd id="r-permit"></dd></div></dl>
+      <button class="btn" data-glass data-glass-press type="button" id="again">Start another application</button>
+    </div>
+  </div>
+</main>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const form = document.getElementById('form'), f = form.elements, consent = document.getElementById('consent'), summary = document.getElementById('summary')
+  const filled = (key, message) => () => (f[key].value.trim() ? '' : message)
+  // in page order: the summary lists problems in the order the fields appear
+  const rules = {
+    name: filled('name', 'Enter your full name'),
+    email: () => (/^\S+@\S+\.\S+$/.test(f.email.value.trim()) ? '' : 'Enter an email address, like name@example.com'),
+    city: filled('city', 'Enter the city and country you are based in'),
+    role: filled('role', 'Enter your current or latest role'),
+    years: filled('years', 'Choose how many years you have designed products'),
+    link: () => (!f.link.value.trim() || /^(https?:\/\/)?[^\s.]+\.[^\s]{2,}$/.test(f.link.value.trim()) ? '' : 'Enter a web address for the portfolio, or leave it empty'),
+    cv: () => {
+      const file = f.cv.files[0]
+      if (!file) return 'Attach your CV'
+      if (!/\.(pdf|docx|odt)$/i.test(file.name)) return 'The CV must be a PDF, DOCX or ODT file'
+      return file.size > 5 * 1024 * 1024 ? 'The CV must be 5 MB or smaller' : ''
+    },
+    why: () => (f.why.value.trim().length >= 80 ? '' : 'Answer the first question in at least 80 characters'),
+    permit: () => (f.permit.value ? '' : 'Say whether you can work in the EU without sponsorship'),
+    consent: () => (consent.checked ? '' : 'Agree to us keeping your application'),
+  }
+  const target = (key) => document.getElementById(key)
+  function check(key) {
+    const message = rules[key](), el = key === 'permit' ? document.getElementById('permit-group') : target(key)
+    document.getElementById('e-' + key).textContent = message ? message + '.' : ''
+    message ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid')
+    return message
+  }
+  function list(focus) {
+    const found = Object.keys(rules).map((key) => [key, check(key)]).filter(([, message]) => message)
+    summary.hidden = !found.length
+    document.getElementById('summary-title').textContent = found.length === 1 ? 'There is 1 thing to fix' : 'There are ' + found.length + ' things to fix'
+    document.getElementById('summary-list').replaceChildren(...found.map(([key, message]) => {
+      const li = document.createElement('li'), a = document.createElement('a')
+      a.href = '#' + key
+      a.textContent = message
+      li.append(a)
+      return li
+    }))
+    if (focus && found.length) { summary.focus(); summary.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }) }
+    return !found.length
+  }
+  // a summary link moves focus to its field, not only the scroll position
+  summary.addEventListener('click', (e) => {
+    const a = e.target.closest('a')
+    if (!a) return
+    e.preventDefault()
+    target(a.hash.slice(1)).focus()
+  })
+  const recheck = (e) => {
+    const key = e.target.getAttribute?.('name')
+    if (key === 'why') document.getElementById('why-count').textContent = f.why.value.length + ' of 900 characters'
+    // once the summary is showing, keep it and the inline messages in step with the fields
+    if (rules[key] && !summary.hidden) list(false)
+  }
+  form.addEventListener('input', recheck)
+  form.addEventListener('change', recheck)
+  form.addEventListener('submit', (e) => {
+    e.preventDefault()
+    if (!list(true)) return
+    // nothing is sent: show what the application would carry
+    document.getElementById('thanks-title').textContent = 'Thank you, ' + f.name.value.trim().split(/\s+/)[0] + '. We have it.'
+    document.getElementById('thanks-line').textContent = 'A confirmation would go to ' + f.email.value.trim() + '. You will hear from the hiring designer within a week.'
+    document.getElementById('r-cv').textContent = f.cv.files[0].name
+    document.getElementById('r-city').textContent = f.city.value.trim()
+    document.getElementById('r-permit').textContent = f.permit.value === 'Yes' ? 'Not needed' : 'Needed'
+    form.hidden = true
+    document.getElementById('thanks').hidden = false
+    document.getElementById('thanks-title').focus()
+    TobiGlass.toast.success('Application received', { description: 'Demo only: nothing left this page.' })
+  })
+  document.getElementById('again').addEventListener('click', () => {
+    form.reset()
+    document.getElementById('why-count').textContent = '0 of 900 characters'
+    document.getElementById('thanks').hidden = true
+    form.hidden = false
+    f.name.focus()
+  })
+</script>
+</body>
+</html>

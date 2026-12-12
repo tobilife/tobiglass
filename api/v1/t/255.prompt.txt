@@ -1,0 +1,302 @@
+Port this tobiglass template into my project.
+
+Template: International shipping address (#255, Forms)
+What it is: An address form that reshapes per country: field order, labels, region lists and postcode rules, with inline validation and a printed-label preview.
+Insertion point: [where it goes in my app]
+
+Before writing code:
+1. Check my framework, styling and theming setup, and whether tobiglass is already installed. If not, load it the way the template does (the <script> tag) or install the package and import 'tobiglass/auto' and 'tobiglass/elements'.
+2. Keep every data-glass attribute and <tobi-*> element exactly as written: they are what draws the glass and what carries the keyboard, form and screen reader behaviour. Do not re-implement the glass in CSS or canvas.
+3. Map the colour variables at the top of the <style> (--ink, --soft, --tint, --line, --accent, --bg) to my theme tokens. Keep both values of every light-dark() colour, and the data-theme override.
+4. Replace the sample text, links and data with mine. Keep labels, aria attributes and the reduced-motion and colour-scheme rules.
+5. Glass inside glass only bends its glass parent's contents: keep glass elements as siblings where the template has them as siblings.
+
+Then report what you changed, what you could not check, and anything in my project that will stop the bend from showing (it needs a Chromium browser; others get a frosted fallback).
+
+Code:
+
+<!-- tobiglass template 255 "International shipping address" · MIT · https://tobilife.github.io/tobiglass/templates/#255 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shipping address</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0e1a24,#f1f7fb);--soft:light-dark(rgb(14 26 36/.68),rgb(241 247 251/.74));--tint:light-dark(rgb(255 255 255/.5),rgb(10 22 32/.42));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.15));--edge:light-dark(rgb(14 26 36/.18),rgb(255 255 255/.22));--field:light-dark(rgb(255 255 255/.66),rgb(0 0 0/.26));--accent:light-dark(#0b5f8a,#86cdf0);--on-accent:light-dark(#fff,#062538);--rust:light-dark(#b4441a,#ffab80);--ok:light-dark(#026d39,#7ee0a6);--bad:light-dark(#b42318,#ff9b8f);--paper:light-dark(#fffdf7,#f6f1e4);--paper-ink:#1d1a14;--bg:linear-gradient(160deg,light-dark(#e9f4fa,#061520),light-dark(#fbefe6,#1c0f0a))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe3f5,#0d3b58)}.scene .m2{fill:light-dark(#ffd9c2,#5a2310)}.scene .m3{fill:light-dark(#d7eedd,#143a2a)}
+  .scene .globe{fill:light-dark(rgb(255 255 255/.45),rgb(8 30 46/.7));stroke:light-dark(#8cc7e4,#2a6f95);stroke-width:2.5}
+  .scene .grat{fill:none;stroke:light-dark(rgb(11 95 138/.22),rgb(134 205 240/.2));stroke-width:1.5}
+  .scene .route{fill:none;stroke:light-dark(#eca47e,#c06323);stroke-width:3;stroke-dasharray:3 12;stroke-linecap:round}
+  .scene .pin{fill:light-dark(#eca47e,#c06323)}
+  .scene .box{fill:light-dark(#f1cfa8,#8a5a2e);stroke:light-dark(#e4aa71,#a8733b);stroke-width:2}
+  .scene .tape{fill:none;stroke:light-dark(rgb(255 255 255/.8),rgb(255 230 200/.5));stroke-width:6}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:var(--on-accent);--glass-tint:color-mix(in srgb,var(--accent) 92%,transparent);--glass-solid:var(--accent);--glass-solid-text:var(--on-accent)}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .vh{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .top{width:min(1080px,calc(100% - 32px));margin:18px auto 0;padding:10px 12px 10px 20px;border-radius:999px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+  .brand{font-weight:800;letter-spacing:-.02em;font-size:17px;color:var(--ink);text-decoration:none;border-radius:8px;transition:opacity .2s}
+  .brand:hover{opacity:.75}
+  .crumbs{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;font-weight:600}
+  .crumbs li{display:flex;align-items:center;gap:6px;color:var(--soft)}
+  .crumbs li i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;box-shadow:inset 0 0 0 1.5px var(--edge)}
+  .crumbs li.done i{background:var(--ok);color:var(--on-accent);box-shadow:none}
+  .crumbs li[aria-current]{color:var(--ink)}
+  .crumbs li[aria-current] i{background:var(--accent);color:var(--on-accent);box-shadow:none}
+  .crumbs a{color:inherit;text-decoration:none;border-radius:6px;transition:color .2s}
+  .crumbs a:hover{color:var(--ink)}
+  .wrap{width:min(1080px,calc(100% - 32px));margin:34px auto 64px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,380px);gap:24px;align-items:start}
+  .head{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px}
+  .head h1{font-size:clamp(30px,4.6vw,48px);letter-spacing:-.035em;line-height:1.05}
+  .head p{max-width:44ch}
+  .head p.muted{margin-top:10px}
+  .ships{font-size:14px;color:var(--soft)}
+  .ships b{font-size:22px;color:var(--ink);letter-spacing:-.02em}
+  form.card{padding:30px;border-radius:30px;display:grid;gap:18px;min-width:0}
+  .grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px 14px}
+  .f{grid-column:span 6;display:grid;gap:6px;min-width:0;transition:opacity .25s}
+  .f.w3{grid-column:span 3}.f.w2{grid-column:span 2}.f.w4{grid-column:span 4}
+  .f label{font-size:13px;font-weight:600;display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+  .f label small{font-size:12px;font-weight:400;color:var(--soft)}
+  .box{position:relative;display:flex;align-items:center}
+  .input{appearance:none;border:0;margin:0;font:inherit;font-size:15px;color:var(--ink);height:46px;padding:0 38px 0 14px;border-radius:13px;width:100%;min-width:0;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);transition:box-shadow .2s}
+  select.input{padding-right:36px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:right 18px center,right 13px center;background-size:5px 5px;background-repeat:no-repeat}
+  .input:hover{box-shadow:inset 0 0 0 1px var(--soft)}
+  .input[aria-invalid=true]{box-shadow:inset 0 0 0 2px var(--bad)}
+  .input.good{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ok) 70%,transparent)}
+  .box .mark{position:absolute;right:12px;width:18px;height:18px;color:var(--ok);opacity:0;transition:opacity .2s;pointer-events:none}
+  .input.good + .mark{opacity:1}
+  select.input + .mark{display:none}
+  .pre{flex:none;height:46px;display:grid;place-items:center;padding:0 12px;border-radius:13px 0 0 13px;background:light-dark(rgb(14 26 36/.06),rgb(255 255 255/.08));box-shadow:inset 0 0 0 1px var(--edge);font-weight:600;font-variant-numeric:tabular-nums}
+  .pre + .input{border-radius:0 13px 13px 0}
+  .msg{font-size:13px;color:var(--soft);min-height:0}
+  .msg.err{color:var(--bad);font-weight:600}
+  .country{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+  .country .f{flex:1 1 220px}
+  .note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;font-size:13.5px;background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent);transition:background-color .3s}
+  .note svg{width:18px;height:18px;flex:none;color:var(--accent);margin-top:1px}
+  .sum{padding:12px 16px;border-radius:14px;background:color-mix(in srgb,var(--bad) 10%,var(--field));box-shadow:inset 0 0 0 1.5px var(--bad);font-weight:600;color:var(--bad)}
+  .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--edge);padding-top:18px}
+  .text{appearance:none;border:0;background:none;font:inherit;font-weight:600;color:var(--accent);cursor:pointer;padding:6px 2px;border-radius:6px;text-decoration:underline;text-underline-offset:3px;transition:opacity .2s}
+  .text:hover{opacity:.72}
+  tobi-checkbox{--checkbox-on:var(--accent);flex:none}
+  .opt{display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+  aside{position:sticky;top:18px;display:grid;gap:14px}
+  .labelcard{position:relative;padding:22px;border-radius:28px;display:grid;gap:12px}
+  .labelcard::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.18),transparent 60%);opacity:0;transition:opacity .3s}
+  .labelcard:hover::after{opacity:1}
+  .labelcard h2{font-size:14px}
+  .paper{background:var(--paper);color:var(--paper-ink);border-radius:14px;padding:16px 18px;display:grid;gap:10px;box-shadow:0 10px 24px -14px rgb(0 0 0/.5)}
+  .paper .row{display:flex;justify-content:space-between;align-items:center;gap:10px;font:700 11px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.08em}
+  .paper .row span:last-child{padding:4px 7px;border:1.5px solid var(--paper-ink);border-radius:5px}
+  .paper pre{margin:0;font:13.5px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:7em}
+  .paper svg{width:100%;height:44px;display:block}
+  .paper svg rect{fill:var(--paper-ink)}
+  .tips{padding:18px 20px;border-radius:24px;font-size:13.5px;display:grid;gap:6px}
+  .tips b{font-size:14px}
+  @media (max-width:880px){.wrap{grid-template-columns:minmax(0,1fr)}aside{position:static}}
+  @media (max-width:560px){form.card{padding:22px 16px;border-radius:24px}.f.w3,.f.w2,.f.w4{grid-column:span 6}.top{border-radius:24px}.crumbs{gap:4px 10px}}
+  @media (prefers-reduced-motion:reduce){.input,.box .mark,.f,.note,.text,.brand,.crumbs a,.labelcard::after{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1200" cy="520" rx="500" ry="380"/><ellipse class="m2" cx="260" cy="220" rx="400" ry="280"/><ellipse class="m3" cx="300" cy="900" rx="420" ry="180"/></g><circle class="globe" cx="1300" cy="660" r="400"/><ellipse class="grat" cx="1300" cy="660" rx="104" ry="400"/><ellipse class="grat" cx="1300" cy="660" rx="200" ry="400"/><ellipse class="grat" cx="1300" cy="660" rx="284" ry="400"/><ellipse class="grat" cx="1300" cy="660" rx="348" ry="400"/><ellipse class="grat" cx="1300" cy="660" rx="388" ry="400"/><line class="grat" x1="1100" y1="313.6" x2="1500" y2="313.6"/><line class="grat" x1="953.6" y1="460" x2="1646.4" y2="460"/><line class="grat" x1="900" y1="660" x2="1700" y2="660"/><line class="grat" x1="953.6" y1="860" x2="1646.4" y2="860"/><line class="grat" x1="1100" y1="1006.4" x2="1500" y2="1006.4"/><path class="route" d="M40 960Q470 610 900 830"/><circle class="pin" cx="900" cy="830" r="9"/><circle class="pin" cx="40" cy="960" r="6"/><path class="route" d="M760 990Q1130 340 1500 560"/><circle class="pin" cx="1500" cy="560" r="9"/><circle class="pin" cx="760" cy="990" r="6"/><path class="route" d="M1140 150Q1350 -150 1560 70"/><circle class="pin" cx="1560" cy="70" r="9"/><circle class="pin" cx="1140" cy="150" r="6"/><g transform="translate(70 860) rotate(-10)"><rect class="box" width="70" height="56" rx="6"/><path class="tape" d="M35 0V56M0 18H70"/></g><g transform="translate(1480 160) rotate(14)"><rect class="box" width="70" height="56" rx="6"/><path class="tape" d="M35 0V56M0 18H70"/></g><g transform="translate(1470 860) rotate(-6)"><rect class="box" width="70" height="56" rx="6"/><path class="tape" d="M35 0V56M0 18H70"/></g><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="top glass" data-glass>
+  <a class="brand" href="#top">Fernhollow Goods</a>
+  <ol class="crumbs" aria-label="Checkout steps">
+    <li class="done"><i aria-hidden="true">✓</i><a href="#bag" data-toast="Goes back to your bag" data-toast-description="2 items, €86.00">Bag</a></li>
+    <li aria-current="step"><i aria-hidden="true">2</i>Address</li>
+    <li><i aria-hidden="true">3</i>Delivery</li>
+    <li><i aria-hidden="true">4</i>Payment</li>
+  </ol>
+</header>
+<div class="wrap">
+  <div class="head">
+    <div>
+      <h1 data-reveal>Where should we send it?</h1>
+      <p class="muted" data-reveal data-reveal-delay="60">The form changes to match how addresses are written in the country you choose.</p>
+    </div>
+    <p class="ships" data-reveal data-reveal-delay="120">We ship to <b data-count>64</b> countries</p>
+  </div>
+  <form class="card glass" id="f" data-glass data-reveal novalidate aria-labelledby="f-h">
+    <h2 class="vh" id="f-h">Shipping address</h2>
+    <div class="sum" id="sum" role="alert" tabindex="-1" hidden></div>
+    <div class="country">
+      <div class="f"><label id="l-country" for="country">Country or region</label>
+        <div class="box"><select class="input" id="country" autocomplete="country" aria-labelledby="l-country"></select><svg class="mark" aria-hidden="true"></svg></div>
+      </div>
+      <button class="text" type="button" id="fill">Use a sample address</button>
+    </div>
+    <p class="note" id="note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span></span></p>
+    <div class="grid" id="fields"></div>
+    <label class="opt"><tobi-checkbox id="bill" checked></tobi-checkbox>Use this as my billing address too</label>
+    <div class="acts">
+      <span class="muted" id="count" aria-live="polite"></span>
+      <button class="btn primary" data-glass data-glass-press type="submit">Save and choose delivery</button>
+    </div>
+  </form>
+  <aside data-reveal-stagger="90">
+    <section class="labelcard glass" data-glass data-tilt="4" aria-labelledby="lab-h">
+      <h2 id="lab-h">How the label will print</h2>
+      <div class="paper">
+        <div class="row"><span>SHIP TO</span><span id="lab-cc">US</span></div>
+        <pre id="lab" aria-live="polite"></pre>
+        <svg viewBox="0 0 300 44" preserveAspectRatio="none" aria-hidden="true" id="code"></svg>
+      </div>
+    </section>
+    <section class="tips glass" data-glass aria-labelledby="tip-h">
+      <b id="tip-h">Delivery to <span id="tip-c"></span></b>
+      <span class="muted" id="tip"></span>
+    </section>
+  </aside>
+</div>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id)
+  const NAME = { key: 'name', label: 'Full name', auto: 'name', req: true }
+  const L1 = (label = 'Address line 1', hint) => ({ key: 'line1', label, auto: 'address-line1', req: true, hint })
+  const L2 = (label = 'Address line 2') => ({ key: 'line2', label, auto: 'address-line2', opt: true })
+  const CITY = (label = 'City', w = 'w3') => ({ key: 'city', label, auto: 'address-level2', req: true, w })
+  const REGION = (label, list, w = 'w3') => ({ key: 'region', label, auto: 'address-level1', req: true, list, w })
+  const POST = (label, re, eg, w = 'w3', fmt) => ({ key: 'post', label, auto: 'postal-code', req: true, re, eg, w, fmt })
+  const up = (v) => v.toUpperCase().replace(/\s+/g, ' ')
+  const space = (at) => (v) => { v = v.toUpperCase().replace(/\s/g, ''); return v.length > at ? v.slice(0, -at) + ' ' + v.slice(-at) : v }
+  const dash = (at) => (v) => { v = v.replace(/\D/g, ''); return v.length > at ? v.slice(0, at) + '-' + v.slice(at) : v }
+  // 나라마다 칸의 순서, 이름, 지역 목록, 우편번호 규칙이 다르다
+  const C = {
+    US: { name: 'United States', dial: '+1', note: 'Use the ZIP code from your mail. ZIP+4 is fine but not needed.', tip: '3 to 5 working days. Duties are included at checkout.', fields: [NAME, L1('Street address'), L2('Apartment, suite or unit'), CITY('City', 'w2'), REGION('State', ['California', 'Colorado', 'Florida', 'Illinois', 'Massachusetts', 'New York', 'Oregon', 'Texas', 'Washington'], 'w2'), POST('ZIP code', /^\d{5}(-\d{4})?$/, '94107', 'w2')], print: (a) => [a.name, a.line1, a.line2, `${a.city}, ${abbr(a.region)} ${a.post}`] },
+    GB: { name: 'United Kingdom', dial: '+44', note: 'County is optional; the postcode does the work.', tip: '2 to 3 working days by tracked post.', fields: [NAME, L1(), L2(), CITY('Town or city'), { key: 'region', label: 'County', auto: 'address-level1', opt: true, w: 'w3' }, POST('Postcode', /^[A-Z]{1,2}\d[A-Z\d]? \d[A-Z]{2}$/, 'LS6 2AB', 'w3', space(3))], print: (a) => [a.name, a.line1, a.line2, a.city.toUpperCase(), a.region, a.post] },
+    CA: { name: 'Canada', dial: '+1', note: 'Postal codes alternate letter and number, like M5V 2T6.', tip: '4 to 7 working days. Duties are included at checkout.', fields: [NAME, L1('Street address'), L2('Apartment or unit'), CITY('City', 'w2'), REGION('Province or territory', ['Alberta', 'British Columbia', 'Manitoba', 'New Brunswick', 'Newfoundland and Labrador', 'Nova Scotia', 'Ontario', 'Prince Edward Island', 'Quebec', 'Saskatchewan', 'Northwest Territories', 'Nunavut', 'Yukon'], 'w2'), POST('Postal code', /^[A-Z]\d[A-Z] \d[A-Z]\d$/, 'M5V 2T6', 'w2', space(3))], print: (a) => [a.name, a.line1, a.line2, `${a.city} ${abbr(a.region)}  ${a.post}`] },
+    DE: { name: 'Germany', dial: '+49', note: 'Write the house number after the street name. The postcode comes before the city.', tip: '2 to 4 working days. No customs inside the EU.', fields: [NAME, L1('Street and house number'), L2('Address addition'), POST('Postcode', /^\d{5}$/, '10115', 'w2'), CITY('City', 'w4')], print: (a) => [a.name, a.line1, a.line2, `${a.post} ${a.city}`] },
+    JP: { name: 'Japan', dial: '+81', note: 'Start with the postcode and prefecture; we fill the rest top down, as written in Japan.', tip: '5 to 8 working days by air.', fields: [POST('Postcode', /^\d{3}-\d{4}$/, '150-0041', 'w2', dash(3)), REGION('Prefecture', ['Hokkaido', 'Miyagi', 'Tokyo', 'Kanagawa', 'Aichi', 'Kyoto', 'Osaka', 'Hyogo', 'Hiroshima', 'Fukuoka', 'Okinawa'], 'w4'), CITY('City, ward or town', 'w6'), L1('Block and building number'), L2('Building name and room'), NAME], print: (a) => ['〒' + a.post, `${a.region} ${a.city}`, a.line1, a.line2, a.name + ' 様'] },
+    AU: { name: 'Australia', dial: '+61', note: 'Use the suburb name, not the city, for faster sorting.', tip: '6 to 9 working days. GST is collected at checkout.', fields: [NAME, L1('Street address'), L2('Unit or apartment'), CITY('Suburb', 'w2'), REGION('State or territory', ['Australian Capital Territory', 'New South Wales', 'Northern Territory', 'Queensland', 'South Australia', 'Tasmania', 'Victoria', 'Western Australia'], 'w2'), POST('Postcode', /^\d{4}$/, '3065', 'w2')], print: (a) => [a.name, a.line1, a.line2, `${a.city.toUpperCase()} ${abbr(a.region)} ${a.post}`] },
+    BR: { name: 'Brazil', dial: '+55', note: 'The neighbourhood (bairro) is required for delivery in Brazil.', tip: '8 to 14 working days. Import tax may be due on arrival.', fields: [NAME, POST('CEP', /^\d{5}-\d{3}$/, '01310-100', 'w2', dash(5)), L1('Street and number', null), { key: 'line2', label: 'Complement', auto: 'address-line2', opt: true, w: 'w3' }, { key: 'hood', label: 'Neighbourhood', req: true, w: 'w3' }, CITY('City', 'w4'), REGION('State', ['BA', 'CE', 'DF', 'MG', 'PE', 'PR', 'RJ', 'RS', 'SC', 'SP'], 'w2')], print: (a) => [a.name, [a.line1, a.line2].filter(Boolean).join(', '), a.hood, `${a.city} - ${a.region}`, a.post] },
+    IN: { name: 'India', dial: '+91', note: 'A nearby landmark helps couriers find you.', tip: '7 to 10 working days. Duties are included at checkout.', fields: [NAME, L1('Flat, house no., building'), L2('Area, street, sector'), { key: 'land', label: 'Landmark', opt: true }, CITY('Town or city', 'w2'), REGION('State', ['Delhi', 'Gujarat', 'Karnataka', 'Kerala', 'Maharashtra', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal'], 'w2'), POST('PIN code', /^[1-9]\d{5}$/, '560034', 'w2')], print: (a) => [a.name, a.line1, a.line2, a.land && 'Near ' + a.land, `${a.city} ${a.post}`, a.region] },
+  }
+  const SAMPLE = {
+    US: { name: 'Dana Whitlock', line1: '418 Alder Street', line2: 'Unit 3', city: 'Portland', region: 'Oregon', post: '97205' },
+    GB: { name: 'Rhys Penhale', line1: '27 Ashgrove Terrace', city: 'Leeds', region: 'West Yorkshire', post: 'LS6 2AB' },
+    CA: { name: 'Élodie Marchand', line1: '88 Wellesley Lane', line2: 'Apt 1204', city: 'Toronto', region: 'Ontario', post: 'M5V 2T6' },
+    DE: { name: 'Jonas Albrecht', line1: 'Lindenallee 14', line2: 'Hinterhaus', post: '10115', city: 'Berlin' },
+    JP: { name: 'Haruka Mori', post: '150-0041', region: 'Tokyo', city: 'Shibuya-ku Jinnan', line1: '1-12-7', line2: 'Kotobuki Bldg 402' },
+    AU: { name: 'Mia Kowalczyk', line1: '9 Ferndale Road', city: 'Hawthorn', region: 'Victoria', post: '3122' },
+    BR: { name: 'Caio Fernandes', post: '01310-100', line1: 'Rua das Laranjeiras, 230', line2: 'Apto 51', hood: 'Bela Vista', city: 'São Paulo', region: 'SP' },
+    IN: { name: 'Ananya Iyer', line1: 'Flat 6B, Lotus Residency', line2: '5th Cross, Koramangala', land: 'Opposite Wildleaf Park', city: 'Bengaluru', region: 'Karnataka', post: '560034' },
+  }
+  const ABBR = { California: 'CA', Colorado: 'CO', Florida: 'FL', Illinois: 'IL', Massachusetts: 'MA', 'New York': 'NY', Oregon: 'OR', Texas: 'TX', Washington: 'WA', Alberta: 'AB', 'British Columbia': 'BC', Manitoba: 'MB', 'New Brunswick': 'NB', 'Newfoundland and Labrador': 'NL', 'Nova Scotia': 'NS', Ontario: 'ON', 'Prince Edward Island': 'PE', Quebec: 'QC', Saskatchewan: 'SK', 'Northwest Territories': 'NT', Nunavut: 'NU', Yukon: 'YT', 'Australian Capital Territory': 'ACT', 'New South Wales': 'NSW', 'Northern Territory': 'NT', Queensland: 'QLD', 'South Australia': 'SA', Tasmania: 'TAS', Victoria: 'VIC', 'Western Australia': 'WA' }
+  const abbr = (r) => ABBR[r] || r
+  const PHONE = { key: 'phone', label: 'Phone for the courier', auto: 'tel-national', req: true, tel: true }
+  const values = {}
+  const tickSvg = '<path d="m5 12.5 4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
+  $('country').innerHTML = Object.entries(C).map(([k, c]) => `<option value="${k}">${c.name}</option>`).join('')
+  let cc = 'US'
+
+  function build() {
+    const c = C[cc]
+    $('note').lastChild.textContent = c.note
+    $('tip-c').textContent = c.name
+    $('tip').textContent = c.tip
+    $('lab-cc').textContent = cc
+    const list = [...c.fields, PHONE]
+    $('fields').replaceChildren(...list.map((f) => {
+      const div = document.createElement('div'), id = 'a-' + f.key
+      div.className = 'f ' + (f.w || '')
+      const extra = f.opt ? ' <small>Optional</small>' : f.eg ? ` <small>For example ${f.eg}</small>` : ''
+      const control = f.list
+        ? `<select class="input" id="${id}" autocomplete="${f.auto || 'off'}" aria-labelledby="l-${f.key}" aria-describedby="m-${f.key}"><option value="">Choose…</option>${f.list.map((o) => `<option>${o}</option>`).join('')}</select>`
+        : `<input class="input" id="${id}" ${f.tel ? 'type="tel" inputmode="tel"' : ''} ${f.key === 'post' && /^\d/.test(f.eg) ? 'inputmode="numeric"' : ''} autocomplete="${f.auto || 'off'}" aria-labelledby="l-${f.key}" aria-describedby="m-${f.key}" ${f.req ? 'aria-required="true"' : ''}>`
+      div.innerHTML = `<label id="l-${f.key}" for="${id}">${f.label}${extra}</label><div class="box">${f.tel ? `<span class="pre" aria-hidden="true">${c.dial}</span>` : ''}${control}<svg class="mark" viewBox="0 0 24 24" aria-hidden="true">${tickSvg}</svg></div><p class="msg" id="m-${f.key}"></p>`
+      const el = div.querySelector('.input')
+      el.value = values[f.key] ?? ''
+      if (f.list && !f.list.includes(el.value)) el.value = ''
+      el._f = f
+      return div
+    }))
+    // 바뀐 나라 규칙으로 이미 적힌 칸을 다시 본다 (빈 칸은 조용히 둔다)
+    for (const el of $('fields').querySelectorAll('.input')) if (el.value) check(el, true)
+    preview()
+  }
+  function problem(el) {
+    const f = el._f, v = el.value.trim(), lab = /^[A-Z]{2}/.test(f.label) ? f.label : f.label.toLowerCase()
+    if (!v) return f.req ? (f.list ? 'Choose a ' + lab + '.' : 'Enter your ' + lab + '.') : ''
+    if (f.re && !f.re.test(v)) return `That does not look like a ${C[cc].name} ${lab}. It should look like ${f.eg}.`
+    if (f.tel) { const n = v.replace(/\D/g, '').length; if (n < 6 || n > 12) return 'Enter 6 to 12 digits, without the country code.' }
+    if (f.key === 'name' && v.length < 2) return 'Enter the name as it appears on your door.'
+    return ''
+  }
+  function check(el, quiet) {
+    const msg = problem(el), m = $('m-' + el._f.key)
+    el.setAttribute('aria-invalid', String(!!msg))
+    el.classList.toggle('good', !msg && !!el.value.trim())
+    m.textContent = msg
+    m.classList.toggle('err', !!msg)
+    if (!msg && quiet) el.removeAttribute('aria-invalid')
+    return !msg
+  }
+  $('fields').addEventListener('focusout', (e) => { if (e.target.matches('.input') && (e.target.value.trim() || e.target.getAttribute('aria-invalid') === 'true')) check(e.target) })
+  $('fields').addEventListener('input', (e) => {
+    const el = e.target, f = el._f
+    if (f.fmt && e.inputType !== 'deleteContentBackward') { el.value = f.fmt(el.value) }
+    else if (f.key === 'post' && /[A-Z]/.test(f.eg)) el.value = el.value.toUpperCase()
+    values[f.key] = el.value
+    if (el.getAttribute('aria-invalid') === 'true' || el.classList.contains('good')) check(el)
+    preview()
+  })
+  $('fields').addEventListener('change', (e) => { values[e.target._f.key] = e.target.value; check(e.target); preview() })
+  $('country').addEventListener('change', () => { cc = $('country').value; build(); $('sum').hidden = true; TobiGlass.toast('Form set for ' + C[cc].name, { description: 'Fields you filled in were kept where they still apply.' }) })
+
+  function preview() {
+    const a = {}
+    for (const f of C[cc].fields) a[f.key] = (values[f.key] || '').trim()
+    const lines = C[cc].print(a).filter((l) => l && l.replace(/[\s,-]/g, '').length)
+    $('lab').textContent = (lines.length ? lines.join('\n') : 'Your address appears here as you type.') + '\n' + C[cc].name.toUpperCase()
+    // 주소에서 만든 가짜 바코드: 같은 주소면 같은 줄무늬
+    let h = 7, x = 0, bars = ''
+    for (const ch of lines.join('|') + cc) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+    while (x < 296) { const w = 1 + (h % 4); h = (h * 1103515245 + 12345) >>> 0; bars += `<rect x="${x}" width="${w}" height="44"/>`; x += w + 1 + (h % 3) }
+    $('code').innerHTML = bars
+    const inputs = [...$('fields').querySelectorAll('.input')].filter((el) => el._f.req)
+    const left = inputs.filter((el) => problem(el)).length
+    $('count').textContent = left ? left + (left === 1 ? ' required field left' : ' required fields left') : 'All required fields look good'
+  }
+  $('f').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const bad = [...$('fields').querySelectorAll('.input')].filter((el) => !check(el))
+    if (bad.length) {
+      $('sum').textContent = bad.length === 1 ? 'One field needs a fix before we can save.' : bad.length + ' fields need a fix before we can save.'
+      $('sum').hidden = false
+      return bad[0].focus()
+    }
+    $('sum').hidden = true
+    TobiGlass.toast.success('Address saved', { description: 'Delivery to ' + C[cc].name + ($('bill').checked ? ', also used for billing.' : '.') + ' Next: choose a delivery speed.' })
+  })
+  $('fill').addEventListener('click', () => {
+    for (const k of Object.keys(values)) delete values[k]
+    Object.assign(values, SAMPLE[cc], { phone: { US: '503 555 0142', GB: '07700 900 431', CA: '416 555 0199', DE: '030 901820', JP: '03 5555 0123', AU: '0491 570 156', BR: '11 95555 0123', IN: '98450 12345' }[cc] })
+    build()
+    for (const el of $('fields').querySelectorAll('.input')) check(el)
+    $('sum').hidden = true
+  })
+  build()
+</script>
+</body>
+</html>

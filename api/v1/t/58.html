@@ -1,0 +1,168 @@
+<!-- tobiglass template 58 "Split hero with media" · MIT · https://tobilife.github.io/tobiglass/templates/#58 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Split hero with media</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#1c1033,#fff);--soft:light-dark(rgb(28 16 51/.7),rgb(255 255 255/.74));--tint:light-dark(rgb(255 255 255/.46),rgb(30 18 60/.4));--line:light-dark(rgb(255 255 255/.55),rgb(255 255 255/.16));--rule:light-dark(rgb(28 16 51/.14),rgb(255 255 255/.14));--accent:light-dark(#6a35d0,#c0a6ff);--abtn:light-dark(#6a35d0,#7a45e0);--bg:linear-gradient(160deg,light-dark(#fff3ee,#160b2e),light-dark(#f1eaff,#2a0d2c))}
+  /* data-theme on <html> overrides the system setting */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* calm backdrop */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.1),rgb(4 6 16/.34));pointer-events:none}
+  .scene .grain{opacity:.16;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#ffc2b0,#8a2343)}.scene .m2{fill:light-dark(#d9c7ff,#3b2584)}.scene .m3{fill:light-dark(#ffe1a8,#5a2470)}
+  .scene .r1{fill:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.05))}.scene .r2{fill:light-dark(rgb(234 153 138/.22),rgb(238 125 145/.16))}.scene .r3{fill:light-dark(rgb(93 82 145/.3),rgb(196 170 255/.38))}.scene .r4{fill:light-dark(rgb(134 121 187/.16),rgb(116 99 191/.2))}
+  .scene .dk{fill:light-dark(#f4a390,#c35773)}.scene .rg{fill:none;stroke:light-dark(rgb(93 82 145/.35),rgb(196 170 255/.45));stroke-width:2}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:6;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);height:46px;padding:0 22px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35)}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--abtn) 92%,transparent);--glass-solid:var(--abtn);--glass-solid-text:#fff}
+  .btn:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ic{flex:none}
+  .sr{position:absolute;width:1px;margin:-1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+  .top{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:22px 0 0;display:flex;align-items:center;gap:20px}
+  .brand{display:inline-flex;align-items:center;gap:9px;font-size:17px;font-weight:700;letter-spacing:-.01em;margin-right:auto}
+  .brand svg{color:var(--accent)}
+  .top a{color:var(--ink);font-weight:600;text-decoration:none;border-radius:8px}
+  main{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:56px 0 72px;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:56px;align-items:center;min-height:calc(100vh - 60px)}
+  .copy{display:grid;gap:22px;justify-items:start}
+  h1{font-size:clamp(38px,5.6vw,68px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
+  .lead{font-size:clamp(16px,1.7vw,19px);max-width:48ch;text-wrap:pretty}
+  .row{display:flex;gap:12px;flex-wrap:wrap}
+  .ticks{list-style:none;margin:6px 0 0;padding:20px 0 0;border-top:1px solid var(--rule);display:grid;gap:10px;font-weight:500;width:100%}
+  .ticks li{display:flex;gap:10px;align-items:flex-start}
+  .ticks svg{color:var(--accent);margin-top:2px}
+  .media{position:relative;border-radius:32px;overflow:hidden;aspect-ratio:5/6;box-shadow:0 0 0 1px var(--line),0 40px 80px -30px rgb(0 0 0/.5)}
+  .media>svg,.poster>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .map .bg{fill:light-dark(#f4eefc,#1d1338)}.map .blk{fill:light-dark(#e6dcf7,#2a1c4e)}.map .park{fill:light-dark(#cdeccf,#1f4a3c)}.map .water{fill:light-dark(#c4dcff,#1c2f6e)}.map .st{fill:none;stroke:light-dark(#fff,#3a2a66);stroke-width:14;stroke-linecap:round}.map .st.s{stroke-width:7}
+  .map .route{fill:none;stroke:light-dark(#6a35d0,#b79bff);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}.map .done{fill:none;stroke:light-dark(#ff7a5c,#ff8f76);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+  .map .stop{fill:light-dark(#fff,#1d1338);stroke:light-dark(#6a35d0,#b79bff);stroke-width:5}.map .stop.d{stroke:light-dark(#ff7a5c,#ff8f76)}.map .van{fill:light-dark(#2a1658,#fff)}.map .halo{fill:light-dark(rgb(255 122 92/.25),rgb(255 143 118/.3))}
+  .play{position:absolute;left:50%;top:50%;translate:-50% -50%;width:92px;height:92px;padding:0;--glass-bevel:22;--glass-depth:44;--glass-tint:light-dark(rgb(255 255 255/.3),rgb(255 255 255/.12))}
+  .play svg{margin-left:5px}
+  .cap{position:absolute;left:16px;right:16px;bottom:16px;border-radius:20px;padding:14px 18px;display:flex;align-items:center;gap:12px;--glass-bevel:14;--glass-depth:24}
+  .cap b{display:block}
+  .cap span{font-size:13px}
+  .cap .len{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap}
+  .eta{position:absolute;top:16px;left:16px;border-radius:16px;padding:10px 14px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px;--glass-bevel:12;--glass-depth:20}
+  .eta i{width:8px;height:8px;border-radius:50%;background:light-dark(#e8590c,#ff8f76)}
+  tobi-dialog{color:#fff;--dialog-width:760px;--dialog-padding:14px;--dialog-tint:rgb(26 18 48/.7);--dialog-scrim:rgb(10 6 24/.6)}
+  .poster{position:relative;border-radius:20px;overflow:hidden;aspect-ratio:16/9;color-scheme:dark}
+  .poster::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(12 8 30/.1),rgb(12 8 30/.7))}
+  .pbar{position:absolute;z-index:1;left:16px;right:16px;bottom:14px;display:flex;align-items:center;gap:12px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  .pbar i{flex:1;height:4px;border-radius:2px;background:rgb(255 255 255/.3)}
+  .pmark{position:absolute;z-index:1;left:50%;top:46%;translate:-50% -50%;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;background:rgb(255 255 255/.18);box-shadow:inset 0 0 0 1px rgb(255 255 255/.4)}
+  .dbody{padding:18px 10px 8px;display:grid;gap:14px}
+  .dbody h2{font-size:21px;letter-spacing:-.02em}
+  .dbody p{color:rgb(255 255 255/.76)}
+  .chap{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;font-size:14px}
+  .chap li{display:flex;gap:12px;padding:8px 0;border-top:1px solid rgb(255 255 255/.14)}
+  .chap time{font-variant-numeric:tabular-nums;color:rgb(255 255 255/.6);font-weight:600}
+  .dact{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+  tobi-dialog .btn{color:#fff;height:42px;--glass-tint:rgb(255 255 255/.14)}
+  tobi-dialog .btn.primary{--glass-tint:color-mix(in srgb,light-dark(#7842dd,#7a45e0) 92%,transparent);--glass-solid:light-dark(#7842dd,#7a45e0)}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  a,button{transition:background-color .18s,color .18s,box-shadow .18s,opacity .18s}
+  @media (prefers-reduced-motion:reduce){a,button{transition:none}}
+  .brand{color:inherit;text-decoration:none;border-radius:8px}
+  .top a:not(.brand){opacity:.82}.top a:not(.brand):hover{opacity:1;color:var(--accent)}
+  .cust{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:24px 0 88px;display:grid;gap:26px;scroll-margin-top:24px}
+  .cust>header{display:grid;gap:10px;max-width:60ch}
+  .cust h2{font-size:clamp(26px,3.4vw,40px);line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+  .quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+  .quote{position:relative;margin:0;padding:24px;border-radius:26px;display:grid;gap:14px;align-content:start;min-width:0}
+  .quote::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(circle at var(--pointer-x,50%) var(--pointer-y,0%),rgb(255 255 255/.2),transparent 60%)}
+  .quote:hover::after{opacity:1}
+  .quote b.fig{font-size:38px;line-height:1;letter-spacing:-.03em;color:var(--accent);font-variant-numeric:tabular-nums}
+  .quote blockquote{margin:0;font-size:16px;text-wrap:pretty}
+  .quote figcaption{font-size:13px;font-weight:600}
+  .quote figcaption span{display:block;font-weight:400}
+  .chap li{transition:background-color .18s}
+  @media (prefers-reduced-motion:reduce){.quote::after,.chap li{transition:none}}
+  @media (max-width:860px){.quotes{grid-template-columns:minmax(0,1fr)}.cust{padding-bottom:64px}}
+  @media (max-width:860px){main{grid-template-columns:minmax(0,1fr);gap:36px;padding-top:36px;min-height:0}.media{aspect-ratio:1/1}.chap{grid-template-columns:minmax(0,1fr)}.play{width:76px;height:76px}}
+  @media (max-width:420px){.cap span{display:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="1350" cy="760" rx="460" ry="320"/><ellipse class="m2" cx="240" cy="200" rx="440" ry="300"/><ellipse class="m3" cx="900" cy="120" rx="360" ry="180"/></g><path class="r1" d="M-760 1100h150l760 -1200h-150z"/><path class="r2" d="M-520 1100h60l760 -1200h-60z"/><path class="r3" d="M-380 1100h16l760 -1200h-16z"/><path class="r2" d="M-120 1100h220l760 -1200h-220z"/><path class="r3" d="M190 1100h26l760 -1200h-26z"/><path class="r1" d="M300 1100h110l760 -1200h-110z"/><path class="r3" d="M520 1100h8l760 -1200h-8z"/><path class="r4" d="M700 1100h180l760 -1200h-180z"/><path class="r2" d="M960 1100h44l760 -1200h-44z"/><path class="r1" d="M1090 1100h130l760 -1200h-130z"/><path class="r3" d="M1300 1100h12l760 -1200h-12z"/><path class="r4" d="M1420 1100h90l760 -1200h-90z"/><circle class="dk" cx="1380" cy="170" r="74"/><circle class="rg" cx="1380" cy="170" r="110"/><circle class="dk" cx="150" cy="860" r="40"/><circle class="rg" cx="150" cy="860" r="66"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<header class="top">
+  <a class="brand" href="#top" aria-label="Halden, back to top"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H14a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h5.5" transform="translate(0 4) scale(1 .8)"/></svg>Halden</a>
+  <a href="#customers">Customers</a>
+  <a href="#signin" data-toast="Opens the sign-in page">Sign in</a>
+</header>
+<main>
+  <div class="copy" data-reveal-stagger="80">
+    <span class="eyebrow">Route planning for small fleets</span>
+    <h1>Forty stops. One sensible order.</h1>
+    <p class="lead muted">Paste in the day’s addresses and Halden returns a route each driver can finish by five, with time windows, lunch and the school run already accounted for.</p>
+    <div class="row">
+      <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Starts a free plan for tomorrow" data-toast-description="In a real app this opens sign-up, then the address paste box.">Plan tomorrow free <svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <button class="btn" data-glass data-glass-press type="button" data-tour aria-haspopup="dialog">Watch the tour</button>
+    </div>
+    <ul class="ticks">
+      <li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Drivers get the route as a link. No app to install.</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Customers see a one-hour window that actually holds.</span></li>
+      <li><svg class="ic" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Teams report 22% fewer miles in the first month.</span></li>
+    </ul>
+  </div>
+  <div class="media" id="media" data-reveal="scale" data-reveal-delay="160">
+    <svg class="map" viewBox="0 0 500 600" preserveAspectRatio="xMidYMid slice" focusable="false" aria-hidden="true"><rect class="bg" width="500" height="600"/><path class="water" d="M-10 470C80 440 150 520 250 500s160-70 270-40v150H-10z"/><rect class="blk" x="24" y="24" width="120" height="92" rx="10"/><rect class="blk" x="168" y="24" width="150" height="92" rx="10"/><rect class="park" x="342" y="24" width="134" height="150" rx="10"/><rect class="blk" x="24" y="140" width="120" height="130" rx="10"/><rect class="blk" x="168" y="140" width="150" height="60" rx="10"/><rect class="blk" x="168" y="224" width="150" height="46" rx="10"/><rect class="blk" x="342" y="198" width="134" height="72" rx="10"/><rect class="park" x="24" y="294" width="84" height="120" rx="10"/><rect class="blk" x="132" y="294" width="186" height="120" rx="10"/><rect class="blk" x="342" y="294" width="134" height="120" rx="10"/><path class="st" d="M0 128h500M0 282h500M156 0v430M330 0v440"/><path class="st s" d="M0 212h156M168 212h162M120 282v160M0 426h500"/><path class="route" d="M330 128H156v154h174v144"/><path class="done" d="M60 128h96M330 128V70h100"/><circle class="stop d" cx="430" cy="70" r="10"/><circle class="stop d" cx="330" cy="128" r="10"/><circle class="stop" cx="156" cy="128" r="10"/><circle class="stop" cx="156" cy="282" r="10"/><circle class="stop" cx="330" cy="282" r="10"/><circle class="stop" cx="330" cy="426" r="10"/><circle class="halo" cx="244" cy="128" r="26"/><path class="van" d="M228 118h22l10 8v10h-32z"/></svg>
+    <span class="eta glass" data-glass><i></i>Stop 3 of 6 · on time</span>
+    <button class="btn play" data-glass data-glass-press type="button" data-tour aria-haspopup="dialog" aria-label="Play the product tour, 1 minute 32 seconds"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true" focusable="false"><path d="M7 4.5v15a1 1 0 0 0 1.5.9l12-7.500a1 1 0 0 0 0-1.800l-12-7.500A1 1 0 0 0 7 4.500z"/></svg></button>
+    <div class="cap glass" data-glass><div><b>See a morning planned in Halden</b><span class="muted">From pasted addresses to six drivers on the road</span></div><span class="len">1:32</span></div>
+  </div>
+</main>
+<section class="cust" id="customers" aria-labelledby="h-cust">
+  <header data-reveal><span class="eyebrow">Customers</span><h2 id="h-cust">Small fleets that get home on time.</h2><p class="muted">Florists, bakers, pharmacies and repair crews plan with Halden every evening for the day ahead.</p></header>
+  <div class="quotes" data-reveal-stagger="90">
+    <figure class="quote glass" data-glass data-tilt="5"><b class="fig" data-count>22%</b><blockquote>“Fewer miles in the first month, and nobody has rung me from a lay-by asking where to go next.”</blockquote><figcaption>Ngozi Adeyemi<span class="muted">Owner, Petal &amp; Post Florists · 6 vans</span></figcaption></figure>
+    <figure class="quote glass" data-glass data-tilt="5"><b class="fig" data-count>48 min</b><blockquote>“That is what planning used to take me each night. Now I paste the orders and check the map.”</blockquote><figcaption>Lars Wennberg<span class="muted">Dispatcher, Northgate Bakery · 9 vans</span></figcaption></figure>
+    <figure class="quote glass" data-glass data-tilt="5"><b class="fig" data-count>96%</b><blockquote>“Of our deliveries now land inside the hour we promised. The other four per cent get a text first.”</blockquote><figcaption>Camila Reyes<span class="muted">Operations, Harbour Pharmacy · 4 cars</span></figcaption></figure>
+  </div>
+</section>
+<tobi-dialog id="tour" label="Product tour">
+  <div class="poster" id="poster">
+    <span class="pmark" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" focusable="false"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></span>
+    <div class="pbar" aria-hidden="true"><span>0:00</span><i></i><span>1:32</span></div>
+  </div>
+  <div class="dbody">
+    <h2>A morning planned in Halden</h2>
+    <p>This template shows a poster only. Put your own video element in its place and keep the chapter list as a text alternative.</p>
+    <ol class="chap">
+      <li><time datetime="PT0S">0:00</time>Paste the day’s addresses</li>
+      <li><time datetime="PT24S">0:24</time>Set time windows and breaks</li>
+      <li><time datetime="PT51S">0:51</time>Split stops across six drivers</li>
+      <li><time datetime="PT1M14S">1:14</time>Send routes and track the day</li>
+    </ol>
+    <div class="dact">
+      <button class="btn" data-glass data-glass-press type="button" data-close="close">Close</button>
+      <a class="btn primary" data-glass data-glass-press href="#start" data-toast="Starts a free plan for tomorrow" data-toast-description="In a real app this opens sign-up, then the address paste box.">Plan tomorrow free</a>
+    </div>
+  </div>
+</tobi-dialog>
+<script src="https://tobilife.github.io/tobiglass/tobiglass.global.js"></script>
+<script>
+  // 재생 버튼은 포스터만 있는 대화상자를 연다. 닫으면 연 버튼으로 초점이 돌아간다
+  const tour = document.getElementById('tour'), poster = document.getElementById('poster')
+  let opener = null
+  document.querySelectorAll('[data-tour]').forEach((button) => button.addEventListener('click', () => {
+    opener = button
+    if (!poster.querySelector('.map')) poster.prepend(document.querySelector('#media .map').cloneNode(true))
+    tour.show()
+  }))
+  tour.addEventListener('close', () => opener && opener.focus())
+</script>
+</body>
+</html>
