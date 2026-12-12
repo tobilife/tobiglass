@@ -35,18 +35,6 @@ export async function tabTo(page, selector, max = 40) {
   throw new Error(`Tab never reached ${selector}`)
 }
 
-/**
- * Shift+Tab으로 뒤로 가서 `selector`에 맞는 요소까지 간다. 페이지 끝을 넘는 Tab은 엔진마다 다르다
- * (머리 있는 Firefox는 주소창으로 나가 돌아오지 않는다): 뒤에 있는 요소는 이것으로 찾아간다.
- */
-export async function tabBackTo(page, selector, max = 40) {
-  for (let i = 0; i < max; i++) {
-    await page.keyboard.press('Shift+Tab')
-    if (await page.evaluate((s) => document.activeElement?.matches(s) ?? false, selector)) return
-  }
-  throw new Error(`Shift+Tab never reached ${selector}`)
-}
-
 /** 지금 초점 받은 요소에 보이는 초점 링(외곽선이나 그림자)이 있는가. */
 export function hasFocusRing(page) {
   return page.evaluate(() => {
