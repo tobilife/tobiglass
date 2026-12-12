@@ -29,24 +29,42 @@ const reduced = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').ma
  * 동작(listbox 역할, 탭 자리 하나, 위아래 화살표·Home·End·Page Up/Down·글자로 고르기, 폼 값)은 UI SDK의 Listbox.
  * 움직임 줄이기에서는 미끄러지지 않고 바로 가며, 한 번 쓸어도 한 줄씩만 넘어간다(관성 없음).
  */
-export function PickerWheel({ options, value, defaultValue, onValueChange, ref, onScroll, ...props }: PickerWheelProps): ReactElement {
+export function PickerWheel({ options, value, defaultValue, onValueChange, ref, onScroll, onWheel, onPointerDown, onTouchStart, ...props }: PickerWheelProps): ReactElement {
   const list = useRef<HTMLDivElement>(null)
   const merged = useMergedRef(ref, list)
   const [controller] = useState(() => createListboxController<string, false>())
   const [picked, setPicked] = useState(value ?? defaultValue ?? null)
   const shown = value !== undefined ? value : picked
+  // 타이머로 늦게 도는 settle은 옛 렌더의 값을 쥐고 있을 수 있다: 지금 값은 ref로 읽는다
+  const now = useRef(shown)
   const timer = useRef(0)
   const placed = useRef(false)
+  // 키나 누름으로 줄을 가운데로 미끄러뜨리는 중이면 그 목표 위치. 사람이 굴린 스크롤과 나눈다
+  const aim = useRef<number | null>(null)
+
+  /** 사람이 굴리기 시작했다: 미끄러뜨리던 것을 놓고 스냅을 되돌린다 */
+  const release = (): void => {
+    aim.current = null
+    list.current?.style.removeProperty('scroll-snap-type')
+  }
 
   /** 값의 줄을 가운데로. 처음과 움직임 줄이기에서는 바로 */
   const center = (smooth: boolean): void => {
     const el = list.current
-    const row = [...(el?.querySelectorAll<HTMLElement>('[role=option]') ?? [])].find((o) => o.dataset.value === shown)
+    const row = [...(el?.querySelectorAll<HTMLElement>('[role=option]') ?? [])].find((o) => o.dataset.value === now.current)
     if (!el || !row) return
-    el.scrollTo({ top: row.offsetTop + row.offsetHeight / 2 - el.clientHeight / 2, behavior: smooth && !reduced() ? 'smooth' : 'auto' })
+    const top = row.offsetTop + row.offsetHeight / 2 - el.clientHeight / 2
+    const glide = smooth && !reduced() && Math.abs(el.scrollTop - top) >= 1
+    // 미끄러지는 동안은 스냅을 끈다: 고른 줄의 모양이 바뀌면 Firefox는 레이아웃이 바뀌었다고 원래 줄로 다시 스냅해 미끄러짐을 끊는다
+    if (glide) {
+      aim.current = top
+      el.style.setProperty('scroll-snap-type', 'none')
+    }
+    el.scrollTo({ top, behavior: glide ? 'smooth' : 'auto' })
   }
 
   useEffect(() => {
+    now.current = shown
     center(placed.current)
     placed.current = true
   }, [shown])
@@ -57,6 +75,13 @@ export function PickerWheel({ options, value, defaultValue, onValueChange, ref, 
   const settle = (): void => {
     const el = list.current
     if (!el) return
+    if (aim.current !== null) {
+      // 우리가 미끄러뜨린 스크롤이 멈췄다: 값은 그대로. 목표에 못 닿았으면 바로 맞추고 스냅을 되돌린다
+      const top = aim.current
+      release()
+      if (Math.abs(el.scrollTop - top) > 2) el.scrollTo({ top, behavior: 'auto' })
+      return
+    }
     const middle = el.scrollTop + el.clientHeight / 2
     let best: HTMLElement | undefined
     let gap = Infinity
@@ -69,7 +94,7 @@ export function PickerWheel({ options, value, defaultValue, onValueChange, ref, 
     }
     const next = best?.dataset.value
     if (!best || next === undefined) return
-    if (next !== shown && controller.setValue(next)) {
+    if (next !== now.current && controller.setValue(next)) {
       // 초점이 바퀴 안에 있었다면 새 줄로 옮긴다: 다음 화살표가 여기서 시작한다
       if (el.contains(document.activeElement)) best.focus({ preventScroll: true })
     } else center(true)
@@ -97,6 +122,18 @@ export function PickerWheel({ options, value, defaultValue, onValueChange, ref, 
           onScroll?.(event)
           clearTimeout(timer.current)
           timer.current = window.setTimeout(settle, 120)
+        }}
+        onWheel={(event) => {
+          onWheel?.(event)
+          release()
+        }}
+        onPointerDown={(event) => {
+          onPointerDown?.(event)
+          release()
+        }}
+        onTouchStart={(event) => {
+          onTouchStart?.(event)
+          release()
         }}
       >
         {options.map((option) => {
