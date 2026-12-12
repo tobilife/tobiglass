@@ -29,20 +29,12 @@ const VARIANTS = {
   base: '',
   // 유리의 backdrop-filter를 모두 뗀다 (틴트·그림자는 남는다): 굴절 합성 비용
   'no-glass': '[data-tobiglass]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
-  // 위쪽 막대의 흐림을 뗀다
-  'no-header-blur': '.top{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
-  // 무대 뒤 배경의 움직임을 멈춘다 (움직이는 동안 그 위 유리는 프레임마다 다시 그려진다)
-  'no-scene-motion': '.scene,.scene *{animation:none!important}',
   // 색 분산(채널마다 굴절 세 번)을 끈다: 유리를 붙이기 전에 읽히도록 !important
   'no-dispersion': '[data-glass],[data-tobiglass]{--glass-dispersion:0!important}',
-  // 굴절 앞의 얇은 흐림(기본 0.5px)을 끈다
-  'no-frost': '[data-glass],[data-tobiglass]{--glass-blur:0!important}',
-  // 큰 카드 하나만 필터를 뗀다
-  'no-card': '.card[data-tobiglass]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
-  // 패널(중간 크기)만 뗀다
-  'no-panels': '.panel[data-tobiglass]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
-  // 버튼·렌즈(작은 것)만 뗀다
-  'no-small': '.btn[data-tobiglass],.lens[data-tobiglass]{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+  // 무대 뒤 배경을 계속 움직인다 (마우스를 무대에 올린 상태와 같다)
+  'scene-motion': '.stage .scene,.stage .scene *{animation-play-state:running!important}',
+  // 구만 움직인다: 움직이는 곳이 작으면 그 위 유리만 다시 그리는지
+  'scene-sphere-only': '.stage .scene,.stage .scene *{animation-play-state:running!important}.scene i:nth-child(1),.scene i:nth-child(3),.scene b{animation:none!important}',
 }
 
 // 재는 페이지: [이름, 경로, 쓸 변형들]

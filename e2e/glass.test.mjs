@@ -78,6 +78,71 @@ describe('refraction', () => {
     assert.ok(deep > shallow, `deep ${deep} should exceed shallow ${shallow}`)
   })
 
+  // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돈다: 굽는 띠에서만 계산하고, 화소는 전체 면에서 계산한 것과 같아야 한다
+  for (const [name, options] of [['plain', {}], ['dispersion', { dispersion: 0.2 }]]) {
+    it(`refracts only in the rim band, with the same pixels as a full-size filter (${name})`, async () => {
+      const box = { x: 40, y: 40, width: 400, height: 300 }
+      const info = await page.evaluate(async ([options, box]) => {
+        const g = document.getElementById('g')
+        g.style.width = box.width + 'px'
+        g.style.height = box.height + 'px'
+        const handle = TobiGlass.attachGlass(g, options)
+        await handle.ready
+        const id = /#([\w-]+)/.exec(g.style.backdropFilter)[1]
+        const live = document.getElementById(id)
+        const full = box.width * box.height
+        const area = (n) => (n.hasAttribute('width') ? +n.getAttribute('width') * +n.getAttribute('height') : full)
+        const displaced = [...live.querySelectorAll('feDisplacementMap')].reduce((sum, n) => sum + area(n), 0)
+        const scales = [...new Set([...live.querySelectorAll('feDisplacementMap')].map((n) => +n.getAttribute('scale')))]
+        // 같은 조각으로 예전처럼 전체 면의 맵을 짓고(중립 바탕 + 조각), 전체 면에서 한 번 굽힌다
+        const NS = 'http://www.w3.org/2000/svg'
+        const make = (tag, attrs) => {
+          const n = document.createElementNS(NS, tag)
+          for (const k in attrs) n.setAttribute(k, attrs[k])
+          return n
+        }
+        const ref = make('filter', { id: 'ref', x: 0, y: 0, width: box.width, height: box.height, filterUnits: 'userSpaceOnUse', primitiveUnits: 'userSpaceOnUse', 'color-interpolation-filters': 'sRGB' })
+        ref.appendChild(make('feFlood', { 'flood-color': 'rgb(128,128,128)', 'flood-opacity': 1, result: 'flat' }))
+        const merge = make('feMerge', { result: 'map' })
+        merge.appendChild(make('feMergeNode', { in: 'flat' }))
+        live.querySelectorAll('feImage').forEach((image, i) => {
+          const copy = image.cloneNode()
+          copy.setAttribute('result', 'i' + i)
+          ref.appendChild(copy)
+          merge.appendChild(make('feMergeNode', { in: 'i' + i }))
+        })
+        ref.appendChild(merge)
+        const displace = (scale, result) => ref.appendChild(make('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale, xChannelSelector: 'R', yChannelSelector: 'G', result }))
+        if (scales.length === 1) displace(scales[0], 'out')
+        else {
+          ;['r', 'g', 'b'].forEach((c, row) => {
+            displace(scales[row], c + '0')
+            const values = [0, 1, 2].map((r) => (r === row ? ['1 0 0 0 0', '0 1 0 0 0', '0 0 1 0 0'][r] : '0 0 0 0 0')).join(' ')
+            ref.appendChild(make('feColorMatrix', { in: c + '0', type: 'matrix', values: values + ' 0 0 0 1 0', result: c }))
+          })
+          ref.appendChild(make('feBlend', { in: 'r', in2: 'g', mode: 'screen', result: 'rg' }))
+          ref.appendChild(make('feBlend', { in: 'rg', in2: 'b', mode: 'screen' }))
+        }
+        live.parentNode.appendChild(ref)
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        return { displaced, full, scales: scales.length, chain: g.style.backdropFilter, refChain: g.style.backdropFilter.replace('#' + id, '#ref') }
+      }, [options, box])
+      assert.equal(info.scales, name === 'plain' ? 1 : 3)
+      assert.ok(info.displaced < 0.6 * info.full * info.scales, `displaced ${info.displaced} of ${info.full * info.scales} pixels`)
+      await page.waitForTimeout(150)
+      const banded = await shot(box)
+      await page.evaluate((chain) => (document.getElementById('g').style.backdropFilter = chain), info.refChain)
+      await page.waitForTimeout(150)
+      const whole = await shot(box)
+      assert.equal(diffRatio(banded, whole), 0)
+      // 정말 굽었는지: 유리를 떼면 테두리 화소가 달라진다
+      await page.evaluate(() => (document.getElementById('g').style.backdropFilter = 'none'))
+      await page.waitForTimeout(150)
+      assert.ok(diffRatio(banded, await shot(box)) > 0.02)
+      assert.deepEqual(errors, [])
+    })
+  }
+
   it('destroy puts the element back exactly as it was', async () => {
     const before = await shot({ x: 20, y: 20, width: 280, height: 160 })
     const state = await page.evaluate(async () => {

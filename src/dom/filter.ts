@@ -235,6 +235,13 @@ function registryOf(root: GlassRoot): Registry {
   return registry
 }
 
+interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
 function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
   const { width, height, scale } = spec
   const filter = el('filter', {
@@ -254,43 +261,48 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
     node.setAttribute('href', href)
     filter.appendChild(node)
   }
+  // 변위 하나 (색 분산이면 채널마다 하나씩 셋을 섞는다). `region`이 있으면 그 안에서만 계산한다
+  const refract = (map: string, name: string, region?: Rect) => {
+    const at: Record<string, number> = region ? { x: region.x, y: region.y, width: region.width, height: region.height } : {}
+    const node = (tag: 'feDisplacementMap' | 'feColorMatrix' | 'feBlend', attrs: Record<string, string | number>) => {
+      const n = el(tag, { ...attrs, ...at })
+      filter.appendChild(n)
+      return n
+    }
+    const displace = (s: number, result: string) =>
+      node('feDisplacementMap', { in: 'SourceGraphic', in2: map, scale: s, xChannelSelector: 'R', yChannelSelector: 'G', result })
+    if (spec.dispersion <= 0) return void displace(scale, name)
+    // 채널마다 굴절량을 달리해 가장자리에 무지개 번짐을 만든다
+    const channel = (s: number, row: number, channelName: string) => {
+      displace(s, `${channelName}0`)
+      const values = [0, 1, 2].map((r) => (r === row ? ['1 0 0 0 0', '0 1 0 0 0', '0 0 1 0 0'][r] : '0 0 0 0 0')).join(' ')
+      node('feColorMatrix', { in: `${channelName}0`, type: 'matrix', values: `${values} 0 0 0 1 0`, result: channelName })
+    }
+    channel(scale * (1 + spec.dispersion), 0, `${name}r`)
+    channel(scale, 1, `${name}g`)
+    channel(scale * (1 - spec.dispersion), 2, `${name}b`)
+    node('feBlend', { in: `${name}r`, in2: `${name}g`, mode: 'screen', result: `${name}rg` })
+    node('feBlend', { in: `${name}rg`, in2: `${name}b`, mode: 'screen', result: name })
+  }
   if (spec.tiles) {
-    // 가운데는 중립(변위 0) 바탕, 그 위에 띠, 그 위에 모서리. 띠는 모서리 밑으로 1px 들어가 이음매를 덮는다
-    // (모서리의 맨 안쪽 줄은 띠와 같은 값이다)
+    // 가장자리 띠에서만 굽힌다: 가운데는 변위가 0이라 바탕을 그대로 둔다. 조각마다 그 자리에서만 변위를 계산해
+    // 바탕 위에 겹친다 (띠가 먼저, 모서리가 위. 띠는 모서리 밑으로 1px 들어가 이음매를 덮는다).
+    // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돌므로, 다루는 화소가 띠만큼으로 줄면 그만큼 싸다
     const { size: c, pieces } = spec.tiles
-    filter.appendChild(el('feFlood', { 'flood-color': 'rgb(128,128,128)', 'flood-opacity': 1, result: 'flat' }))
-    const merge = el('feMerge', { result: 'map' })
-    merge.appendChild(el('feMergeNode', { in: 'flat' }))
-    // 조각은 띠가 먼저 온다: 모서리가 위에 놓인다
+    const merge = el('feMerge', {})
+    merge.appendChild(el('feMergeNode', { in: 'SourceGraphic' }))
     pieces.forEach((piece, i) => {
       const [x, w] = span(piece.x, width, c)
       const [y, h] = span(piece.y, height, c)
-      image(piece.href, x, y, w, h, `t${i}`)
-      merge.appendChild(el('feMergeNode', { in: `t${i}` }))
+      image(piece.href, x, y, w, h, `m${i}`)
+      refract(`m${i}`, `p${i}`, { x, y, width: w, height: h })
+      merge.appendChild(el('feMergeNode', { in: `p${i}` }))
     })
     filter.appendChild(merge)
-  } else image(spec.href, 0, 0, width, height, 'map')
-  const displace = (s: number, result?: string) => {
-    const node = el('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: s, xChannelSelector: 'R', yChannelSelector: 'G' })
-    if (result) node.setAttribute('result', result)
-    return node
-  }
-  if (spec.dispersion <= 0) {
-    filter.appendChild(displace(scale))
     return filter
   }
-  // 채널마다 굴절량을 달리해 가장자리에 무지개 번짐을 만든다
-  const channel = (s: number, row: number, name: string) => {
-    filter.appendChild(displace(s, `${name}0`))
-    const values = [0, 1, 2].map((r) => (r === row ? ['1 0 0 0 0', '0 1 0 0 0', '0 0 1 0 0'][r] : '0 0 0 0 0')).join(' ')
-    const matrix = el('feColorMatrix', { in: `${name}0`, type: 'matrix', values: `${values} 0 0 0 1 0`, result: name })
-    filter.appendChild(matrix)
-  }
-  channel(scale * (1 + spec.dispersion), 0, 'r')
-  channel(scale, 1, 'g')
-  channel(scale * (1 - spec.dispersion), 2, 'b')
-  filter.appendChild(el('feBlend', { in: 'r', in2: 'g', mode: 'screen', result: 'rg' }))
-  filter.appendChild(el('feBlend', { in: 'rg', in2: 'b', mode: 'screen' }))
+  image(spec.href, 0, 0, width, height, 'map')
+  refract('map', 'out')
   return filter
 }
 
