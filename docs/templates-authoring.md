@@ -64,6 +64,14 @@ The library drives motion from attributes; with `prefers-reduced-motion` nothing
 - Glass inside glass only bends its glass parent: keep glass surfaces as siblings. A `.btn` with `data-glass` inside a glass card is fine as a small accent, but a card inside a card is not.
 - Use the elements for controls: `<tobi-switch>`, `<tobi-slider>`, `<tobi-segmented>` (with `<button value>` children), `<tobi-checkbox>`, `<tobi-dialog>`, and `TobiGlass.toast()`. Keep native `<input>`, `<button>`, `<a>`, `<table>`, `<form>` and `<label>` for everything else.
 
+## Windows
+
+The Desktop templates draw windows on a desktop. A window is a working control, not a picture of one:
+
+- The title bar moves the window with the pointer and with the arrow keys when it has focus (Shift for bigger steps), and the window never leaves the page. Keep a way back: a button or double-click that puts it where it started.
+- Close, minimise and zoom are real buttons with names; when a window closes or shrinks to the dock, focus goes to the dock item that reopens it.
+- On a phone the windows stop floating and stack in the page, full width, so nothing overlaps or overflows at 320px.
+
 ## The backdrop
 
 Glass needs something sharp to bend. Each template draws its own scene as inline SVG:
