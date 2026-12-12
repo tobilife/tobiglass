@@ -58,7 +58,7 @@
   .queue li{display:grid;grid-template-columns:46px minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:16px 0;border-top:1px solid var(--rule)}
   #files li:first-child,#files:empty+#skeletons li:first-child{border-top:0}
   #skeletons{list-style:none;margin:0;padding:0}
-  .kind{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;grid-row:span 2;font-size:10.5px;font-weight:800;letter-spacing:.04em;color:#fff;background:var(--c,#5a6b7a)}
+  .kind{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;grid-row:span 2;font-size:12px;font-weight:800;letter-spacing:.03em;color:#fff;background:var(--c,#5a6b7a)}
   .name{display:flex;align-items:baseline;gap:10px;min-width:0}
   .name b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .name span{font-size:13px;color:var(--soft);white-space:nowrap;margin-left:auto;font-variant-numeric:tabular-nums}
@@ -73,15 +73,18 @@
   li[data-state=uploading] .state,li:not([data-state=uploading]) progress{display:none}
 
   /* 뼈대 줄: 파일을 읽는 동안 자리를 잡아 둔다 */
-  .sk{display:block;border-radius:8px;background:linear-gradient(90deg,rgb(127 127 127/.16) 25%,rgb(127 127 127/.36) 50%,rgb(127 127 127/.16) 75%) 0 0/200% 100%;animation:sk 1.5s linear infinite}
+  /* 뼈대는 파일을 읽는 동안에만 있고 다 읽으면 지워지므로, 반짝임도 그동안만 돈다 */
+  /* 반짝임은 배경 위치 대신 ::after 를 translate 로 옮긴다: 합성만 하고 다시 그리지 않는다 */
+  .sk{display:block;position:relative;overflow:hidden;border-radius:8px;background:rgb(127 127 127/.16)}
+  .sk::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent,rgb(127 127 127/.22),transparent);translate:-100% 0;animation:sk 1.5s linear infinite}
   .sk.kind{border-radius:14px}
-  @keyframes sk{to{background-position:-200% 0}}
+  @keyframes sk{to{translate:100% 0}}
   .mini{transition:background-color .2s,color .2s}
   .state{transition:color .2s}
   .queue li{animation:row-in .36s cubic-bezier(.2,.7,.2,1)}
   @keyframes row-in{from{opacity:0;translate:0 10px}}
   #files li.out{opacity:0;translate:24px 0;transition:opacity .2s ease-in,translate .2s ease-in}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sk,.queue li{animation:none}progress::-webkit-progress-value,.mini,.state,#files li.out{transition:none}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.sk::after,.queue li{animation:none}progress::-webkit-progress-value,.mini,.state,#files li.out{transition:none}}
   .none{padding:36px 12px;text-align:center}
   .none .ic{width:40px;height:40px;stroke-width:1.5;color:var(--accent-ink);margin-bottom:6px}
   .foot{font-size:13px;text-align:center}

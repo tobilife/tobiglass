@@ -66,12 +66,8 @@
   .price small{font-size:14px;font-weight:500;letter-spacing:0;margin-left:6px}
   fieldset{border:0;margin:0;padding:0;min-width:0}
   legend,.lab{padding:0;font-size:13px;font-weight:600;margin-bottom:8px;display:block}
-  .chips{display:flex;flex-wrap:wrap;gap:8px}
-  .chip{position:relative;cursor:pointer}
-  .chip input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
-  .chip span{display:grid;place-items:center;height:44px;padding:0 16px;border-radius:14px;font-weight:600;box-shadow:inset 0 0 0 1px light-dark(rgb(12 26 31/.22),rgb(255 255 255/.26));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.06))}
-  .chip input:checked+span{background:var(--ink);color:light-dark(#fff,#06141a);box-shadow:none}
-  .chip input:focus-visible+span{outline:2px solid var(--accent);outline-offset:3px}
+  #size{--segmented-bg:light-dark(rgb(12 26 31/.08),rgb(0 0 0/.25));--segmented-ring:var(--accent);font-weight:600;max-width:100%}
+  #size button{padding:10px 16px}
   .buy{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
   .stepper{display:inline-flex;align-items:center;height:46px;border-radius:999px;box-shadow:inset 0 0 0 1px light-dark(rgb(12 26 31/.22),rgb(255 255 255/.26));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.06))}
   .stepper button{appearance:none;border:0;background:none;color:inherit;width:44px;height:46px;border-radius:999px;cursor:pointer;display:grid;place-items:center}
@@ -86,20 +82,20 @@
   .spec strong{display:block;font-size:16px;letter-spacing:-.01em}
   .spec span{font-size:13px}
   @media (max-width:860px){main{grid-template-columns:minmax(0,1fr);padding-top:24px}.info{padding:22px}.specs{grid-template-columns:1fr;gap:12px}.hero{aspect-ratio:1/.86}}
-  @media (max-width:480px){.chips{display:grid;grid-template-columns:repeat(4,1fr)}.chip span{padding:0 4px}}
+  @media (max-width:480px){#size{display:flex}#size button{flex:1;padding:10px 4px}}
   html{scroll-behavior:smooth}#top{scroll-margin-top:24px}
   .bar a.link{transition:opacity .2s}
   .crumbs a{transition:color .2s}.crumbs a:hover{color:var(--ink)}
   .shot svg *{transition:fill .3s,stroke .3s}
   .thumb{transition:box-shadow .2s,opacity .2s}.thumb:hover{opacity:.86}
-  .chip span{transition:background-color .2s,color .2s,box-shadow .2s}
-  .chip:hover input:not(:checked)+span{background:light-dark(rgb(255 255 255/.7),rgb(255 255 255/.12))}
+  #size button{transition:background-color .2s}
+  #size button:hover:not([aria-checked=true]){background:light-dark(rgb(255 255 255/.5),rgb(255 255 255/.08))}
   .stepper button{transition:background-color .2s}.stepper button:hover{background:rgb(127 127 127/.18)}
   .spec strong{transition:color .2s}.spec:hover strong{color:var(--accent)}
   #price{display:inline-block}
   .bump{animation:bump .36s cubic-bezier(.2,.7,.2,1)}
   @keyframes bump{40%{scale:1.18}}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar a.link,.crumbs a,.shot svg *,.thumb,.chip span,.stepper button,.spec strong{transition:none}.bump{animation:none}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.bar a.link,.crumbs a,.shot svg *,.thumb,#size button,.stepper button,.spec strong{transition:none}.bump{animation:none}}
 </style>
 </head>
 <body id="top">
@@ -134,13 +130,8 @@
     <p class="price num"><span id="price">$38</span><small class="muted">free shipping over $50</small></p>
     <p class="muted">Double-walled steel that keeps water cold for a full day and coffee hot through the morning. The wide mouth takes ice; the loop cap takes a finger.</p>
     <fieldset>
-      <legend>Size</legend>
-      <div class="chips">
-        <label class="chip"><input type="radio" name="size" value="350 ml" data-price="32"><span>350 ml</span></label>
-        <label class="chip"><input type="radio" name="size" value="500 ml" data-price="38" checked><span>500 ml</span></label>
-        <label class="chip"><input type="radio" name="size" value="750 ml" data-price="44"><span>750 ml</span></label>
-        <label class="chip"><input type="radio" name="size" value="1 litre" data-price="52"><span>1 litre</span></label>
-      </div>
+      <legend id="l-size">Size</legend>
+      <tobi-segmented id="size" name="size" value="500 ml" aria-labelledby="l-size"><button value="350 ml" data-price="32">350 ml</button><button value="500 ml" data-price="38">500 ml</button><button value="750 ml" data-price="44">750 ml</button><button value="1 litre" data-price="52">1 litre</button></tobi-segmented>
     </fieldset>
     <div class="buy">
       <div>
@@ -177,15 +168,17 @@
     finish = thumb.dataset.label
     caption.textContent = 'Tarn flask in ' + finish
   })
-  for (const radio of document.querySelectorAll('input[name=size]')) radio.addEventListener('change', () => { price.textContent = '$' + radio.dataset.price; bump(price) })
+  const size = document.getElementById('size')
+  const sizeChoice = () => [...size.children].find((b) => b.value === size.value)
+  size.addEventListener('change', () => { price.textContent = '$' + sizeChoice().dataset.price; bump(price) })
   const step = (by) => (qty.textContent = Math.min(10, Math.max(1, Number(qty.textContent) + by)))
   document.getElementById('dec').addEventListener('click', () => step(-1))
   document.getElementById('inc').addEventListener('click', () => step(1))
   document.getElementById('add').addEventListener('click', () => {
-    const n = Number(qty.textContent), size = document.querySelector('input[name=size]:checked').value
+    const n = Number(qty.textContent)
     count.textContent = Number(count.textContent) + n
     bump(count)
-    TobiGlass.toast('Added to cart', { description: n + ' × Tarn flask, ' + size + ', ' + finish, type: 'success' })
+    TobiGlass.toast('Added to cart', { description: n + ' × Tarn flask, ' + size.value + ', ' + finish, type: 'success' })
   })
   document.getElementById('cart').addEventListener('click', (event) => {
     event.preventDefault()

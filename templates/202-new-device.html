@@ -89,7 +89,9 @@
   .mp .blk{fill:light-dark(#e6e0d3,#212b40)}
   .mp .area{fill:color-mix(in srgb,var(--warn) 16%,transparent);stroke:var(--warn);stroke-width:2;stroke-dasharray:6 6}
   .mp .pin{fill:var(--warn)}.mp .pin-in{fill:#fff}
-  .mp .ping{fill:none;stroke:var(--warn);stroke-width:3;transform-origin:240px 150px;transform-box:view-box;animation:ping 2.4s ease-out infinite}
+  /* 위치 표시 물결: 세 번 퍼지고 사라진 채로 멈춘다. 다시 검토하면 .pinging 을 다시 붙여 한 번 더 */
+  .mp .ping{fill:none;stroke:var(--warn);stroke-width:3;transform-origin:240px 150px;transform-box:view-box;opacity:0}
+  .mp.pinging .ping{animation:ping 2.4s ease-out 3}
   @keyframes ping{from{scale:.3;opacity:.9}to{scale:1.6;opacity:0}}
   .recent{border-radius:28px;padding:22px;display:grid;gap:12px}
   .recent h2{font-size:18px;letter-spacing:-.01em}
@@ -112,7 +114,7 @@
   tobi-switch{--switch-on:var(--ok)}
   @media (max-width:880px){.grid{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:520px){.alert{padding:22px 18px;border-radius:28px}.facts{grid-template-columns:minmax(0,1fr)}.head{margin-bottom:22px}}
-  @media (prefers-reduced-motion:reduce){.step-in,.mp .ping{animation:none}.mp .ping{opacity:0}.brand,.text,.steps li,.steps i,.steps i svg,.pill,.map::after{transition:none}}
+  @media (prefers-reduced-motion:reduce){.step-in,.mp.pinging .ping{animation:none}.mp .ping{opacity:0}.brand,.text,.steps li,.steps i,.steps i svg,.pill,.map::after{transition:none}}
 </style>
 </head>
 <body id="top">
@@ -186,7 +188,7 @@
 
     <aside class="side">
       <figure class="map glass" data-glass data-tilt="5" data-reveal data-reveal-delay="100" style="margin:0">
-        <svg class="mp" viewBox="0 0 480 300" role="img" aria-label="Map of the approximate sign-in area, near the coast north of a river mouth"><rect class="land" width="480" height="300"/><path class="sea" d="M0 0h96c-12 40 6 74-8 112-10 30-2 62-24 96-14 22-6 60-14 92H0Z"/><path class="sea" d="M70 210c60-10 120 6 180-4s140-38 230-30v30c-80-6-150 20-226 30-64 8-120-6-184 2Z"/><rect class="park" x="300" y="40" width="110" height="70" rx="14"/><g class="blk"><rect x="140" y="30" width="60" height="44" rx="6"/><rect x="214" y="30" width="62" height="44" rx="6"/><rect x="140" y="92" width="60" height="40" rx="6"/><rect x="300" y="128" width="54" height="40" rx="6"/><rect x="368" y="128" width="70" height="40" rx="6"/><rect x="214" y="92" width="62" height="40" rx="6"/></g><path class="rd" d="M120 0v206M0 150h480M290 0v196"/><path class="rd2" d="M120 82h170M206 0v150M290 118h190M360 118v60M120 40h-40"/><circle class="area" cx="240" cy="150" r="74"/><circle class="ping" cx="240" cy="150" r="40"/><path class="pin" d="M240 152s-22-20-22-36a22 22 0 0 1 44 0c0 16-22 36-22 36Z"/><circle class="pin-in" cx="240" cy="116" r="8"/></svg>
+        <svg class="mp pinging" viewBox="0 0 480 300" role="img" aria-label="Map of the approximate sign-in area, near the coast north of a river mouth"><rect class="land" width="480" height="300"/><path class="sea" d="M0 0h96c-12 40 6 74-8 112-10 30-2 62-24 96-14 22-6 60-14 92H0Z"/><path class="sea" d="M70 210c60-10 120 6 180-4s140-38 230-30v30c-80-6-150 20-226 30-64 8-120-6-184 2Z"/><rect class="park" x="300" y="40" width="110" height="70" rx="14"/><g class="blk"><rect x="140" y="30" width="60" height="44" rx="6"/><rect x="214" y="30" width="62" height="44" rx="6"/><rect x="140" y="92" width="60" height="40" rx="6"/><rect x="300" y="128" width="54" height="40" rx="6"/><rect x="368" y="128" width="70" height="40" rx="6"/><rect x="214" y="92" width="62" height="40" rx="6"/></g><path class="rd" d="M120 0v206M0 150h480M290 0v196"/><path class="rd2" d="M120 82h170M206 0v150M290 118h190M360 118v60M120 40h-40"/><circle class="area" cx="240" cy="150" r="74"/><circle class="ping" cx="240" cy="150" r="40"/><path class="pin" d="M240 152s-22-20-22-36a22 22 0 0 1 44 0c0 16-22 36-22 36Z"/><circle class="pin-in" cx="240" cy="116" r="8"/></svg>
         <figcaption><b>Near Porto, Portugal</b><span>Accurate to about 5 km</span></figcaption>
       </figure>
       <section class="recent glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="recent-h">
@@ -249,7 +251,12 @@
     show('done')
     TobiGlass.toast.success('Account secured', { description: all ? 'Every other device is signed out.' : 'Only the unknown laptop was signed out.' })
   })
-  $('again').addEventListener('click', () => { timers.forEach(clearTimeout); setPill('Review', 'warn'); show('ask') })
+  $('again').addEventListener('click', () => {
+    timers.forEach(clearTimeout); setPill('Review', 'warn'); show('ask')
+    // 다시 검토할 때 지도의 물결을 처음부터 몇 번만 다시 퍼뜨린다
+    const map = document.querySelector('.mp')
+    map.classList.remove('pinging'); void map.getBoundingClientRect(); map.classList.add('pinging')
+  })
 </script>
 </body>
 </html>

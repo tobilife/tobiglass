@@ -98,6 +98,8 @@ describe(`ScrollArea (${ENGINE})`, () => {
 
   it('draws a thin overlay scrollbar whose thumb drags the view', async () => {
     const m = await mount('scroll-area')
+    // UI SDK는 넘침을 잰 뒤에야 막대를 보인다(그 전엔 display:none), 재기 전에 기다린다
+    await stop(m.page, 'notes')
     const v = await rect(m.page, view('notes'))
     // 겉 막대는 내용 위에 얹힌다: 뷰포트 안쪽, 글 끝 쪽 가장자리
     const b = await rect(m.page, bar('notes'))
@@ -122,6 +124,7 @@ describe(`ScrollArea (${ENGINE})`, () => {
       ['rtl', 'left'],
     ]) {
       const m = await mount('scroll-area', { dir })
+      await stop(m.page, 'notes')
       assert.equal(await sideOf(m.page, bar('notes'), view('notes')), side, dir)
       await m.close()
     }

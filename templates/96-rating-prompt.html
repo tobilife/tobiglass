@@ -1,4 +1,4 @@
-<!-- @meta {"id": "96", "slug": "rating-prompt", "title": "In-app rating prompt", "category": "Feedback", "summary": "A “how are we doing” card with a five-star radio group that expands to a comment field, then a thanks state, with dismiss and reopen.", "tags": ["rating", "feedback", "stars", "prompt", "radio"]} -->
+<!-- @meta {"id": "96", "slug": "rating-prompt", "title": "In-app rating prompt", "category": "Feedback", "summary": "A “how are we doing” card over a studio bookings dashboard: five-star radios expand to a comment field, then a thanks state, with dismiss and reopen.", "tags": ["rating", "feedback", "stars", "prompt", "radio"]} -->
 <!doctype html>
 <html lang="en">
 <head>
@@ -88,20 +88,114 @@
   .thanks{transition:opacity .3s ease-out}
   @starting-style{.thanks{opacity:0}}
   @media (prefers-reduced-motion:reduce){.tile,.x,.thanks{transition:none}}
+
+  /* 주간 일정, 오늘 목록, 청구서, 방 사용률 */
+  .board{margin-top:14px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+  .panel{border-radius:28px;padding:20px 22px}
+  .sched{grid-column:1/-1}
+  .ph{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;margin-bottom:14px}
+  .ph h2{font-size:19px;letter-spacing:-.02em;line-height:1.2}
+  .ph p{font-size:13.5px;color:var(--soft)}
+  .ph a{font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;min-height:44px;display:inline-flex;align-items:center;padding:0 4px;border-radius:10px}
+  .ph a:hover{text-decoration:underline}
+  tobi-segmented{--segmented-bg:rgb(120 120 128/.2);font-size:14px;font-weight:600}
+  tobi-segmented button{padding:8px 16px;min-height:36px}
+  .scroll{overflow-x:auto;border-radius:16px;overscroll-behavior-x:contain}
+  /* 넓은 표 영역은 바깥 테두리가 잘리기 쉬워 안쪽 테두리와 옅은 바탕으로 초점을 보인다 */
+  .scroll:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+  table.week{width:max(100%,760px);border-collapse:separate;border-spacing:0;table-layout:fixed}
+  .week th{font-weight:600;text-align:left;vertical-align:top}
+  .week thead th{font-size:13px;color:var(--soft);padding:0 8px 8px}
+  .week thead th b{display:block;font-size:19px;letter-spacing:-.02em;color:var(--ink);font-variant-numeric:tabular-nums}
+  .week thead th.now b{color:var(--accent)}
+  .week thead th.now span{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;color:var(--accent)}
+  .week thead th:first-child{width:112px}
+  .week tbody th{padding:10px 8px 10px 4px;font-size:14px;border-top:1px solid var(--rule)}
+  .week tbody th small{display:block;font-weight:400;font-size:12.5px;color:var(--soft)}
+  .week td{padding:6px 4px;vertical-align:top;border-top:1px solid var(--rule)}
+  .week td.now{background:light-dark(rgb(10 101 119/.07),rgb(132 222 234/.07))}
+  .ses{display:block;padding:6px 8px 6px 10px;border-radius:10px;margin-bottom:4px;background:color-mix(in srgb,var(--c) 15%,light-dark(rgb(255 255 255/.55),rgb(0 0 0/.12)));box-shadow:inset 3px 0 0 var(--c);font-size:13px;line-height:1.3}
+  .ses b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ses small{font-size:12px;color:var(--soft);font-variant-numeric:tabular-nums}
+  .free{display:block;padding:6px 8px;font-size:12.5px;color:var(--soft)}
+  .r-a{--c:light-dark(#2f6fd6,#7fb0ff)}.r-b{--c:light-dark(#0b8a94,#5fd8e0)}.r-c{--c:light-dark(#c77700,#ffc04d)}.r-d{--c:light-dark(#b8467a,#f59ac3)}
+  .today{list-style:none;margin:0;padding:0}
+  .today li{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:11px 4px;border-top:1px solid var(--rule)}
+  .today time{font-weight:650;font-variant-numeric:tabular-nums;font-size:14.5px}
+  .today b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .today small{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--soft)}
+  .today small::before{content:"";width:8px;height:8px;border-radius:3px;background:var(--c);flex:none}
+  .pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;background:color-mix(in srgb,currentColor 13%,transparent)}
+  .ok{color:light-dark(#17703a,#7fe0a0)}.due{color:light-dark(#8a5300,#ffcf66)}.bad{color:light-dark(#b42318,#ff9b8f)}.on{color:var(--accent)}
+  .inv{list-style:none;margin:0;padding:0}
+  .inv a{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:2px 12px;align-items:center;padding:11px 8px;margin:0 -8px;border-radius:14px;color:var(--ink);text-decoration:none;border-top:1px solid var(--rule)}
+  .inv li:first-child a{border-top-color:transparent}
+  .inv a:hover{background:light-dark(rgb(255 255 255/.45),rgb(255 255 255/.06))}
+  .inv b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .inv small{display:block;font-size:13px;color:var(--soft);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .inv .amt{font-weight:650;font-variant-numeric:tabular-nums}
+  .rooms{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+  .rooms li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:14px}
+  .rooms li span{color:var(--soft);font-variant-numeric:tabular-nums}
+  .rooms .bar{grid-column:1/-1;height:8px;border-radius:99px;background:light-dark(rgb(11 29 44/.1),rgb(255 255 255/.14));overflow:hidden}
+  .rooms .bar i{display:block;height:100%;border-radius:99px;background:var(--c)}
+  .inv a,.ph a{transition:background-color .2s}
+  @media (max-width:860px){.board{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:520px){.panel{padding:18px 14px}.ph{margin-bottom:10px}.today li{grid-template-columns:64px minmax(0,1fr);padding:11px 2px}.today .pill{grid-column:2;justify-self:start}.inv a{grid-template-columns:minmax(0,1fr) auto}.inv .pill{grid-column:2;justify-self:end}tobi-segmented button{padding:8px 12px}}
+  @media (prefers-reduced-motion:reduce){.inv a,.ph a{transition:none}}
 </style>
 </head>
 <body>
-<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="1300" cy="300" rx="420" ry="320"/><ellipse class="m3" cx="820" cy="920" rx="560" ry="200"/></g><path class="con" d="M150 170L420 90L640 260L960 120L1260 240L1500 90M1260 240L1460 520L1120 600L820 760L420 640L140 520L150 170M820 760L1300 860L1560 800M420 640L200 880"/><polygon class="star s1" points="163.4,101.3 173.5,148 219.5,161.5 178.2,185.6 179.6,233.4 143.9,201.6 98.8,217.7 118,173.9 88.8,136.1 136.4,140.8"/><polygon class="star s2" points="418.2,56 428.5,76.9 451.7,77.8 435.1,94 441.4,116.4 420.8,105.6 401.5,118.5 405.4,95.6 387.2,81.2 410.2,77.8"/><polygon class="star s3" points="666.6,153.3 678.8,227.5 749.7,252.3 682.9,286.8 681.2,362 627.8,309.1 555.7,330.7 589.5,263.5 546.7,201.7 621,213.1"/><polygon class="star s4" points="969.9,69 977.5,103.7 1011.6,113.7 980.9,131.6 982,167.1 955.4,143.5 922,155.5 936.3,122.9 914.5,94.8 949.9,98.3"/><polygon class="star s1" points="1236.5,91.8 1291.3,178.5 1393.7,171.9 1328.2,250.8 1366.1,346.1 1270.8,308.2 1191.9,373.7 1198.5,271.3 1111.8,216.5 1211.2,191.2"/><polygon class="star s2" points="1478,51.9 1502.1,69.9 1529.4,57.3 1519.8,85.8 1540.2,107.9 1510.1,107.5 1495.4,133.8 1486.5,105 1457,99.1 1481.5,81.8"/><polygon class="star s3" points="1427.5,446.9 1467.7,484 1519.5,466.5 1496.6,516.2 1529.3,560 1475,553.6 1443.4,598.3 1432.7,544.6 1380.4,528.4 1428.1,501.6"/><polygon class="star s4" points="1136.3,563.5 1135.9,590.8 1159.8,604.2 1133.7,612.3 1128.3,639.1 1112.5,616.8 1085.4,620 1101.7,598.1 1090.3,573.2 1116.2,582"/><polygon class="star s1" points="851.4,633.9 865.8,721.6 949.7,750.9 870.7,791.7 868.7,880.5 805.5,818 720.4,843.6 760.3,764.2 709.8,691.1 797.6,704.6"/><polygon class="star s2" points="421.6,550 444.9,606.9 506.1,613.7 459.1,653.5 471.6,713.7 419.3,681.4 365.8,711.9 380.4,652.1 334.9,610.7 396.3,606.1"/><polygon class="star s3" points="118.4,479.4 142.9,499 172,486.9 160.8,516.3 181.3,540.2 149.9,538.7 133.6,565.6 125.3,535.2 94.7,528 121,510.7"/><polygon class="star s4" points="248.5,792.5 241.7,860.6 298.2,899.1 231.4,913.6 212.2,979.3 177.7,920.2 109.4,922.3 154.8,871.2 131.8,806.9 194.4,834.3"/><polygon class="star s1" points="1267.8,754.8 1316.5,812.2 1390.1,796.9 1350.6,860.9 1387.8,926.2 1314.8,908.4 1264.2,964 1258.6,889 1190,858.1 1259.6,829.5"/><polygon class="star s2" points="1564.6,762.3 1571.9,787.2 1597.3,792.7 1575.8,807.4 1578.4,833.2 1557.9,817.3 1534.1,827.8 1542.8,803.3 1525.6,783.9 1551.5,784.7"/><polygon class="star s3" points="620,450 628.1,468.8 648.5,470.7 633.1,484.3 637.6,504.3 620,493.8 602.4,504.3 606.9,484.3 591.5,470.7 611.9,468.8"/><circle class="speck" cx="125" cy="146" r="3.6"/><circle class="speck" cx="782" cy="672" r="3.3"/><circle class="speck" cx="174" cy="964" r="3.2"/><circle class="speck" cx="883" cy="324" r="4"/><circle class="speck" cx="296" cy="76" r="2.3"/><circle class="speck" cx="1415" cy="208" r="3.7"/><circle class="speck" cx="114" cy="897" r="3.3"/><circle class="speck" cx="1095" cy="125" r="3"/><circle class="speck" cx="1385" cy="478" r="2.6"/><circle class="speck" cx="1035" cy="874" r="2.6"/><circle class="speck" cx="513" cy="466" r="1.9"/><circle class="speck" cx="1260" cy="241" r="1.8"/><circle class="speck" cx="1524" cy="934" r="3.1"/><circle class="speck" cx="249" cy="350" r="2.5"/><circle class="speck" cx="249" cy="164" r="2.3"/><circle class="speck" cx="1383" cy="299" r="3.9"/><circle class="speck" cx="1275" cy="347" r="2"/><circle class="speck" cx="1519" cy="673" r="3.2"/><circle class="speck" cx="657" cy="199" r="2.4"/><circle class="speck" cx="862" cy="327" r="2.1"/><circle class="speck" cx="65" cy="952" r="2.5"/><circle class="speck" cx="1243" cy="162" r="3.1"/><circle class="speck" cx="1150" cy="937" r="2.9"/><circle class="speck" cx="1087" cy="308" r="2"/><circle class="speck" cx="1074" cy="108" r="2.2"/><circle class="speck" cx="552" cy="870" r="1.6"/><circle class="speck" cx="772" cy="723" r="3.7"/><circle class="speck" cx="815" cy="608" r="3.8"/><circle class="speck" cx="1324" cy="873" r="3.7"/><circle class="speck" cx="1513" cy="563" r="3.1"/><circle class="speck" cx="1050" cy="249" r="3.3"/><circle class="speck" cx="805" cy="23" r="3.4"/><circle class="speck" cx="890" cy="598" r="1.9"/><circle class="speck" cx="1581" cy="965" r="4"/><circle class="speck" cx="1584" cy="269" r="1.9"/><circle class="speck" cx="1301" cy="171" r="1.7"/><circle class="speck" cx="1427" cy="777" r="1.5"/><circle class="speck" cx="419" cy="752" r="2"/><circle class="speck" cx="1104" cy="17" r="2.3"/><circle class="speck" cx="803" cy="384" r="2.1"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false"><defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0"/></filter></defs><g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="240" rx="460" ry="300"/><ellipse class="m2" cx="1300" cy="300" rx="420" ry="320"/><ellipse class="m3" cx="820" cy="920" rx="560" ry="200"/></g><path class="con" d="M150 170L420 90L640 260L960 120L1260 240L1500 90M1260 240L1460 520L1120 600L820 760L420 640L140 520L150 170M820 760L1300 860L1560 800M420 640L200 880"/><path class="star s1" d="M163.4 101.3 173.5 148 219.5 161.5 178.2 185.6 179.6 233.4 143.9 201.6 98.8 217.7 118 173.9 88.8 136.1 136.4 140.8zM1236.5 91.8 1291.3 178.5 1393.7 171.9 1328.2 250.8 1366.1 346.1 1270.8 308.2 1191.9 373.7 1198.5 271.3 1111.8 216.5 1211.2 191.2zM1267.8 754.8 1316.5 812.2 1390.1 796.9 1350.6 860.9 1387.8 926.2 1314.8 908.4 1264.2 964 1258.6 889 1190 858.1 1259.6 829.5z"/><path class="star s2" d="M418.2 56 428.5 76.9 451.7 77.8 435.1 94 441.4 116.4 420.8 105.6 401.5 118.5 405.4 95.6 387.2 81.2 410.2 77.8zM1478 51.9 1502.1 69.9 1529.4 57.3 1519.8 85.8 1540.2 107.9 1510.1 107.5 1495.4 133.8 1486.5 105 1457 99.1 1481.5 81.8zM421.6 550 444.9 606.9 506.1 613.7 459.1 653.5 471.6 713.7 419.3 681.4 365.8 711.9 380.4 652.1 334.9 610.7 396.3 606.1zM1564.6 762.3 1571.9 787.2 1597.3 792.7 1575.8 807.4 1578.4 833.2 1557.9 817.3 1534.1 827.8 1542.8 803.3 1525.6 783.9 1551.5 784.7z"/><path class="star s3" d="M666.6 153.3 678.8 227.5 749.7 252.3 682.9 286.8 681.2 362 627.8 309.1 555.7 330.7 589.5 263.5 546.7 201.7 621 213.1zM1427.5 446.9 1467.7 484 1519.5 466.5 1496.6 516.2 1529.3 560 1475 553.6 1443.4 598.3 1432.7 544.6 1380.4 528.4 1428.1 501.6zM118.4 479.4 142.9 499 172 486.9 160.8 516.3 181.3 540.2 149.9 538.7 133.6 565.6 125.3 535.2 94.7 528 121 510.7z"/><path class="star s4" d="M969.9 69 977.5 103.7 1011.6 113.7 980.9 131.6 982 167.1 955.4 143.5 922 155.5 936.3 122.9 914.5 94.8 949.9 98.3zM1136.3 563.5 1135.9 590.8 1159.8 604.2 1133.7 612.3 1128.3 639.1 1112.5 616.8 1085.4 620 1101.7 598.1 1090.3 573.2 1116.2 582zM248.5 792.5 241.7 860.6 298.2 899.1 231.4 913.6 212.2 979.3 177.7 920.2 109.4 922.3 154.8 871.2 131.8 806.9 194.4 834.3z"/><path class="speck" d="M121.4 146a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0 -7.2 0M293.7 76a2.3 2.3 0 1 0 4.6 0a2.3 2.3 0 1 0 -4.6 0M110.7 897a3.3 3.3 0 1 0 6.6 0a3.3 3.3 0 1 0 -6.6 0M1382.4 478a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0M1258.2 241a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0 -3.6 0M246.5 350a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M1379.1 299a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0 -7.8 0M1515.8 673a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0 -6.4 0M62.5 952a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0M1147.1 937a2.9 2.9 0 1 0 5.8 0a2.9 2.9 0 1 0 -5.8 0M550.4 870a1.6 1.6 0 1 0 3.2 0a1.6 1.6 0 1 0 -3.2 0M1509.9 563a3.1 3.1 0 1 0 6.2 0a3.1 3.1 0 1 0 -6.2 0"/><rect class="grain" width="1600" height="1000" filter="url(#scene-grain)"/></svg></div>
 
 <main>
   <header class="app glass" data-glass data-reveal>
-    <div><p class="eyebrow">Tallow · Studio bookings</p><h1 id="title" tabindex="-1">This week</h1></div>
+    <div><p class="eyebrow">Tallow · Studio bookings</p><h1 id="title" tabindex="-1">This week</h1><p class="muted" style="margin-top:6px;font-size:14.5px">Friday 11 December 2026 · 7 sessions today</p></div>
     <a class="btn primary" data-glass data-glass-press href="#new-booking" data-toast="Opens the booking form" data-toast-description="Pick a room, a day and a time.">New booking</a>
   </header>
   <div class="tiles" data-reveal-stagger="80" data-reveal-delay="100">
     <div class="tile glass" data-glass data-tilt="5"><span>Sessions booked</span><strong data-count="1100">38</strong><em>6 more than last week</em></div>
     <div class="tile glass" data-glass data-tilt="5"><span>Room use</span><strong data-count="1100">71%</strong><em>Studio B is busiest</em></div>
     <div class="tile glass" data-glass data-tilt="5"><span>Unpaid invoices</span><strong data-count="1100">3</strong><em>€540 outstanding</em></div>
+  </div>
+
+  <div class="board">
+    <section class="panel sched glass" data-glass data-reveal aria-labelledby="sched-h">
+      <div class="ph">
+        <div><h2 id="sched-h">Schedule</h2><p id="sched-sub">Monday 7 to Saturday 12 December · 4 rooms</p></div>
+        <tobi-segmented id="view" value="week" aria-label="Schedule view"><button value="week">Week</button><button value="today">Today</button></tobi-segmented>
+      </div>
+      <div class="scroll" id="week-view" tabindex="0" role="region" aria-label="Week schedule, scrolls sideways">
+        <table class="week" id="week"><caption class="vh">Sessions by room, Monday 7 to Saturday 12 December 2026</caption></table>
+      </div>
+      <div id="today-view" hidden>
+        <ul class="today" id="today"></ul>
+      </div>
+    </section>
+
+    <section class="panel glass" data-glass data-reveal aria-labelledby="inv-h">
+      <div class="ph">
+        <div><h2 id="inv-h">Recent invoices</h2><p>3 unpaid · €540 outstanding</p></div>
+        <a href="#invoices" data-toast="Opens all invoices" data-toast-description="42 invoices this quarter, newest first.">View all</a>
+      </div>
+      <ul class="inv">
+        <li><a href="#ts-2048" data-toast="Opens invoice TS-2048" data-toast-description="Lantern Club · €240 · was due on 4 December."><span><b>Lantern Club</b><small>TS-2048 · Rehearsal 1 · 4 sessions</small></span><span class="amt">€240</span><span class="pill bad">Overdue</span></a></li>
+        <li><a href="#ts-2053" data-toast="Opens invoice TS-2053" data-toast-description="Oddfellow · €180 · due on 14 December."><span><b>Oddfellow</b><small>TS-2053 · Studio B mix · 4 hours</small></span><span class="amt">€180</span><span class="pill due">Due 14 Dec</span></a></li>
+        <li><a href="#ts-2055" data-toast="Opens invoice TS-2055" data-toast-description="The Long Table podcast · €120 · due on 18 December."><span><b>The Long Table</b><small>TS-2055 · Booth C · 3 sessions</small></span><span class="amt">€120</span><span class="pill due">Due 18 Dec</span></a></li>
+        <li><a href="#ts-2051" data-toast="Opens invoice TS-2051" data-toast-description="Maren Quartet · €360 · paid on 9 December."><span><b>Maren Quartet</b><small>TS-2051 · Studio A · 9 hours</small></span><span class="amt">€360</span><span class="pill ok">Paid</span></a></li>
+        <li><a href="#ts-2049" data-toast="Opens invoice TS-2049" data-toast-description="Kestrel · €1,150 · paid on 8 December."><span><b>Kestrel</b><small>TS-2049 · EP mix and master</small></span><span class="amt">€1,150</span><span class="pill ok">Paid</span></a></li>
+      </ul>
+    </section>
+
+    <section class="panel glass" data-glass data-reveal data-reveal-delay="80" aria-labelledby="rooms-h">
+      <div class="ph"><div><h2 id="rooms-h">Room use</h2><p>Booked hours out of open hours, this week</p></div></div>
+      <ul class="rooms">
+        <li class="r-a">Studio A · Live room<span>74%</span><div class="bar" aria-hidden="true"><i style="width:74%"></i></div></li>
+        <li class="r-b">Studio B · Mix room<span>92%</span><div class="bar" aria-hidden="true"><i style="width:92%"></i></div></li>
+        <li class="r-c">Booth C · Voice<span>48%</span><div class="bar" aria-hidden="true"><i style="width:48%"></i></div></li>
+        <li class="r-d">Rehearsal 1<span>70%</span><div class="bar" aria-hidden="true"><i style="width:70%"></i></div></li>
+      </ul>
+    </section>
   </div>
 </main>
 
@@ -184,6 +278,70 @@
   document.getElementById('later').addEventListener('click', () => hide(thanks.hidden ? 'We will ask again later' : ''))
   document.getElementById('close').addEventListener('click', () => hide(''))
   prompt.addEventListener('keydown', (e) => { if (e.key === 'Escape') hide(thanks.hidden ? 'We will ask again later' : '') })
+  // 주간 일정: [방 이름, 설명, 색 클래스, 월~토 세션("시간 손님" 을 | 로 나눈다)]
+  const ROOMS = [
+    ['Studio A', 'Live room', 'r-a', ['10–14 Maren Quartet|15–19 Hollow Pines', '10–16 Hollow Pines', '11–15 Saint Ives Choir|16–20 Doveline', '10–14 Doveline|15–18 Ada Brennan', '09–13 Brass & Bone|14–18 Maren Quartet', '12–17 Lantern Club']],
+    ['Studio B', 'Mix room', 'r-b', ['09–13 Kestrel EP mix|14–19 Doveline mix', '09–13 Ada Brennan mix|14–19 Kestrel EP mix', '09–13 The Long Table|14–19 Hollow Pines mix', '09–13 Kestrel master|14–19 Lantern Club mix', '09–13 Doveline master|14–19 Saint Ives Choir edit', '10–14 Oddfellow mix|15–18 Ada Brennan master']],
+    ['Booth C', 'Voice', 'r-c', ['10–12 Saltmarsh audiobook', '10–12 Saltmarsh audiobook|13–15 Fennick radio spot', '10–12 Saltmarsh audiobook', '10–12 Saltmarsh audiobook|14–16 Driftwood game VO', '10–12 Saltmarsh audiobook|13–14 The Long Table', '']],
+    ['Rehearsal 1', 'Band room', 'r-d', ['18–21 Lantern Club', '13–16 Maren Quartet|17–20 Brass & Bone', '18–21 Oddfellow', '17–20 Hollow Pines', '18–22 Lantern Club', '11–14 Saint Ives Choir|16–19 Doveline']],
+  ]
+  const DAYS = [['Mon', 7], ['Tue', 8], ['Wed', 9], ['Thu', 10], ['Fri', 11], ['Sat', 12]], TODAY = 4
+  // 오늘 세션의 결제 상태
+  const STATUS = { 'Brass & Bone': ['Deposit paid', 'ok'], 'Maren Quartet': ['Paid', 'ok'], 'Doveline master': ['Deposit paid', 'ok'], 'Saint Ives Choir edit': ['Invoice on Monday', 'due'], 'Saltmarsh audiobook': ['Monthly account', 'on'], 'The Long Table': ['Unpaid', 'bad'], 'Lantern Club': ['Overdue', 'bad'] }
+  const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text || '' })
+  const split = (entry) => { const at = entry.indexOf(' '); return [entry.slice(0, at), entry.slice(at + 1)] }
+  const week = document.getElementById('week'), head = make('thead'), body = make('tbody'), headRow = make('tr')
+  const corner = make('th')
+  corner.scope = 'col'
+  corner.append(make('span', 'vh', 'Room'))
+  headRow.append(corner, ...DAYS.map(([d, n], i) => {
+    const th = make('th', i === TODAY ? 'now' : '', d)
+    th.scope = 'col'
+    th.append(make('b', '', n))
+    if (i === TODAY) { th.append(make('span', '', 'Today')); th.setAttribute('aria-current', 'date') }
+    return th
+  }))
+  head.append(headRow)
+  for (const [room, kind, cls, days] of ROOMS) {
+    const tr = make('tr'), th = make('th', '', room)
+    th.scope = 'row'
+    th.append(make('small', '', kind))
+    tr.append(th, ...days.map((day, i) => {
+      const td = make('td', i === TODAY ? 'now' : '')
+      if (!day) td.append(make('span', 'free', 'Open'))
+      for (const entry of day ? day.split('|') : []) {
+        const [time, who] = split(entry), ses = make('span', 'ses ' + cls)
+        ses.append(make('b', '', who), make('small', '', time))
+        td.append(ses)
+      }
+      return td
+    }))
+    body.append(tr)
+  }
+  week.append(head, body)
+
+  // 오늘 목록: 금요일 칸을 시간순으로
+  const today = ROOMS.flatMap(([room, , cls, days]) => days[TODAY].split('|').filter(Boolean).map((entry) => [...split(entry), room, cls])).sort((a, b) => a[0].localeCompare(b[0]))
+  document.getElementById('today').append(...today.map(([time, who, room, cls]) => {
+    const li = make('li'), what = make('span'), [label, tone] = STATUS[who] || ['Booked', 'on']
+    const t = make('time', '', time.replace('–', ' – '))
+    t.dateTime = '2026-12-11T' + time.slice(0, 2) + ':00'
+    what.append(make('b', '', who), make('small', cls, room))
+    li.append(t, what, make('span', 'pill ' + tone, label))
+    return li
+  }))
+
+  // 주 보기와 오늘 보기를 바꾼다. 폰에서는 오늘 보기로 시작한다
+  const view = document.getElementById('view')
+  function showView(v) {
+    document.getElementById('week-view').hidden = v !== 'week'
+    document.getElementById('today-view').hidden = v === 'week'
+    document.getElementById('sched-sub').textContent = v === 'week' ? 'Monday 7 to Saturday 12 December · 4 rooms' : 'Friday 11 December · ' + today.length + ' sessions across 4 rooms'
+  }
+  view.addEventListener('change', () => showView(view.value))
+  if (matchMedia('(max-width: 640px)').matches) view.value = 'today'
+  showView(view.value || 'week')
+
   fab.addEventListener('click', () => {
     form.reset()
     form.hidden = false

@@ -105,8 +105,11 @@ function overlaps(templates) {
 
 const templates = loadTemplates()
 const rows = templates.map((t) => {
-  const { issues, scene: s, glass } = staticIssues(t)
+  const found = staticIssues(t)
+  const { scene: s, glass } = found
   const file = `${t.id}-${t.slug}.html`
+  // 브라우저 검사가 320px 폰에서 실제로 쟀다면 그 결과가 정답이다: 가로 스크롤 상자 안의 넓은 표는 문제가 아니다
+  const issues = quality ? found.issues.filter((i) => i.key !== 'fixed-width') : found.issues
   const owed = quality ? Object.keys(quality[file] ?? {}) : (debt[file] ?? [])
   for (const k of owed) issues.push({ key: k, weight: DYNAMIC[k]?.weight ?? 8, note: DYNAMIC[k]?.note ?? k, detail: quality?.[file]?.[k]?.slice(0, 2) })
   const score = Math.max(0, 100 - issues.reduce((n, i) => n + i.weight, 0))
@@ -144,10 +147,15 @@ md.push('## Categories', '', '| Category | Templates | Average score |', '| --- 
 for (const [c, list] of cats) md.push(`| ${c} | ${list.length} | ${avg(list)} |`)
 md.push('')
 md.push('## Overlapping templates', '')
-md.push('Pairs in the same category whose title and tags mostly match. These are candidates to review by hand: keep both when they show different patterns, otherwise fold the weaker into the stronger. None has been merged yet.', '')
+md.push('Pairs in the same category whose title and tags mostly match. Each is reviewed by hand: keep both when they show different patterns, otherwise fold the weaker into the stronger. A pair that is not in the reviewed list below shows "to review".', '')
+// 손으로 비교해 둘 다 남기기로 한 쌍(2026-12-11): 주제, 레이아웃, 상호작용이 서로 다르다
+const KEPT = new Set(['188/294', '186/291', '179/264', '140/292', '189/295', '73/143', '76/289', '73/192', '97/267', '54/246', '73/188', '73/245', '143/188', '183/263'])
 if (pairs.length) {
-  md.push('| A | B | Overlap |', '| --- | --- | ---: |')
-  for (const [a, b, j] of pairs.slice(0, 40)) md.push(`| ${a.id} ${a.title} | ${b.id} ${b.title} | ${(j * 100).toFixed(0)}% |`)
+  md.push('| A | B | Overlap | Decision |', '| --- | --- | ---: | --- |')
+  for (const [a, b, j] of pairs.slice(0, 40)) {
+    const kept = KEPT.has(`${Number(a.id)}/${Number(b.id)}`) || KEPT.has(`${Number(b.id)}/${Number(a.id)}`)
+    md.push(`| ${a.id} ${a.title} | ${b.id} ${b.title} | ${(j * 100).toFixed(0)}% | ${kept ? 'kept: different subject and interaction' : 'to review'} |`)
+  }
 } else md.push('None found.')
 md.push('')
 md.push('## Order of work', '')
