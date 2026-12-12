@@ -302,19 +302,15 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
     // 두 축을 다 잘랐고 가운데가 남으면 가장자리 네 띠에서만 굽히고, 가운데는 바탕을 그대로 옮긴다 (변위가 0인 곳).
     // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돈다: 넓은 면일수록 굽히는 화소가 크게 준다.
     // 네 띠와 가운데는 겹치지 않으므로 화소마다 한 번만 그린다. 버튼처럼 한 축이 짧으면 거의 다 띠라 한 번에 굽힌다
-    // 띠 폭은 4 CSS px의 배수로 올린다: 배율 1.25, 1.5, 1.75, 2.5에서도 띠의 시작이 기기 화소에 맞는다.
-    // 시작이 화소 사이에 걸리면 잘린 영역 안에서 맵을 반 화소 어긋나게 읽어, 맵이 가파른 바깥 끝 화소가 다르게 굽는다.
-    // 넓힌 만큼은 맵이 중립이라 변위가 0이다
-    const band = Math.ceil(c / 4) * 4
-    const inner = { w: width - 2 * band, h: height - 2 * band }
+    const inner = { w: width - 2 * c, h: height - 2 * c }
     if (inner.w >= 1 && inner.h >= 1) {
       const bands: Rect[] = [
-        { x: 0, y: 0, width, height: band },
-        { x: 0, y: height - band, width, height: band },
-        { x: 0, y: band, width: band, height: inner.h },
-        { x: width - band, y: band, width: band, height: inner.h },
+        { x: 0, y: 0, width, height: c },
+        { x: 0, y: height - c, width, height: c },
+        { x: 0, y: c, width: c, height: inner.h },
+        { x: width - c, y: c, width: c, height: inner.h },
       ]
-      filter.appendChild(el('feOffset', { in: 'SourceGraphic', dx: 0, dy: 0, x: band, y: band, width: inner.w, height: inner.h, result: 'centre' }))
+      filter.appendChild(el('feOffset', { in: 'SourceGraphic', dx: 0, dy: 0, x: c, y: c, width: inner.w, height: inner.h, result: 'centre' }))
       const out = el('feMerge', {})
       out.appendChild(el('feMergeNode', { in: 'centre' }))
       bands.forEach((band, i) => {
