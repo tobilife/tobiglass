@@ -135,7 +135,8 @@ describe('home', () => {
       const card = await page.evaluate(async () => {
         document.getElementById('try').scrollIntoView({ block: 'start' })
         const el = document.querySelector('#stage .card')
-        await new Promise((r) => setTimeout(r, 300))
+        // 스크롤이 멈추고 0.25초 뒤에 굴절이 다시 붙는다
+        await new Promise((r) => setTimeout(r, 500))
         await TobiGlass.glassOf(el).ready
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
         const r = el.getBoundingClientRect()

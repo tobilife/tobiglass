@@ -657,9 +657,12 @@ function resume(): void {
 /**
  * 스크롤하는 동안 굴절을 멈추고, 스크롤이 멈춘 뒤 `ms`만큼 지나면 다시 휜다 (기본 250).
  * 멈춘 동안에도 흐림·색·테두리 빛·그림자는 그대로다. 0이면 스크롤 중에도 늘 굴절한다.
+ * 문서와 일반 요소의 스크롤을 본다 (섀도 트리 안 스크롤 영역의 scroll 이벤트는 밖으로 나오지 않아 멈추지 않는다).
  */
 export function setGlassScrollPause(ms: number): void {
-  pauseMs = Math.max(0, Number.isFinite(ms) ? ms : 0)
+  // 숫자가 아니면 지금 값을 그대로 둔다
+  if (!Number.isFinite(ms)) return
+  pauseMs = Math.max(0, ms)
   if (pauseMs <= 0) {
     clearTimeout(resumeTimer)
     resume()
