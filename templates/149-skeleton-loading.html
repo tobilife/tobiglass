@@ -51,6 +51,7 @@
   .tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin:14px 4px}
   .tools .btn{height:42px;padding:0 18px;font-size:14px}
   .tools .btn .ic{width:17px;height:17px;stroke-width:2.1}
+  /* 다시 불러오기 아이콘은 불러오는 동안(.busy)만 돈다 */
   .tools .btn.busy .ic{animation:spin .9s linear infinite}
   @keyframes spin{to{rotate:360deg}}
   .tools label{display:flex;align-items:center;gap:10px;font-weight:550;font-size:14.5px;cursor:pointer}
@@ -77,8 +78,12 @@
   .act[aria-pressed=true] .ic{fill:currentColor}
   .act:last-child{margin-left:auto}
   /* skeleton: bones sit where the content will be */
-  .sk .by i,.bone{background:linear-gradient(100deg,var(--bone) 30%,var(--glint) 50%,var(--bone) 70%) 0 0/300% 100%;animation:shimmer 1.5s linear infinite}
-  @keyframes shimmer{from{background-position:100% 0}to{background-position:-50% 0}}
+  /* 반짝임은 불러오는 동안(aria-busy=true)에만 돈다. 다 불러오면 뼈대가 글로 바뀌어 멈춘다 */
+  /* 배경 위치 대신 ::after 를 translate 로 옮긴다: 합성만 하고 다시 그리지 않는다 */
+  .sk .by i,.bone{position:relative;overflow:hidden;background:var(--bone)}
+  .sk .by i::after,.bone::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 20%,var(--glint) 50%,transparent 80%);translate:-100% 0}
+  .feed[aria-busy=true] .sk .by i::after,.feed[aria-busy=true] .bone::after{animation:shimmer 1.5s linear infinite}
+  @keyframes shimmer{to{translate:100% 0}}
   .bone{display:block;height:12px;border-radius:6px}
   .sk .by .bone:nth-of-type(1){width:38%;align-self:end;margin-bottom:5px}
   .sk .by .bone:nth-of-type(2){width:24%;height:10px;align-self:start;margin-top:5px}
@@ -88,7 +93,7 @@
   .sk .pills{display:flex;gap:10px;margin-top:16px}
   .sk .pills .bone{width:64px;height:26px;border-radius:13px}
   .more{display:flex;justify-content:center;margin-top:16px}
-  @media (prefers-reduced-motion:reduce){.sk .by i,.bone,.tools .btn.busy .ic,.post{animation:none}.act{transition:none}}
+  @media (prefers-reduced-motion:reduce){.feed[aria-busy] .sk .by i::after,.feed[aria-busy] .bone::after,.tools .btn.busy .ic,.post{animation:none}.act{transition:none}}
   @media (max-width:520px){.head{padding:22px 20px}.post,.sk{padding:18px 18px}#status{margin-left:0;width:100%}}
 </style>
 </head>

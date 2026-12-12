@@ -252,18 +252,51 @@ describe('templates', { concurrency: 4 }, () => {
 
   it('confirm deletes only after the dialog, and undo restores', async () => {
     const { page, close } = await open('templates/07-confirm.html')
-    await page.locator('#delete').click()
+    // 지울 수 있는 첫 파일 줄
+    const i = await page.locator('#list li:has(.del)').first().getAttribute('data-i')
+    const row = page.locator(`#list li[data-i="${i}"]`)
+    await row.locator('.del').click()
     await page.locator('[data-close=cancel]').click()
     await page.waitForTimeout(150)
-    assert.equal(await page.locator('#file').isVisible(), true)
-    await page.locator('#delete').click()
-    await page.locator('[data-close=delete]').click()
+    assert.equal(await row.isVisible(), true)
+    // 취소하면 누른 휴지통 단추로 초점이 돌아온다
+    assert.equal(await row.locator('.del').evaluate((b) => b === document.activeElement), true)
+    await row.locator('.del').click()
+    await page.locator('[data-close=trash]').click()
     // close 이벤트는 네이티브 dialog 처럼 다음 태스크에 온다
-    await page.locator('#file').waitFor({ state: 'hidden' })
+    await row.waitFor({ state: 'detached' })
     await page.locator('tobi-toaster').getByRole('button', { name: 'Undo' }).click()
-    await page.locator('#file').waitFor({ state: 'visible' })
+    await row.waitFor({ state: 'visible' })
     await close()
   })
+})
+
+// 유리는 뒤의 픽셀이 바뀔 때마다 필터를 다시 그린다: 끝없는 움직임은 할 일이 있는 동안만 돈다
+describe('endless motion', () => {
+  const looping = templates.filter((f) => /infinite|Infinity/.test(readFileSync(SITE + 'templates/' + f, 'utf8')))
+  const running = (page) =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity)
+        .map((a) => {
+          const t = a.effect.target
+          return (a.animationName || 'animation') + ' on ' + (t?.id ? '#' + t.id : (t?.className?.baseVal ?? t?.className ?? t?.tagName ?? '?')) + (a.effect.pseudoElement ?? '')
+        }),
+    )
+  it('finds the pages that loop', () => assert.ok(looping.length > 0))
+  for (const file of looping) {
+    it(`${file}: stops looping once its work is done, and never loops under reduced motion`, async () => {
+      // 장식 점과 고리는 몇 번 뒤 멈추고, 로딩 표시는 일이 끝나면 멈춘다: 10초 뒤에는 아무것도 돌지 않는다
+      const { page, close } = await open('templates/' + file, { viewport: { width: 1280, height: 900 } })
+      await page.waitForTimeout(10000)
+      assert.deepEqual(await running(page), [], 'still looping after 10 s')
+      await close()
+      const still = await open('templates/' + file, { viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
+      assert.deepEqual(await running(still.page), [], 'looping under reduced motion')
+      await still.close()
+    })
+  }
 })
 
 describe('gallery and API', () => {
