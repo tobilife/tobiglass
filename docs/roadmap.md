@@ -72,16 +72,16 @@ Status: ✅ merged, 🔨 in progress, blank: planned. `UI SDK` names the module 
 
 | Component | Group | UI SDK | Status |
 | --- | --- | --- | --- |
-| Alert dialog | Overlays | alert-dialog | 🔨 |
-| Action sheet | Overlays | dialog | 🔨 |
-| Sheet | Overlays | drawer | 🔨 |
-| Bottom sheet | Overlays | drawer | 🔨 |
-| Hover card | Overlays | hover-card | 🔨 |
-| Context menu | Overlays | menu | 🔨 |
-| Command palette | Overlays | command | 🔨 |
-| Lightbox | Overlays | dialog | 🔨 |
-| Share sheet | Overlays | dialog | 🔨 |
-| Coach mark | Overlays | popover | 🔨 |
+| Alert dialog | Overlays | alert-dialog | ✅ |
+| Action sheet | Overlays | dialog | ✅ |
+| Sheet | Overlays | drawer | ✅ |
+| Bottom sheet | Overlays | drawer | ✅ |
+| Hover card | Overlays | hover-card | ✅ |
+| Context menu | Overlays | menu | ✅ |
+| Command palette | Overlays | command | ✅ |
+| Lightbox | Overlays | dialog | ✅ |
+| Share sheet | Overlays | dialog | ✅ |
+| Coach mark | Overlays | popover | ✅ |
 
 ### Batch 5: dates, times and colour
 
