@@ -198,6 +198,18 @@ export interface FilterSpec {
   scale: number
   /** 색 분산: 빨강과 파랑 채널의 굴절을 ±이 비율만큼 달리한다. 0이면 한 번만 굴절한다. */
   dispersion: number
+  /** 기기 화소 / CSS px (`devicePixelRatio`). 띠의 경계를 기기 화소에 맞춘다. 없으면 1. */
+  pixel?: number
+}
+
+/**
+ * 띠 폭: `from` 이상의 정수 CSS px 가운데 `edge(폭)`이 기기 화소 경계에 정확히 떨어지는 가장 작은 값. 없으면 0.
+ * Chromium은 잘린 영역을 기기 화소 바깥쪽으로 넓혀 그리므로, 경계가 화소 사이에 걸리면 이웃 영역과 한 줄이 겹쳐 두 번 그려진다
+ * (배경이 반투명하면 선이 보인다). 정수 CSS px라 float32로 옮겨도 값이 그대로다.
+ */
+export function bandWidth(from: number, pixel: number, edge: (k: number) => number): number {
+  for (let k = Math.ceil(from); k <= from + 8; k++) if (Number.isInteger(edge(k) * pixel)) return k
+  return 0
 }
 
 interface Entry {
@@ -302,17 +314,22 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
     // 가운데가 면의 절반 이상이면 가장자리 네 띠에서만 굽히고, 가운데는 바탕을 그대로 옮긴다 (변위가 0인 곳).
     // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돈다: 넓은 면일수록 굽히는 화소가 크게 준다.
     // 띠마다 단계가 따로 돌므로 가운데가 작은 면(버튼, 작은 카드)은 단계 수가 더 들어 한 번에 굽힌다.
-    // 네 띠와 가운데는 겹치지 않으므로 화소마다 한 번만 그린다. 띠의 바깥쪽은 필터 영역 밖까지 늘린다 (영역이 어차피 자른다):
+    // 네 띠와 가운데는 겹치지 않으므로 화소마다 한 번만 그린다 (경계를 기기 화소에 맞출 수 없는 배율이나 크기면 한 번에 굽힌다). 띠의 바깥쪽은 필터 영역 밖까지 늘린다 (영역이 어차피 자른다):
     // 가장자리 화소가 잘린 띠의 끝에 걸리지 않는다
-    const inner = { w: width - 2 * c, h: height - 2 * c }
-    if (inner.w >= 1 && inner.h >= 1 && inner.w * inner.h >= 0.5 * width * height) {
+    const pixel = spec.pixel ?? 1
+    // 위·왼쪽, 아래, 오른쪽 띠의 폭 (가운데와 만나는 선이 기기 화소에 떨어지게)
+    const near = bandWidth(c, pixel, (k) => k)
+    const bottom = bandWidth(c, pixel, (k) => height - k)
+    const right = bandWidth(c, pixel, (k) => width - k)
+    const inner = { w: width - near - right, h: height - near - bottom }
+    if (near && bottom && right && inner.w >= 1 && inner.h >= 1 && inner.w * inner.h >= 0.5 * width * height) {
       const bands: Rect[] = [
-        { x: -c, y: -c, width: width + 2 * c, height: 2 * c },
-        { x: -c, y: height - c, width: width + 2 * c, height: 2 * c },
-        { x: -c, y: c, width: 2 * c, height: inner.h },
-        { x: width - c, y: c, width: 2 * c, height: inner.h },
+        { x: -near, y: -near, width: width + 2 * near, height: 2 * near },
+        { x: -near, y: height - bottom, width: width + 2 * near, height: 2 * bottom },
+        { x: -near, y: near, width: 2 * near, height: inner.h },
+        { x: width - right, y: near, width: 2 * right, height: inner.h },
       ]
-      filter.appendChild(el('feOffset', { in: 'SourceGraphic', dx: 0, dy: 0, x: c, y: c, width: inner.w, height: inner.h, result: 'centre' }))
+      filter.appendChild(el('feOffset', { in: 'SourceGraphic', dx: 0, dy: 0, x: near, y: near, width: inner.w, height: inner.h, result: 'centre' }))
       const out = el('feMerge', {})
       out.appendChild(el('feMergeNode', { in: 'centre' }))
       bands.forEach((band, i) => {
