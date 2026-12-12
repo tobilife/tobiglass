@@ -174,6 +174,34 @@ describe('home', () => {
     })
   }
 
+  // 무대 뒤 배경이 움직이면 그 위 유리 필터가 프레임마다 모두 다시 계산된다: 늘 움직이면 첫 화면과 스크롤이 끊긴다.
+  // 그래서 포인터가 무대 위에 있는 동안만, 스크롤하지 않을 때만 움직인다
+  it('moves the stage backdrop only under the pointer, and never while scrolling', async () => {
+    const { page, errors, close } = await open('index.html', { viewport: { width: 1280, height: 900 } })
+    const live = () => page.evaluate(() => document.getElementById('stage').hasAttribute('data-live'))
+    const running = () => page.evaluate(() => document.querySelector('#stage .scene').getAnimations({ subtree: true }).some((a) => a.playState === 'running'))
+    await page.evaluate(() => document.getElementById('try').scrollIntoView({ block: 'start', behavior: 'instant' }))
+    await page.waitForTimeout(200)
+    assert.equal(await live(), false, 'still on arrival')
+    assert.equal(await running(), false)
+    const box = await page.locator('#stage .card').boundingBox()
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await page.waitForTimeout(100)
+    assert.equal(await live(), true, 'moves under the pointer')
+    assert.equal(await running(), true)
+    // 스크롤 이벤트는 합성기가 스크롤한 뒤 한두 프레임 늦게 온다: 바뀔 때까지 기다린다 (2초 안에 안 바뀌면 실패)
+    const until = (on) => page.waitForFunction((on) => document.getElementById('stage').hasAttribute('data-live') === on, on, { timeout: 2000 }).then(() => true, () => false)
+    const top = await page.evaluate(() => scrollY)
+    await page.mouse.wheel(0, 120)
+    assert.equal(await until(false), true, 'still while scrolling')
+    assert.ok((await page.evaluate(() => scrollY)) > top, 'the wheel scrolled')
+    assert.equal(await until(true), true, 'moves again once the scroll stops')
+    await page.mouse.move(2, 2)
+    assert.equal(await until(false), true, 'still once the pointer leaves')
+    assert.deepEqual(errors, [])
+    await close()
+  })
+
   it('fits a phone', async () => {
     const { page, errors, close } = await open('index.html', { viewport: { width: 375, height: 800 } })
     assert.ok((await overflow(page)) <= 0)
