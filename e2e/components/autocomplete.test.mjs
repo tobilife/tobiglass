@@ -169,7 +169,8 @@ describe(`Autocomplete (${ENGINE})`, () => {
     await tabTo(m.page, INPUT)
     await m.page.keyboard.press('ArrowDown')
     await opened(m.page)
-    assert.ok((await rect(m.page, `${LIST} [role=option]`)).height >= 44)
+    // 목록판은 .88에서 커지며 열린다: 그려진 크기가 아니라 레이아웃 높이를 잰다
+    assert.ok((await m.page.$eval(`${LIST} [role=option]`, (el) => el.offsetHeight)) >= 44)
     await m.close()
   })
 

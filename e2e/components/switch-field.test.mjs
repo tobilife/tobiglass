@@ -63,8 +63,9 @@ describe(`SwitchField (${ENGINE})`, () => {
     assert.equal(await m.page.evaluate(() => document.activeElement?.closest('#bt')?.querySelector('[role=switch]') === document.activeElement), true)
     await m.page.keyboard.press('Space')
     await sends(m.page, 'bt', 'yes')
+    // 꺼진 스위치는 건너뛴다: 다음 조작 요소로 간다 (페이지 끝을 넘는 Tab은 엔진마다 달라 뒤에 단추를 둔다)
     await m.page.keyboard.press('Tab')
-    assert.equal(await m.page.evaluate(() => !!document.activeElement?.closest('#air')), false)
+    assert.equal(await m.page.evaluate(() => document.activeElement?.id), 'save')
     await m.close()
   })
 

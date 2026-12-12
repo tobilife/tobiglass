@@ -16,6 +16,9 @@ export function App() {
         <div id="air">
           <SwitchField name="air" label="Airplane mode" disabled />
         </div>
+        <button type="button" id="save">
+          Save
+        </button>
       </form>
       <output id="value">{String(on)}</output>
     </>
