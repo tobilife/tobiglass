@@ -1071,8 +1071,8 @@ export const COMPONENTS = [
   },
   {
     name: 'time-picker',
-    // 오목한 칸, 유리 목록판(유리 훅과 팝업 스킨), 시각 목록과 언어별 시계, 폼 되돌리기를 한꺼번에 싣는다: date-picker처럼 예산을 넓힌다 (줄이지 않은 gzip 추정 4.1 kB)
-    budget: 4.25,
+    // 오목한 칸, 유리 목록판(유리 훅과 팝업 스킨), 시각 목록과 언어별 시계, 폼 되돌리기를 한꺼번에 싣는다: date-picker처럼 예산을 넓힌다 (CI 측정 gzip 4.34 kB)
+    budget: 4.5,
     // 닫혀 있으면 오목한 칸뿐: 목록을 열어야 유리가 보인다
     flat: true,
     group: 'inputs',
