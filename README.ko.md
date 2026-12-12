@@ -17,7 +17,7 @@
 - **React 컴포넌트 40개.** 키보드, 역할, 폼 값, 라벨, RTL 같은 동작은 [UI SDK](https://www.npmjs.com/package/@ui-sdk/react)에서 가져옵니다. 컴포넌트마다 import가 하나이고, 자체 코드는 gzip 기준 3 kB 안팎입니다.
 - **프레임워크 없이도.** 아무 요소에나 `data-glass`를 붙이면 되고, `<tobi-*>` 커스텀 엘리먼트는 폼 안에서 그대로 동작합니다.
 - **바로 복사해 쓰는 페이지 296개.** [템플릿 갤러리](https://tobilife.github.io/tobiglass/templates/)에 있고, 각각 라이트·다크 테마를 갖춘 HTML 파일 하나입니다.
-- **Lucide 아이콘 전부.** 조금 가는 선과 선택형 번짐으로 그렸고, Tailwind 유틸리티와 모션 속성도 들어 있습니다.
+- **Lucide 아이콘 전부와 직접 그린 아이콘.** 조금 가는 선과 선택형 번짐으로 그렸고, Tailwind 유틸리티와 모션 속성도 들어 있습니다.
 - **기본이 접근성.** 동작 줄이기, 투명도 줄이기, 강제 색상 설정을 모두 따릅니다.
 
 ## 빠르게 시작하기
@@ -78,7 +78,7 @@ tobiglass는 **아직 npm에 올라가 있지 않아서** 지금은 `npm install
 | `tobiglass/react` | `Glass`, `useGlass`, 모션 훅 `usePress`, `useReveal`, `useTilt`, `useCountUp`. React 18 이상. |
 | `tobiglass/react/<name>` | 엔트리마다 컴포넌트 하나([아래 목록](#컴포넌트)). React 19와 `@ui-sdk/react`, `@ui-sdk/core` `>=0.1.0-beta.25 <0.2.0`(선택형 peer 의존성). |
 | `tobiglass/tailwind`, `tobiglass/tailwind.css` | Tailwind v3 플러그인과 v4 스타일시트. |
-| `tobiglass/icons` | 트리 셰이킹되는 이름 있는 export로 된 Lucide 아이콘. |
+| `tobiglass/icons` | 트리 셰이킹되는 이름 있는 export로 된 Lucide 아이콘과 tobiglass 자체 아이콘. |
 | `tobiglass/elements/jsx` | 타입만: React JSX용 `<tobi-*>` 태그 선언. |
 
 ## 컴포넌트
@@ -190,7 +190,7 @@ attachPress(button) // 젤처럼 눌림: 부풀고, 드래그를 따라가고, �
 <nav class="tobi-glass glass-depth-32 glass-tint-white/10 rounded-full px-6 py-3">…</nav>
 ```
 
-**아이콘.** [Lucide](https://lucide.dev) 아이콘 전부(ISC 라이선스)를 1.75 선, 선택형 `duo` 번짐, 유리 타일로 그립니다. `tobiglass/icons`에서 쓰는 것만 import하거나, `tobiglass-icons.global.js`를 불러 `<tobi-icon name="sparkles">`로 씁니다. [둘러보기](https://tobilife.github.io/tobiglass/icons/)
+**아이콘.** [Lucide](https://lucide.dev) 아이콘 전부(ISC 라이선스)와 같은 격자에 직접 그린 tobiglass 아이콘(MIT, 예: `window-sunk`, `porthole`, `tide-gauge`)을 1.75 선, 선택형 `duo` 번짐, 유리 타일로 그립니다. `tobiglass/icons`에서 쓰는 것만 import하거나, `tobiglass-icons.global.js`를 불러 `<tobi-icon name="sparkles">`로 씁니다. [둘러보기](https://tobilife.github.io/tobiglass/icons/)
 
 **모션.** `data-reveal`, `data-reveal-stagger`, `data-tilt`, `data-count`, `data-toast`로 스크립트 없이 등장, 포인터 기울임, 숫자 세기, 토스트를 붙입니다. React에서는 `useReveal`, `useTilt`, `useCountUp`, `usePress`로 씁니다.
 
