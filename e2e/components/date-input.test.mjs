@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
 
-import { assertClean, sideOf, styleOf, tabTo } from '../lib/a11y.mjs'
+import { assertClean, sideOf, styleOf, tabBackTo, tabTo } from '../lib/a11y.mjs'
 import { ENGINE, mount, shutdown } from '../lib/mount.mjs'
 
 after(shutdown)
@@ -116,7 +116,9 @@ describe(`DateInput (${ENGINE})`, () => {
     const { page } = m
     await page.click('#form button[type=submit]')
     await textIs(page, '#sent', '["2026-10-16",null]')
-    await tabTo(page, seg('due', 'month'))
+    // 보내기 단추에서 뒤로: 날짜 칸은 단추 앞에 있다 (WebKit은 누른 단추에 초점을 주지 않으니 직접 준다)
+    await page.focus('#form button[type=submit]')
+    await tabBackTo(page, seg('due', 'month'))
     await page.keyboard.press('ArrowUp')
     await page.waitForFunction((s) => document.querySelector(s).value === '11', seg('due', 'month'))
     await page.click('#form button[type=submit]')

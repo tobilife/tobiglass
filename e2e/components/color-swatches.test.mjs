@@ -50,8 +50,9 @@ describe(`ColorSwatches (${ENGINE})`, () => {
     // 처음에서 왼쪽으로 가면 끝으로 돈다
     await page.keyboard.press('ArrowLeft')
     await shows(page, 'purple')
+    // 탭 자리는 하나: Tab 한 번이면 묶음을 떠나 다음 조작 요소로 간다
     await page.keyboard.press('Tab')
-    assert.equal(await page.evaluate(() => !!document.activeElement?.closest('#accent')), false)
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'save')
     await m.close()
   })
 

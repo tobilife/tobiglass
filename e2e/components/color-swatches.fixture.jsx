@@ -21,6 +21,9 @@ export function App() {
             {swatches}
           </ColorSwatches>
         </div>
+        <button type="submit" id="save">
+          Save
+        </button>
       </form>
       <output id="value">{value}</output>
       <div id="off">

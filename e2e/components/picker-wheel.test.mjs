@@ -8,7 +8,35 @@ after(shutdown)
 
 /** 바퀴에서 고른 줄의 글 */
 const selected = (page, id) => page.evaluate((id) => document.querySelector(`#${id} [aria-selected=true]`)?.textContent ?? null, id)
-const selects = (page, id, text) => page.waitForFunction(([id, t]) => document.querySelector(`#${id} [aria-selected=true]`)?.textContent === t, [id, text], { timeout: 5000 })
+/** 지금 바퀴의 상태: 기다림이 실패했을 때 무엇이 어긋났는지 보인다 */
+const state = (page, id) =>
+  page.evaluate((id) => {
+    const wheel = document.querySelector(`#${id}`)
+    const a = document.activeElement
+    return JSON.stringify({
+      selected: wheel.querySelector('[aria-selected=true]')?.textContent ?? null,
+      focus: a === document.body ? 'body' : `${a?.getAttribute('role') ?? a?.tagName} ${a?.textContent?.slice(0, 12)}`,
+      scrollTop: Math.round(wheel.scrollTop),
+      keys: window.__keys ?? [],
+    })
+  }, id)
+const selects = async (page, id, text) => {
+  try {
+    await page.waitForFunction(([id, t]) => document.querySelector(`#${id} [aria-selected=true]`)?.textContent === t, [id, text], { timeout: 5000 })
+  } catch (error) {
+    throw new Error(`#${id} never selected ${text}: ${await state(page, id)}`, { cause: error })
+  }
+}
+/** 눌린 키와 그 키가 기본 동작을 막았는지 적어 둔다 (실패 보고용) */
+const logKeys = (page) =>
+  page.evaluate(() => {
+    window.__keys = []
+    addEventListener('keydown', (e) => window.__keys.push([e.key, e.target.getAttribute?.('role'), e.target.textContent?.slice(0, 12), e.defaultPrevented]))
+    // 고른 줄이 바뀐 차례도 적는다
+    new MutationObserver((records) => {
+      for (const r of records) if (r.target.getAttribute('aria-selected') === 'true') window.__keys.push(['selected', r.target.textContent, Math.round(performance.now())])
+    }).observe(document.querySelector('#hour'), { subtree: true, attributeFilter: ['aria-selected'] })
+  })
 const focusIs = (page, text) => page.waitForFunction((t) => document.activeElement?.getAttribute('role') === 'option' && document.activeElement.textContent === t, text, { timeout: 5000 })
 /** 고른 줄의 가운데가 바퀴 가운데에서 몇 px 떨어져 있나 */
 const offCenter = (page, id) =>
@@ -74,6 +102,7 @@ describe(`PickerWheel (${ENGINE})`, () => {
   it('picks with the arrow keys, Home, End, Page Down and typing, bringing each pick to the middle', async () => {
     const m = await mount('picker-wheel')
     const { page } = m
+    await logKeys(page)
     await tabTo(page, '#hour [role=option]')
     assert.equal(await selected(page, 'hour'), '09')
     assert.ok(await hasFocusRing(page), 'the focused option shows a ring')
