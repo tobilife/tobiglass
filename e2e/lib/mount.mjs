@@ -1,5 +1,6 @@
 // 컴포넌트 하나의 브라우저 시험 받침: 픽스처(e2e/components/<이름>.fixture.jsx)를 서버에서 렌더하고 브라우저에서 수화한 뒤 페이지를 연다.
-// 엔진은 ENGINE(chromium 기본, webkit, firefox). Firefox는 CI에서 가상 화면 위에 창을 띄운다(HEADED=1).
+// 엔진은 ENGINE(chromium 기본, webkit, firefox). Firefox는 CI에서 가상 화면 위에 창을 띄운다(HEADED=1), 시험 파일마다 제 화면에(OWN_DISPLAY=1).
+import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -52,7 +53,7 @@ export async function mount(name, { dir = 'ltr', viewport = { width: 640, height
     file,
     `<!doctype html><html lang="en" dir="${dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;padding:24px;font:14px/1.4 system-ui,sans-serif;background:linear-gradient(90deg,#e11d48,#2563eb)}#root{display:grid;gap:16px;justify-items:start}</style></head><body><div id="root">${body}</div><script src="client.js"></script></body></html>`,
   )
-  browser ??= await playwright[ENGINE].launch({ headless: !process.env.HEADED })
+  browser ??= await launch()
   const context = await browser.newContext({ viewport, ...options })
   const page = await context.newPage()
   const errors = []
@@ -69,8 +70,36 @@ export async function mount(name, { dir = 'ltr', viewport = { width: 640, height
   }
 }
 
+let screen
+
+/**
+ * 가상 화면 하나를 이 프로세스 혼자 쓰도록 띄운다 (OWN_DISPLAY=1일 때).
+ * node:test는 시험 파일을 여럿 나란히 돌린다. 창 관리자 없는 한 화면에 Firefox 창이 겹치면
+ * 완전히 가려진 창은 그리기를 멈춰(rAF 0번, 문서 시계 정지) 열리던 판이 중간에 선다.
+ */
+function ownDisplay() {
+  return new Promise((resolve, reject) => {
+    screen = spawn('Xvfb', ['-displayfd', '3', '-screen', '0', '1280x1024x24', '-nolisten', 'tcp'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe'] })
+    let out = ''
+    screen.stdio[3].on('data', (d) => {
+      out += d
+      if (out.includes('\n')) resolve(`:${out.trim()}`)
+    })
+    screen.on('error', reject)
+    screen.on('exit', (code) => reject(new Error(`Xvfb exited (${code})`)))
+  })
+}
+
+async function launch() {
+  const headed = !!process.env.HEADED
+  const env = headed && process.env.OWN_DISPLAY ? { ...process.env, DISPLAY: await ownDisplay() } : undefined
+  return playwright[ENGINE].launch({ headless: !headed, ...(env && { env }) })
+}
+
 /** 모든 시험이 끝나면 브라우저를 닫는다 (node:test의 after에서 부른다). */
 export async function shutdown() {
   await browser?.close()
   browser = undefined
+  screen?.kill()
+  screen = undefined
 }
