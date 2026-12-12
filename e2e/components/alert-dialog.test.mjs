@@ -19,7 +19,16 @@ const opened = (page, s) =>
     },
     s,
     { timeout: 5000 },
-  )
+  ).catch(async (error) => {
+    // 다 열리지 않으면 어디서 멈췄는지 남긴다
+    const state = await page.evaluate((s) => {
+      const el = document.querySelector(s)
+      if (!el) return { missing: true, dialogs: document.querySelectorAll('[role=alertdialog]').length, focus: document.activeElement?.outerHTML.slice(0, 80) }
+      const cs = getComputedStyle(el)
+      return { attrs: [...el.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')), visible: el.checkVisibility(), opacity: cs.opacity, scale: cs.scale, translate: cs.translate, focus: document.activeElement?.outerHTML.slice(0, 80), running: document.getAnimations().map((a) => `${a.transitionProperty ?? a.animationName}:${a.playState}:${Math.round(a.currentTime ?? -1)}`) }
+    }, s)
+    throw new Error(`${s} never finished opening: ${JSON.stringify(state)}`, { cause: error })
+  })
 /** 다 닫혔다: 나가는 움직임까지 끝나 페이지에서 빠졌다 */
 const closed = (page, s) => page.waitForFunction((s) => !document.querySelector(s), s, { timeout: 5000 })
 const answered = (page, text) => page.waitForFunction((t) => document.querySelector('#answer').textContent === t, text, { timeout: 5000 })
