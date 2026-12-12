@@ -17,7 +17,7 @@
 - **40 React components** with behaviour from [UI SDK](https://www.npmjs.com/package/@ui-sdk/react): keyboard, roles, form values, labels and RTL. One import per component, each around 3 kB gzipped of its own code.
 - **No framework needed.** `data-glass` on any element, and `<tobi-*>` custom elements that work in a form.
 - **296 copy-ready pages** in a [template gallery](https://tobilife.github.io/tobiglass/templates/), each one HTML file with light and dark themes.
-- **Every Lucide icon**, drawn with a lighter line and an optional glow, plus Tailwind utilities and motion attributes.
+- **Every Lucide icon and our own originals**, drawn with a lighter line and an optional glow, plus Tailwind utilities and motion attributes.
 - **Accessible by default.** Reduced motion, reduced transparency and forced colours are all respected.
 
 ## Quick start
@@ -78,7 +78,7 @@ tobiglass is **not on npm yet**, so `npm install tobiglass` and `npx shadcn add`
 | `tobiglass/react` | `Glass`, `useGlass` and the motion hooks `usePress`, `useReveal`, `useTilt`, `useCountUp`. React 18 or later. |
 | `tobiglass/react/<name>` | One component per entry ([list below](#components)). React 19 with `@ui-sdk/react` and `@ui-sdk/core` `>=0.1.0-beta.25 <0.2.0`, optional peer dependencies. |
 | `tobiglass/tailwind`, `tobiglass/tailwind.css` | Tailwind v3 plugin and v4 stylesheet. |
-| `tobiglass/icons` | Lucide icons as tree-shaken named exports. |
+| `tobiglass/icons` | Lucide icons and tobiglass originals as tree-shaken named exports. |
 | `tobiglass/elements/jsx` | Types only: the `<tobi-*>` tags for React's JSX. |
 
 ## Components
@@ -190,7 +190,7 @@ Every filtered glass costs the GPU one extra pass per frame, so tobiglass keeps 
 <nav class="tobi-glass glass-depth-32 glass-tint-white/10 rounded-full px-6 py-3">…</nav>
 ```
 
-**Icons.** Every [Lucide](https://lucide.dev) icon (ISC License) with a 1.75 line, an optional `duo` glow and glass tiles. Import only what you use from `tobiglass/icons`, or load `tobiglass-icons.global.js` and write `<tobi-icon name="sparkles">`. [Browse them](https://tobilife.github.io/tobiglass/icons/).
+**Icons.** Every [Lucide](https://lucide.dev) icon (ISC License) and a set of tobiglass originals (MIT) drawn on the same grid, such as `window-sunk`, `porthole` and `tide-gauge`, all with a 1.75 line, an optional `duo` glow and glass tiles. Import only what you use from `tobiglass/icons`, or load `tobiglass-icons.global.js` and write `<tobi-icon name="sparkles">`. [Browse them](https://tobilife.github.io/tobiglass/icons/).
 
 **Motion.** `data-reveal`, `data-reveal-stagger`, `data-tilt`, `data-count` and `data-toast` add entrances, pointer tilt, count-up numbers and toasts without script. In React the same come as `useReveal`, `useTilt`, `useCountUp` and `usePress`.
 
