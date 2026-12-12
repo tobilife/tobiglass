@@ -119,7 +119,8 @@ describe(`PickerWheel (${ENGINE})`, () => {
     await page.keyboard.press('Home')
     await selects(page, 'hour', '01')
     await centered(page, 'hour')
-    assert.equal(await page.$eval('#hour', (el) => Math.round(el.scrollTop)), 0)
+    // 가운데 판정은 2px 안이면 맞다: 미끄러짐의 마지막 1px이 끝나 맨 위에 닿기까지 기다린다
+    await page.waitForFunction(() => Math.round(document.querySelector('#hour').scrollTop) === 0, null, { timeout: 5000 })
     await page.keyboard.type('05')
     await selects(page, 'hour', '05')
     await page.keyboard.press('PageDown')
