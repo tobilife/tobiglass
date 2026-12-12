@@ -3,6 +3,7 @@ import { after, describe, it } from 'node:test'
 
 import { assertClean, hasFocusRing, sideOf, tabTo } from '../lib/a11y.mjs'
 import { ENGINE, mount, shutdown } from '../lib/mount.mjs'
+import { clockProbe } from '../lib/clock.mjs'
 
 after(shutdown)
 
@@ -30,6 +31,8 @@ const restsAt = (page, s, edge) =>
       const box = (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.width].map(Math.round) }
       return { open: el.hasAttribute('data-open'), visible: el.checkVisibility(), opacity: getComputedStyle(el).opacity, panel: box(el), parent: box(el.parentElement), parentScroll: el.parentElement.scrollLeft, focus: document.activeElement?.outerHTML.slice(0, 80), running: document.getAnimations().map((a) => a.playState) }
     }, s)
+    // 문서 시계가 흐르는지도 남긴다: 멈췄으면 엔진이 그리기를 쉬고 있다
+    state.clock = await clockProbe(page)
     throw new Error(`${s} never rested at the ${edge}: ${JSON.stringify(state)}`, { cause: error })
   })
 const closedBy = (page, text) => page.waitForFunction((t) => document.querySelector('#closed').textContent === t, text, { timeout: 5000 })

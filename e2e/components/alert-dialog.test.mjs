@@ -3,6 +3,7 @@ import { after, describe, it } from 'node:test'
 
 import { assertClean, hasFocusRing, sideOf, tabTo } from '../lib/a11y.mjs'
 import { ENGINE, mount, shutdown } from '../lib/mount.mjs'
+import { clockProbe } from '../lib/clock.mjs'
 
 after(shutdown)
 
@@ -27,6 +28,8 @@ const opened = (page, s) =>
       const cs = getComputedStyle(el)
       return { attrs: [...el.attributes].map((a) => a.name).filter((n) => n.startsWith('data-')), visible: el.checkVisibility(), opacity: cs.opacity, scale: cs.scale, translate: cs.translate, focus: document.activeElement?.outerHTML.slice(0, 80), running: document.getAnimations().map((a) => `${a.transitionProperty ?? a.animationName}:${a.playState}:${Math.round(a.currentTime ?? -1)}`) }
     }, s)
+    // 문서 시계가 흐르는지도 남긴다: 멈췄으면 엔진이 그리기를 쉬고 있다
+    state.clock = await clockProbe(page)
     throw new Error(`${s} never finished opening: ${JSON.stringify(state)}`, { cause: error })
   })
 /** 다 닫혔다: 나가는 움직임까지 끝나 페이지에서 빠졌다 */
