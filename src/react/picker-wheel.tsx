@@ -29,7 +29,7 @@ const reduced = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').ma
  * 동작(listbox 역할, 탭 자리 하나, 위아래 화살표·Home·End·Page Up/Down·글자로 고르기, 폼 값)은 UI SDK의 Listbox.
  * 움직임 줄이기에서는 미끄러지지 않고 바로 가며, 한 번 쓸어도 한 줄씩만 넘어간다(관성 없음).
  */
-export function PickerWheel({ options, value, defaultValue, onValueChange, ref, onScroll, onWheel, onPointerDown, onTouchStart, ...props }: PickerWheelProps): ReactElement {
+export function PickerWheel({ options, value, defaultValue, onValueChange, ref, onScroll, onWheel, onPointerDown, onTouchStart, onTouchEnd, onTouchCancel, ...props }: PickerWheelProps): ReactElement {
   const list = useRef<HTMLDivElement>(null)
   const merged = useMergedRef(ref, list)
   const [controller] = useState(() => createListboxController<string, false>())
@@ -42,10 +42,20 @@ export function PickerWheel({ options, value, defaultValue, onValueChange, ref, 
   // 키나 누름으로 줄을 가운데로 미끄러뜨리는 중이면 그 목표 위치. 사람이 굴린 스크롤과 나눈다
   const aim = useRef<number | null>(null)
 
-  /** 사람이 굴리기 시작했다: 미끄러뜨리던 것을 놓고 스냅을 되돌린다 */
+  // 손가락이 바퀴 위에 있는 동안: 멈춰 있어도 고르지 않는다
+  const held = useRef(false)
+
+  /** 스크롤이 멈춘 뒤 고르기를 다시 잰다 */
+  const wait = (): void => {
+    clearTimeout(timer.current)
+    timer.current = window.setTimeout(settle, 120)
+  }
+
+  /** 사람이 굴리기 시작했다: 미끄러뜨리던 것을 놓고 스냅을 되돌리고, 앞선 스크롤의 고르기는 미룬다(그것이 새 스크롤을 되감지 않게) */
   const release = (): void => {
     aim.current = null
     list.current?.style.removeProperty('scroll-snap-type')
+    wait()
   }
 
   /** 값의 줄을 가운데로. 처음과 움직임 줄이기에서는 바로 */
@@ -74,7 +84,7 @@ export function PickerWheel({ options, value, defaultValue, onValueChange, ref, 
   /** 스크롤이 멈추면 가운데에 가장 가까운 줄(고를 수 있는 것)을 고른다 */
   const settle = (): void => {
     const el = list.current
-    if (!el) return
+    if (!el || held.current) return
     if (aim.current !== null) {
       // 우리가 미끄러뜨린 스크롤이 멈췄다: 값은 그대로. 목표에 못 닿았으면 바로 맞추고 스냅을 되돌린다
       const top = aim.current
@@ -120,8 +130,7 @@ export function PickerWheel({ options, value, defaultValue, onValueChange, ref, 
         ref={merged}
         onScroll={(event) => {
           onScroll?.(event)
-          clearTimeout(timer.current)
-          timer.current = window.setTimeout(settle, 120)
+          wait()
         }}
         onWheel={(event) => {
           onWheel?.(event)
@@ -133,7 +142,18 @@ export function PickerWheel({ options, value, defaultValue, onValueChange, ref, 
         }}
         onTouchStart={(event) => {
           onTouchStart?.(event)
+          held.current = true
           release()
+        }}
+        onTouchEnd={(event) => {
+          onTouchEnd?.(event)
+          held.current = false
+          wait()
+        }}
+        onTouchCancel={(event) => {
+          onTouchCancel?.(event)
+          held.current = false
+          wait()
         }}
       >
         {options.map((option) => {
