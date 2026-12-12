@@ -194,6 +194,17 @@ Status: ✅ merged, 🔨 in progress, blank: planned. `UI SDK` names the module 
 | Now playing | Media | — | |
 | Waveform | Media | — | |
 
+### Desktop group
+
+A desktop-style category with its own templates: windows, a dock, quick-setting tiles and a water level. Ideas came from an unlicensed public demo, so nothing was copied from it; the code and look are tobiglass's own.
+
+| Component | Group | UI SDK | Status |
+| --- | --- | --- | --- |
+| Window | Desktop | — | 🔨 |
+| Dock | Desktop | toolbar | 🔨 |
+| Control tile | Desktop | toggle | 🔨 |
+| Liquid meter | Desktop | meter | 🔨 |
+
 ## Count
 
 | Batch | New components |
@@ -210,7 +221,8 @@ Status: ✅ merged, 🔨 in progress, blank: planned. `UI SDK` names the module 
 | 10 | 10 |
 | 11 | 2 |
 | 12 | 9 |
-| **Total** | **113** |
+| Desktop | 4 |
+| **Total** | **117** |
 
 ## How a component is added
 

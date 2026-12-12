@@ -1,5 +1,5 @@
 // components.mjs의 타입: tsup.config.ts와 시험(TS)이 읽는다.
-export type Group = 'actions' | 'selection' | 'inputs' | 'navigation' | 'overlays' | 'feedback' | 'display' | 'layout' | 'media'
+export type Group = 'actions' | 'selection' | 'inputs' | 'navigation' | 'overlays' | 'feedback' | 'display' | 'layout' | 'media' | 'desktop'
 export interface Component {
   name: string
   group: Group

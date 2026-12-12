@@ -95,6 +95,7 @@ Each name links to its page on the website, with a live example, its props and w
 | Feedback | [Toast](https://tobilife.github.io/tobiglass/components/toast/), [Progress](https://tobilife.github.io/tobiglass/components/progress/), [Alert](https://tobilife.github.io/tobiglass/components/alert/), [Banner](https://tobilife.github.io/tobiglass/components/banner/), [Skeleton](https://tobilife.github.io/tobiglass/components/skeleton/), [Spinner](https://tobilife.github.io/tobiglass/components/spinner/), [Empty state](https://tobilife.github.io/tobiglass/components/empty-state/) |
 | Display | [Badge](https://tobilife.github.io/tobiglass/components/badge/), [Card](https://tobilife.github.io/tobiglass/components/card/), [Accordion](https://tobilife.github.io/tobiglass/components/accordion/), [Kbd](https://tobilife.github.io/tobiglass/components/kbd/), [Carousel](https://tobilife.github.io/tobiglass/components/carousel/), [Avatar](https://tobilife.github.io/tobiglass/components/avatar/), [Avatar group](https://tobilife.github.io/tobiglass/components/avatar-group/), [Stat](https://tobilife.github.io/tobiglass/components/stat/) |
 | Layout | [Separator](https://tobilife.github.io/tobiglass/components/separator/) |
+| Desktop | [Window](https://tobilife.github.io/tobiglass/components/window/), [Dock](https://tobilife.github.io/tobiglass/components/dock/), [Control tile](https://tobilife.github.io/tobiglass/components/control-tile/), [Liquid meter](https://tobilife.github.io/tobiglass/components/liquid-meter/) |
 
 Props follow UI SDK (`checked`, `onCheckedChange`, `value`, `onValueChange`, `render`, …). tobiglass adds only `glass` (glass options, or `false`), `motion` (`false` turns the springs off) and `press`. All components share colour tokens in `light-dark()` (`--tobi-accent`, `--tobi-panel`, `--tobi-ink`, …), so setting them on `:root` restyles everything. Popups open in the top layer and share `--popup-tint`.
 
@@ -160,7 +161,7 @@ These numbers come from this repository's CI, measured in headless Chromium.
 | --- | --- |
 | Script-tag bundle | 20.7 kB gzipped (budget 22 kB) |
 | WebGL chunk, other engines only | 11.8 kB gzipped (budget 14 kB) |
-| One React component, its own code | Budget of 3 kB gzipped (3.5 kB for Date picker, 3.25 kB for Alert and Banner), checked on every CI run |
+| One React component, its own code | Budget of 3 kB gzipped (3.5 kB for Date picker and Dock, 3.25 kB for Alert and Banner, 4.25 kB for Window), checked on every CI run |
 | A 900×500 panel, from attach to refracting | 7.8 ms (median of 15 runs) |
 | Its refraction map | About 7,000 pixels instead of about 360,000, from corner and edge pieces |
 | Gallery compositor time per scrolling frame | 4 ms, down from 29 ms (1600×1000, device pixel ratio 2) |

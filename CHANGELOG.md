@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New Desktop group of React components: `Window` (a glass window with close, minimize and zoom buttons, moved by dragging its title bar or with arrow keys), `Dock` (a shelf of app buttons with one tab stop, names on hover or focus, open dots, badges and growth near the mouse), `ControlTile` and `ControlGroup` (quick-setting toggle tiles on a glass panel) and `LiquidMeter` (a level drawn as water in a tank or porthole that sloshes when it changes, then lies still).
 - Templates read more calmly: text that was under 12 px is now 12 px or larger, backdrops behind the content have fewer and quieter shapes (repeated marks such as dot grids are one SVG pattern), and short choice groups, checkboxes and a drawer use `<tobi-segmented>`, `<tobi-checkbox>` and `<tobi-dialog>` (templates 42, 104, 112 and 145).
 - The confirm dialog template (07) is now a team file browser where deleting a file opens the confirm and Undo puts the row back, and the rating prompt template (96) sits over a full bookings dashboard with a week schedule, invoices and room use.
 - Templates no longer animate forever: live dots, halos and pings play a few times and rest, spinners and skeleton shimmer run only while their work is in progress, and nothing loops under reduced motion, so glass stops redrawing every frame once a page settles (templates 40, 80, 106, 109, 124, 144, 149, 173, 174, 182, 202, 208, 218, 222 and 225). A browser test checks it.

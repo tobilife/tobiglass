@@ -13,7 +13,7 @@ const GLASS = ['glass', 'Partial<GlassOptions>', 'Glass options: bevel, depth, b
 const GLASS_TOGGLE = ['glass', 'boolean | Partial<GlassOptions>', 'Draws it in glass. Off by default; turn it on over photos and colour.']
 const PRESS = ['press', 'boolean | Partial<PressOptions>', 'Gel press while held. On by default; `false` turns it off.']
 
-/** 목록 페이지의 거르개: 순서대로 보인다. @typedef {'actions' | 'selection' | 'inputs' | 'navigation' | 'overlays' | 'feedback' | 'display' | 'layout' | 'media'} Group */
+/** 목록 페이지의 거르개: 순서대로 보인다. @typedef {'actions' | 'selection' | 'inputs' | 'navigation' | 'overlays' | 'feedback' | 'display' | 'layout' | 'media' | 'desktop'} Group */
 /** @type {[Group, string][]} */
 export const GROUPS = [
   ['actions', 'Actions'],
@@ -25,6 +25,7 @@ export const GROUPS = [
   ['display', 'Display'],
   ['layout', 'Layout'],
   ['media', 'Media'],
+  ['desktop', 'Desktop'],
 ]
 
 /** @type {Component[]} */
@@ -733,6 +734,52 @@ export const COMPONENTS = [
     useFor: ['A short set of options that should stay in view: sort order, a voice, a theme.', 'Choosing several from a list in a form.'],
     notFor: ['Long lists in a tight space: use Select or Combobox.', 'Two to five short choices: use Radio group or Segmented control.', 'Actions: use Menu.'],
     props: [['aria-label', 'string', 'Name it, like "Sort by", unless a Label points at it.'], ['value, defaultValue, onValueChange, multiple, name', 'UI SDK Listbox', 'The choice (a list with `multiple`) and its form name.'], ['activation, deselectable, disabled, readOnly, required, virtualFocus', 'UI SDK Listbox', 'Whether arrows select (they do for one, not for several), and everything else UI SDK Listbox takes.'], GLASS_TOGGLE, ['--listbox-max-height, --listbox-radius', 'CSS', 'Height before it scrolls (320px) and corner radius (18px).']],
+  },
+  {
+    name: 'window',
+    group: 'desktop',
+    title: 'Window',
+    summary: 'A desktop window as one glass pane: a 44 point title bar with close, minimize and zoom buttons (24 point targets, symbols on hover or focus), a centred title that names the region, room for tools at the end, and the content below. A movable window follows a drag on its title bar, or arrow keys once the bar has focus (Shift moves further), and stays inside its parent.',
+    sdk: null,
+    budget: 4.25, // 창 단추 셋과 기호, 끌기와 화살표 옮기기, 부모 안에 머물기, 다른 언어 이름표
+    exports: ['Window'],
+    useFor: ['Desktop-style pages: a file browser, settings, a small app on a canvas.', 'Floating panels people move out of the way, like an inspector or a player.'],
+    notFor: ['A modal question: use Dialog, which traps focus.', 'Plain sections of a page: use Card.'],
+    props: [['title', 'ReactNode', 'Required. The heading in the bar and the name of the region.'], ['titleAs', "'h1' … 'h6'", 'The heading level, h2 by default.'], ['onClose, onMinimize, onZoom', '() => void', 'Each one you pass adds its button. The window does not hide itself: your app decides.'], ['movable', 'boolean', 'The bar becomes a focusable, draggable handle with arrow-key moves.'], ['position, defaultPosition, onPositionChange', '{ x, y }', 'How far it has moved from where it sits, in pixels; controlled or not.'], ['bounds', "'parent' | 'none'", 'Keeps it inside its parent box (by default).'], ['toolbar', 'ReactNode', 'Buttons or a search field at the end of the bar. A drag never starts on them.'], ['labels', '{ close, minimize, zoom, controls, move, hint }', 'Names and the keyboard hint in another language.'], ['glass', 'boolean | Partial<GlassOptions>', 'The pane. On by default.'], ['--window-padding', 'CSS', 'Padding of the content (16px).']],
+  },
+  {
+    name: 'dock',
+    group: 'desktop',
+    title: 'Dock',
+    summary: 'A glass shelf of app buttons with one tab stop: arrow keys, Home and End move along it, each item\'s name shows above it on hover or focus, a dot marks open apps and a badge counts what is new, both read in the item\'s name. Items near the mouse grow smoothly, but not under reduced motion. Behaviour comes from UI SDK Toolbar.',
+    sdk: 'toolbar',
+    budget: 3.5, // 마우스 곁 단추 키우기, 위에 뜨는 이름표, 열린 점과 알림 알약, 44pt 단추
+    exports: ['Dock', 'DockItem', 'DockSeparator'],
+    useFor: ['A launcher at the bottom or side of a desktop-style page.', 'Favourite places or tools that people open often.'],
+    notFor: ['Moving between pages of a site: use a tab bar or navigation.', 'Actions on a selection: use Toolbar.'],
+    props: [['label', 'string', 'Required. What the shelf holds, like "Apps".'], ['label (on DockItem)', 'string', 'Required. The app\'s name, shown above it and read as its name.'], ['running, badge (on DockItem)', 'boolean, number | string', 'An open app gets a dot; a badge shows in the corner. Both are read after the name ("Mail, open, 3").'], ['runningLabel, badgeLabel (on DockItem)', 'string', 'How those are read, in another language or with more words.'], ['magnify', 'boolean', 'Grows items near the mouse. On by default; never with touch or reduced motion.'], ['orientation', "'horizontal' | 'vertical'", 'Along the bottom or down the side.'], ['glass', 'boolean | Partial<GlassOptions>', 'The shelf. On by default.'], ['--dock-size', 'CSS', 'Icon size, 48px.']],
+  },
+  {
+    name: 'control-tile',
+    group: 'desktop',
+    title: 'Control tile',
+    summary: 'A toggle tile for quick settings: a round icon that fills with colour while on, the setting\'s name and its state below, read as the button\'s description. A compact tile shows only the circle and keeps the name for screen readers. Group tiles in a named glass panel; tiles inside it stay out of glass. Behaviour comes from UI SDK Toggle.',
+    sdk: 'toggle',
+    exports: ['ControlTile', 'ControlGroup'],
+    useFor: ['A control center: Wi-Fi, Bluetooth, focus, airplane mode.', 'Quick settings in a dashboard or a smart home panel.'],
+    notFor: ['A setting in a form that is saved with it: use Switch.', 'Choosing one of several values: use Segmented control.'],
+    props: [['label', 'string', 'Required. The setting, like "Wi-Fi".'], ['detail', 'ReactNode', 'Its state or what it is connected to, read as the description.'], ['icon', 'ReactNode', 'Required. Drawn in the circle and hidden from screen readers.'], ['pressed, defaultPressed, onPressedChange', 'UI SDK Toggle', 'On or off, read as `aria-pressed`.'], ['size', "'regular' | 'compact'", 'A compact tile is a 56 point circle.'], ['label (on ControlGroup)', 'string', 'Required. Names the group, like "Connectivity".'], ['glass', 'boolean | Partial<GlassOptions>', 'On for the group and for a tile on its own; off for tiles inside a group.'], PRESS, ['--control-min', 'CSS', 'The narrowest tile in a group before it wraps (150px).']],
+  },
+  {
+    name: 'liquid-meter',
+    group: 'desktop',
+    title: 'Liquid meter',
+    summary: 'A level shown as water in a glass vessel, a tank or a round porthole, beside its name and value. When the value changes the water follows on a spring and its surface sloshes, then lies still; under reduced motion it moves straight there. Thresholds colour it like `<meter>`. Behaviour comes from UI SDK Meter.',
+    sdk: 'meter',
+    exports: ['LiquidMeter'],
+    useFor: ['Tanks, reservoirs, aquariums and water use.', 'Storage, battery or anything that fills, where a picture helps more than a bar.'],
+    notFor: ['Progress of a task: use Progress.', 'Many levels side by side: use Meter, which takes less room.'],
+    props: [['label', 'ReactNode', 'Required. Names the meter, like "Rain tank".'], ['value, min, max', 'number', 'The level and its range (0 to 100 by default).'], ['low, high, optimum', 'number', 'Thresholds, as on `<meter>`: in the best band it is green, one band away amber, two away red. Without them it takes the accent colour.'], ['format', 'Intl.NumberFormatOptions', 'How the value reads, like litres. A percentage by default.'], ['shape', "'tank' | 'round'", 'A rounded tank (by default) or a porthole.'], ['--liquid-size', 'CSS', 'Vessel width, 56px.']],
   },
 ]
 
