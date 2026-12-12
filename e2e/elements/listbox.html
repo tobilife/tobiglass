@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>tobi-listbox</title>
+<style>
+  :root{color-scheme:light}
+  body{margin:0;padding:24px;font:14px/1.4 system-ui,sans-serif;background:linear-gradient(90deg,#e11d48,#2563eb)}
+  #root{display:grid;gap:16px;justify-items:start}
+  label,span.l{color:#fff;font-weight:600}
+</style></head>
+<body><div id="root">
+  <form id="f">
+    <label for="fruit" id="fruit-l">Fruit</label>
+    <tobi-listbox id="fruit" name="fruit" value="apple" aria-labelledby="fruit-l">
+      <div data-value="apple">Apple</div>
+      <div data-value="banana">Banana</div>
+      <div data-value="cherry" aria-disabled="true">Cherry</div>
+      <div data-value="date">Date</div>
+      <div data-value="elderberry">Elderberry</div>
+    </tobi-listbox>
+    <span class="l" id="toppings-l">Toppings</span>
+    <tobi-listbox id="toppings" name="toppings" multiple aria-labelledby="toppings-l" data-glass>
+      <div role="group">
+        <div data-group-label>Classic</div>
+        <div data-value="cheese" aria-selected="true">Cheese</div>
+        <div data-value="ham">Ham</div>
+      </div>
+      <div role="separator"></div>
+      <div role="group">
+        <div data-group-label>Green</div>
+        <div data-value="basil">Basil</div>
+        <div data-value="rocket">Rocket</div>
+      </div>
+    </tobi-listbox>
+    <span class="l" id="city-l">City</span>
+    <tobi-listbox id="city" name="city" required aria-labelledby="city-l"></tobi-listbox>
+    <button type="reset" id="reset">Reset</button>
+  </form>
+</div>
+<script>if (location.search === '?rtl') document.documentElement.dir = 'rtl'</script>
+<script src="../../dist/tobiglass.global.js"></script>
+<script>
+  // 스크립트가 그리는 목록 (템플릿처럼 innerHTML로): 거르면 다시 그린다
+  const CITIES = ['Lisbon', 'London', 'Lyon', 'Madrid', 'Milan']
+  window.renderCities = (q = '') => {
+    document.getElementById('city').innerHTML = CITIES.filter((c) => c.toLowerCase().startsWith(q)).map((c) => `<div data-value="${c.toLowerCase()}">${c}</div>`).join('')
+  }
+  renderCities()
+</script>
+</body></html>
