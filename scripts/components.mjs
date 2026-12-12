@@ -949,6 +949,8 @@ export const COMPONENTS = [
   {
     name: 'liquid-meter',
     group: 'desktop',
+    // 그릇은 유리 효과 없이 옅은 판으로 그린다: 물이 주인공이고, 작은 그릇마다 필터를 걸 까닭이 없다
+    flat: true,
     title: 'Liquid meter',
     summary: 'A level shown as water in a glass vessel, a tank or a round porthole, beside its name and value. When the value changes the water follows on a spring and its surface sloshes, then lies still; under reduced motion it moves straight there. Thresholds colour it like `<meter>`. Behaviour comes from UI SDK Meter.',
     sdk: 'meter',
