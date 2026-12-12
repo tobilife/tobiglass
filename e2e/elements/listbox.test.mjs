@@ -124,6 +124,24 @@ describe(`<tobi-listbox> (${ENGINE})`, () => {
     await close()
   })
 
+  it('the glass layer that Safari and Firefox put inside the list is not an option', async () => {
+    const { page, close } = await open('listbox', TAG)
+    // WebGL 유리가 붙이는 캔버스를 흉내 낸다 (Chromium은 캔버스를 쓰지 않는다)
+    await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.setAttribute('data-tobiglass-canvas', '')
+      canvas.setAttribute('aria-hidden', 'true')
+      document.getElementById('toppings').prepend(canvas)
+    })
+    await nextFrame(page)
+    assert.equal(await page.evaluate(() => document.getElementById('toppings').options.length), 4)
+    assert.deepEqual(await page.evaluate(() => [...document.querySelector('#toppings > canvas').attributes].map((a) => a.name).sort()), ['aria-hidden', 'data-tobiglass-canvas'])
+    await option(page, 'Ham').focus()
+    await page.keyboard.press('ControlOrMeta+a')
+    assert.deepEqual((await values(page, 'toppings')).sort(), ['basil', 'cheese', 'ham', 'rocket'])
+    await close()
+  })
+
   it('a disabled list takes no focus and no clicks', async () => {
     const { page, close } = await open('listbox', TAG)
     await page.evaluate(() => (document.getElementById('fruit').disabled = true))
@@ -132,6 +150,10 @@ describe(`<tobi-listbox> (${ENGINE})`, () => {
     await option(page, 'Banana').click({ force: true })
     assert.equal(await page.evaluate(() => document.getElementById('fruit').value), 'apple')
     assert.deepEqual(await sent(page, '#f', 'fruit'), [])
+    // 다시 켜면 탭 정지가 돌아온다
+    await page.evaluate(() => (document.getElementById('fruit').disabled = false))
+    assert.equal(await page.getAttribute('#fruit', 'aria-disabled'), null)
+    assert.equal(await page.locator('#fruit [tabindex="0"]').count(), 1)
     await close()
   })
 

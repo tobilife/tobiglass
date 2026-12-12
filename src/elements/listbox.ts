@@ -85,7 +85,10 @@ export class TobiListbox extends FormControl {
     this.addEventListener('focusin', this.onFocus, { signal })
     // 항목이 들고 나거나 숨겨지거나 꺼지면 다시 칠한다. 우리가 쓰는 속성(aria-selected, tabindex)은 보지 않는다: 되먹임이 없다
     if (typeof MutationObserver === 'function') {
-      this.observer = new MutationObserver(() => this.update())
+      // 목록 자신의 속성은 attributeChangedCallback이 맡는다: 여기서 다시 칠하면 update가 쓰는 aria-disabled가 다시 기록되어 끝없이 돈다
+      this.observer = new MutationObserver((records) => {
+        if (records.some((record) => record.type === 'childList' || record.target !== this)) this.update()
+      })
       this.observer.observe(this, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'disabled', 'aria-disabled', 'value', 'data-value'] })
     }
     this.update()
@@ -128,7 +131,8 @@ export class TobiListbox extends FormControl {
     const out: HTMLElement[] = []
     const visit = (parent: Element, inGroup: boolean): void => {
       for (const child of Array.from(parent.children)) {
-        if (!(child instanceof HTMLElement) || child.matches('template,script,style')) continue
+        // 유리의 WebGL 층(캔버스)은 Safari·Firefox에서 목록 안에 붙는다: 항목이 아니다
+        if (!(child instanceof HTMLElement) || child.matches('template,script,style,[data-tobiglass-canvas]')) continue
         if (!all && child.hidden) continue
         const role = child.getAttribute('role')
         if (role === 'group' && !inGroup) visit(child, true)
