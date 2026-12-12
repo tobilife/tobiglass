@@ -300,9 +300,7 @@ class Glass implements GlassHandle {
     const shape: Shape = { width, height, radii: m.radii }
     const shapeKey = `${width}x${height}:${shape.radii.map((r) => round(r, 1)).join(',')}`
     const opticsKey = `${round(o.bevel)}:${round(o.depth)}:${round(o.ior, 3)}:${o.profile}`
-    // 배율도 키에 넣는다: 바뀌면 굴절 띠와 테두리 빛을 기기 화소에 다시 맞춘다
-    const pixel = typeof devicePixelRatio === 'number' && devicePixelRatio > 0 ? devicePixelRatio : 1
-    const key = [refract ? 'r' : gl ? `g${+this.drawn}` : 'f', pixel, shapeKey, opticsKey, o.blur, o.saturate, o.brightness, o.dispersion, o.specular, o.light, o.fallbackBlur].join('|')
+    const key = [refract ? 'r' : gl ? `g${+this.drawn}` : 'f', shapeKey, opticsKey, o.blur, o.saturate, o.brightness, o.dispersion, o.specular, o.light, o.fallbackBlur].join('|')
     // 쉬는 이유(멀다/예산)가 바뀌어도 필터는 같다: 표시는 키와 상관없이 맞춘다
     const idle = near ? null : m.near ? 'budget' : 'far'
     if (element.getAttribute('data-tobiglass-idle') !== idle) {
@@ -395,8 +393,7 @@ class Glass implements GlassHandle {
       const href = typeof made === 'string' ? made : ''
       if (typeof made !== 'string') this.wait(made)
       if ((href || tiles) && scale > 0) {
-        // 띠의 경계는 기기 화소에 맞춘다: 배율이 바뀌면 다른 필터다
-        this.lease = acquireFilter(root, { key: `${mapKey}|${o.dispersion}|${pixel}`, width, height, href, tiles, scale, dispersion: o.dispersion, pixel })
+        this.lease = acquireFilter(root, { key: `${mapKey}|${o.dispersion}`, width, height, href, tiles, scale, dispersion: o.dispersion })
         chain = `${o.blur > 0 ? `blur(${o.blur}px) ` : ''}url(#${this.lease.id}) ${tail}`
       } else {
         this.lease = null
@@ -587,21 +584,7 @@ function watchFrames(): void {
   watching = true
   addEventListener('scroll', sample, { passive: true, capture: true })
   addEventListener('resize', allocateSoon, { passive: true })
-  watchPixelRatio()
   sample()
-}
-
-// 배율이 바뀌면 (확대·축소, 다른 화면으로 옮김) 필터를 다시 짓는다: 굴절 띠의 경계가 기기 화소에 맞아야 한다
-function watchPixelRatio(): void {
-  if (typeof matchMedia !== 'function' || typeof devicePixelRatio !== 'number') return
-  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener(
-    'change',
-    () => {
-      for (const glass of live) glass.refresh()
-      watchPixelRatio()
-    },
-    { once: true },
-  )
 }
 
 function sample(): void {

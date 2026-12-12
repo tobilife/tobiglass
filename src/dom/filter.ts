@@ -198,18 +198,6 @@ export interface FilterSpec {
   scale: number
   /** 색 분산: 빨강과 파랑 채널의 굴절을 ±이 비율만큼 달리한다. 0이면 한 번만 굴절한다. */
   dispersion: number
-  /** 기기 화소 / CSS px (`devicePixelRatio`). 띠의 경계를 기기 화소에 맞춘다. 없으면 1. */
-  pixel?: number
-}
-
-/**
- * 띠 폭: `from` 이상의 정수 CSS px 가운데 `edge(폭)`이 기기 화소 경계에 정확히 떨어지는 가장 작은 값. 없으면 0.
- * Chromium은 잘린 영역을 기기 화소 바깥쪽으로 넓혀 그리므로, 경계가 화소 사이에 걸리면 이웃 영역과 한 줄이 겹쳐 두 번 그려진다
- * (배경이 반투명하면 선이 보인다). 정수 CSS px라 float32로 옮겨도 값이 그대로다.
- */
-export function bandWidth(from: number, pixel: number, edge: (k: number) => number): number {
-  for (let k = Math.ceil(from); k <= from + 8; k++) if (Number.isInteger(edge(k) * pixel)) return k
-  return 0
 }
 
 interface Entry {
@@ -247,13 +235,6 @@ function registryOf(root: GlassRoot): Registry {
   return registry
 }
 
-interface Rect {
-  x: number
-  y: number
-  width: number
-  height: number
-}
-
 function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
   const { width, height, scale } = spec
   const filter = el('filter', {
@@ -273,32 +254,9 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
     node.setAttribute('href', href)
     filter.appendChild(node)
   }
-  // 변위 하나 (색 분산이면 채널마다 하나씩 셋을 섞는다). `region`이 있으면 그 안에서만 계산한다
-  const refract = (map: string, name: string, region?: Rect) => {
-    const at: Record<string, number> = region ? { x: region.x, y: region.y, width: region.width, height: region.height } : {}
-    const node = (tag: 'feDisplacementMap' | 'feColorMatrix' | 'feBlend', attrs: Record<string, string | number>) => {
-      const n = el(tag, { ...attrs, ...at })
-      filter.appendChild(n)
-      return n
-    }
-    const displace = (s: number, result: string) =>
-      node('feDisplacementMap', { in: 'SourceGraphic', in2: map, scale: s, xChannelSelector: 'R', yChannelSelector: 'G', result })
-    if (spec.dispersion <= 0) return void displace(scale, name)
-    // 채널마다 굴절량을 달리해 가장자리에 무지개 번짐을 만든다
-    const channel = (s: number, row: number, channelName: string) => {
-      displace(s, `${channelName}0`)
-      const values = [0, 1, 2].map((r) => (r === row ? ['1 0 0 0 0', '0 1 0 0 0', '0 0 1 0 0'][r] : '0 0 0 0 0')).join(' ')
-      node('feColorMatrix', { in: `${channelName}0`, type: 'matrix', values: `${values} 0 0 0 1 0`, result: channelName })
-    }
-    channel(scale * (1 + spec.dispersion), 0, `${name}r`)
-    channel(scale, 1, `${name}g`)
-    channel(scale * (1 - spec.dispersion), 2, `${name}b`)
-    node('feBlend', { in: `${name}r`, in2: `${name}g`, mode: 'screen', result: `${name}rg` })
-    node('feBlend', { in: `${name}rg`, in2: `${name}b`, mode: 'screen', result: name })
-  }
   if (spec.tiles) {
     // 가운데는 중립(변위 0) 바탕, 그 위에 띠, 그 위에 모서리. 띠는 모서리 밑으로 1px 들어가 이음매를 덮는다
-    // (모서리의 맨 안쪽 줄은 띠와 같은 값이다). 맵은 늘 불투명하다: 배율이 1.25, 1.5처럼 조각 끝이 화소 사이에 걸려도 이음매가 없다
+    // (모서리의 맨 안쪽 줄은 띠와 같은 값이다)
     const { size: c, pieces } = spec.tiles
     filter.appendChild(el('feFlood', { 'flood-color': 'rgb(128,128,128)', 'flood-opacity': 1, result: 'flat' }))
     const merge = el('feMerge', { result: 'map' })
@@ -311,39 +269,28 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
       merge.appendChild(el('feMergeNode', { in: `t${i}` }))
     })
     filter.appendChild(merge)
-    // 가운데가 면의 절반 이상이면 가장자리 네 띠에서만 굽히고, 가운데는 바탕을 그대로 옮긴다 (변위가 0인 곳).
-    // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돈다: 넓은 면일수록 굽히는 화소가 크게 준다.
-    // 띠마다 단계가 따로 돌므로 가운데가 작은 면(버튼, 작은 카드)은 단계 수가 더 들어 한 번에 굽힌다.
-    // 네 띠와 가운데는 겹치지 않으므로 화소마다 한 번만 그린다 (경계를 기기 화소에 맞출 수 없는 배율이나 크기면 한 번에 굽힌다). 띠의 바깥쪽은 필터 영역 밖까지 늘린다 (영역이 어차피 자른다):
-    // 가장자리 화소가 잘린 띠의 끝에 걸리지 않는다
-    const pixel = spec.pixel ?? 1
-    // 위·왼쪽, 아래, 오른쪽 띠의 폭 (가운데와 만나는 선이 기기 화소에 떨어지게)
-    const near = bandWidth(c, pixel, (k) => k)
-    const bottom = bandWidth(c, pixel, (k) => height - k)
-    const right = bandWidth(c, pixel, (k) => width - k)
-    const inner = { w: width - near - right, h: height - near - bottom }
-    if (near && bottom && right && inner.w >= 1 && inner.h >= 1 && inner.w * inner.h >= 0.5 * width * height) {
-      const bands: Rect[] = [
-        { x: -near, y: -near, width: width + 2 * near, height: 2 * near },
-        { x: -near, y: height - bottom, width: width + 2 * near, height: 2 * bottom },
-        { x: -near, y: near, width: 2 * near, height: inner.h },
-        { x: width - right, y: near, width: 2 * right, height: inner.h },
-      ]
-      filter.appendChild(el('feOffset', { in: 'SourceGraphic', dx: 0, dy: 0, x: near, y: near, width: inner.w, height: inner.h, result: 'centre' }))
-      const out = el('feMerge', {})
-      out.appendChild(el('feMergeNode', { in: 'centre' }))
-      bands.forEach((band, i) => {
-        refract('map', `band${i}`, band)
-        out.appendChild(el('feMergeNode', { in: `band${i}` }))
-      })
-      filter.appendChild(out)
-      return filter
-    }
-    refract('map', 'out')
+  } else image(spec.href, 0, 0, width, height, 'map')
+  const displace = (s: number, result?: string) => {
+    const node = el('feDisplacementMap', { in: 'SourceGraphic', in2: 'map', scale: s, xChannelSelector: 'R', yChannelSelector: 'G' })
+    if (result) node.setAttribute('result', result)
+    return node
+  }
+  if (spec.dispersion <= 0) {
+    filter.appendChild(displace(scale))
     return filter
   }
-  image(spec.href, 0, 0, width, height, 'map')
-  refract('map', 'out')
+  // 채널마다 굴절량을 달리해 가장자리에 무지개 번짐을 만든다
+  const channel = (s: number, row: number, name: string) => {
+    filter.appendChild(displace(s, `${name}0`))
+    const values = [0, 1, 2].map((r) => (r === row ? ['1 0 0 0 0', '0 1 0 0 0', '0 0 1 0 0'][r] : '0 0 0 0 0')).join(' ')
+    const matrix = el('feColorMatrix', { in: `${name}0`, type: 'matrix', values: `${values} 0 0 0 1 0`, result: name })
+    filter.appendChild(matrix)
+  }
+  channel(scale * (1 + spec.dispersion), 0, 'r')
+  channel(scale, 1, 'g')
+  channel(scale * (1 - spec.dispersion), 2, 'b')
+  filter.appendChild(el('feBlend', { in: 'r', in2: 'g', mode: 'screen', result: 'rg' }))
+  filter.appendChild(el('feBlend', { in: 'rg', in2: 'b', mode: 'screen' }))
   return filter
 }
 
