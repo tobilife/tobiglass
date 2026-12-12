@@ -1,6 +1,6 @@
 ---
 name: tobiglass
-description: Add liquid glass UI (refracting cards, buttons, switches, sliders, segmented controls, checkboxes, dialogs, toasts) or a ready-made glass page (hero, sign-in, pricing, settings, player, tab bar, confirm dialog, dashboard) to a web project with tobiglass. Use when the user asks for liquid glass, glassmorphism, frosted or refracting UI, or names tobiglass.
+description: Add liquid glass UI (refracting cards, buttons, switches, sliders, segmented controls, checkboxes, radio groups, lists, disclosures, dialogs, toasts) or a ready-made glass page (hero, sign-in, pricing, settings, player, tab bar, confirm dialog, dashboard) to a web project with tobiglass. Use when the user asks for liquid glass, glassmorphism, frosted or refracting UI, or names tobiglass.
 ---
 
 # tobiglass
@@ -31,11 +31,16 @@ If the project has the package installed instead: `import 'tobiglass/auto'` and 
 | A number in a range | `<tobi-slider min max step value name>` |
 | One of a few options | `<tobi-segmented value name>` with `<button value="…">` children |
 | A question that blocks the page | `<tobi-dialog label="…">`; open with `.show()`, close buttons carry `data-close="value"`, read `.returnValue` on `close` |
+| One of several options, listed with labels or as cards | `<tobi-radio-group name value required aria-labelledby>` with `<tobi-radio value="…">Label</tobi-radio>` inside (anywhere: cards, grids). Card layout: give `tobi-radio` `display:flex` and move the glass dot with `tobi-radio::part(box){order:1;margin-inline-start:auto}` |
+| Pick from a visible list, one or many | `<tobi-listbox name value aria-labelledby>` (`multiple` for many) with `<div data-value="…">` rows; `role="group"` with a `data-group-label` child groups rows; mark a starting pick with `aria-selected="true"`. Read `.value` or `.values` on `change`. Keep `<select>` for a closed dropdown |
+| Show and hide a section, or an FAQ | `<tobi-disclosure>` around one `<details><summary>…</summary>…</details>`, or several (`<details name="faq">` opens one at a time) |
 | Entrance, tilt, count-up | `data-reveal` (`up`, `down`, `left`, `right`, `scale`, `fade`), `data-reveal-stagger="70"` on a parent, `data-tilt="6"`, `data-count`; reduced motion is handled for you |
 | A toast from markup | `data-toast="Saved"` with optional `data-toast-type`, `data-toast-description` |
 | A passing message | `TobiGlass.toast('Saved')`, `.toast.success/.error/.warning`, options `description`, `duration`, `action` |
 | React | `import { Glass, useGlass } from 'tobiglass/react'` |
 | A whole page | A template: fetch `https://tobilife.github.io/tobiglass/api/v1/catalog.json`, then the entry's `code` URL |
+
+`<tobi-radio-group>`, `<tobi-listbox>` and `<tobi-disclosure>` arrive a moment after the page (the global bundle loads `tobiglass.controls.global.js` from the same folder when it sees them). A script that reads their `.value` while the page starts waits with `await TobiGlass.loadControls()` or `await customElements.whenDefined('tobi-listbox')`; values set before then are kept, and `change` listeners need no waiting. Name them with `aria-labelledby` pointing at the visible label. Where a Content Security Policy blocks scripts added at run time, put `data-controls="off"` on the global script and add `<script src="…/tobiglass.controls.global.js">` right after it. With the package, `import 'tobiglass/elements'` defines them all, `import 'tobiglass/elements/listbox'` (or `radio-group`, `disclosure`) just one.
 
 Tune with CSS custom properties on the element: `--glass-bevel`, `--glass-depth`, `--glass-ior`, `--glass-profile`, `--glass-dispersion`, `--glass-blur`, `--glass-tint`, `--glass-shadow`. After changing one at runtime call `TobiGlass.glassOf(el)?.refresh()`. Many glass surfaces on one screen cost GPU time: the library filters at most 1.5 viewports of glass area at once (`TobiGlass.setGlassBudget()`), so prefer a few large surfaces and glass buttons over hundreds of glass tiles.
 

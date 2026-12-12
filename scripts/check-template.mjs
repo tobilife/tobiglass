@@ -46,8 +46,9 @@ for (const file of files) {
     if (wide > 0) fail(`overflows a 375px phone by ${wide}px with a wider font (letter-spacing .04em)`)
     await stress.evaluate((el) => el.remove())
     const unnamed = await page.evaluate(() =>
-      [...document.querySelectorAll('button,a[href],input,tobi-switch,tobi-slider,tobi-segmented,tobi-checkbox')]
-        .filter((el) => !(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.textContent.trim() || el.closest('label')?.textContent.trim()))
+      [...document.querySelectorAll('button,a[href],input,tobi-switch,tobi-slider,tobi-segmented,tobi-checkbox,tobi-radio-group,tobi-listbox')]
+        // 묶음과 목록은 안의 글(선택지)이 이름이 아니다: aria-label이나 aria-labelledby가 있어야 한다
+        .filter((el) => !(el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || (!el.matches('tobi-radio-group,tobi-listbox') && (el.textContent.trim() || el.closest('label')?.textContent.trim()))))
         .map((el) => el.outerHTML.slice(0, 80)),
     )
     if (unnamed.length) fail('controls without a name: ' + unnamed.join(' | '))
