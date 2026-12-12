@@ -3,6 +3,7 @@ import { after, describe, it } from 'node:test'
 
 import { assertClean, hasFocusRing, sideOf, tabTo } from '../lib/a11y.mjs'
 import { ENGINE, mount, shutdown } from '../lib/mount.mjs'
+import { clockProbe } from '../lib/clock.mjs'
 
 after(shutdown)
 
@@ -19,7 +20,10 @@ const opened = (page, s) => page.waitForFunction((s) => {
   const el = document.querySelector(s)
   // 열리는 동안 판은 .88배로 작다: 줄어든 모습을 재지 않도록 움직임이 끝날 때까지 기다린다
   return !!el && el.checkVisibility() && !el.hasAttribute('data-ending-style') && document.getAnimations().every((a) => a.playState !== 'running')
-}, s, { timeout: 5000 })
+}, s, { timeout: 5000 }).catch(async (error) => {
+  // 다 열리지 않으면 문서 시계가 흐르는지 남긴다
+  throw new Error(`${s} never settled: ${JSON.stringify(await clockProbe(page))}`, { cause: error })
+})
 const closed = (page, s) => page.waitForFunction((s) => {
   const el = document.querySelector(s)
   return !el || !el.checkVisibility()
