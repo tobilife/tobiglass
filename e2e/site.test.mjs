@@ -435,6 +435,17 @@ describe('icons', () => {
     await page.fill('#q', 'next page')
     assert.ok((await page.$$eval('.cell:not([hidden]) span', (s) => s.map((e) => e.textContent))).includes('arrow-right'))
 
+    // 직접 그린 아이콘만 골라 본다
+    await page.fill('#q', '')
+    await page.click('#set button[value=tobiglass]')
+    const own = api.icons.filter((i) => i.set === 'tobiglass')
+    assert.ok(own.length >= 25)
+    assert.equal(await page.textContent('#own-total'), String(own.length))
+    await page.waitForFunction((n) => document.querySelectorAll('.cell:not([hidden])').length === n, own.length)
+    assert.ok((await page.$$eval('.cell:not([hidden]) span', (s) => s.map((e) => e.textContent))).includes('window-sunk'))
+    await page.fill('#q', 'next page')
+    await page.click('#set button[value=all]')
+
     await page.click('#variant button[value=duo]')
     assert.match(await page.innerHTML('.cell:not([hidden]) svg'), /^<g opacity="\.22"/)
 

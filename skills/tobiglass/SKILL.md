@@ -25,7 +25,7 @@ If the project has the package installed instead: `import 'tobiglass/auto'` and 
 | --- | --- |
 | A glass card, bar, button, input | Add `data-glass` to the native element. Add `data-glass-press` to buttons and links. |
 | The project uses Tailwind | Add `@import "tobiglass/tailwind.css"` (v4) or the `tobiglass/tailwind` plugin (v3), then `class="tobi-glass glass-depth-32 glass-tint-white/10 rounded-2xl"` and `tobi-press` on buttons. Style with ordinary utilities; never `backdrop-*` on glass. |
-| An icon | `<tobi-icon name="arrow-right">` (Lucide names; load `tobiglass-icons.global.js` or `registerIcons()` from `tobiglass/icons`). `variant="duo"`, `size`, `label` when it carries meaning, `tile` for a glass tile. Do not hand-draw icons or pull another icon set. |
+| An icon | `<tobi-icon name="arrow-right">` (Lucide names plus tobiglass originals such as `window-sunk`; load `tobiglass-icons.global.js` or `registerIcons()` from `tobiglass/icons`). `variant="duo"`, `size`, `label` when it carries meaning, `tile` for a glass tile. Do not hand-draw icons or pull another icon set. |
 | On/off | `<tobi-switch name checked>` |
 | Tick, with a mixed state | `<tobi-checkbox name checked indeterminate>` |
 | A number in a range | `<tobi-slider min max step value name>` |

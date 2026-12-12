@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>tobiGlass icons</title>
-<meta name="description" content="Every Lucide icon in the tobiGlass style: a lighter line, a duo glow and glass tiles. Search, then copy the name, SVG or code.">
+<meta name="description" content="Every Lucide icon and a set of tobiGlass originals, in the tobiGlass style: a lighter line, a duo glow and glass tiles. Search, then copy the name, SVG or code.">
 <style>
   *{box-sizing:border-box}
   :root{color-scheme:light dark;--ink:light-dark(#111113,#f4f4f5);--soft:light-dark(#62626b,#a1a1aa);--tint:light-dark(#fff,#131316);--line:light-dark(#e6e6ea,#232327);--accent:light-dark(#0a66ff,#4da3ff);--bg:light-dark(#fafafa,#0a0a0b)}
@@ -65,10 +65,11 @@
 <header>
   <div class="bar"><div class="links"><a href="../">← tobiGlass</a><a href="../templates/">Templates</a><a href="../themes/">Themes</a></div><button class="icon-btn" id="theme" type="button" aria-label="Switch theme">◐</button></div>
   <h1>Icons</h1>
-  <p class="muted"><span id="total">All</span> Lucide icons in the tobiGlass style: a lighter 1.75 line, a duo glow, and glass tiles. Import only what you use from <code>tobiglass/icons</code>, or load them all with one script and write <code>&lt;tobi-icon name="…"&gt;</code>.</p>
+  <p class="muted"><span id="total">All</span> icons in the tobiGlass style: every Lucide icon plus <span id="own-total">our own</span> originals drawn on the same grid, with a lighter 1.75 line, a duo glow, and glass tiles. Import only what you use from <code>tobiglass/icons</code>, or load them all with one script and write <code>&lt;tobi-icon name="…"&gt;</code>.</p>
   <div class="shelf" id="shelf" aria-label="Glass tiles"></div>
   <div class="tools">
     <input type="search" id="q" placeholder="Search icons" aria-label="Search icons">
+    <tobi-segmented id="set" value="all" aria-label="Icon set"><button value="all">All</button><button value="lucide">Lucide</button><button value="tobiglass">Originals</button></tobi-segmented>
     <tobi-segmented id="variant" value="line" aria-label="Style"><button value="line">Line</button><button value="duo">Duo</button></tobi-segmented>
     <tobi-segmented id="size" value="24" aria-label="Size"><button value="20">20</button><button value="24">24</button><button value="32">32</button></tobi-segmented>
     <label class="stroke">Stroke <tobi-slider id="stroke" min="1" max="3" step="0.25" value="1.75" aria-label="Stroke width"></tobi-slider> <output id="stroke-out">1.75</output></label>
@@ -77,7 +78,7 @@
 </header>
 <main id="grid"><p id="empty" class="muted" hidden>No icon matches.</p></main>
 <p class="more"><button class="btn" id="more" type="button" hidden>Show more</button></p>
-<footer>Icons from <a href="https://lucide.dev">Lucide</a>, ISC License. The tobiGlass styles (line weight, duo, tiles) are MIT.</footer>
+<footer>Icons from <a href="https://lucide.dev">Lucide</a>, ISC License. The tobiGlass originals and styles (line weight, duo, tiles) are MIT.</footer>
 <dialog id="detail" aria-labelledby="detail-name">
   <div class="stage" id="detail-stage"></div>
   <div class="body">
@@ -97,7 +98,7 @@
 <script>
   const I = TobiGlassIcons
   const $ = (id) => document.getElementById(id)
-  const grid = $('grid'), q = $('q'), variant = $('variant'), size = $('size'), stroke = $('stroke'), more = $('more')
+  const grid = $('grid'), q = $('q'), set = $('set'), variant = $('variant'), size = $('size'), stroke = $('stroke'), more = $('more')
   const el = (tag, props = {}, ...children) => {
     const node = Object.assign(document.createElement(tag), props)
     node.append(...children)
@@ -105,7 +106,7 @@
   }
 
   // 진열대: 유리 타일 몇 개
-  for (const name of ['sparkles', 'sun', 'moon', 'heart', 'bell', 'search', 'camera', 'music', 'map-pin', 'zap', 'cloud', 'settings']) {
+  for (const name of ['sparkles', 'sun', 'moon', 'heart', 'bell', 'search', 'camera', 'music', 'map-pin', 'jellyfish', 'porthole', 'window-sunk']) {
     const icon = $('shelf').appendChild(document.createElement('tobi-icon'))
     icon.setAttribute('name', name)
     icon.setAttribute('tile', '')
@@ -141,6 +142,7 @@
   function build(catalog) {
     list = catalog
     $('total').textContent = catalog.length.toLocaleString('en')
+    if (catalog.some((entry) => entry.set)) $('own-total').textContent = catalog.filter((entry) => entry.set === 'tobiglass').length.toLocaleString('en')
     cells = catalog.map((entry) => {
       const data = I.findIcon(entry.name)
       const cell = el('button', { className: 'cell', type: 'button', title: entry.name, ariaLabel: entry.name }, document.createElement('i'), el('span', { textContent: entry.name }))
@@ -158,8 +160,9 @@
   function filter() {
     const words = q.value.toLowerCase().split(/\s+/).filter(Boolean)
     let shown = 0
+    const from = set.value
     for (const cell of cells) {
-      const ok = words.every((w) => cell.hay.includes(w))
+      const ok = (from === 'all' || cell.entry.set === from) && words.every((w) => cell.hay.includes(w))
       if (ok) shown++
       const visible = ok && shown <= limit
       cell.hidden = !visible
@@ -176,6 +179,7 @@
   const reset = () => { limit = PAGE; filter() }
   more.addEventListener('click', () => { limit += PAGE; filter() })
   q.addEventListener('input', reset)
+  set.addEventListener('change', reset)
   variant.addEventListener('change', filter)
   stroke.addEventListener('input', () => { $('stroke-out').textContent = stroke.value; filter() })
   size.addEventListener('change', () => grid.style.setProperty('--size', size.value + 'px'))
@@ -221,7 +225,8 @@
     .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
     .then((data) => build(data.icons))
     .catch(() => {
-      // 목록 파일이 없으면 이름만으로 (검색어 없이)
+      // 목록 파일이 없으면 이름만으로 (검색어 없이). 어느 묶음인지 모르니 묶음 거르개는 숨긴다
+      set.style.display = 'none'
       build(I.iconNames().sort().map((name) => ({ name, id: name.replace(/(^|-)([a-z0-9])/g, (_, __, c) => c.toUpperCase()), tags: [] })))
     })
 
