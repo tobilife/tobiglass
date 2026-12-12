@@ -52,7 +52,7 @@ describe('MultiSelect', () => {
 
   it('submits one hidden value per chosen item under the name', () => {
     const html = body(select())
-    const values = [...html.matchAll(/<input[^>]*>/g)].map((m) => attrsOf(m[0], '<input')).filter((a) => a.name === 'toppings')
+    const values = [...html.matchAll(/<input[^>]*name="toppings"[^>]*>/g)].map((m) => attrsOf(m[0], 'name='))
     expect(values.map((a) => a.value)).toEqual(['cheese', 'olives'])
     expect(values.every((a) => a.type === 'hidden')).toBe(true)
   })
