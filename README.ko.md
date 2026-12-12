@@ -16,7 +16,7 @@
 - **굴절하는 유리.** Chromium에서는 `backdrop-filter: url(#filter)`로 컴포지터가 실제 배경을 굽히므로 비디오, 캔버스, iframe, 애니메이션까지 함께 굽습니다. Safari와 Firefox는 그 엔진에서만 불러오는 작은 WebGL2 청크로 같은 광학을 그립니다.
 - **React 컴포넌트 40개.** 키보드, 역할, 폼 값, 라벨, RTL 같은 동작은 [UI SDK](https://www.npmjs.com/package/@ui-sdk/react)에서 가져옵니다. 컴포넌트마다 import가 하나이고, 자체 코드는 gzip 기준 3 kB 안팎입니다.
 - **프레임워크 없이도.** 아무 요소에나 `data-glass`를 붙이면 되고, `<tobi-*>` 커스텀 엘리먼트는 폼 안에서 그대로 동작합니다.
-- **바로 복사해 쓰는 페이지 296개.** [템플릿 갤러리](https://tobilife.github.io/tobiglass/templates/)에 있고, 각각 라이트·다크 테마를 갖춘 HTML 파일 하나입니다.
+- **바로 복사해 쓰는 페이지 302개.** [템플릿 갤러리](https://tobilife.github.io/tobiglass/templates/)에 있고, 각각 라이트·다크 테마를 갖춘 HTML 파일 하나입니다.
 - **Lucide 아이콘 전부와 직접 그린 아이콘.** 조금 가는 선과 선택형 번짐으로 그렸고, Tailwind 유틸리티와 모션 속성도 들어 있습니다.
 - **기본이 접근성.** 동작 줄이기, 투명도 줄이기, 강제 색상 설정을 모두 따릅니다.
 
@@ -195,7 +195,7 @@ attachPress(button) // 젤처럼 눌림: 부풀고, 드래그를 따라가고, �
 
 **모션.** `data-reveal`, `data-reveal-stagger`, `data-tilt`, `data-count`, `data-toast`로 스크립트 없이 등장, 포인터 기울임, 숫자 세기, 토스트를 붙입니다. React에서는 `useReveal`, `useTilt`, `useCountUp`, `usePress`로 씁니다.
 
-**템플릿.** 마케팅, 인증, 폼, 앱, 내비게이션, 피드백, 커머스, 콘텐츠, 데이터 9개 분류에 296개 페이지가 있습니다. 모두 라이트·다크 테마, 휴대폰 레이아웃, 키보드 지원, 실제로 반응하는 컨트롤을 갖췄습니다. [갤러리](https://tobilife.github.io/tobiglass/templates/)의 카드마다 **Copy code**는 파일을, **Copy prompt**는 AI 코딩 도구용 안내가 붙은 코드를 줍니다.
+**템플릿.** 마케팅, 인증, 폼, 앱, 내비게이션, 피드백, 커머스, 콘텐츠, 데이터, 데스크톱 10개 분류에 302개 페이지가 있습니다. 모두 라이트·다크 테마, 휴대폰 레이아웃, 키보드 지원, 실제로 반응하는 컨트롤을 갖췄습니다. [갤러리](https://tobilife.github.io/tobiglass/templates/)의 카드마다 **Copy code**는 파일을, **Copy prompt**는 AI 코딩 도구용 안내가 붙은 코드를 줍니다.
 
 **AI 코딩 에이전트용.** [`llms.txt`](https://tobilife.github.io/tobiglass/llms.txt)가 API를 설명하고, [`api/v1/catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json)이 모든 템플릿을 나열합니다. 저장소에는 라이브러리를 쓰는 [`skills/tobiglass`](skills/tobiglass/SKILL.md)와 이 스타일로 새 페이지를 디자인하는 [`skills/tobiglass-design`](skills/tobiglass-design/SKILL.md) 스킬이 있습니다.
 
