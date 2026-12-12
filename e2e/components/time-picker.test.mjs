@@ -110,8 +110,9 @@ describe(`TimePicker (${ENGINE})`, () => {
     await page.click(trigger('end'))
     await opened(page)
     const row = page.getByRole('option', { name: '12:15 AM', exact: true })
-    const box = await row.boundingBox()
-    assert.ok(box.height >= 44, `row height ${box.height}`)
+    // 배치 높이로 잰다: 여는 중인 판의 배율이 그리는 크기는 줄의 크기가 아니다
+    const height = await row.evaluate((el) => el.offsetHeight)
+    assert.ok(height >= 44, `row height ${height}`)
     await row.click()
     await closed(page)
     await named(page, 'end', 'End, 12:15 AM')

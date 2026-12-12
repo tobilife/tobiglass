@@ -13,7 +13,8 @@ const start = '#stay [data-tobi=date-range-picker-input]:not([aria-label="End da
 const end = '#stay [data-tobi=date-range-picker-input][aria-label="End date"]'
 const day = (date) => `${PANEL} [data-slot=calendar-day][data-value="${date}"]`
 const PRESET = `${PANEL} [data-tobi=date-range-picker-preset]`
-const rect = (page, s) => page.evaluate((s) => document.querySelector(s).getBoundingClientRect().toJSON(), s)
+// 크기는 배치 상자로 잰다: 여는 중의 배율이나 누름 스프링이 그리는 크기는 대상의 크기가 아니다
+const rect = (page, s) => page.evaluate((s) => ({ width: document.querySelector(s).offsetWidth, height: document.querySelector(s).offsetHeight }), s)
 const textIs = (page, s, text) => page.waitForFunction(([s, t]) => document.querySelector(s)?.textContent === t, [s, text], { timeout: 5000 })
 const focusOn = (page, s) => page.waitForFunction((s) => document.activeElement?.matches(s) ?? false, s, { timeout: 5000 })
 const focusDay = (page, date) => page.waitForFunction((d) => document.activeElement?.getAttribute('data-value') === d, date, { timeout: 5000 })
