@@ -35,16 +35,22 @@ const VARIANTS = {
   'scene-motion': '.stage .scene,.stage .scene *{animation-play-state:running!important}',
   // 구만 움직인다: 움직이는 곳이 작으면 그 위 유리만 다시 그리는지
   'scene-sphere-only': '.stage .scene,.stage .scene *{animation-play-state:running!important}.scene i:nth-child(1),.scene i:nth-child(3),.scene b{animation:none!important}',
+  // 필터 사슬을 한 단계씩 뺀다: 흐림, 채도·밝기, 굴절(흐림만 남김)
+  'no-blur': '[data-glass],[data-tobiglass]{--glass-blur:0!important}',
+  'no-saturate': '[data-glass],[data-tobiglass]{--glass-saturate:1!important;--glass-brightness:1!important}',
+  'blur-only': '[data-tobiglass]{backdrop-filter:blur(.5px)!important;-webkit-backdrop-filter:blur(.5px)!important}',
+  // 테두리 빛과 그림자를 뗀다 (필터가 아닌 칠하기 비용)
+  'no-paint': '[data-glass],[data-tobiglass]{--glass-specular:0!important;--glass-shadow:none!important}',
 }
 
 // 재는 페이지: [이름, 경로, 쓸 변형들]
 const PAGES = [
-  ['home', 'index.html', Object.keys(VARIANTS)],
+  ['home', 'index.html', ['base', 'no-glass', 'no-dispersion', 'scene-motion']],
   ['components', 'components/', ['base']],
   ['component', 'components/switch/', ['base']],
   ['gallery', 'templates/', ['base']],
   // 유리가 가장 많은 템플릿 둘
-  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass']],
+  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass', 'no-blur', 'no-saturate', 'no-dispersion', 'blur-only', 'no-paint']],
   ['tpl-hero-search', 'templates/169-hero-search.html', ['base']],
 ]
 
