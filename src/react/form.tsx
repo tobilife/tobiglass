@@ -1,4 +1,4 @@
-import { type ComponentProps, type ReactElement, type ReactNode, useRef } from 'react'
+import { type ComponentProps, type ReactElement, type ReactNode, useEffect, useRef, useState } from 'react'
 
 import { WELL_CSS } from '../dom/skins/well'
 import { lightCss, Style, useMergedRef } from './parts'
@@ -55,9 +55,26 @@ export function FormField({ label, description, messages, error, invalid, childr
   const external = error != null && error !== false
   // 지금 걸린 문제에 적어 둔 문장이 있으면 그것, 없으면 브라우저의 문장.
   // 오류는 검증이 바뀔 때마다 다시 그려지므로 그때의 칸 상태를 읽는다
-  const pick = (state: FieldErrorState): ReactNode => {
+  const problem = (): ValidityKey | undefined => {
     const control = root.current?.querySelector<HTMLInputElement>('input,select,textarea')
-    const key = messages && control ? (Object.keys(messages) as ValidityKey[]).find((k) => control.validity?.[k]) : undefined
+    return messages && control ? (Object.keys(messages) as ValidityKey[]).find((k) => control.validity?.[k]) : undefined
+  }
+  // UI SDK는 브라우저의 문장이 바뀔 때만 오류를 다시 그린다. WebKit처럼 문제가 바뀌어도 문장이 같은 엔진에서는
+  // 적어 둔 문장이 지난 문제의 것으로 남으므로, 칸이 바뀔 때마다 걸린 문제를 읽어 바뀌었으면 다시 그린다
+  const [, setShown] = useState<ValidityKey | undefined>()
+  const keys = messages ? Object.keys(messages).join() : ''
+  useEffect(() => {
+    const el = root.current
+    if (!el || !keys) return
+    const read = () => setShown(problem())
+    for (const type of ['input', 'change', 'invalid']) el.addEventListener(type, read, true)
+    return () => {
+      for (const type of ['input', 'change', 'invalid']) el.removeEventListener(type, read, true)
+    }
+    // problem은 root와 messages만 읽는다: 문제 이름들이 바뀔 때만 다시 건다
+  }, [keys])
+  const pick = (state: FieldErrorState): ReactNode => {
+    const key = problem()
     return key ? messages?.[key] : state.message
   }
   return (
