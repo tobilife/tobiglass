@@ -252,16 +252,21 @@ describe('templates', { concurrency: 4 }, () => {
 
   it('confirm deletes only after the dialog, and undo restores', async () => {
     const { page, close } = await open('templates/07-confirm.html')
-    await page.locator('#delete').click()
+    // 지울 수 있는 첫 파일 줄
+    const i = await page.locator('#list li:has(.del)').first().getAttribute('data-i')
+    const row = page.locator(`#list li[data-i="${i}"]`)
+    await row.locator('.del').click()
     await page.locator('[data-close=cancel]').click()
     await page.waitForTimeout(150)
-    assert.equal(await page.locator('#file').isVisible(), true)
-    await page.locator('#delete').click()
-    await page.locator('[data-close=delete]').click()
+    assert.equal(await row.isVisible(), true)
+    // 취소하면 누른 휴지통 단추로 초점이 돌아온다
+    assert.equal(await row.locator('.del').evaluate((b) => b === document.activeElement), true)
+    await row.locator('.del').click()
+    await page.locator('[data-close=trash]').click()
     // close 이벤트는 네이티브 dialog 처럼 다음 태스크에 온다
-    await page.locator('#file').waitFor({ state: 'hidden' })
+    await row.waitFor({ state: 'detached' })
     await page.locator('tobi-toaster').getByRole('button', { name: 'Undo' }).click()
-    await page.locator('#file').waitFor({ state: 'visible' })
+    await row.waitFor({ state: 'visible' })
     await close()
   })
 })

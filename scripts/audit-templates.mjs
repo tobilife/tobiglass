@@ -147,10 +147,15 @@ md.push('## Categories', '', '| Category | Templates | Average score |', '| --- 
 for (const [c, list] of cats) md.push(`| ${c} | ${list.length} | ${avg(list)} |`)
 md.push('')
 md.push('## Overlapping templates', '')
-md.push('Pairs in the same category whose title and tags mostly match. These are candidates to review by hand: keep both when they show different patterns, otherwise fold the weaker into the stronger. None has been merged yet.', '')
+md.push('Pairs in the same category whose title and tags mostly match. Each is reviewed by hand: keep both when they show different patterns, otherwise fold the weaker into the stronger. A pair that is not in the reviewed list below shows "to review".', '')
+// 손으로 비교해 둘 다 남기기로 한 쌍(2026-12-11): 주제, 레이아웃, 상호작용이 서로 다르다
+const KEPT = new Set(['188/294', '186/291', '179/264', '140/292', '189/295', '73/143', '76/289', '73/192', '97/267', '54/246', '73/188', '73/245', '143/188', '183/263'])
 if (pairs.length) {
-  md.push('| A | B | Overlap |', '| --- | --- | ---: |')
-  for (const [a, b, j] of pairs.slice(0, 40)) md.push(`| ${a.id} ${a.title} | ${b.id} ${b.title} | ${(j * 100).toFixed(0)}% |`)
+  md.push('| A | B | Overlap | Decision |', '| --- | --- | ---: | --- |')
+  for (const [a, b, j] of pairs.slice(0, 40)) {
+    const kept = KEPT.has(`${Number(a.id)}/${Number(b.id)}`) || KEPT.has(`${Number(b.id)}/${Number(a.id)}`)
+    md.push(`| ${a.id} ${a.title} | ${b.id} ${b.title} | ${(j * 100).toFixed(0)}% | ${kept ? 'kept: different subject and interaction' : 'to review'} |`)
+  }
 } else md.push('None found.')
 md.push('')
 md.push('## Order of work', '')
