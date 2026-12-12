@@ -58,19 +58,20 @@
   .stack{display:grid;gap:18px}
   .panel{padding:24px;border-radius:30px;display:grid;gap:16px}
   .panel>*{min-width:0}
-  .panel h2,legend{font-size:19px;letter-spacing:-.02em;font-weight:700;padding:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .panel h2,legend,.legend{font-size:19px;letter-spacing:-.02em;font-weight:700;padding:0;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   legend small{font-size:13px;font-weight:500;color:var(--soft);letter-spacing:0}
   .step{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;background:var(--fill);color:#fff}
-  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:12px}
+  fieldset,.set{border:0;margin:0;padding:0;min-width:0;display:grid;gap:12px}
   legend{margin-bottom:14px}
-  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .opt{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:10px;align-items:start;padding:14px 16px;border-radius:18px;cursor:pointer;box-shadow:inset 0 0 0 1px light-dark(rgb(36 16 42/.18),rgb(255 255 255/.2));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05));transition:background-color .2s ease,box-shadow .2s ease}
+  .legend{margin:0 0 2px}
+  /* 기간 카드: tobi-radio 하나가 카드 하나, 유리 점은 오른쪽 위 칸에 둔다 */
+  .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;justify-items:stretch}
+  .opt{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 22px;gap:10px;align-items:start;padding:14px 16px;border-radius:18px;font-size:15px;color:var(--ink);--radio-on:var(--accent);box-shadow:inset 0 0 0 1px light-dark(rgb(36 16 42/.18),rgb(255 255 255/.2));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05));transition:background-color .2s ease,box-shadow .2s ease}
+  .opt::part(box){grid-column:2;grid-row:1}
   .opt:hover{background:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.09))}
-  .opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.11))}
-  .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
-  .opt input{appearance:none;margin:0;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px light-dark(rgb(36 16 42/.4),rgb(255 255 255/.5));cursor:pointer;transition:box-shadow .2s ease}
-  .opt input:checked{box-shadow:inset 0 0 0 7px var(--accent)}
-  .opt input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .opt[checked]{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.72),rgb(255 255 255/.11))}
+  /* 요소의 초점 고리는 작은 점에만 있어 카드 전체에도 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   .opt strong{display:block;line-height:1.3;font-size:16px}
   .opt small{font-size:13px;color:var(--soft);display:block;line-height:1.4}
   .why{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
@@ -113,7 +114,7 @@
   @media (max-width:700px){.bar a.link{display:none}main{padding-top:30px}.keep{grid-template-columns:minmax(0,1fr);gap:8px}.keep div{grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center}}
   @media (max-width:520px){.panel{padding:18px;border-radius:26px}.bar{padding-left:16px;gap:10px}.brand{min-width:0;overflow:hidden}.brand span{overflow:hidden;text-overflow:ellipsis}.bar .btn{flex:none}.opts,.why{grid-template-columns:minmax(0,1fr)}}
   html{scroll-behavior:smooth}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.state,.opt,.opt input,.line li,.line li::before{transition:none}.bump,.done{animation:none}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.brand,.bar a.link,.state,.opt,.line li,.line li::before{transition:none}.bump,.done{animation:none}}
 </style>
 </head>
 <body id="top">
@@ -138,15 +139,15 @@
   <div class="cols">
     <form class="stack" id="flow" novalidate data-reveal-stagger="100">
       <section class="panel glass" data-glass id="how">
-        <fieldset id="dur">
-          <legend><span class="step num">1</span>How long?</legend>
-          <div class="opts">
-            <label class="opt"><span><strong>Skip the next box</strong><small>Miss 18 December only</small></span><input type="radio" name="dur" value="1" data-label="Skip the next box" checked></label>
-            <label class="opt"><span><strong>Pause for 1 month</strong><small>Miss two boxes</small></span><input type="radio" name="dur" value="2" data-label="Pause for 1 month"></label>
-            <label class="opt"><span><strong>Pause for 2 months</strong><small>Miss four boxes</small></span><input type="radio" name="dur" value="4" data-label="Pause for 2 months"></label>
-            <label class="opt"><span><strong>Pause for 3 months</strong><small>Miss six boxes, the longest break</small></span><input type="radio" name="dur" value="6" data-label="Pause for 3 months"></label>
-          </div>
-        </fieldset>
+        <div class="set">
+          <p class="legend" id="dur-l"><span class="step num">1</span>How long?</p>
+          <tobi-radio-group class="opts" id="dur" name="dur" value="1" aria-labelledby="dur-l">
+            <tobi-radio class="opt" value="1" data-label="Skip the next box"><span><strong>Skip the next box</strong><small>Miss 18 December only</small></span></tobi-radio>
+            <tobi-radio class="opt" value="2" data-label="Pause for 1 month"><span><strong>Pause for 1 month</strong><small>Miss two boxes</small></span></tobi-radio>
+            <tobi-radio class="opt" value="4" data-label="Pause for 2 months"><span><strong>Pause for 2 months</strong><small>Miss four boxes</small></span></tobi-radio>
+            <tobi-radio class="opt" value="6" data-label="Pause for 3 months"><span><strong>Pause for 3 months</strong><small>Miss six boxes, the longest break</small></span></tobi-radio>
+          </tobi-radio-group>
+        </div>
       </section>
       <section class="panel glass" data-glass>
         <fieldset id="why">
@@ -195,7 +196,7 @@
   const flow = $('flow'), boxes = [...document.querySelectorAll('#why tobi-checkbox')]
   let paused = 0
   const render = () => {
-    const skip = paused || Number(flow.elements.dur.value), preview = !paused
+    const skip = paused || Number($('dur').value), preview = !paused
     $('line').replaceChildren(...Array.from({ length: 8 }, (_, i) => el('li', { className: i < skip ? 'skip' : i === skip ? 'nx' : '' }, el('b', { textContent: day(i) }), el('span', { textContent: i < skip ? (preview ? 'Will skip' : 'Skipped') : i === skip ? 'Next charge · $28' : 'Box ' + (14 + i - skip) }))))
     const next = $('next')
     if (next.textContent !== day(skip)) {
@@ -228,7 +229,7 @@
   })
   flow.addEventListener('submit', (event) => {
     event.preventDefault()
-    const n = Number(flow.elements.dur.value), reasons = boxes.filter((box) => box.checked).length
+    const n = Number($('dur').value), reasons = boxes.filter((box) => box.checked).length
     $('paused-h').textContent = n === 1 ? 'Your next box is skipped.' : 'Your subscription is paused.'
     $('paused-p').textContent = 'No charge on ' + day(0) + '. Your next box is roasted and charged on ' + day(n) + (reasons ? ', and thank you for telling us why.' : '.')
     setPaused(n)
@@ -243,9 +244,14 @@
   })
   $('change').addEventListener('click', () => {
     setPaused(0)
-    flow.querySelector('[name=dur]:checked').focus()
+    // 고른 기간 카드로 초점을 돌려준다
+    $('dur').querySelector('tobi-radio[checked]').focus()
   })
-  render()
+  // 기간 묶음이 정의된 뒤에 처음 칠한다
+  ;(async () => {
+    await TobiGlass.loadControls()
+    render()
+  })()
 </script>
 </body>
 </html>

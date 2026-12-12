@@ -47,7 +47,7 @@
   .stack{display:grid;gap:18px}
   .panel{padding:24px;border-radius:30px;display:grid;gap:16px}
   .panel>*{min-width:0}
-  .panel>h2,legend{font-size:19px;letter-spacing:-.02em;font-weight:700;padding:0}
+  .panel>h2,.panel h3{font-size:19px;letter-spacing:-.02em;font-weight:700;padding:0}
   .items{list-style:none;margin:0;padding:0;display:grid;gap:14px}
   .items li{display:grid;grid-template-columns:60px minmax(0,1fr) auto;gap:14px;align-items:center}
   .items .art{aspect-ratio:1;border-radius:14px}
@@ -57,12 +57,13 @@
   .to{display:flex;gap:12px;align-items:flex-start;padding-bottom:16px;border-bottom:1px solid light-dark(rgb(17 19 43/.14),rgb(255 255 255/.16))}
   .to svg{margin-top:3px;color:var(--accent)}
   .to a{margin-left:auto;color:var(--ink);font-weight:600;font-size:14px;border-radius:6px}
-  fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:10px}
-  legend{margin-bottom:12px}
-  .opt{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;cursor:pointer;box-shadow:inset 0 0 0 1px light-dark(rgb(17 19 43/.18),rgb(255 255 255/.2));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05))}
-  .opt:has(input:checked){box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.1))}
-  .opt input{appearance:none;margin:0;width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px light-dark(rgb(17 19 43/.4),rgb(255 255 255/.5));cursor:pointer}
-  .opt input:checked{box-shadow:inset 0 0 0 7px var(--accent)}
+  .ship{display:grid;gap:12px}
+  /* 배송 방법 카드: tobi-radio 하나가 카드 하나, 유리 점은 앞 칸에 둔다 */
+  #ship{display:grid;gap:10px;justify-items:stretch}
+  .opt{position:relative;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:18px;cursor:pointer;color:var(--ink);--radio-on:var(--fill);box-shadow:inset 0 0 0 1px light-dark(rgb(17 19 43/.18),rgb(255 255 255/.2));background:light-dark(rgb(255 255 255/.4),rgb(255 255 255/.05))}
+  .opt[checked]{box-shadow:inset 0 0 0 2px var(--accent);background:light-dark(rgb(255 255 255/.66),rgb(255 255 255/.1))}
+  /* 요소의 초점 고리는 작은 점에만 있어 카드 전체에도 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .opt strong{display:block;line-height:1.3}
   .opt small{font-size:13px;color:var(--soft)}
   .promo label{font-size:13px;font-weight:600;display:block;margin-bottom:8px}
@@ -88,8 +89,7 @@
   .steps a:hover,.to a:hover{color:var(--accent)}
   .opt{transition:background-color .2s ease,box-shadow .2s ease}
   .opt:hover{background:light-dark(rgb(255 255 255/.58),rgb(255 255 255/.09))}
-  .opt input{transition:box-shadow .2s ease}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.opt,.opt input{transition:none}}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.opt{transition:none}}
 </style>
 </head>
 <body>
@@ -113,12 +113,14 @@
       </section>
       <section class="panel glass" data-glass aria-label="Delivery">
         <div class="to"><svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><div><strong>Deliver to Ines Okafor</strong><br><span class="muted">14 Larkspur Lane, Westmere WM4 2TF</span></div><a href="#address" data-toast="Opens your address book" data-toast-description="Delivery stays at 14 Larkspur Lane until you pick another.">Change</a></div>
-        <fieldset id="ship">
-          <legend>Shipping method</legend>
-          <label class="opt"><input type="radio" name="ship" value="0" checked><span><strong>Standard</strong><small>Arrives 15–17 December</small></span><b class="num">Free</b></label>
-          <label class="opt"><input type="radio" name="ship" value="900"><span><strong>Express</strong><small>Arrives 12 December</small></span><b class="num">$9.00</b></label>
-          <label class="opt"><input type="radio" name="ship" value="300"><span><strong>Pickup point</strong><small>Westmere Corner Post, from 14 December</small></span><b class="num">$3.00</b></label>
-        </fieldset>
+        <div class="ship">
+          <h3 id="ship-h">Shipping method</h3>
+          <tobi-radio-group id="ship" name="ship" value="0" aria-labelledby="ship-h">
+            <tobi-radio class="opt" value="0"><span><strong>Standard</strong><small>Arrives 15–17 December</small></span><b class="num">Free</b></tobi-radio>
+            <tobi-radio class="opt" value="900"><span><strong>Express</strong><small>Arrives 12 December</small></span><b class="num">$9.00</b></tobi-radio>
+            <tobi-radio class="opt" value="300"><span><strong>Pickup point</strong><small>Westmere Corner Post, from 14 December</small></span><b class="num">$3.00</b></tobi-radio>
+          </tobi-radio-group>
+        </div>
       </section>
     </div>
     <section class="panel glass" data-glass data-reveal data-reveal-delay="160" aria-labelledby="total-h">
@@ -150,7 +152,8 @@
   const $ = (id) => document.getElementById(id)
   let rate = 0
   const render = () => {
-    const shipping = Number(document.querySelector('input[name=ship]:checked').value)
+    // 배송 묶음의 값 (정의 전에는 아직 없다: 아래에서 loadControls를 기다린 뒤 처음 칠한다)
+    const shipping = Number($('ship').value || 0)
     const discount = Math.round(SUBTOTAL * rate), tax = Math.round((SUBTOTAL - discount) * TAX)
     $('discount-row').hidden = !discount
     $('discount').textContent = '−' + usd(discount)
@@ -168,7 +171,10 @@
     render()
   })
   $('pay').addEventListener('click', () => TobiGlass.toast('This is a demo', { description: 'No order was placed and no payment was taken.' }))
-  render()
+  ;(async () => {
+    await TobiGlass.loadControls()
+    render()
+  })()
 </script>
 </body>
 </html>

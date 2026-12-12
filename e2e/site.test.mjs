@@ -327,6 +327,68 @@ describe('endless motion', () => {
   }
 })
 
+describe('library controls in templates', () => {
+  const source = (f) => readFileSync(SITE + 'templates/' + f, 'utf8')
+  const using = templates.filter((f) => /<tobi-(radio-group|listbox|disclosure)\b/.test(source(f)))
+  it('finds the pages that use them', () => assert.ok(using.length >= 30))
+  for (const file of using) {
+    it(`${file}: radio groups, listboxes and disclosures upgrade, carry a name and answer keys and clicks`, async () => {
+      const { page, errors, close } = await open('templates/' + file)
+      await page.evaluate(() => window.TobiGlass.loadControls())
+      // 보이는 것만 본다: 닫힌 대화상자나 아직 안 온 단계 안의 것은 그 화면에서 따로 쓰인다
+      const report = await page.evaluate(() => {
+        const visible = (el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden'
+        const named = (el) => {
+          const ids = el.getAttribute('aria-labelledby')
+          const text = ids ? ids.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? '').join(' ') : el.getAttribute('aria-label') ?? ''
+          return text.trim().length > 0 || (el.id && document.querySelector(`label[for="${el.id}"]`)?.textContent.trim())
+        }
+        const out = []
+        for (const tag of ['tobi-radio-group', 'tobi-listbox', 'tobi-disclosure']) {
+          for (const el of document.querySelectorAll(tag)) {
+            if (!customElements.get(tag)) out.push(tag + ' is not defined')
+            else if (visible(el) && tag !== 'tobi-disclosure' && !named(el)) out.push(tag + (el.id ? '#' + el.id : '') + ' has no name')
+          }
+        }
+        return out
+      })
+      assert.deepEqual(report, [])
+      // 라디오 묶음: 탭 정지에서 화살표가 고른 것을 옮긴다 (오른쪽에서 왼쪽 쓰기와 가로·세로를 모두 받도록 아래 화살표와 오른쪽 화살표 중 하나라도)
+      const groups = page.locator('tobi-radio-group:visible')
+      for (let i = 0; i < (await groups.count()); i++) {
+        const group = groups.nth(i)
+        const enabled = await group.evaluate((g) => g.querySelectorAll('tobi-radio:not([disabled])').length)
+        if (enabled < 2 || (await group.evaluate((g) => g.hasAttribute('disabled')))) continue
+        const stop = group.locator('tobi-radio[tabindex="0"]').first()
+        await stop.focus()
+        const before = await group.evaluate((g) => g.value)
+        await page.keyboard.press('ArrowDown')
+        let after = await group.evaluate((g) => g.value)
+        if (after === before) {
+          await page.keyboard.press('ArrowRight')
+          after = await group.evaluate((g) => g.value)
+        }
+        assert.notEqual(after, before, `radio group ${i + 1} did not move with the arrow keys`)
+        assert.equal(await group.locator('tobi-radio[checked]').count(), 1)
+      }
+      // 펼침: 첫 요약 줄을 누르면 열림이 바뀌고, 다시 누르면 돌아온다
+      const summary = page.locator('tobi-disclosure:visible > details > summary').first()
+      if (await summary.count()) {
+        const details = summary.locator('..')
+        const was = await details.evaluate((d) => d.open)
+        await summary.click()
+        await page.waitForFunction((d) => !d.hasAttribute('data-moving'), await details.elementHandle(), { timeout: 3000 })
+        assert.equal(await details.evaluate((d) => d.open), !was)
+        await summary.click()
+        await page.waitForFunction((d) => !d.hasAttribute('data-moving'), await details.elementHandle(), { timeout: 3000 })
+        assert.equal(await details.evaluate((d) => d.open), was)
+      }
+      assert.deepEqual(errors, [])
+      await close()
+    })
+  }
+})
+
 describe('gallery and API', () => {
   it('lists every template, filters, and copies code and prompt', async () => {
     const { page, errors, close } = await open('templates/index.html')

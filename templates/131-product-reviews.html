@@ -100,14 +100,17 @@
   .field textarea{min-height:104px;resize:vertical;line-height:1.45}
   .field [aria-invalid]{box-shadow:inset 0 0 0 2px var(--err)}
   .err{color:var(--err);font-size:13px;font-weight:600}
-  fieldset{border:0;margin:0;padding:0;min-width:0}
-  legend{padding:0;font-weight:600;font-size:14px;margin-bottom:6px}
+  .rating{display:grid;gap:6px}
+  .legend{font-weight:600;font-size:14px}
+  /* 별점: tobi-radio 다섯 개, 별 자체가 선택을 보여 주므로 유리 점은 숨긴다 */
   .rate{display:flex;gap:4px}
-  .rate label{cursor:pointer;border-radius:8px;padding:2px}
-  .rate label span{display:block;width:34px;height:34px;background:var(--dim);-webkit-mask:var(--starmask) center/100% no-repeat;mask:var(--starmask) center/100% no-repeat;transition:background-color .15s ease}
-  .rate label:has(input:checked) span,.rate label:has(~label input:checked) span{background:var(--star)}
-  .rate:hover label span{background:var(--star)}.rate label:hover~label span{background:var(--dim)}
-  .rate label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:1px}
+  .rate tobi-radio{position:relative;border-radius:8px;padding:2px;transition:outline-color .15s ease}
+  .rate tobi-radio::part(box){display:none}
+  .rate tobi-radio span{display:block;width:34px;height:34px;background:var(--dim);-webkit-mask:var(--starmask) center/100% no-repeat;mask:var(--starmask) center/100% no-repeat;transition:background-color .15s ease}
+  .rate tobi-radio[checked] span,.rate tobi-radio:has(~tobi-radio[checked]) span{background:var(--star)}
+  .rate:hover tobi-radio span{background:var(--star)}.rate tobi-radio:hover~tobi-radio span{background:var(--dim)}
+  .rate tobi-radio:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  @media (forced-colors:active){.rate tobi-radio span{background:GrayText}.rate tobi-radio[checked] span,.rate tobi-radio:has(~tobi-radio[checked]) span{background:Highlight}}
   .dlg-acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px}
   @media (max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}.sum{position:static}}
   @media (max-width:480px){.rev{padding:18px;border-radius:22px}.sum{padding:20px}.dlg-acts .btn{flex:1}.prod{width:100%}}
@@ -174,17 +177,17 @@
   <h2>Review the Lowen kettle</h2>
   <p class="muted">Posted under your first name and initial.</p>
   <form id="form" novalidate>
-    <fieldset>
-      <legend>Your rating</legend>
-      <div class="rate">
-        <label><input class="sr" type="radio" name="rating" value="1" aria-describedby="e-rating"><span></span><b class="sr">1 star</b></label>
-        <label><input class="sr" type="radio" name="rating" value="2" aria-describedby="e-rating"><span></span><b class="sr">2 stars</b></label>
-        <label><input class="sr" type="radio" name="rating" value="3" aria-describedby="e-rating"><span></span><b class="sr">3 stars</b></label>
-        <label><input class="sr" type="radio" name="rating" value="4" aria-describedby="e-rating"><span></span><b class="sr">4 stars</b></label>
-        <label><input class="sr" type="radio" name="rating" value="5" aria-describedby="e-rating"><span></span><b class="sr">5 stars</b></label>
-      </div>
+    <div class="rating">
+      <span class="legend" id="rating-l">Your rating</span>
+      <tobi-radio-group class="rate" id="rating" name="rating" orientation="horizontal" aria-labelledby="rating-l" aria-describedby="e-rating">
+        <tobi-radio value="1"><span aria-hidden="true"></span><b class="sr">1 star</b></tobi-radio>
+        <tobi-radio value="2"><span aria-hidden="true"></span><b class="sr">2 stars</b></tobi-radio>
+        <tobi-radio value="3"><span aria-hidden="true"></span><b class="sr">3 stars</b></tobi-radio>
+        <tobi-radio value="4"><span aria-hidden="true"></span><b class="sr">4 stars</b></tobi-radio>
+        <tobi-radio value="5"><span aria-hidden="true"></span><b class="sr">5 stars</b></tobi-radio>
+      </tobi-radio-group>
       <p class="err" id="e-rating" hidden>Choose a rating from 1 to 5 stars.</p>
-    </fieldset>
+    </div>
     <label class="field">Headline
       <input id="f-title" maxlength="70" autocomplete="off" aria-describedby="e-title">
       <span class="err" id="e-title" hidden>Add a short headline.</span>
@@ -255,7 +258,7 @@
   })
   for (const button of document.querySelectorAll('.open')) button.addEventListener('click', () => { opener = button; dialog.show() })
   const fields = [
-    [() => form.elements.rating.value, 'e-rating', form.querySelector('[name=rating]')],
+    [() => $('rating').value, 'e-rating', $('rating')],
     [() => $('f-title').value.trim().length > 2, 'e-title', $('f-title')],
     [() => $('f-text').value.trim().length >= 20, 'e-text', $('f-text')],
     [() => $('f-name').value.trim().length > 1, 'e-name', $('f-name')],
@@ -263,15 +266,16 @@
   const check = ([rule, error, input]) => {
     const ok = Boolean(rule())
     $(error).hidden = ok
-    if (input.type !== 'radio') ok ? input.removeAttribute('aria-invalid') : input.setAttribute('aria-invalid', 'true')
+    ok ? input.removeAttribute('aria-invalid') : input.setAttribute('aria-invalid', 'true')
     return ok
   }
   form.addEventListener('input', () => { for (const field of fields) if (!$(field[1]).hidden) check(field) })
   form.addEventListener('submit', (event) => {
     event.preventDefault()
     const bad = fields.filter((field) => !check(field))
-    if (bad.length) return bad[0][2].focus()
-    const n = Number(form.elements.rating.value), today = new Date()
+    // 별점 묶음은 자기 탭 정지(고른 별, 없으면 첫 별)로 초점을 보낸다
+    if (bad.length) { const first = bad[0][2]; return (first.querySelector('tobi-radio[tabindex="0"]') || first).focus() }
+    const n = Number($('rating').value), today = new Date()
     // 첫 카드를 틀로 삼아 새 리뷰를 만든다. 글은 textContent 로만 넣는다
     const card = cards()[0].cloneNode(true)
     for (const name of ['data-reveal', 'data-revealed', 'data-reveal-delay', 'data-tobiglass', 'style']) card.removeAttribute(name)

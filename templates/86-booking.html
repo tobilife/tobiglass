@@ -39,7 +39,7 @@
   [hidden]{display:none!important}
   .opt,.input{transition:background-color .15s,box-shadow .15s,color .15s}
   @media (prefers-reduced-motion:reduce){.opt,.input{transition:none}}
-  .opt:not(:has(input:disabled)):not(:has(input:checked)):hover{box-shadow:inset 0 0 0 1px var(--accent)}
+  .opt:not([disabled]):not([checked]):hover{box-shadow:inset 0 0 0 1px var(--accent)}
   .scene .m1{fill:light-dark(#a9ecea,#0a525c)}.scene .m2{fill:light-dark(#f6ec9c,#5c5208)}.scene .m3{fill:light-dark(#cfe9ff,#123a5c)}
   .scene .tyre{fill:none;stroke:light-dark(rgb(4 108 118/.3),rgb(127 227 220/.24))}
   .scene .rim{fill:none;stroke:light-dark(rgb(4 108 118/.5),rgb(127 227 220/.4));stroke-width:2.5}
@@ -49,31 +49,37 @@
   .scene .chain{stroke:light-dark(rgb(2 41 45/.4),rgb(255 255 255/.36));stroke-width:9;stroke-dasharray:14 7;fill:none}
   .scene .ball{fill:light-dark(rgb(255 255 255/.9),rgb(255 255 255/.24));stroke:light-dark(rgb(4 108 118/.4),transparent);stroke-width:2}
   fieldset{border:0;margin:0;padding:0;min-width:0}
-  legend{padding:0;font-weight:700;font-size:16px;letter-spacing:-.01em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
-  legend i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:var(--on-accent);background:var(--accent)}
+  legend,.legend{padding:0;font-weight:700;font-size:16px;letter-spacing:-.01em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  legend i,.legend i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:var(--on-accent);background:var(--accent)}
   form{width:min(1080px,calc(100% - 32px));margin:0 auto;padding:56px 0 72px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:28px;align-items:start}
   .top{grid-column:1/-1;display:grid;gap:12px;margin-bottom:8px}
   .top h1{font-size:clamp(34px,5vw,58px);line-height:1;letter-spacing:-.04em;text-wrap:balance}
   .lead{font-size:17px;max-width:54ch}
   .card{padding:24px;border-radius:32px;display:grid;gap:26px}
-  .opts{display:grid;gap:10px}
+  /* 묶음 요소의 기본 배치(세로, 왼쪽 정렬)를 칸 격자로 덮어쓴다 */
+  .opts{display:grid;gap:10px;justify-items:stretch}
   .services{grid-template-columns:1fr 1fr}
   .days{grid-template-columns:repeat(6,minmax(0,1fr))}
   .slots{grid-template-columns:repeat(5,minmax(0,1fr))}
-  .opt{position:relative;display:grid;gap:2px;padding:12px 14px;border-radius:16px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;min-width:0}
-  .opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
-  .opt:has(input:checked){background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
-  .opt:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+  /* 칸 하나가 tobi-radio 하나 */
+  .opt{position:relative;display:grid;gap:2px;padding:12px 14px;border-radius:16px;color:var(--ink);font-size:15px;background:var(--field);box-shadow:inset 0 0 0 1px var(--edge);cursor:pointer;min-width:0;--radio-on:var(--accent);--tobi-on-accent:var(--on-accent)}
+  .opt[checked]{background:color-mix(in srgb,var(--accent) 18%,transparent);box-shadow:inset 0 0 0 2px var(--accent)}
+  /* 요소의 초점 고리는 작은 점에만 있어 칸 전체에 고리를 그린다 */
+  .opt:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
   /* 지난 칸은 opacity 대신 흐린 글자색으로: 읽을 수 있는 대비를 지킨다 */
-  .opt:has(input:disabled){color:var(--soft);cursor:default;background:none;box-shadow:inset 0 0 0 1px light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12))}
-  .opt:has(input:disabled) input{cursor:default}
-  .opt:has(input:disabled) b{text-decoration:line-through}
+  .opt[disabled]{opacity:1;color:var(--soft);cursor:default;background:none;box-shadow:inset 0 0 0 1px light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12))}
+  .opt[disabled] b{text-decoration:line-through}
   .opt b{font-size:15px}
   .opt small{font-size:13px;color:var(--soft)}
-  .services .opt{grid-template-columns:1fr auto;column-gap:10px}
-  .services .opt small{grid-column:1}
-  .services .opt em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
-  .days .opt,.slots .opt{text-align:center;padding:10px 4px;justify-items:center}
+  /* 작업 카드: 유리 점은 앞 칸, 값은 뒤 칸 */
+  .services .opt{grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;text-align:start}
+  .services .opt::part(box){grid-column:1;grid-row:1/3;align-self:center}
+  .services .opt b,.services .opt small{grid-column:2}
+  .services .opt em{grid-column:3;grid-row:1/3;align-self:center;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+  /* 날짜와 시각 칸은 칸 전체의 채움과 테두리가 선택을 보여 주므로 점을 숨긴다 */
+  .days .opt,.slots .opt{text-align:center;padding:10px 4px;justify-items:center;align-content:center}
+  .days .opt::part(box),.slots .opt::part(box){display:none}
+  @media (forced-colors:active){.days .opt[checked],.slots .opt[checked]{outline:3px solid Highlight;outline-offset:-3px}}
   .slots .opt b{font-variant-numeric:tabular-nums}
   .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .sum{padding:24px;border-radius:28px;display:grid;gap:16px;position:sticky;top:20px}
@@ -101,23 +107,23 @@
     <p class="lead muted">Choose the job, a day and a time to bring the bike in. You pay in the shop when you collect it.</p>
   </header>
   <div class="card glass" data-glass data-reveal data-reveal-delay="120">
-    <fieldset><legend><i aria-hidden="true">1</i>What does the bike need?</legend>
-      <div class="opts services" data-reveal-stagger="60" data-reveal-delay="300">
-        <label class="opt"><input type="radio" name="service" value="check" data-name="Safety check" data-time="30 minutes" data-price="25"><b>Safety check</b><small>Brakes, tyres, bolts · 30 minutes</small><em>£25</em></label>
-        <label class="opt"><input type="radio" name="service" value="standard" data-name="Standard service" data-time="1 hour 30" data-price="65" checked><b>Standard service</b><small>Gears, brakes, wheels trued · 1 h 30</small><em>£65</em></label>
-        <label class="opt"><input type="radio" name="service" value="overhaul" data-name="Full overhaul" data-time="Ready next day" data-price="140"><b>Full overhaul</b><small>Stripped, cleaned, rebuilt · next day</small><em>£140</em></label>
-        <label class="opt"><input type="radio" name="service" value="puncture" data-name="Puncture repair" data-time="20 minutes" data-price="14"><b>Puncture repair</b><small>New tube fitted · 20 minutes</small><em>£14</em></label>
-      </div>
-    </fieldset>
-    <fieldset aria-describedby="e-day"><legend><i aria-hidden="true">2</i>Which day?</legend>
-      <div class="opts days" id="days"></div>
+    <div><h2 class="legend" id="l-service"><i aria-hidden="true">1</i>What does the bike need?</h2>
+      <tobi-radio-group class="opts services" id="services" name="service" value="standard" aria-labelledby="l-service" data-reveal-stagger="60" data-reveal-delay="300">
+        <tobi-radio class="opt" value="check" data-name="Safety check" data-time="30 minutes" data-price="25"><b>Safety check</b><small>Brakes, tyres, bolts · 30 minutes</small><em>£25</em></tobi-radio>
+        <tobi-radio class="opt" value="standard" data-name="Standard service" data-time="1 hour 30" data-price="65"><b>Standard service</b><small>Gears, brakes, wheels trued · 1 h 30</small><em>£65</em></tobi-radio>
+        <tobi-radio class="opt" value="overhaul" data-name="Full overhaul" data-time="Ready next day" data-price="140"><b>Full overhaul</b><small>Stripped, cleaned, rebuilt · next day</small><em>£140</em></tobi-radio>
+        <tobi-radio class="opt" value="puncture" data-name="Puncture repair" data-time="20 minutes" data-price="14"><b>Puncture repair</b><small>New tube fitted · 20 minutes</small><em>£14</em></tobi-radio>
+      </tobi-radio-group>
+    </div>
+    <div><h2 class="legend" id="l-day"><i aria-hidden="true">2</i>Which day?</h2>
+      <tobi-radio-group class="opts days" id="days" name="day" required aria-labelledby="l-day" aria-describedby="e-day"></tobi-radio-group>
       <p class="error" id="e-day"></p>
-    </fieldset>
-    <fieldset aria-describedby="e-time slots-note"><legend><i aria-hidden="true">3</i>What time will you drop it off?</legend>
-      <div class="opts slots" id="slots"></div>
+    </div>
+    <div><h2 class="legend" id="l-time"><i aria-hidden="true">3</i>What time will you drop it off?</h2>
+      <tobi-radio-group class="opts slots" id="slots" name="time" required aria-labelledby="l-time" aria-describedby="e-time slots-note"></tobi-radio-group>
       <p class="muted" id="slots-note" style="font-size:13px;margin-top:10px">Crossed-out times are already taken.</p>
       <p class="error" id="e-time"></p>
-    </fieldset>
+    </div>
     <fieldset><legend><i aria-hidden="true">4</i>Who is it for?</legend>
       <div class="two">
         <div class="field"><label for="name" id="l-name">Name</label><input class="input" id="name" name="name" autocomplete="name" required aria-labelledby="l-name" aria-describedby="e-name"><p class="error" id="e-name"></p></div>
@@ -151,74 +157,80 @@
 <script src="../dist/tobiglass.global.js"></script>
 <script>
   const TIMES = ['09:00', '09:45', '10:30', '11:15', '12:00', '13:30', '14:15', '15:00', '15:45', '16:30']
-  const form = document.getElementById('form'), f = form.elements, days = document.getElementById('days'), slots = document.getElementById('slots'), live = document.getElementById('live')
+  const form = document.getElementById('form'), f = form.elements, live = document.getElementById('live')
+  const services = document.getElementById('services'), days = document.getElementById('days'), slots = document.getElementById('slots')
   const iso = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
   const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d) }
   const dayName = (s, long) => parse(s).toLocaleDateString('en-GB', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'short' })
   // sample availability: a fixed pattern per day, so the same slots are taken every time
   const taken = (day, slot) => (parse(day).getDate() * 31 + slot * 17) % 7 < 3
-  const option = (name, value, title, sub, hiddenText) => {
-    const label = document.createElement('label'), input = document.createElement('input'), b = document.createElement('b')
-    label.className = 'opt'
-    input.type = 'radio'
-    input.name = name
-    input.value = value
+  // 칸 하나 = tobi-radio 하나 (값과 상태는 묶음이 정한다)
+  const option = (value, title, sub, hiddenText) => {
+    const radio = document.createElement('tobi-radio'), b = document.createElement('b')
+    radio.className = 'opt'
+    radio.setAttribute('value', value)
     b.textContent = title
-    label.append(input, b)
-    if (sub) { const small = document.createElement('small'); small.textContent = sub; label.append(small) }
-    if (hiddenText) { const span = document.createElement('span'); span.className = 'vh'; span.textContent = hiddenText; label.append(span) }
-    return label
+    radio.append(b)
+    if (sub) { const small = document.createElement('small'); small.textContent = sub; radio.append(small) }
+    if (hiddenText) { const span = document.createElement('span'); span.className = 'vh'; span.textContent = hiddenText; radio.append(span) }
+    return radio
   }
   // the next six days the workshop is open (closed on Sundays), starting tomorrow
   const open = []
   for (const d = new Date(); open.length < 6; ) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0) open.push(iso(d)) }
-  days.append(...open.map((day) => option('day', day, dayName(day), parse(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))))
+  days.append(...open.map((day) => option(day, dayName(day), parse(day).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }))))
 
   function drawSlots() {
-    const day = f.day.value, kept = f.time?.value
+    const day = days.value, kept = slots.value
     slots.replaceChildren(...TIMES.map((time, i) => {
-      const gone = taken(day, i), label = option('time', time, time, '', gone ? 'taken' : '')
-      label.firstChild.disabled = gone
-      label.firstChild.checked = !gone && time === kept
-      return label
+      const gone = taken(day, i), radio = option(time, time, '', gone ? 'taken' : '')
+      radio.toggleAttribute('disabled', gone)
+      return radio
     }))
-    if (kept && !f.time.value) live.textContent = kept + ' is taken on ' + dayName(day, true) + '. Pick another time.'
+    // 고른 시각이 새 날짜에서 이미 찼으면 선택을 비운다
+    const still = kept && !taken(day, TIMES.indexOf(kept))
+    slots.value = still ? kept : ''
+    if (kept && !still) live.textContent = kept + ' is taken on ' + dayName(day, true) + '. Pick another time.'
   }
+  const chosenService = () => services.querySelector('tobi-radio[value="' + services.value + '"]').dataset
   function summary() {
-    const service = form.querySelector('[name=service]:checked').dataset
+    const service = chosenService()
     document.getElementById('s-service').textContent = service.name
     document.getElementById('s-length').textContent = service.time
     document.getElementById('s-price').textContent = '£' + service.price
-    document.getElementById('s-day').textContent = f.day.value ? dayName(f.day.value, true) : 'Not chosen'
-    document.getElementById('s-time').textContent = f.time.value || 'Not chosen'
+    document.getElementById('s-day').textContent = days.value ? dayName(days.value, true) : 'Not chosen'
+    document.getElementById('s-time').textContent = slots.value || 'Not chosen'
   }
   const rules = {
-    day: () => (f.day.value ? '' : 'Choose a day.'),
-    time: () => (f.time.value ? '' : 'Choose a drop-off time.'),
+    day: () => (days.value ? '' : 'Choose a day.'),
+    time: () => (slots.value ? '' : 'Choose a drop-off time.'),
     name: () => (f.name.value.trim() ? '' : 'Enter the name for the booking.'),
     phone: () => (f.phone.value.replace(/\D/g, '').length >= 9 ? '' : 'Enter a mobile number with at least 9 digits.'),
   }
+  const fields = { day: days, time: slots, name: f.name, phone: f.phone }
   function check(key) {
-    const message = rules[key](), field = f[key]
+    const message = rules[key](), field = fields[key]
     document.getElementById('e-' + key).textContent = message
-    if (field instanceof HTMLInputElement) message ? field.setAttribute('aria-invalid', 'true') : field.removeAttribute('aria-invalid')
-    // for a radio group, focus goes to its first choice that can be picked
-    return message ? (field instanceof HTMLInputElement ? field : [...field].find((radio) => !radio.disabled)) : null
+    message ? field.setAttribute('aria-invalid', 'true') : field.removeAttribute('aria-invalid')
+    // 라디오 묶음이면 초점은 고를 수 있는 첫 칸으로 간다
+    return message ? (field instanceof HTMLInputElement ? field : field.querySelector('tobi-radio:not([disabled])')) : null
   }
+  // 묶음의 change도 거품으로 올라온다: 이름은 속성에서 읽는다
   form.addEventListener('change', (e) => {
-    if (e.target.name === 'day') drawSlots()
-    if (rules[e.target.name]) check(e.target.name)
+    const name = e.target.getAttribute('name')
+    if (name === 'day') drawSlots()
+    if (rules[name]) check(name)
     summary()
   })
-  form.addEventListener('input', (e) => { if (e.target.hasAttribute('aria-invalid')) check(e.target.name) })
+  form.addEventListener('input', (e) => { if (e.target.hasAttribute('aria-invalid')) check(e.target.getAttribute('name')) })
   form.addEventListener('submit', (e) => {
     e.preventDefault()
     const bad = Object.keys(rules).map(check).filter(Boolean)
     if (bad.length) return bad[0].focus()
     // nothing is sent or charged: the confirmation is made up in the page
-    document.getElementById('done-title').textContent = dayName(f.day.value, true) + ' at ' + f.time.value
-    document.getElementById('done-ref').textContent = 'HC-' + f.day.value.slice(5).replace('-', '') + f.time.value.replace(':', '')
-    document.getElementById('done-line').textContent = form.querySelector('[name=service]:checked').dataset.name + ' for ' + f.name.value.trim() + '. We will text ' + f.phone.value.trim() + ' when the bike is ready.'
+    document.getElementById('done-title').textContent = dayName(days.value, true) + ' at ' + slots.value
+    document.getElementById('done-ref').textContent = 'HC-' + days.value.slice(5).replace('-', '') + slots.value.replace(':', '')
+    document.getElementById('done-line').textContent = chosenService().name + ' for ' + f.name.value.trim() + '. We will text ' + f.phone.value.trim() + ' when the bike is ready.'
     document.getElementById('pending').hidden = true
     document.getElementById('done').hidden = false
     document.getElementById('done-title').focus()
@@ -227,11 +239,15 @@
   document.getElementById('change').addEventListener('click', () => {
     document.getElementById('done').hidden = true
     document.getElementById('pending').hidden = false
-    form.querySelector('[name=service]:checked').focus()
+    services.querySelector('tobi-radio[checked]').focus()
   })
-  f.day[0].checked = true
-  drawSlots()
-  summary()
+  // 첫 영업일을 고른 채로 시작한다: 값을 읽기 전에 묶음 요소가 정의되기를 기다린다
+  ;(async () => {
+    await TobiGlass.loadControls()
+    days.value = open[0]
+    drawSlots()
+    summary()
+  })()
 </script>
 </body>
 </html>
