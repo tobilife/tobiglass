@@ -103,16 +103,21 @@ export async function findDeadControls(page) {
 
     const controls = [...document.querySelectorAll('button,a[href]')]
     const dead = []
-    for (const e of controls) {
-      if (!e.isConnected || e.offsetWidth === 0 || e.disabled || e.getAttribute('aria-disabled') === 'true') continue
+    // 지금 누를 수 없는 컨트롤은 건너뛴다
+    const unpressable = (e) =>
+      !e.isConnected || e.offsetWidth === 0 || e.disabled || e.getAttribute('aria-disabled') === 'true' ||
       // 닫힌(닫히는 중인) 다이얼로그 안의 버튼은 화면에 남아 있어도 누를 수 없는 것이다
-      if (e.closest('tobi-dialog:not([open]),dialog:not([open]),[inert]')) continue
+      e.closest('tobi-dialog:not([open]),dialog:not([open]),[inert]') != null
+    for (const e of controls) {
+      if (unpressable(e)) continue
       const href = e.getAttribute('href')
       if (href?.startsWith('#') && href.length > 1 && document.getElementById(href.slice(1))) continue
       // 다른 페이지로 가는 링크는 반응이 있는 것이다 (누르면 이 페이지를 떠난다)
       if (href !== null && !href.startsWith('#')) continue
       watch()
       await settle()
+      // 앞선 클릭이 늦게 목록을 다시 그리면 기다리는 사이 이 컨트롤이 떨어져 나갈 수 있다 (240번 시리즈 전환)
+      if (unpressable(e)) continue
       const before = { y: scrollY, x: scrollX, focus: document.activeElement, toasters: document.querySelectorAll('tobi-toaster').length }
       e.click()
       let changed = false

@@ -65,6 +65,14 @@ The library drives motion from attributes; with `prefers-reduced-motion` nothing
 - Use the elements for controls: `<tobi-switch>`, `<tobi-slider>`, `<tobi-segmented>` (with `<button value>` children), `<tobi-checkbox>`, `<tobi-radio-group>` (with `<tobi-radio value>` children, also as cards), `<tobi-listbox>` (an always-visible list to pick from), `<tobi-disclosure>` (around `<details>`), `<tobi-dialog>`, and `TobiGlass.toast()`. Keep native `<input>`, `<button>`, `<a>`, `<table>`, `<form>`, `<select>` and `<label>` for everything else.
 - `<tobi-radio-group>`, `<tobi-listbox>` and `<tobi-disclosure>` are defined a moment after the page loads. Listen for `change` as usual; code that reads `.value` during start-up runs after `await TobiGlass.loadControls()`. Name them with `aria-labelledby` pointing at the visible label.
 
+## Windows
+
+The Desktop templates draw windows on a desktop. A window is a working control, not a picture of one:
+
+- The title bar moves the window with the pointer and with the arrow keys when it has focus (Shift for bigger steps), and the window never leaves the page. Keep a way back: a button or double-click that puts it where it started.
+- Close, minimise and zoom are real buttons with names; when a window closes or shrinks to the dock, focus goes to the dock item that reopens it.
+- On a phone the windows stop floating and stack in the page, full width, so nothing overlaps or overflows at 320px.
+
 ## The backdrop
 
 Glass needs something sharp to bend. Each template draws its own scene as inline SVG:

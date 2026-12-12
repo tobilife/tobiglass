@@ -16,7 +16,7 @@
 - **Glass that refracts.** In Chromium the compositor bends the real backdrop through `backdrop-filter: url(#filter)`, so video, canvas, iframes and animation bend too. Safari and Firefox get the same optics from a small WebGL2 chunk that loads only there.
 - **40 React components** with behaviour from [UI SDK](https://www.npmjs.com/package/@ui-sdk/react): keyboard, roles, form values, labels and RTL. One import per component, each around 3 kB gzipped of its own code.
 - **No framework needed.** `data-glass` on any element, and `<tobi-*>` custom elements that work in a form.
-- **296 copy-ready pages** in a [template gallery](https://tobilife.github.io/tobiglass/templates/), each one HTML file with light and dark themes.
+- **302 copy-ready pages** in a [template gallery](https://tobilife.github.io/tobiglass/templates/), each one HTML file with light and dark themes.
 - **Every Lucide icon and our own originals**, drawn with a lighter line and an optional glow, plus Tailwind utilities and motion attributes.
 - **Accessible by default.** Reduced motion, reduced transparency and forced colours are all respected.
 
@@ -195,7 +195,7 @@ Every filtered glass costs the GPU one extra pass per frame, so tobiglass keeps 
 
 **Motion.** `data-reveal`, `data-reveal-stagger`, `data-tilt`, `data-count` and `data-toast` add entrances, pointer tilt, count-up numbers and toasts without script. In React the same come as `useReveal`, `useTilt`, `useCountUp` and `usePress`.
 
-**Templates.** 296 pages in nine categories: marketing, auth, forms, app, navigation, feedback, commerce, content and data. Each has light and dark themes, a phone layout, keyboard support and controls that respond. On each card in the [gallery](https://tobilife.github.io/tobiglass/templates/), **Copy code** gives you the file and **Copy prompt** gives you the code with instructions for an AI coding tool.
+**Templates.** 302 pages in ten categories: marketing, auth, forms, app, navigation, feedback, commerce, content, data and desktop. Each has light and dark themes, a phone layout, keyboard support and controls that respond. On each card in the [gallery](https://tobilife.github.io/tobiglass/templates/), **Copy code** gives you the file and **Copy prompt** gives you the code with instructions for an AI coding tool.
 
 **For AI coding agents.** [`llms.txt`](https://tobilife.github.io/tobiglass/llms.txt) describes the API, [`api/v1/catalog.json`](https://tobilife.github.io/tobiglass/api/v1/catalog.json) lists every template, and two skills ship in this repository: [`skills/tobiglass`](skills/tobiglass/SKILL.md) for using the library and [`skills/tobiglass-design`](skills/tobiglass-design/SKILL.md) for designing new pages in this style.
 
