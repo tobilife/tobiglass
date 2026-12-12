@@ -100,8 +100,10 @@
   .steps i{grid-row:span 2;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;box-shadow:inset 0 0 0 2px var(--edge);transition:background-color .3s}
   .steps li.done i{background:var(--ok);color:light-dark(#fff,#0c2a1c);box-shadow:none}
   .steps li.bad i{background:light-dark(#b3261e,#b1544c);color:#fff;box-shadow:none}
-  .steps li.run i{box-shadow:inset 0 0 0 2px var(--accent);animation:pulse 1s ease-in-out infinite}
-  @keyframes pulse{50%{box-shadow:inset 0 0 0 6px color-mix(in srgb,var(--accent) 40%,transparent)}}
+  /* 진행 중인 단계: 고리가 네 번 숨 쉬고 멈춘다. box-shadow 를 움직이지 않고 ::after 의 opacity 만 바꾼다 */
+  .steps li.run i{position:relative;box-shadow:inset 0 0 0 2px var(--accent)}
+  .steps li.run i::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:inset 0 0 0 6px color-mix(in srgb,var(--accent) 40%,transparent);opacity:0;animation:pulse 1s ease-in-out 4}
+  @keyframes pulse{50%{opacity:1}}
   .steps small{color:var(--soft);font-size:13px}
   .result{font-weight:600;padding:12px 14px;border-radius:14px}
   .result.pass{color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
@@ -110,7 +112,7 @@
   .row{display:flex;flex-wrap:wrap;gap:10px}
   @media (max-width:860px){.top{grid-template-columns:minmax(0,1fr);margin:34px 0 24px}.test{grid-template-columns:minmax(0,1fr);padding:22px 16px}}
   @media (max-width:520px){.nav{display:none}.grid{grid-template-columns:minmax(0,1fr)}}
-  @media (prefers-reduced-motion:reduce){.person,.pips i,.st,.text,.input,.steps li,.steps i,.brand,.nav a,.rule::after{transition:none}.person.new,.steps li.run i{animation:none}}
+  @media (prefers-reduced-motion:reduce){.person,.pips i,.st,.text,.input,.steps li,.steps i,.brand,.nav a,.rule::after{transition:none}.person.new,.steps li.run i::after{animation:none}}
 </style>
 </head>
 <body id="top">

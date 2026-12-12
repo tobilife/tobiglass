@@ -271,6 +271,34 @@ describe('templates', { concurrency: 4 }, () => {
   })
 })
 
+// 유리는 뒤의 픽셀이 바뀔 때마다 필터를 다시 그린다: 끝없는 움직임은 할 일이 있는 동안만 돈다
+describe('endless motion', () => {
+  const looping = templates.filter((f) => /infinite|Infinity/.test(readFileSync(SITE + 'templates/' + f, 'utf8')))
+  const running = (page) =>
+    page.evaluate(() =>
+      document
+        .getAnimations()
+        .filter((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations === Infinity)
+        .map((a) => {
+          const t = a.effect.target
+          return (a.animationName || 'animation') + ' on ' + (t?.id ? '#' + t.id : (t?.className?.baseVal ?? t?.className ?? t?.tagName ?? '?')) + (a.effect.pseudoElement ?? '')
+        }),
+    )
+  it('finds the pages that loop', () => assert.ok(looping.length > 0))
+  for (const file of looping) {
+    it(`${file}: stops looping once its work is done, and never loops under reduced motion`, async () => {
+      // 장식 점과 고리는 몇 번 뒤 멈추고, 로딩 표시는 일이 끝나면 멈춘다: 10초 뒤에는 아무것도 돌지 않는다
+      const { page, close } = await open('templates/' + file, { viewport: { width: 1280, height: 900 } })
+      await page.waitForTimeout(10000)
+      assert.deepEqual(await running(page), [], 'still looping after 10 s')
+      await close()
+      const still = await open('templates/' + file, { viewport: { width: 1280, height: 900 }, reducedMotion: 'reduce' })
+      assert.deepEqual(await running(still.page), [], 'looping under reduced motion')
+      await still.close()
+    })
+  }
+})
+
 describe('gallery and API', () => {
   it('lists every template, filters, and copies code and prompt', async () => {
     const { page, errors, close } = await open('templates/index.html')

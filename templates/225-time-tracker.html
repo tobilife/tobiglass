@@ -60,7 +60,8 @@
   .track{display:grid;gap:18px;padding:26px 26px 22px}
   .track .lab{font-size:13.5px;font-weight:600;color:var(--soft);display:flex;align-items:center;gap:8px}
   .track .lab i{width:8px;height:8px;border-radius:50%;background:var(--soft);transition:background-color .3s}
-  .track.on .lab i{background:var(--p4);animation:blink 1.6s infinite}
+  /* 기록 중 표시 점: 네 번 깜박이고 켜진 채로 멈춘다. 기록을 시작하거나 프로젝트를 바꾸면 다시 */
+  .track.on .lab i{background:var(--p4);animation:blink 1.6s 4}
   @keyframes blink{50%{opacity:.25}}
   .clock{display:flex;align-items:center;justify-content:space-between;gap:14px 20px;flex-wrap:wrap}
   h1.time{font-size:clamp(48px,9vw,76px);font-weight:650;letter-spacing:-.045em;line-height:1;font-variant-numeric:tabular-nums}
@@ -304,6 +305,8 @@
   }
   const paintRun = () => {
     $('#tracker').classList.toggle('on', run.on)
+    // 기록이 (다시) 시작되면 점의 깜박임을 처음부터 다시 돌린다
+    if (run.on) { const dot = $('#tracker .lab i'); dot.style.animation = 'none'; void dot.offsetWidth; dot.style.animation = '' }
     $('#state').textContent = run.on ? 'Tracking ' + PROJECTS[run.p].name : 'Timer stopped'
     $('#since').textContent = run.on ? 'Since ' + clockText(run.startMin) : 'Pick a project and press Start'
     $('#go span').textContent = run.on ? 'Stop' : 'Start'
