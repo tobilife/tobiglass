@@ -38,9 +38,21 @@ const shot = async (clip) => {
   const dpr = await page.evaluate(() => devicePixelRatio)
   return crop(decodePng(await page.screenshot()), clip.x * dpr, clip.y * dpr, clip.width * dpr, clip.height * dpr)
 }
+// 그림이 멈출 때까지 찍는다: 두 번 연달아 같은 그림
+const steady = async (clip) => {
+  let last = await shot(clip)
+  for (let i = 0; i < 10; i++) {
+    await page.waitForTimeout(100)
+    const next = await shot(clip)
+    if (diffRatio(last, next, 0) === 0) return next
+    last = next
+  }
+  return last
+}
 const formData = () => page.evaluate(() => new URLSearchParams(new FormData(document.getElementById('controls'))).toString())
 
 // #g 는 (40,40) 240×120, bevel 24
+const BEVEL = 24
 const RIM = { x: 40, y: 80, width: 24, height: 40 }
 const CENTRE = { x: 120, y: 80, width: 80, height: 40 }
 
@@ -80,12 +92,20 @@ describe('refraction', () => {
 
   // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돈다: 굽는 띠에서만 계산하고, 화소는 전체 면에서 계산한 것과 같아야 한다
   // 배율 1.5, 1.25: 띠의 끝이 기기 화소 사이에 걸려도 이음매가 없어야 한다 (아래에 허용하는 바깥 끝 화소 몇 개를 적었다)
-  for (const [name, options, deviceScaleFactor] of [['plain', {}, 1], ['dispersion', { dispersion: 0.2 }, 1], ['plain', {}, 1.5], ['dispersion', { dispersion: 0.2 }, 1.5], ['dispersion', { dispersion: 0.2 }, 1.25]]) {
+  for (const [name, options, deviceScaleFactor] of [['plain', {}, 1], ['dispersion', { dispersion: 0.2 }, 1], ['plain', {}, 1.5], ['dispersion', { dispersion: 0.2 }, 1.5], ['dispersion', { dispersion: 0.2 }, 1.25], ['translucent', {}, 1], ['translucent', {}, 1.5]]) {
     it(`refracts only in the rim band, with the same pixels as a full-size filter (${name}, dpr ${deviceScaleFactor})`, async () => {
       if (deviceScaleFactor !== 1) await open(FIXTURE, { deviceScaleFactor })
       const box = { x: 40, y: 40, width: 400, height: 300 }
-      const info = await page.evaluate(async ([options, box]) => {
+      const info = await page.evaluate(async ([options, box, translucent]) => {
         const g = document.getElementById('g')
+        if (translucent) {
+          // 반투명 배경: 불투명도가 1보다 작은 부모가 backdrop root가 되어 배경이 반투명해진다. 띠가 겹쳐 두 번 그려지면 선이 보인다
+          document.body.style.background = '#000'
+          const wrap = document.createElement('div')
+          wrap.style.cssText = 'position:absolute;inset:0;opacity:0.99;background:repeating-linear-gradient(45deg,rgba(225,29,72,.5) 0 10px,rgba(255,255,255,.5) 10px 20px,rgba(37,99,235,.5) 20px 30px)'
+          document.body.appendChild(wrap)
+          wrap.appendChild(g)
+        }
         g.style.width = box.width + 'px'
         g.style.height = box.height + 'px'
         const handle = TobiGlass.attachGlass(g, options)
@@ -93,7 +113,9 @@ describe('refraction', () => {
         const id = /#([\w-]+)/.exec(g.style.backdropFilter)[1]
         const live = document.getElementById(id)
         const full = box.width * box.height
-        const area = (n) => (n.hasAttribute('width') ? +n.getAttribute('width') * +n.getAttribute('height') : full)
+        // 띠는 필터 영역 밖까지 늘어나므로 면 안에 든 넓이만 센다
+        const clip = (a, n, size) => Math.max(0, Math.min(a + n, size) - Math.max(a, 0))
+        const area = (n) => (n.hasAttribute('width') ? clip(+n.getAttribute('x'), +n.getAttribute('width'), box.width) * clip(+n.getAttribute('y'), +n.getAttribute('height'), box.height) : full)
         const displaced = [...live.querySelectorAll('feDisplacementMap')].reduce((sum, n) => sum + area(n), 0)
         const scales = [...new Set([...live.querySelectorAll('feDisplacementMap')].map((n) => +n.getAttribute('scale')))]
         // 같은 조각으로 예전처럼 전체 면의 맵을 짓고(중립 바탕 + 조각), 전체 면에서 한 번 굽힌다
@@ -126,19 +148,19 @@ describe('refraction', () => {
           ref.appendChild(make('feBlend', { in: 'rg', in2: 'b', mode: 'screen' }))
         }
         live.parentNode.appendChild(ref)
+        // 복사한 조각(data URL)도 다 풀린 뒤에 찍는다
+        await Promise.all([...ref.querySelectorAll('feImage')].map((n) => Object.assign(new Image(), { src: n.getAttribute('href') }).decode()))
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
         const centre = live.querySelector('feOffset')
         return { displaced, full, centre: centre && ['x', 'y', 'width', 'height'].map((k) => centre.getAttribute(k)).join(','), scales: scales.length, chain: g.style.backdropFilter, refChain: g.style.backdropFilter.replace('#' + id, '#ref') }
-      }, [options, box])
-      assert.equal(info.scales, name === 'plain' ? 1 : 3)
+      }, [options, box, name === 'translucent'])
+      assert.ok(info.centre, 'the filter should bend in bands and copy the centre')
+      assert.equal(info.scales, name === 'dispersion' ? 3 : 1)
       assert.ok(info.displaced < 0.6 * info.full * info.scales, `displaced ${info.displaced} of ${info.full * info.scales} pixels`)
-      await page.waitForTimeout(150)
-      const banded = await shot(box)
+      const banded = await steady(box)
       await page.evaluate((chain) => (document.getElementById('g').style.backdropFilter = chain), info.refChain)
-      await page.waitForTimeout(150)
-      const whole = await shot(box)
+      const whole = await steady(box)
       // 어긋난 화소: 자리(CSS px), 바깥 끝에서 잰 거리, 두 값
-      const c = +info.centre.split(',')[0]
       const off = []
       for (let i = 0; i < banded.data.length; i += 4) {
         if (![0, 1, 2].some((k) => Math.abs(banded.data[i + k] - whole.data[i + k]) > 24)) continue
@@ -154,13 +176,15 @@ describe('refraction', () => {
         // 배율이 정수가 아니면 Chromium이 잘린 영역에서 맵을 읽는 소수점 정밀도가 달라, 가장 가파르게 굽는 바깥 끝 화소 몇 개가
         // 줄무늬 경계를 반대편으로 넘을 수 있다 (27만 화소 중 수십 개). 이음매는 아니다: 띠와 가운데가 만나는 선 근처와 가운데는 같아야 한다
         assert.ok(off.length <= 0.0005 * banded.width * banded.height, report)
-        assert.ok(off.every((o) => o.edge < c - 2), report)
+        // 변위는 굽는 폭(bevel 24) 안에서만 있다: 그 밖의 차이는 버그다
+        assert.ok(off.every((o) => o.edge < BEVEL), report)
       }
       // 정말 굽었는지: 유리를 떼면 테두리 화소가 달라진다
       await page.evaluate(() => (document.getElementById('g').style.backdropFilter = 'none'))
       await page.waitForTimeout(150)
       assert.ok(diffRatio(banded, await shot(box)) > 0.02)
       assert.deepEqual(errors, [])
+      if (name === 'translucent') await open(FIXTURE)
     })
   }
 

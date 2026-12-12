@@ -299,16 +299,18 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
       merge.appendChild(el('feMergeNode', { in: `t${i}` }))
     })
     filter.appendChild(merge)
-    // 두 축을 다 잘랐고 가운데가 남으면 가장자리 네 띠에서만 굽히고, 가운데는 바탕을 그대로 옮긴다 (변위가 0인 곳).
+    // 가운데가 면의 절반 이상이면 가장자리 네 띠에서만 굽히고, 가운데는 바탕을 그대로 옮긴다 (변위가 0인 곳).
     // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돈다: 넓은 면일수록 굽히는 화소가 크게 준다.
-    // 네 띠와 가운데는 겹치지 않으므로 화소마다 한 번만 그린다. 버튼처럼 한 축이 짧으면 거의 다 띠라 한 번에 굽힌다
+    // 띠마다 단계가 따로 돌므로 가운데가 작은 면(버튼, 작은 카드)은 단계 수가 더 들어 한 번에 굽힌다.
+    // 네 띠와 가운데는 겹치지 않으므로 화소마다 한 번만 그린다. 띠의 바깥쪽은 필터 영역 밖까지 늘린다 (영역이 어차피 자른다):
+    // 가장자리 화소가 잘린 띠의 끝에 걸리지 않는다
     const inner = { w: width - 2 * c, h: height - 2 * c }
-    if (inner.w >= 1 && inner.h >= 1) {
+    if (inner.w >= 1 && inner.h >= 1 && inner.w * inner.h >= 0.5 * width * height) {
       const bands: Rect[] = [
-        { x: 0, y: 0, width, height: c },
-        { x: 0, y: height - c, width, height: c },
-        { x: 0, y: c, width: c, height: inner.h },
-        { x: width - c, y: c, width: c, height: inner.h },
+        { x: -c, y: -c, width: width + 2 * c, height: 2 * c },
+        { x: -c, y: height - c, width: width + 2 * c, height: 2 * c },
+        { x: -c, y: c, width: 2 * c, height: inner.h },
+        { x: width - c, y: c, width: 2 * c, height: inner.h },
       ]
       filter.appendChild(el('feOffset', { in: 'SourceGraphic', dx: 0, dy: 0, x: c, y: c, width: inner.w, height: inner.h, result: 'centre' }))
       const out = el('feMerge', {})
