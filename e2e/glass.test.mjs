@@ -127,7 +127,8 @@ describe('refraction', () => {
         }
         live.parentNode.appendChild(ref)
         await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
-        return { displaced, full, scales: scales.length, chain: g.style.backdropFilter, refChain: g.style.backdropFilter.replace('#' + id, '#ref') }
+        const centre = live.querySelector('feOffset')
+        return { displaced, full, centre: centre && ['x', 'y', 'width', 'height'].map((k) => centre.getAttribute(k)).join(','), scales: scales.length, chain: g.style.backdropFilter, refChain: g.style.backdropFilter.replace('#' + id, '#ref') }
       }, [options, box])
       assert.equal(info.scales, name === 'plain' ? 1 : 3)
       assert.ok(info.displaced < 0.6 * info.full * info.scales, `displaced ${info.displaced} of ${info.full * info.scales} pixels`)
@@ -136,7 +137,15 @@ describe('refraction', () => {
       await page.evaluate((chain) => (document.getElementById('g').style.backdropFilter = chain), info.refChain)
       await page.waitForTimeout(150)
       const whole = await shot(box)
-      assert.equal(diffRatio(banded, whole), 0)
+      // 어긋난 화소가 있으면 자리(CSS px)와 두 값을 보여 준다
+      const where = []
+      for (let i = 0; i < banded.data.length && where.length < 24; i += 4) {
+        if ([0, 1, 2].some((k) => Math.abs(banded.data[i + k] - whole.data[i + k]) > 24)) {
+          const p = i / 4
+          where.push(`(${((p % banded.width) / deviceScaleFactor).toFixed(2)},${(Math.floor(p / banded.width) / deviceScaleFactor).toFixed(2)}) ${[...banded.data.subarray(i, i + 4)]} vs ${[...whole.data.subarray(i, i + 4)]}`)
+        }
+      }
+      assert.equal(diffRatio(banded, whole), 0, `centre ${info.centre}: ${where.join('; ')}`)
       // 정말 굽었는지: 유리를 떼면 테두리 화소가 달라진다
       await page.evaluate(() => (document.getElementById('g').style.backdropFilter = 'none'))
       await page.waitForTimeout(150)
