@@ -24,7 +24,7 @@ describe('built package', () => {
   })
 
   it('no other entry carries "use client"', () => {
-    for (const entry of ['index.js', 'auto.js', 'elements.js', 'tailwind.js', 'icons.js', 'tobiglass.global.js']) {
+    for (const entry of ['index.js', 'auto.js', 'elements.js', 'tailwind.js', 'icons.js', 'tobiglass.global.js', 'tobiglass.controls.global.js']) {
       assert.doesNotMatch(readFileSync(new URL(entry, dist), 'utf8').slice(0, 40), /use client/, entry)
     }
   })
@@ -71,6 +71,34 @@ describe('built package', () => {
   it('the JSX types entry declares the tags', () => {
     const types = readFileSync(new URL('elements-jsx.d.ts', dist), 'utf8')
     assert.match(types, /declare module 'react'/)
-    for (const tag of ['tobi-switch', 'tobi-checkbox', 'tobi-slider', 'tobi-segmented', 'tobi-dialog', 'tobi-toaster']) assert.ok(types.includes(`'${tag}'`), tag)
+    for (const tag of ['tobi-switch', 'tobi-checkbox', 'tobi-slider', 'tobi-segmented', 'tobi-dialog', 'tobi-toaster', 'tobi-radio-group', 'tobi-radio', 'tobi-listbox', 'tobi-disclosure']) assert.ok(types.includes(`'${tag}'`), tag)
+  })
+
+  it('the global bundle defines the core elements only; the late controls come from their own file', () => {
+    const global = readFileSync(new URL('tobiglass.global.js', dist), 'utf8')
+    const controls = readFileSync(new URL('tobiglass.controls.global.js', dist), 'utf8')
+    assert.ok(global.includes('tobiglass.controls.global.js'), 'the loader names the controls file')
+    for (const tag of ['tobi-radio-group', 'tobi-listbox', 'tobi-disclosure']) assert.ok(controls.includes(tag), `${tag} is in the controls file`)
+    // 컨트롤의 겉모습은 전역 번들에 없다 (태그 이름은 로더의 목록에 있다)
+    for (const marker of ['--listbox-max-height', 'aria-orientation=horizontal]){display:flex']) {
+      assert.ok(!global.includes(marker), `${marker} leaked into the global bundle`)
+      assert.ok(controls.includes(marker), `${marker} is in the controls file`)
+    }
+    assert.doesNotMatch(controls, /feDisplacementMap/, 'the controls file reuses the glass engine of the global bundle')
+  })
+
+  it('the module entries define their elements in the entry file itself, not in a shared chunk', () => {
+    // 청크는 package.json의 sideEffects에 없다: 정의가 청크에 있으면 번들러가 `import 'tobiglass/elements'`에서 버릴 수 있다
+    // define("tobi-listbox", TobiListbox) 꼴의 부름 (빌드가 함수 이름을 바꿔도 맞는다)
+    const defines = (file, tag) => new RegExp(`\\(["']${tag}["']\\s*,`).test(readFileSync(new URL(file, dist), 'utf8'))
+    for (const tag of ['tobi-radio-group', 'tobi-radio', 'tobi-listbox', 'tobi-disclosure']) assert.ok(defines('elements.js', tag), `elements.js defines ${tag}`)
+    for (const [file, tags] of [
+      ['elements/radio-group.js', ['tobi-radio-group', 'tobi-radio']],
+      ['elements/listbox.js', ['tobi-listbox']],
+      ['elements/disclosure.js', ['tobi-disclosure']],
+    ])
+      for (const tag of tags) assert.ok(defines(file, tag), `${file} defines ${tag}`)
+    for (const file of ['elements.js', 'elements/radio-group.js', 'elements/listbox.js', 'elements/disclosure.js'])
+      assert.ok(pkg.sideEffects.some((pattern) => new RegExp(`^${pattern.replace(/[.]/g, '\\.').replace(/\*/g, '[^/]*')}$`).test(`./dist/${file}`)), `${file} is marked as having side effects`)
   })
 })

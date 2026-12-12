@@ -68,7 +68,9 @@ function staticIssues(t) {
   if (glass > 40) out.push({ key: 'glass-heavy', weight: 4, note: `${glass} glass surfaces (more than 40 costs GPU on phones)` })
   if (!/:focus-visible/.test(css)) out.push({ key: 'no-focus-style', weight: 6, note: 'no :focus-visible rule' })
   const radios = (html.match(/type="radio"/g) ?? []).length
-  if (radios >= 3 && !/<tobi-segmented/.test(html)) out.push({ key: 'hand-rolled', weight: 3, note: `${radios} hand-styled radio inputs (check whether <tobi-segmented> fits)` })
+  if (radios >= 3 && !/<tobi-(segmented|radio-group)/.test(html)) out.push({ key: 'hand-rolled', weight: 3, note: `${radios} hand-styled radio inputs (use <tobi-radio-group>, or <tobi-segmented> for a short row)` })
+  if (/role="listbox"/.test(html) && !/role="combobox"/.test(html) && !/<tobi-listbox/.test(html)) out.push({ key: 'hand-rolled', weight: 4, note: 'hand-rolled role="listbox" (use <tobi-listbox>)' })
+  if (/<details/.test(html) && !/<tobi-disclosure/.test(html)) out.push({ key: 'hand-rolled', weight: 2, note: 'bare <details> (wrap in <tobi-disclosure> for the shared look and the opening motion)' })
   if (/role="dialog"/.test(html) && !/<tobi-dialog/.test(html)) out.push({ key: 'hand-rolled', weight: 6, note: 'hand-rolled role="dialog" (use <tobi-dialog>)' })
   if (/type="range"/.test(html)) out.push({ key: 'hand-rolled', weight: 4, note: 'native range input (use <tobi-slider>)' })
   if (/type="checkbox"/.test(html)) out.push({ key: 'hand-rolled', weight: 4, note: 'native checkbox (use <tobi-checkbox> or <tobi-switch>)' })
@@ -136,7 +138,7 @@ md.push('## Quality bar', '')
 md.push(
   '- Realistic copy and data; no placeholders.',
   '- The shared tokens (`--ink`, `--soft`, `--tint`, `--line`, `--accent`, `--bg`), the radius and spacing steps, and a calm backdrop: colour fields carry the mood, crisp shapes stay quiet behind text.',
-  '- Library controls (`<tobi-switch>`, `<tobi-checkbox>`, `<tobi-segmented>`, `<tobi-slider>`, `<tobi-dialog>`, toasts) instead of hand-made ones.',
+  '- Library controls (`<tobi-switch>`, `<tobi-checkbox>`, `<tobi-segmented>`, `<tobi-slider>`, `<tobi-radio-group>`, `<tobi-listbox>`, `<tobi-disclosure>`, `<tobi-dialog>`, toasts) instead of hand-made ones.',
   '- Keyboard and screen reader: names on every control, a visible focus ring on every stop, nothing focusable off screen.',
   '- Light and dark, reduced motion, reduced transparency.',
   '- Fits 320 px; touch targets at least 24 px; text at least 11 px and 4.5:1.',
