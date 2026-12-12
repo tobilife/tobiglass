@@ -1,0 +1,276 @@
+<!-- @meta {"id": "901", "slug": "sunk-window", "title": "Sunk page", "category": "Desktop", "summary": "A not-found page sunk inside a desktop window: drag the window and the water sloshes, then settles; winter freezes the surface until you crack it.", "tags": ["404", "error", "window", "drag", "water", "desktop"]} -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunk page</title>
+<style>
+  *{box-sizing:border-box}
+  :root{color-scheme:light dark;--ink:light-dark(#0b1020,#fff);--soft:light-dark(rgb(11 16 32/.7),rgb(255 255 255/.76));--tint:light-dark(rgb(255 255 255/.58),rgb(10 14 32/.5));--line:light-dark(rgb(255 255 255/.62),rgb(255 255 255/.16));--rule:light-dark(rgb(11 16 32/.1),rgb(255 255 255/.12));--well:light-dark(rgb(11 16 32/.06),rgb(255 255 255/.08));--accent:light-dark(#0a5bd6,#7cb4ff);--fill:light-dark(#085be5,#1271c8);--danger:light-dark(#b42318,#ff8a80);--ok:light-dark(#11734a,#6ee7a8);--bg:linear-gradient(170deg,light-dark(#e9f3fb,#06121f),light-dark(#d6e8f5,#030914))}
+  /* data-theme 이 시스템 설정보다 앞선다 */
+  :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+  html,body{margin:0;min-height:100%}
+  html{scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{min-height:100vh;font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:var(--bg) fixed;overflow-x:hidden}
+  .scene{position:fixed;inset:0;z-index:-1;overflow:hidden;background:var(--bg)}
+  .scene svg{position:absolute;inset:0;width:100%;height:100%}
+  /* 잔잔한 바탕: 바다 물결 띠 몇 줄 */
+  .scene svg>:not(defs):not([filter]){opacity:.8}
+  .scene::after{content:"";position:absolute;inset:0;background:light-dark(rgb(255 255 255/.14),rgb(3 6 14/.38));pointer-events:none}
+  .scene .grain{opacity:.14;mix-blend-mode:overlay}
+  .scene .m1{fill:light-dark(#bfe0f7,#0f3a5c)}.scene .m2{fill:light-dark(#cde9e4,#0c4a4a)}.scene .m3{fill:light-dark(#dcd7f7,#2a2a66)}
+  .scene .w1{fill:light-dark(rgb(255 255 255/.5),rgb(120 190 255/.07))}.scene .w2{fill:light-dark(rgb(118 170 214/.2),rgb(70 150 220/.12))}.scene .w3{fill:light-dark(rgb(90 150 200/.18),rgb(40 110 180/.14))}
+  .scene .ln{fill:none;stroke:light-dark(rgb(11 16 32/.12),rgb(255 255 255/.1));stroke-width:1.5}
+  .glass{--glass-tint:var(--tint);--glass-bevel:18;--glass-depth:30;--glass-blur:8;--glass-shadow:inset 0 0 0 1px var(--line),0 18px 50px -18px rgb(0 0 0/.35)}
+  .btn{appearance:none;border:0;font:inherit;font-weight:600;font-size:15px;line-height:1;color:var(--ink);min-height:44px;padding:0 20px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;--glass-tint:var(--tint);--glass-bevel:12;--glass-depth:22;--glass-blur:4;--glass-shadow:inset 0 0 0 1px var(--line),0 8px 22px -10px rgb(0 0 0/.35);transition:box-shadow .2s,background-color .2s}
+  .btn.primary{color:#fff;--glass-tint:color-mix(in srgb,var(--fill) 92%,transparent);--glass-solid:var(--fill);--glass-solid-text:#fff}
+  a:focus-visible,button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+  button,input{font:inherit}
+  h1,h2,h3,p{margin:0}
+  .muted{color:var(--soft)}
+  .ico{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+
+  /* 메뉴 막대: 상표, 메뉴, 시계 */
+  .menubar{position:sticky;top:0;z-index:3;min-height:44px;padding:0 12px;display:flex;align-items:center;gap:4px;border-radius:0 0 18px 18px;width:min(1100px,100%);margin:0 auto}
+  .brand{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:700}
+  .brand .mark{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;color:#fff;background:linear-gradient(150deg,#0b6fb8,#0a8f86)}
+  .brand .mark .ico{width:16px;height:16px;stroke-width:2.2}
+  .menubar .menu{min-height:44px;padding:0 10px;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer;font-size:14px;transition:background-color .2s}
+  .menubar .menu:hover{background:var(--well)}
+  .menubar time{margin-left:auto;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media (max-width:560px){.menubar .menu.more{display:none}}
+  @media (max-width:400px){.menubar .menu.wide,.brand .word{display:none}}
+
+  /* 책상: 창이 움직이는 판. 창은 이 안을 벗어나지 않는다 */
+  .desk{position:relative;width:min(1100px,calc(100% - 32px));margin:20px auto 48px;min-height:calc(100vh - 110px);display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:20px;align-items:start}
+  @media (max-width:820px){.desk{grid-template-columns:minmax(0,1fr)}}
+  .win{position:relative;z-index:1;width:min(660px,100%);border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+  .win.lifted{--glass-shadow:inset 0 0 0 1px var(--line),0 30px 70px -24px rgb(0 0 0/.5)}
+  .bar{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border-bottom:1px solid var(--rule);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;border-radius:20px 20px 0 0}
+  .bar:focus-visible{outline-offset:-3px}
+  .win.lifted .bar{cursor:grabbing}
+  .lights{display:flex;flex:none}
+  .lights button{width:24px;height:24px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:50%}
+  .lights button::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 .5px rgb(0 0 0/.3)}
+  .lights .close{--c:#ff5f57}.lights .min{--c:#febc2e}.lights .zoom{--c:#28c840}
+  .lights button:focus-visible{outline-offset:0}
+  .url{flex:1;min-width:0;min-height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;background:var(--well);color:var(--soft);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .url .ico{width:14px;height:14px}
+  .url span{overflow:hidden;text-overflow:ellipsis}
+
+  /* 창 안: 위는 글, 아래는 물. 404는 물속에 잠겨 있다 */
+  .view{position:relative;min-height:440px;padding:28px clamp(18px,4vw,36px) 0;display:flex;flex-direction:column}
+  .msg{position:relative;z-index:1;max-width:46ch}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+  h1{margin-top:6px;font-size:clamp(28px,5vw,40px);line-height:1.08;letter-spacing:-.02em}
+  .msg p.lead{margin-top:10px;color:var(--soft)}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+  .pool{position:relative;flex:1;min-height:190px;margin:22px calc(-1 * clamp(18px,4vw,36px)) 0}
+  .pool svg{position:absolute;inset:0;width:100%;height:100%}
+  .sea{fill:light-dark(rgb(120 192 238/.62),rgb(22 92 160/.62))}
+  .deep{fill:light-dark(rgb(76 160 220/.32),rgb(8 46 96/.5))}
+  .ice{fill:light-dark(rgb(240 250 255/.86),rgb(190 225 255/.36));stroke:light-dark(#fff,rgb(220 240 255/.7));stroke-width:.6;opacity:0;transition:opacity .4s}
+  .crack{fill:none;stroke:light-dark(rgb(11 16 32/.45),rgb(255 255 255/.7));stroke-width:1.5;stroke-linecap:round;opacity:0;transition:opacity .3s}
+  .frozen .ice{opacity:1}
+  .cracked .crack{opacity:1}
+  .code{position:absolute;left:0;right:0;bottom:18px;z-index:1;margin:0;text-align:center;font-size:clamp(76px,17vw,148px);font-weight:800;line-height:1;letter-spacing:-.05em;color:light-dark(#0b2440,#f2f8ff);text-shadow:0 2px 0 light-dark(rgb(255 255 255/.5),rgb(0 0 0/.3));font-variant-numeric:tabular-nums;pointer-events:none}
+
+  /* 옆 판: 물 다루기 */
+  .side{position:relative;z-index:0;border-radius:24px;padding:18px;display:grid;gap:14px}
+  .side h2{font-size:17px}
+  .item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+  .item small{display:block;color:var(--soft);font-size:13px}
+  .side .btn{width:100%}
+  .tip{font-size:13px;color:var(--soft)}
+  kbd{font:inherit;font-size:12px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--well);box-shadow:inset 0 -1px var(--rule)}
+  @media (prefers-reduced-motion:reduce){.ice,.crack,.btn{transition:none}}
+</style>
+</head>
+<body id="top">
+<div class="scene" aria-hidden="true"><svg viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" focusable="false">
+  <defs><filter id="scene-blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter><filter id="scene-noise"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 0"/></filter></defs>
+  <g filter="url(#scene-blur)"><ellipse class="m1" cx="300" cy="220" rx="420" ry="260"/><ellipse class="m2" cx="1320" cy="300" rx="380" ry="240"/><ellipse class="m3" cx="820" cy="880" rx="520" ry="220"/></g>
+  <path class="w1" d="M0 560C200 520 380 600 600 570S1000 500 1200 540 1480 600 1600 570V1000H0Z"/>
+  <path class="w2" d="M0 680C240 640 420 720 660 690S1060 620 1280 660 1500 720 1600 690V1000H0Z"/>
+  <path class="w3" d="M0 820C220 790 460 860 700 830S1120 770 1340 810 1520 850 1600 830V1000H0Z"/>
+  <path class="ln" d="M0 470C260 440 460 500 720 475S1180 420 1600 455"/>
+  <rect class="grain" width="1600" height="1000" filter="url(#scene-noise)"/>
+</svg></div>
+<header class="menubar glass" data-glass>
+  <a class="brand" href="#top" aria-label="Driftwood, back to top"><span class="mark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M3 19c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0M12 3v8m-4-4 4 4 4-4"/></svg></span><span class="word">Driftwood</span></a>
+  <button class="menu" type="button" data-toast="Opens the File menu">File</button>
+  <button class="menu wide" type="button" data-toast="Opens the Edit menu">Edit</button>
+  <button class="menu more" type="button" data-toast="Opens the View menu">View</button>
+  <button class="menu more" type="button" data-toast="Opens the Go menu">Go</button>
+  <time datetime="2026-12-15T09:41">Tue 9:41</time>
+</header>
+
+<main class="desk" id="desk">
+  <section class="win glass" data-glass id="win" aria-labelledby="win-title">
+    <div class="bar" id="bar" tabindex="0" role="group" aria-roledescription="movable title bar" aria-label="Move window" aria-describedby="hint">
+      <div class="lights" role="group" aria-label="Window">
+        <button class="close" type="button" aria-label="Close" data-toast="Closes this tab"></button>
+        <button class="min" type="button" aria-label="Minimize" data-toast="Tucks this window into the dock"></button>
+        <button class="zoom" type="button" aria-label="Zoom" id="zoom"></button>
+      </div>
+      <div class="url"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>driftwood.example/harbour/old-map</span></div>
+      <span id="hint" hidden>Arrow keys move the window. Hold Shift to move it further.</span>
+    </div>
+    <div class="view">
+      <div class="msg" data-reveal>
+        <p class="eyebrow">Error 404</p>
+        <h1 id="win-title">This page sank</h1>
+        <p class="lead">The link you followed points to a page that was moved or never existed. The rest of the harbour is still afloat.</p>
+        <div class="row">
+          <a class="btn primary" data-glass data-glass-press href="#top" data-toast="Opens the Driftwood home page">Back to the harbour</a>
+          <button class="btn" data-glass data-glass-press type="button" id="report">Report the link</button>
+        </div>
+      </div>
+      <div class="pool" id="pool">
+        <svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path class="deep" d="M0 26C30 24 70 28 100 26V40H0Z"/>
+          <path class="sea" id="sea" d="M0 12H100V40H0Z"/>
+          <path class="ice" id="ice" d="M0 10.5H100V13.5H0Z"/>
+          <path class="crack" vector-effect="non-scaling-stroke" d="M18 11l6 2 5-1.5 4 2M52 10.8l3 2.4 6-1.6 2 2M74 11.2l5 1.8 4-2 3 2.2"/>
+        </svg>
+        <p class="code" aria-hidden="true">404</p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="side glass" data-glass aria-labelledby="side-h" data-reveal="left" data-reveal-delay="120">
+    <h2 id="side-h">Water</h2>
+    <label class="item"><span>Winter<small>Freezes the surface</small></span><tobi-switch id="winter" name="winter"></tobi-switch></label>
+    <button class="btn" data-glass data-glass-press type="button" id="wave">Make a wave</button>
+    <button class="btn" data-glass data-glass-press type="button" id="crack" hidden>Crack the ice</button>
+    <p class="tip">Drag the window by its title bar to stir the water. With the bar focused, <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> <kbd>↓</kbd> move it too.</p>
+  </aside>
+</main>
+<script src="../dist/tobiglass.global.js"></script>
+<script>
+  // 창 끌기: 제목 막대를 잡거나, 막대에 초점을 두고 화살표. 책상 밖으로는 나가지 않는다
+  const desk = document.getElementById('desk'), win = document.getElementById('win'), bar = document.getElementById('bar')
+  const pool = document.getElementById('pool'), sea = document.getElementById('sea')
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  let at = { x: 0, y: 0 }
+
+  function moveTo(x, y) {
+    const d = desk.getBoundingClientRect(), w = win.getBoundingClientRect()
+    const left = d.left - (w.left - at.x), top = d.top - (w.top - at.y)
+    const nx = Math.round(Math.min(Math.max(x, left), left + Math.max(0, d.width - w.width)))
+    const ny = Math.round(Math.min(Math.max(y, top), top + Math.max(0, d.height - w.height)))
+    stir(nx - at.x)
+    at = { x: nx, y: ny }
+    win.style.translate = nx + 'px ' + ny + 'px'
+  }
+
+  let grab = null
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || e.target.closest('button')) return
+    grab = { id: e.pointerId, x: e.clientX - at.x, y: e.clientY - at.y }
+    bar.setPointerCapture(e.pointerId)
+    win.classList.add('lifted')
+  })
+  bar.addEventListener('pointermove', (e) => { if (grab && grab.id === e.pointerId) moveTo(e.clientX - grab.x, e.clientY - grab.y) })
+  const drop = (e) => { if (grab && grab.id === e.pointerId) { grab = null; win.classList.remove('lifted') } }
+  bar.addEventListener('pointerup', drop)
+  bar.addEventListener('pointercancel', drop)
+  bar.addEventListener('keydown', (e) => {
+    if (e.target !== bar) return
+    const step = e.shiftKey ? 64 : 16
+    const by = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key]
+    if (!by) return
+    e.preventDefault()
+    moveTo(at.x + by[0], at.y + by[1])
+  })
+  document.getElementById('zoom').addEventListener('click', () => {
+    at = { x: 0, y: 0 }
+    win.style.translate = ''
+    TobiGlass.toast('Window back in place', { description: 'Zoom fills the screen in the real app.' })
+  })
+
+  // 물: 기둥 N개가 스프링으로 제자리를 찾고 이웃에게 흔들림을 나눈다. 다 가라앉으면 루프가 멈춘다 (끝없이 돌지 않는다)
+  const N = 40, REST = 12, h = new Float32Array(N), v = new Float32Array(N)
+  let frame = 0, frozen = false, shakes = 0
+
+  function draw() {
+    let d = 'M0 ' + (REST - h[0]).toFixed(2)
+    for (let i = 1; i < N; i++) d += 'L' + ((i * 100) / (N - 1)).toFixed(2) + ' ' + (REST - h[i]).toFixed(2)
+    sea.setAttribute('d', d + 'V40H0Z')
+  }
+  function step() {
+    let energy = 0
+    for (let k = 0; k < 2; k++) {
+      for (let i = 0; i < N; i++) {
+        const spread = (i > 0 ? h[i - 1] : h[i]) + (i < N - 1 ? h[i + 1] : h[i]) - 2 * h[i]
+        v[i] += -0.018 * h[i] + 0.16 * spread - 0.035 * v[i]
+      }
+      for (let i = 0; i < N; i++) h[i] = Math.max(-9, Math.min(9, h[i] + v[i]))
+    }
+    for (let i = 0; i < N; i++) energy = Math.max(energy, Math.abs(h[i]), Math.abs(v[i]))
+    if (energy < 0.02) {
+      h.fill(0)
+      v.fill(0)
+      frame = 0
+    } else frame = requestAnimationFrame(step)
+    draw()
+  }
+  function stir(dx) {
+    if (!dx) return
+    if (frozen) {
+      // 얼음 위에서는 세게 세 번 흔들면 깨진다
+      if (Math.abs(dx) > 30 && ++shakes >= 3) crack()
+      return
+    }
+    if (still.matches) return
+    // 창이 오른쪽으로 가면 물은 뒤처져 왼쪽이 솟는다
+    for (let i = 0; i < N; i++) v[i] += Math.max(-1.2, Math.min(1.2, dx * 0.025)) * (0.5 - i / (N - 1))
+    if (!frame) frame = requestAnimationFrame(step)
+  }
+
+  document.getElementById('wave').addEventListener('click', () => {
+    if (frozen) return TobiGlass.toast('The water is frozen', { description: 'Crack the ice first, or shake the window hard three times.' })
+    if (still.matches) return TobiGlass.toast('Waves are off', { description: 'Your system asks for reduced motion.' })
+    for (let i = 0; i < 6; i++) v[i] += 1.4 - i * 0.2
+    if (!frame) frame = requestAnimationFrame(step)
+  })
+
+  // 겨울: 수면을 평평하게 얼린다. 깨면 다시 출렁인다
+  const winter = document.getElementById('winter'), crackBtn = document.getElementById('crack'), svg = pool.querySelector('svg')
+  winter.addEventListener('change', () => {
+    frozen = winter.checked
+    shakes = 0
+    cancelAnimationFrame(frame)
+    frame = 0
+    h.fill(0)
+    v.fill(0)
+    draw()
+    svg.classList.toggle('frozen', frozen)
+    svg.classList.remove('cracked')
+    crackBtn.hidden = !frozen
+  })
+  function crack() {
+    frozen = false
+    svg.classList.add('cracked')
+    svg.classList.remove('frozen')
+    winter.checked = false
+    // 단추가 사라지니 초점은 겨울 스위치로 옮긴다
+    if (document.activeElement === crackBtn) winter.focus()
+    crackBtn.hidden = true
+    // 금은 잠깐 보였다 녹는다: 움직이는 물 위에 멈춘 금이 남지 않게
+    setTimeout(() => svg.classList.remove('cracked'), 1200)
+    TobiGlass.toast.success('The ice cracked', { description: 'The water moves again.' })
+    stir(60)
+  }
+  crackBtn.addEventListener('click', crack)
+
+  document.getElementById('report').addEventListener('click', () =>
+    TobiGlass.toast.success('Thanks, we will raise it', { description: 'The harbour team gets the broken link /harbour/old-map.' }),
+  )
+</script>
+</body>
+</html>
