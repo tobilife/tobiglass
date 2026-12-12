@@ -285,20 +285,42 @@ function buildFilter(id: string, spec: FilterSpec): SVGFilterElement {
     node('feBlend', { in: `${name}rg`, in2: `${name}b`, mode: 'screen', result: name })
   }
   if (spec.tiles) {
-    // 가장자리 띠에서만 굽힌다: 가운데는 변위가 0이라 바탕을 그대로 둔다. 조각마다 그 자리에서만 변위를 계산해
-    // 바탕 위에 겹친다 (띠가 먼저, 모서리가 위. 띠는 모서리 밑으로 1px 들어가 이음매를 덮는다).
-    // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돌므로, 다루는 화소가 띠만큼으로 줄면 그만큼 싸다
+    // 가운데는 중립(변위 0) 바탕, 그 위에 띠, 그 위에 모서리. 띠는 모서리 밑으로 1px 들어가 이음매를 덮는다
+    // (모서리의 맨 안쪽 줄은 띠와 같은 값이다). 맵은 늘 불투명하다: 배율이 1.25, 1.5처럼 조각 끝이 화소 사이에 걸려도 이음매가 없다
     const { size: c, pieces } = spec.tiles
-    const merge = el('feMerge', {})
-    merge.appendChild(el('feMergeNode', { in: 'SourceGraphic' }))
+    filter.appendChild(el('feFlood', { 'flood-color': 'rgb(128,128,128)', 'flood-opacity': 1, result: 'flat' }))
+    const merge = el('feMerge', { result: 'map' })
+    merge.appendChild(el('feMergeNode', { in: 'flat' }))
+    // 조각은 띠가 먼저 온다: 모서리가 위에 놓인다
     pieces.forEach((piece, i) => {
       const [x, w] = span(piece.x, width, c)
       const [y, h] = span(piece.y, height, c)
-      image(piece.href, x, y, w, h, `m${i}`)
-      refract(`m${i}`, `p${i}`, { x, y, width: w, height: h })
-      merge.appendChild(el('feMergeNode', { in: `p${i}` }))
+      image(piece.href, x, y, w, h, `t${i}`)
+      merge.appendChild(el('feMergeNode', { in: `t${i}` }))
     })
     filter.appendChild(merge)
+    // 두 축을 다 잘랐고 가운데가 남으면 가장자리 네 띠에서만 굽히고, 가운데는 바탕을 그대로 옮긴다 (변위가 0인 곳).
+    // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돈다: 넓은 면일수록 굽히는 화소가 크게 준다.
+    // 네 띠와 가운데는 겹치지 않으므로 화소마다 한 번만 그린다. 버튼처럼 한 축이 짧으면 거의 다 띠라 한 번에 굽힌다
+    const inner = { w: width - 2 * c, h: height - 2 * c }
+    if (inner.w >= 1 && inner.h >= 1) {
+      const bands: Rect[] = [
+        { x: 0, y: 0, width, height: c },
+        { x: 0, y: height - c, width, height: c },
+        { x: 0, y: c, width: c, height: inner.h },
+        { x: width - c, y: c, width: c, height: inner.h },
+      ]
+      filter.appendChild(el('feOffset', { in: 'SourceGraphic', dx: 0, dy: 0, x: c, y: c, width: inner.w, height: inner.h, result: 'centre' }))
+      const out = el('feMerge', {})
+      out.appendChild(el('feMergeNode', { in: 'centre' }))
+      bands.forEach((band, i) => {
+        refract('map', `band${i}`, band)
+        out.appendChild(el('feMergeNode', { in: `band${i}` }))
+      })
+      filter.appendChild(out)
+      return filter
+    }
+    refract('map', 'out')
     return filter
   }
   image(spec.href, 0, 0, width, height, 'map')

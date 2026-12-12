@@ -79,8 +79,10 @@ describe('refraction', () => {
   })
 
   // 필터는 배경이 움직이거나 스크롤할 때 프레임마다 다시 돈다: 굽는 띠에서만 계산하고, 화소는 전체 면에서 계산한 것과 같아야 한다
-  for (const [name, options] of [['plain', {}], ['dispersion', { dispersion: 0.2 }]]) {
-    it(`refracts only in the rim band, with the same pixels as a full-size filter (${name})`, async () => {
+  // 배율 1.5: 띠의 끝이 기기 화소 사이에 걸려도 이음매가 없어야 한다
+  for (const [name, options, deviceScaleFactor] of [['plain', {}, 1], ['dispersion', { dispersion: 0.2 }, 1], ['plain', {}, 1.5], ['dispersion', { dispersion: 0.2 }, 1.5]]) {
+    it(`refracts only in the rim band, with the same pixels as a full-size filter (${name}, dpr ${deviceScaleFactor})`, async () => {
+      if (deviceScaleFactor !== 1) await open(FIXTURE, { deviceScaleFactor })
       const box = { x: 40, y: 40, width: 400, height: 300 }
       const info = await page.evaluate(async ([options, box]) => {
         const g = document.getElementById('g')

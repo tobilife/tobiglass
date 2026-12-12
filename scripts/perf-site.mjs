@@ -49,17 +49,23 @@ const PAGES = [
 ]
 
 // 합성·그리기 비용: 추적에서 스레드마다 최상위 작업 시간을 더한다 (ms). 렌더러 메인, 렌더러 합성기, viz(GPU 프로세스의 합성기), GPU 메인, 래스터
-const THREADS = { CrRendererMain: 'main', Compositor: 'compositor', VizCompositorThread: 'viz', CrGpuMain: 'gpu', CompositorTileWorker: 'raster' }
-const TOP = new Set(['ThreadControllerImpl::RunTask', 'ThreadPool_RunTask'])
+const THREADS = { CrRendererMain: 'main', CompositorTileWorker: 'raster', Compositor: 'compositor', VizCompositorThread: 'viz', CrGpuMain: 'gpu' }
+const TOP = new Set(['ThreadControllerImpl::RunTask', 'ThreadPool_RunTask', 'TaskGraphRunner::RunTask'])
 function threadTime(buffer) {
   const events = JSON.parse(buffer.toString()).traceEvents ?? []
   const names = new Map()
   for (const e of events) if (e.ph === 'M' && e.name === 'thread_name') names.set(e.pid + ':' + e.tid, e.args?.name ?? '')
   const out = { main: 0, compositor: 0, viz: 0, gpu: 0, raster: 0 }
-  for (const e of events) {
-    if (e.ph !== 'X' || !TOP.has(e.name) || !e.dur) continue
-    const name = names.get(e.pid + ':' + e.tid) ?? ''
-    const key = Object.keys(THREADS).find((t) => name.startsWith(t))
+  // 작업 안에 든 작업은 세지 않는다: 스레드마다 시각 순으로 보며 앞 작업이 끝나기 전에 시작한 것은 건너뛴다
+  const ends = new Map()
+  const top = events.filter((e) => e.ph === 'X' && TOP.has(e.name) && e.dur).sort((a, b) => a.ts - b.ts)
+  for (const e of top) {
+    const thread = e.pid + ':' + e.tid
+    if (e.ts < (ends.get(thread) ?? -Infinity)) continue
+    ends.set(thread, e.ts + e.dur)
+    const name = names.get(thread) ?? ''
+    // 'Compositor'는 이름 전체가 같을 때만: 'CompositorTileWorker1'은 래스터다
+    const key = Object.keys(THREADS).find((t) => (t === 'Compositor' ? name === t : name.startsWith(t)))
     if (key) out[THREADS[key]] += e.dur / 1000
   }
   return out
@@ -68,7 +74,12 @@ const perSecond = (t, ms) => Object.fromEntries(Object.entries(t).map(([k, v]) =
 
 function serve(root) {
   const server = createServer((req, res) => {
-    const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[/\\]+/, '')
+    let path
+    try {
+      path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname)).replace(/^[/\\]+/, '')
+    } catch {
+      return res.writeHead(400).end()
+    }
     const file = join(root, path.endsWith('/') || path === '' ? path + 'index.html' : path)
     if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return res.writeHead(404).end()
     res.writeHead(200, { 'content-type': TYPES[file.split('.').pop()] ?? 'application/octet-stream' }).end(readFileSync(file))
@@ -131,7 +142,6 @@ async function measure(origin, device, path, css) {
   await page.goto(origin + '/' + path, { waitUntil: 'load' })
   const loadMs = Date.now() - start
   await page.waitForTimeout(3000)
-  const before = await metrics()
   const load = await page.evaluate(() => {
     const p = window.__perf
     const glass = document.querySelectorAll('[data-tobiglass]')
@@ -185,6 +195,7 @@ async function measure(origin, device, path, css) {
   await page.waitForTimeout(300)
 
   // ── 스크롤: 실제 입력처럼(합성기 스크롤) 맨 아래까지, 초당 1500px ──
+  const before = await metrics()
   await browser.startTracing(page, { categories: ['toplevel', '__metadata'] })
   const scroll = await page.evaluate(async () => {
     const p = window.__perf
