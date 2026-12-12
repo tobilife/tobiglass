@@ -25,6 +25,18 @@ if (/uCurve/.test(readFileSync(new URL('tobiglass.global.js', dist), 'utf8'))) {
   over = true
 }
 
+// 늦게 붙는 컨트롤(tobi-radio-group, tobi-listbox, tobi-disclosure …): 페이지에 그 태그가 있을 때만 전역 번들이 붙이는 파일.
+// 처음 세 요소로 8 kB. 요소를 더하는 PR이 이유와 함께 올린다 (docs/roadmap.md의 progress, tabs, combobox)
+const CONTROLS = 8 * 1024
+const controls = gzipSync(readFileSync(new URL('tobiglass.controls.global.js', dist))).length
+console.log(`tobiglass.controls.global.js ${kb(controls)} gzip  (budget ${kb(CONTROLS)})`)
+if (controls > CONTROLS) over = true
+// 컨트롤 파일은 전역 번들의 유리 엔진을 쓴다 (src/elements/from-global.ts): 굴절 맵 코드가 들어오면 두 벌이 된다
+if (/feDisplacementMap/.test(readFileSync(new URL('tobiglass.controls.global.js', dist), 'utf8'))) {
+  console.error('The glass engine leaked into tobiglass.controls.global.js.')
+  over = true
+}
+
 // React 컴포넌트 하나가 더하는 몫: 진입 파일과, 그것만 끌어오는 청크.
 // 코어(tobiglass 진입점이 이미 싣는 유리·스프링 청크)와 React, UI SDK는 빼고 센다. 줄이지 않은(minify 전) 파일의 gzip이다.
 // 기본 3 kB. 넓힌 것은 scripts/components.mjs의 budget에 이유와 함께 적는다

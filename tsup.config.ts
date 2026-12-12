@@ -1,6 +1,10 @@
 import { defineConfig } from 'tsup'
 
 import { COMPONENTS } from './scripts/components.mjs'
+import { sharedEngine } from './scripts/shared-engine.mjs'
+
+// 늦게 붙는 컨트롤: 전역 번들 옆의 tobiglass.controls.global.js, 모듈 빌드의 tobiglass/elements/<이름>
+const CONTROLS = ['radio-group', 'listbox', 'disclosure']
 
 export default defineConfig([
   {
@@ -15,6 +19,9 @@ export default defineConfig([
       icons: 'src/icons/index.ts',
       // 타입만 쓰는 진입점: <tobi-*> 태그를 React JSX에 선언한다
       'elements-jsx': 'src/elements/jsx.ts',
+      // 컨트롤 하나만 정의하는 진입점 (tobiglass/elements는 모두 정의한다)
+      // 정의는 define-<이름>.ts가 한다: 진입 파일에 남아야 package.json의 sideEffects가 지킨다 (요소 파일은 공유 청크로 간다)
+      ...Object.fromEntries(CONTROLS.map((name) => [`elements/${name}`, `src/elements/define-${name}.ts`])),
     },
     format: ['esm'],
     target: 'es2022',
@@ -41,6 +48,17 @@ export default defineConfig([
     // V8 컴파일 힌트 (Chrome 136+, v8.dev/blog/explicit-compile-hints): 이 번들의 함수는 첫 유리를 붙일 때 거의 다 불린다.
     // 읽는 동안 백그라운드 스레드에서 미리 컴파일해, 첫 attachGlass가 메인 스레드에서 함수마다 지연 컴파일하지 않게 한다
     banner: { js: '//# allFunctionsCalledOnLoad' },
+    outExtension: () => ({ js: '.js' }),
+  },
+  {
+    // 늦게 붙는 컨트롤(라디오 묶음, 목록, 펼침): 전역 번들이 페이지에서 그 태그를 보면 옆에서 불러온다 (src/elements/load.ts). window.TobiGlassControls
+    // 유리 엔진은 전역 번들의 것을 쓴다 (sharedEngine). 예산은 scripts/size.mjs
+    entry: { 'tobiglass.controls.global': 'src/elements/controls.ts' },
+    format: ['iife'],
+    globalName: 'TobiGlassControls',
+    target: 'es2020',
+    minify: true,
+    esbuildPlugins: [sharedEngine],
     outExtension: () => ({ js: '.js' }),
   },
   {

@@ -20,6 +20,8 @@ writeFileSync(out + '.nojekyll', '')
 cpSync(ROOT + 'dist/tobiglass.global.js', out + 'tobiglass.global.js')
 cpSync(ROOT + 'dist/tobiglass-icons.global.js', out + 'tobiglass-icons.global.js')
 cpSync(ROOT + 'dist/tobiglass.webgl.global.js', out + 'tobiglass.webgl.global.js')
+// 늦게 붙는 컨트롤: 전역 번들이 같은 폴더에서 찾는다 (src/elements/load.ts)
+cpSync(ROOT + 'dist/tobiglass.controls.global.js', out + 'tobiglass.controls.global.js')
 
 // React 컴포넌트: 문서 페이지마다 살아 있는 데모, 그리고 shadcn 레지스트리 (_site/r/)
 const components = await buildComponents(out)
@@ -99,7 +101,7 @@ Load: <script src="${SITE}/tobiglass.global.js"></script> (global TobiGlass), or
 - Icons: every Lucide icon plus ${icons.icons.filter((i) => i.set === 'tobiglass').length} tobiglass originals (${icons.icons.length} in all) in the tobiglass style; each entry in icons.json has set: lucide | tobiglass. import { ArrowRight, iconSvg, registerIcons } from 'tobiglass/icons' (tree-shaken), or <script src="${SITE}/tobiglass-icons.global.js"></script> then <tobi-icon name="arrow-right" variant="duo" size="20" label="…" tile>. List: ${SITE}/api/v1/icons.json, one file each: ${SITE}/api/v1/icons/<name>.svg. Browse: ${SITE}/icons/
 - Designing a new page in this style: the tobiglass-design skill (npx skills add tobilife/tobiglass --skill tobiglass-design) deals a theme, draws the page shape and lints the page in a browser: https://github.com/tobilife/tobiglass/tree/main/skills/tobiglass-design. Themes: ${SITE}/api/v1/themes.json, browse: ${SITE}/themes/
 - React (19+, behaviour from UI SDK): one entry per component, import { Toggle, ToggleGroup } from 'tobiglass/react/toggle'. Components: ${components.map((c) => c.name).join(', ')}. Docs with live examples: ${SITE}/components/. shadcn: npx shadcn@latest add ${SITE}/r/<name>.json (index: ${SITE}/r/registry.json).
-- Elements: <tobi-switch>, <tobi-slider>, <tobi-segmented>, <tobi-checkbox>, <tobi-dialog>, <tobi-toaster>. Form-associated, keyboard and screen reader behaviour built in.
+- Elements: <tobi-switch>, <tobi-slider>, <tobi-segmented>, <tobi-checkbox>, <tobi-dialog>, <tobi-toaster>, and, loaded on demand from tobiglass.controls.global.js next to the global bundle, <tobi-radio-group> with <tobi-radio value>, <tobi-listbox> (rows with data-value, multiple, groups) and <tobi-disclosure> around <details>. Form-associated, keyboard and screen reader behaviour built in; await TobiGlass.loadControls() before reading the late ones' values at start-up.
 - Rules: keep glass elements as siblings (glass inside glass only bends its parent's contents); do not re-implement the glass; keep native elements native.
 
 ## Templates
