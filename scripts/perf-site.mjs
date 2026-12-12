@@ -40,18 +40,20 @@ const VARIANTS = {
   'no-saturate': '[data-glass],[data-tobiglass]{--glass-saturate:1!important;--glass-brightness:1!important}',
   'blur-only': '[data-tobiglass]{backdrop-filter:blur(.5px)!important;-webkit-backdrop-filter:blur(.5px)!important}',
   // 테두리 빛과 그림자를 뗀다 (필터가 아닌 칠하기 비용)
+  // 실험: 변위 맵을 조각 9장(바탕+조각+합치기) 대신 한 장의 그림으로 (단계 수가 비용인지)
+  'no-tiles': '</style><script>globalThis.__tobiglassNoTiles=1</script><style>',
   'no-paint': '[data-glass],[data-tobiglass]{--glass-specular:0!important;--glass-shadow:none!important}',
 }
 
 // 재는 페이지: [이름, 경로, 쓸 변형들]
 const PAGES = [
-  ['home', 'index.html', ['base', 'no-glass', 'no-dispersion', 'scene-motion']],
+  ['home', 'index.html', ['base', 'no-glass', 'scene-motion', 'no-tiles']],
   ['components', 'components/', ['base']],
   ['component', 'components/switch/', ['base']],
   ['gallery', 'templates/', ['base']],
   // 유리가 가장 많은 템플릿 둘
-  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass', 'no-blur', 'no-saturate', 'no-dispersion', 'blur-only', 'no-paint']],
-  ['tpl-hero-search', 'templates/169-hero-search.html', ['base']],
+  ['tpl-order-history', 'templates/133-order-history.html', ['base', 'no-glass', 'blur-only', 'no-tiles', 'no-blur']],
+  ['tpl-hero-search', 'templates/169-hero-search.html', ['base', 'no-tiles']],
 ]
 
 // 합성·그리기 비용: 추적에서 스레드마다 최상위 작업 시간을 더한다 (ms). 렌더러 메인, 렌더러 합성기, viz(GPU 프로세스의 합성기), GPU 메인, 래스터

@@ -373,7 +373,8 @@ class Glass implements GlassHandle {
     if (refract) {
       // scale은 곡선만으로 정해진다: 맵이 캐시에서 나와도 다시 그릴 필요가 없다
       const scale = scaleOf(shape, o)
-      const compact = scale > 0 ? displacementCompact(shape, o) : null
+      // 실험(측정용, 합치지 않음): 조각 맵 대신 한 장
+      const compact = scale > 0 && !(globalThis as { __tobiglassNoTiles?: number }).__tobiglassNoTiles ? displacementCompact(shape, o) : null
       let tiles: TileUrls | undefined
       let made: string | Promise<string> = ''
       let mapKey: string
